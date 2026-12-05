@@ -1,0 +1,67 @@
+[
+  {
+    "file": "engines/embedded-windows/00_APPLY_ALL_IN_ORDER.ps1",
+    "kind": "license session literal",
+    "count": 1
+  },
+  {
+    "file": "engines/embedded-windows/99_Final_Mouse_USB_HID_Safety_Restore.ps1",
+    "kind": "license session literal",
+    "count": 1
+  },
+  {
+    "file": "engines/embedded-windows/_Common.ps1",
+    "kind": "license session literal",
+    "count": 1
+  },
+  {
+    "file": "engines/TaC9 V3 Windows.ps1",
+    "kind": "replaced encoded Windows scripts and service catalog with published adjacent source",
+    "count": 1
+  },
+  {
+    "file": "engines/TaC9 V3 Windows.ps1",
+    "kind": "license session literal",
+    "count": 1
+  },
+  {
+    "file": "build-tools/retained-inputs/embedded-windows/00_APPLY_ALL_IN_ORDER.ps1",
+    "kind": "license session literal",
+    "count": 1
+  },
+  {
+    "file": "build-tools/retained-inputs/embedded-windows/99_Final_Mouse_USB_HID_Safety_Restore.ps1",
+    "kind": "license session literal",
+    "count": 1
+  },
+  {
+    "file": "build-tools/retained-inputs/embedded-windows/_Common.ps1",
+    "kind": "license session literal",
+    "count": 1
+  },
+  {
+    "file": "build-tools/retained-inputs/TaC9 Windows Premium.ps1",
+    "kind": "replaced encoded Windows scripts and service catalog with published adjacent source",
+    "count": 1
+  },
+  {
+    "file": "build-tools/retained-inputs/TaC9 Windows Premium.ps1",
+    "kind": "license session literal",
+    "count": 1
+  },
+  {
+    "file": "engines/TaC9 V3 Gateway.ps1",
+    "kind": "deployment URL configured locally",
+    "count": 1
+  },
+  {
+    "file": "build-tools/retained-inputs/TaC9 Premium Gateway.ps1",
+    "kind": "deployment URL configured locally",
+    "count": 1
+  },
+  {
+    "file": "build-tools/Stage-V3-Honey.cjs",
+    "kind": "developer tooling paths made configurable",
+    "count": 3
+  }
+]

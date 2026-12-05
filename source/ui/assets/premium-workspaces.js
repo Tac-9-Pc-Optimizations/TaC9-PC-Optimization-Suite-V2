@@ -1,0 +1,1875 @@
+(function () {
+  'use strict';
+
+  const core = window.TaC9Core;
+  if (!core) throw new Error('TaC9 premium core API is unavailable.');
+
+  const chooseDriverButton = document.createElement('button');
+  chooseDriverButton.className = 'gpu-action primary';
+  chooseDriverButton.dataset.confirmOperation = 'gpuChoose';
+  chooseDriverButton.innerHTML = '<i data-lucide="list-filter"></i><span><strong>Automatic GPU Debloat - Choose Driver Version</strong><span>Select a compatible Game Ready version, then run the automatic cleanup, installation, and profile workflow.</span></span><small>Select</small>';
+  document.querySelector('[data-confirm-operation="gpu"]').after(chooseDriverButton);
+  const rollbackButton = document.createElement('button');
+  rollbackButton.id = 'gpuRollbackButton';
+  rollbackButton.className = 'gpu-action primary';
+  rollbackButton.dataset.confirmOperation = 'gpuRestore';
+  rollbackButton.disabled = true;
+  const rollbackDescription = 'Use NVCleanstall and DDU to reinstall the driver saved before your last Auto Install, with the Suite settings. Your previous driver version stays saved.';
+  rollbackButton.innerHTML = '<i data-lucide="undo-2"></i><span><strong>Roll Back Driver</strong><span id="gpuRollbackDescription">' + rollbackDescription + '</span></span><small id="gpuRollbackVersion">No backup</small>';
+  chooseDriverButton.after(rollbackButton);
+  const steamButton = document.createElement('button');
+  steamButton.id = 'codStoreSteam';
+  steamButton.dataset.codStore = 'steam';
+  steamButton.textContent = 'Steam';
+  steamButton.hidden = false;
+  document.getElementById('codStoreXbox').after(steamButton);
+  if (window.TaC9TitleText) window.TaC9TitleText.rescan();
+  if (typeof window.attachSuiteSurfaceTraces === 'function') window.attachSuiteSurfaceTraces();
+
+  const state = {
+    view: document.querySelector('.view.active')?.dataset.screen || 'home',
+    workspace: null,
+    cardDetails: null,
+    cardQueryOrder: null,
+    cardQueryAgain: false,
+    cardListPosition: null,
+    cardCatalogNeedsRefresh: false,
+    data: Object.create(null),
+    personalValorantDraft: Object.create(null),
+    personalSearchDraft: null,
+    personalReadError: '',
+    personalRefreshQueued: false,
+    personalTweaks: { fromProfile: false, search: '', selectedId: '', source: 'apply', error: '', request: 0, action: 0, scroll: 0, pending: null, result: null },
+    valorantQueryError: '',
+    valorantLastResult: null,
+    valorantSearch: '',
+    loading: new Set(),
+    cod: { profile: 'mw4-retail', store: 'battlenet', shaderCachePath: '' },
+    codFolderOpening: false,
+    gpuLast: null,
+    debloatIncludeOther: false,
+    debloatRecommendedRows: null,
+    debloatAutoSelectRecommended: false,
+    cleanup: null,
+    confirmation: null,
+    toastTimer: 0
+  };
+
+  const workspaceConfig = {
+    'valorant-checker': {
+      title: 'VALORANT Checker & Repair',
+      subtitle: 'Check Windows and Vanguard. Repair supported settings and review what still needs attention.',
+      query: 'windowsValorantCheck'
+    },
+    personal: {
+      title: 'TaC9 Personal Settings',
+      subtitle: 'Apply the reviewed gaming, privacy, app and service settings together, with a separate backup and live progress.',
+      query: 'windowsPersonal'
+    },
+    'personal-tweaks': {
+      title: 'Individual tweaks',
+      subtitle: 'Inspect the registry changes and apply or undo one tweak at a time.',
+      query: 'windowsPersonalTweaks'
+    },
+    'cache-cleanup': {
+      title: 'Full System Cleanup',
+      subtitle: 'Clear the listed caches and temporary files, with a result for every category.',
+      query: null
+    },
+    'startup-manager': {
+      title: 'Startup Manager',
+      subtitle: 'Review startup apps and scheduled tasks. Enable or disable individual entries.',
+      query: null
+    },
+    'windows-preferences': {
+      title: 'Windows Settings',
+      subtitle: 'Customize desktop behavior, gaming, preferences and system features.',
+      query: null
+    },
+    cards: {
+      title: 'Windows Optimization Controls',
+      subtitle: 'Every Windows control is selectable, live-checked, reversible where supported, and applied here.',
+      query: 'windowsCatalog'
+    },
+    services: {
+      title: 'Services Profile',
+      subtitle: 'Review all protected service targets, their live state, and the exact mode TaC9 will apply.',
+      query: 'windowsServices'
+    },
+    registry: {
+      title: 'Advanced Registry',
+      subtitle: 'Choose an allowed value for each advanced setting and verify the live value after applying it.',
+      query: 'windowsRegistry'
+    },
+    'repair-tools': {
+      title: 'Repair, Reset, and Runtime Tools',
+      subtitle: 'Run Windows repair and recovery operations with live progress in the premium interface.',
+      query: 'windowsCatalog'
+    },
+    caution: {
+      title: 'Optional and Caution Controls',
+      subtitle: 'Advanced controls remain off by default and show their current state before any change.',
+      query: 'windowsCatalog'
+    },
+    leftovers: {
+      title: 'Safe Leftover Review',
+      subtitle: 'Only high-confidence app-owned files, folders, and shortcuts can appear here.',
+      query: null
+    },
+    protections: {
+      title: 'Debloat Protection Inventory',
+      subtitle: 'See every locked system boundary, warning-gated app, and Xbox component choice in one place.',
+      query: 'debloatApps'
+    }
+  };
+
+  const confirmationCopy = {
+    gpuRestore: ['Roll back to your previous driver?', 'NVCleanstall will prepare and verify your saved previous version before DDU removes the current driver. The Suite will install that version and apply its normal settings. Your previous driver record will be kept. Close games and GPU tools first; the screens may briefly go black.'],
+    gpuChoose: ['Choose a driver for Automatic GPU Debloat?', 'Choose a compatible Game Ready / WHQL version in the driver picker. After selection, TaC9 will prepare and verify that package, run DDU, install the driver, and apply the NVIDIA profile. Windows Update is temporarily paused and its previous state is restored afterward. The display may flicker or briefly go black.'],
+    gpu: ['Run one-click Automatic GPU Debloat?', 'Close games and GPU applications first. TaC9 will verify and prepare the newest compatible WHQL Game Ready package, run DDU with GPU / NVIDIA / Clean and do NOT restart, install the clean driver, apply the approved NVIDIA profile, verify every stage, and restore the temporary Windows Update protection. The display may flicker or briefly go black.'],
+    npi: ['Apply the NVIDIA profile?', 'No license key is required. TaC9 will import and save only the settings included in the bundled NVIDIA profile.'],
+    islcFresh: ['Reset and configure a fresh ISLC copy?', 'TaC9 will close old ISLC instances, remove only ISLC-owned configuration and startup entries, prepare the verified current copy, auto-apply the detected RAM profile, start monitoring, verify the live values, and minimize ISLC.'],
+    islc: ['Apply the detected ISLC profile?', 'TaC9 will use the detected RAM size, normalize startup, apply the thresholds, and verify the running state.'],
+    islc16: ['Apply the 16 GB ISLC profile?', 'Apply the 14000 MB list and 1024 MB free-memory thresholds.'],
+    islc32: ['Apply the 32 GB ISLC profile?', 'Apply the 18000 MB list and 15000 MB free-memory thresholds.'],
+    islc64: ['Apply the 64 GB ISLC profile?', 'Apply the 32768 MB list and 30000 MB free-memory thresholds.'],
+    islcRevert: ['Revert ISLC startup?', 'TaC9 will stop ISLC and remove duplicate TaC9 startup entries without deleting the utility.']
+    ,repairFull: ['Run the full Windows repair?', 'DISM RestoreHealth and SFC Scannow will run in sequence. Their live percentages and final exit states stay inside this page.']
+    ,dism: ['Run DISM RestoreHealth?', 'DISM will repair the Windows component store while its live percentage and final exit state stay inside this page.']
+    ,sfc: ['Run SFC Scannow?', 'SFC will verify protected Windows files while its live percentage and final result stay inside this page.']
+    ,
+  };
+
+  Object.assign(core.operationProfiles, {
+    windowsValorantRepair: { ...profile('VALORANT Checker', 'Repairing Windows settings for VALORANT', 'Save a repair backup, apply supported Windows changes, and check the resulting state.', ['Check', 'Backup', 'Repair', 'Verify', 'Report']), done: 'Windows repair finished', status: 'Review the checker results', policy: 'Pending restarts, BIOS changes, missing components, and driver issues remain visible. The checker does not launch VALORANT or guarantee that Vanguard will allow play.' },
+    windowsValorantRestore: { ...profile('VALORANT Checker', 'Restoring the repair backup', 'Restore only the Windows settings saved by this repair and check the resulting state.', ['Backup', 'Validate', 'Restore', 'Verify', 'Report']), done: 'Repair restore finished', status: 'Review the restored settings', policy: 'Restoring these settings can turn required security features off again. A restart may be needed; Windows will not restart automatically.' },
+    gpuRestore: { ...core.operationProfiles.gpu, title: 'Roll Back Driver', description: 'Prepare the previous driver with NVCleanstall, run DDU, then install it with the Suite settings.' },
+    gpuChoose: { ...core.operationProfiles.gpu, title: 'Automatic GPU Debloat - Selected Driver', description: 'Choose a compatible Game Ready driver before package preparation and cleanup.' },
+    windowsApplyCards: profile('Windows Optimization', 'Applying selected Windows controls', 'Selected settings are backed up, applied, and read back in the premium workspace.', ['Preflight', 'Snapshot', 'Apply', 'Read back', 'Report']),
+    windowsRestoreCard: profile('Windows Restore', 'Restoring first-seen Windows settings', 'Only reversible settings captured in the first-seen baseline are restored.', ['Baseline', 'Validate', 'Restore', 'Read back', 'Report']),
+    windowsApplySetting: profile('Windows Setting', 'Applying the selected setting', 'Apply this setting and check its current Windows value.', ['Read state', 'Baseline', 'Apply', 'Read back', 'Result']),
+    windowsRestoreSetting: profile('Windows Setting', 'Restoring the selected setting', 'Restore the saved first-seen value and check the result.', ['Baseline', 'Validate', 'Restore', 'Read back', 'Result']),
+    windowsApplyServices: profile('Services Profile', 'Applying selected service targets', 'Protected dependencies stay enforced while selected profile targets are applied.', ['Inventory', 'Restore point', 'Apply', 'Verify', 'Report']),
+    windowsServiceControl: profile('Service Control', 'Applying one service setting', 'The selected allowed mode is applied and the live service state is refreshed.', ['Validate', 'Protect', 'Apply', 'Verify', 'Report']),
+    windowsApplyRegistry: profile('Advanced Registry', 'Applying an allowed registry value', 'The selected value is applied through the validated registry workflow.', ['Validate', 'Snapshot', 'Apply', 'Read back', 'Report']),
+    windowsApplyPersonal: profile('Personal Settings', 'Applying TaC9 Personal Settings', 'A separate backup is saved before the reviewed settings are applied and checked.', ['Preflight', 'Snapshot', 'Apply', 'Verify', 'Report']),
+    windowsRestorePersonal: profile('Personal Settings', 'Restoring Personal Settings', 'The latest validated Personal Settings snapshot is restored and verified.', ['Locate', 'Validate', 'Restore', 'Read back', 'Report']),
+    debloatApply: core.operationProfiles.debloat,
+    debloatCleanup: profile('Protected Debloat', 'Removing approved leftovers', 'Every selected leftover receives a final path and ownership safety check.', ['Session', 'Path safety', 'Remove', 'Verify', 'Report'])
+    ,
+  });
+
+  function profile(kicker, title, description, stages) {
+    return {
+      kicker,
+      title,
+      description,
+      stages,
+      messages: [
+        'Reading the current system state.',
+        'Creating or validating the required protection data.',
+        'Applying the requested change.',
+        'Reading back the resulting state.',
+        'Saving the verified operation result.'
+      ],
+      policy: 'The premium page reports success only after the operation process exits and its final result is accepted.',
+      done: title + ' complete',
+      status: title + ' completed'
+    };
+  }
+
+  function text(value, fallback) {
+    if (value === null || value === undefined || value === '') return fallback || '';
+    return String(value);
+  }
+
+  function array(value) {
+    if (Array.isArray(value)) return value;
+    if (value === null || value === undefined) return [];
+    return [value];
+  }
+
+  function escapeHtml(value) {
+    return text(value).replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
+  }
+
+  function normalizeBoolean(value) {
+    if (typeof value === 'boolean') return value;
+    return /^(1|true|yes|on)$/i.test(text(value));
+  }
+
+  function setTextIfChanged(target, value) {
+    const node = typeof target === 'string' ? document.getElementById(target) : target;
+    if (!node) return false;
+    const next = text(value);
+    if (node.hasAttribute('data-tac9-title-text') && node.dataset.tac9TitleValue === next) return false;
+    if (node.textContent === next) return false;
+    if (node.hasAttribute('data-tac9-title-text') && window.TaC9TitleText) {
+      window.TaC9TitleText.attachTarget(node, { text: next });
+      return true;
+    }
+    if (node.childNodes.length === 1 && node.firstChild.nodeType === Node.TEXT_NODE) node.firstChild.nodeValue = next;
+    else node.textContent = next;
+    return true;
+  }
+
+  function setMetricIfChanged(id, value) {
+    const node = document.getElementById(id);
+    if (!node) return false;
+    const next = text(value);
+    let valueNode = Array.from(node.childNodes).find(child => child.nodeType === Node.TEXT_NODE);
+    if (!valueNode) {
+      valueNode = document.createTextNode('');
+      node.prepend(valueNode);
+    }
+    if (valueNode.nodeValue === next) return false;
+    valueNode.nodeValue = next;
+    return true;
+  }
+
+  function debloatRisk(item) {
+    return text(item && item.risk, 'Optional');
+  }
+
+  function isXboxItem(item) {
+    return normalizeBoolean(item && item.xbox) || debloatRisk(item).toLowerCase() === 'xbox' || /Xbox|Game Bar|Gaming Services|Game Speech/i.test(text(item && item.displayName));
+  }
+
+  function isLockedDebloatItem(item) {
+    return normalizeBoolean(item && item.locked) || /^(Driver|Framework|System)$/i.test(debloatRisk(item));
+  }
+
+  function isWarningDebloatItem(item) {
+    return !isLockedDebloatItem(item) && (normalizeBoolean(item && item.overrideable) || /^Protected$/i.test(debloatRisk(item)));
+  }
+
+  function isInstalledDebloatItem(item) {
+    return normalizeBoolean(item && item.installed) && !/^Not found$/i.test(text(item && item.status));
+  }
+
+  function formatBytes(value) {
+    const bytes = Number(value) || 0;
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+    if (bytes < 1073741824) return (bytes / 1048576).toFixed(1) + ' MB';
+    return (bytes / 1073741824).toFixed(2) + ' GB';
+  }
+
+  function iconRefresh() {
+    if (window.lucide) window.lucide.createIcons();
+  }
+
+  function showToast(success, title, message, warning = false) {
+    const toast = document.getElementById('resultToast');
+    clearTimeout(state.toastTimer);
+    toast.classList.toggle('error', !success);
+    toast.classList.toggle('display-warning', success && warning);
+    document.getElementById('resultToastIcon').setAttribute('data-lucide', warning || !success ? 'circle-alert' : 'circle-check-big');
+    document.getElementById('resultToastTitle').textContent = title || (success ? 'Operation complete' : 'Operation stopped');
+    document.getElementById('resultToastMessage').textContent = message || (success ? 'The refreshed state is ready.' : 'No unverified result was accepted.');
+    toast.hidden = false;
+    iconRefresh();
+    state.toastTimer = setTimeout(() => { toast.hidden = true; }, success ? 6500 : 10000);
+  }
+
+  function requestConfirmation(key, payload, trigger, title, message) {
+    const copy = confirmationCopy[key] || ['Confirm this operation?', 'TaC9 will validate the current state, apply the requested change, and refresh this page with the verified result.'];
+    state.confirmation = { key, payload: payload || {}, trigger: trigger || null };
+    document.getElementById('confirmTitle').textContent = title || copy[0];
+    document.getElementById('confirmMessage').textContent = message || copy[1];
+    const xboxChoice = document.getElementById('confirmXboxChoice');
+    const warning = document.getElementById('confirmRiskWarning');
+    xboxChoice.hidden = key !== 'debloatApply';
+    const protectedNames = array(state.confirmation.payload.protectedNames);
+    warning.hidden = key !== 'debloatApply' || protectedNames.length === 0;
+    document.getElementById('confirmRiskMessage').textContent = protectedNames.length
+      ? 'Selected: ' + protectedNames.join(', ') + '. Removing these may break Store installs, account sign-in, Settings links, repair flows, or apps that depend on them. Locked system packages, frameworks, drivers, registries, services, tasks, and Windows paths remain unavailable.'
+      : '';
+    if (key === 'debloatApply') updateDebloatConfirmationChoice(false);
+    else document.getElementById('confirmAccept').disabled = false;
+    document.getElementById('confirmOverlay').hidden = false;
+    document.getElementById('confirmAccept').focus();
+    iconRefresh();
+  }
+
+  function updateDebloatConfirmationChoice(removeXbox) {
+    const pending = state.confirmation;
+    if (!pending || pending.key !== 'debloatApply') return;
+    pending.payload.removeXbox = !!removeXbox;
+    document.getElementById('confirmXboxNo').classList.toggle('active', !removeXbox);
+    document.getElementById('confirmXboxYes').classList.toggle('active', !!removeXbox);
+    document.getElementById('confirmAccept').disabled = array(pending.payload.ids).length === 0 && !removeXbox;
+  }
+
+  function cancelConfirmation() {
+    state.confirmation = null;
+    document.getElementById('confirmOverlay').hidden = true;
+    document.getElementById('confirmXboxChoice').hidden = true;
+    document.getElementById('confirmRiskWarning').hidden = true;
+    document.getElementById('confirmAccept').disabled = false;
+  }
+
+  function acceptConfirmation() {
+    const pending = state.confirmation;
+    if (!pending) return;
+    cancelConfirmation();
+    core.runPreviewOperation(pending.key, pending.trigger, pending.payload);
+  }
+
+  function query(key, payload) {
+    if (key === 'windowsPersonalTweaks') {
+      state.personalTweaks.error = '';
+      payload = { requestId: String(++state.personalTweaks.request) };
+    }
+    if (['windowsValorantCheck', 'windowsPersonal'].includes(key) && state.loading.has(key)) return;
+    state.loading.add(key);
+    if (key === 'windowsPersonalTweaks' && state.workspace === 'personal-tweaks') renderPersonalTweaks();
+    if (key === 'windowsValorantCheck') {
+      state.valorantQueryError = '';
+      if (state.workspace === 'valorant-checker') renderValorantChecker();
+    }
+    if (key === 'codState') {
+      document.getElementById('codWorkerDetail').textContent = 'Reading CPU core information.';
+      document.getElementById('codApplyButton').disabled = true;
+    }
+    if (state.workspace && workspaceConfig[state.workspace] && workspaceConfig[state.workspace].query === key) {
+      document.getElementById('workspaceStatus').textContent = 'Refreshing';
+    }
+    if (core.nativeRuntime) {
+      core.postNative({ action: 'query', key, payload: payload || {} });
+      return;
+    }
+    setTimeout(() => handleQuery({ type: 'query', key, success: true, message: 'Preview state loaded.', data: mockData(key, payload || {}) }), 180);
+  }
+
+  function loadViewData(view) {
+    state.view = view;
+    
+    if (view === 'gpu') query('gpuState');
+    if (view === 'installer') query('codState', codPayload());
+    if (view === 'debloat') query('debloatApps', { includeOther: state.debloatIncludeOther });
+    if (view === 'islc') query('islcState');
+    
+  }
+
+  function openWorkspace(kind) {
+    if (state.workspace === 'startup-manager') window.TaC9StartupManager.close();
+    if (state.workspace === 'windows-preferences') window.TaC9WindowsPreferences.close();
+    if (kind === 'cache-cleanup') {
+      const cleanupNav = document.querySelector('.nav-button[data-view="cleanup"]');
+      if (cleanupNav) cleanupNav.click();
+      return;
+    }
+    const config = workspaceConfig[kind];
+    if (!config) return;
+    const nestedPersonal = ['personal', 'personal-tweaks'].includes(state.workspace) && ['personal', 'personal-tweaks'].includes(kind);
+    if (state.workspace !== kind && !nestedPersonal) {
+      state.personalValorantDraft = Object.create(null);
+      state.personalSearchDraft = null;
+    }
+    if (kind === 'personal-tweaks') {
+      Object.assign(state.personalTweaks, { fromProfile: state.workspace === 'personal', search: '', selectedId: '', source: 'apply', scroll: 0 });
+      delete state.data.windowsPersonalTweaks;
+    }
+    state.workspace = kind;
+    state.cardDetails = null;
+    state.cardListPosition = null;
+    document.getElementById('workspaceBack').setAttribute('aria-label', 'Return to app overview');
+    const layer = document.getElementById('workspaceLayer');
+    layer.classList.toggle('valorant-workspace', kind === 'valorant-checker');
+    layer.hidden = false;
+    document.getElementById('workspaceTitle').textContent = config.title;
+    document.getElementById('workspaceSubtitle').textContent = config.subtitle;
+    document.getElementById('workspaceStatus').textContent = config.query ? 'Loading' : 'Ready';
+    document.getElementById('workspaceToolbar').innerHTML = '';
+    document.getElementById('workspaceBody').innerHTML = '<div class="loading-state">Reading the current system state...</div>';
+    document.getElementById('workspaceFooterActions').innerHTML = '';
+    if (kind === 'startup-manager') {
+      window.TaC9StartupManager.open({ core, setWorkspaceChrome, iconRefresh, preserveSettingsPosition });
+    } else if (kind === 'windows-preferences') {
+      window.TaC9WindowsPreferences.open({ core, setWorkspaceChrome, iconRefresh, preserveSettingsPosition });
+    } else if (kind === 'personal') {
+      query(config.query);
+      renderPersonal();
+    } else if (!config.query) {
+      renderWorkspace();
+    } else {
+      if (kind !== 'registry' && state.data[config.query]) renderWorkspace();
+      query(config.query, kind === 'cards' ? {} : kind === 'protections' ? { includeOther: true, includeProtected: true } : undefined);
+    }
+    iconRefresh();
+  }
+
+  function closeWorkspace() {
+    if (state.workspace === 'startup-manager') window.TaC9StartupManager.close();
+    if (state.workspace === 'windows-preferences') window.TaC9WindowsPreferences.close();
+    state.workspace = null;
+    state.cardDetails = null;
+    state.cardListPosition = null;
+    document.getElementById('workspaceLayer').hidden = true;
+  }
+
+  function searchText(value) {
+    const original = text(value);
+    return (original + ' ' + (window.TaC9I18n ? window.TaC9I18n.t(original) : original)).toLowerCase();
+  }
+
+  function backWorkspace() {
+    if (state.workspace === 'personal-tweaks') {
+      if (!state.personalTweaks.selectedId) {
+        if (!state.personalTweaks.fromProfile) {
+          closeWorkspace();
+          document.querySelector('[data-workspace="personal-tweaks"]')?.focus({ preventScroll: true });
+          return;
+        }
+        openWorkspace('personal');
+        document.getElementById('personalBrowseTweaks')?.focus();
+        return;
+      }
+      const lastId = state.personalTweaks.selectedId;
+      state.personalTweaks.selectedId = '';
+      renderPersonalTweaks();
+      document.getElementById('workspaceBody').scrollTop = state.personalTweaks.scroll;
+      document.querySelector('[data-personal-tweak-id="' + CSS.escape(lastId) + '"]')?.focus({ preventScroll: true });
+      return;
+    }
+    if (!state.cardDetails) return closeWorkspace();
+    const order = state.cardDetails.order;
+    state.cardDetails = null;
+    const config = workspaceConfig[state.workspace];
+    document.getElementById('workspaceTitle').textContent = config.title;
+    document.getElementById('workspaceSubtitle').textContent = config.subtitle;
+    document.getElementById('workspaceBack').setAttribute('aria-label', 'Return to app overview');
+    renderWorkspace();
+    const search = document.getElementById('workspaceSearch');
+    if (search && state.cardListPosition) {
+      search.value = state.cardListPosition.search;
+      search.dispatchEvent(new Event('input'));
+    }
+    document.getElementById('workspaceBody').scrollTop = state.cardListPosition ? state.cardListPosition.scrollTop : 0;
+    const button = document.querySelector('[data-card-view="' + order + '"]');
+    if (button) button.focus({ preventScroll: true });
+    if (state.cardCatalogNeedsRefresh) {
+      state.cardCatalogNeedsRefresh = false;
+      query('windowsCatalog');
+    }
+  }
+
+  function setWorkspaceChrome(toolbar, footer, status) {
+    document.getElementById('workspaceToolbar').innerHTML = toolbar || '';
+    document.getElementById('workspaceFooterText').textContent = footer || 'Changes are verified and reflected here after the operation completes.';
+    document.getElementById('workspaceFooterText').classList.remove('personal-tweak-error');
+    document.getElementById('workspaceStatus').textContent = status || 'Live state';
+  }
+
+  // A native readback can rebuild the same list several times. Restore focus to
+  // the same logical control even while that control is temporarily disabled.
+  function preserveSettingsPosition() {
+    const body = document.getElementById('workspaceBody');
+    const top = body.scrollTop;
+    const active = document.activeElement;
+    const row = active?.closest('[data-settings-row]');
+    const key = row?.dataset.settingsRow;
+    const control = active?.dataset.settingsControl || row?.dataset.resumeControl;
+    const id = active?.closest('#workspaceLayer') && active.id;
+    const range = active?.type === 'search' ? [active.selectionStart, active.selectionEnd] : null;
+    return () => {
+      const nextRow = key && document.getElementById('workspaceLayer').querySelector('[data-settings-row="' + CSS.escape(key) + '"]');
+      let target = id && document.getElementById(id);
+      if (nextRow) {
+        target = control && nextRow.querySelector('[data-settings-control="' + CSS.escape(control) + '"]');
+        if (!target || target.disabled) {
+          nextRow.tabIndex = -1;
+          nextRow.dataset.resumeControl = control || '';
+          target = nextRow;
+        }
+      }
+      if (target && !target.disabled && target !== document.activeElement) {
+        target.focus({preventScroll:true});
+        if (range && target.type === 'search') target.setSelectionRange(...range);
+      }
+      body.scrollTop = top;
+    };
+  }
+
+  function renderWorkspace() {
+    if (!state.workspace) return;
+    if (state.workspace === 'startup-manager') window.TaC9StartupManager.render();
+    else if (state.workspace === 'windows-preferences') window.TaC9WindowsPreferences.render();
+    else if (state.cardDetails) renderCardSettings();
+    else if (state.workspace === 'personal-tweaks') renderPersonalTweaks();
+    else if (state.workspace === 'personal') renderPersonal();
+    else if (state.workspace === 'valorant-checker') renderValorantChecker();
+    else if (state.workspace === 'services') renderServices();
+    else if (state.workspace === 'registry') renderRegistry();
+    else if (state.workspace === 'leftovers') renderLeftovers();
+    else if (state.workspace === 'protections') renderProtections();
+    else renderCards(state.workspace);
+    iconRefresh();
+  }
+
+  function renderValorantChecker() {
+    const report = state.data.windowsValorantCheck;
+    const rows = array(report && report.rows).filter(row => row && typeof row === 'object');
+    const loading = state.loading.has('windowsValorantCheck');
+    const failed = !!state.valorantQueryError;
+    const validReport = !!report && Number(report.schema || report.schemaVersion) === 1 && Array.isArray(report.rows);
+    const statuses = {
+      Pass: ['Verified', 'circle-check-big', 'var(--green)'],
+      NeedsFix: ['Needs fixing', 'wrench', 'var(--gold)'],
+      RestartRequired: ['Restart required', 'rotate-cw', 'var(--gold)'],
+      BiosRequired: ['BIOS change needed', 'monitor-cog', 'var(--gold)'],
+      Missing: ['Missing', 'circle-alert', 'var(--gold)'],
+      Unknown: ['Could not verify', 'circle-help', '#a9b7c8'],
+      Info: ['Information', 'info', 'var(--blue)'],
+      Unsupported: ['Not supported', 'circle-alert', '#a9b7c8']
+    };
+    const canFix = validReport && !loading && !failed && !normalizeBoolean(report.restartRequired) && rows.some(row => normalizeBoolean(row.fixable));
+    const canRestore = validReport && rows.length > 0 && !loading && !failed && normalizeBoolean(report.backupAvailable);
+    const lastResult = state.valorantLastResult;
+    const checked = validReport ? text(report.checkedAt, 'Time not reported') : '';
+    const checkedDate = checked ? new Date(checked) : null;
+    const checkedLabel = checkedDate && !Number.isNaN(checkedDate.getTime()) ? checkedDate.toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}) : checked;
+    const summary = validReport && typeof report.summary === 'string' ? report.summary : 'Review each requirement below.';
+    const status = loading ? 'Checking Windows' : failed ? 'Check unavailable' : !validReport ? 'Not checked' : !rows.length ? 'No checks returned' : normalizeBoolean(report.restartRequired) ? 'Restart required' : rows.some(row => !['Pass', 'Info'].includes(row.status)) ? 'Review results' : 'Checks completed';
+    setWorkspaceChrome(`<button class="secondary-button" id="valorantCheck" ${loading ? 'disabled aria-busy="true"' : ''}><i data-lucide="scan-line"></i> ${loading ? 'Checking PC...' : validReport ? 'Recheck PC' : 'Check PC'}</button><label class="search-box"><i data-lucide="search"></i><input id="valorantSearch" type="search" aria-label="Search VALORANT checklist" placeholder="Search checklist" ${validReport ? '' : 'disabled'}></label>`, 'Restart if requested, then Recheck PC. VALORANT launch has not been verified.', status);
+    let content = '';
+    if (loading && validReport) content += '<div class="warning" id="valorantStaleNotice" role="status">Checking again. The checklist below is from the previous check and may be out of date. Repair and restore are unavailable until this check finishes.</div>';
+    if (failed) content += `<div class="warning" id="valorantCheckError" role="alert">${escapeHtml(state.valorantQueryError)}${validReport ? ' The results below are from the previous check. Recheck before repairing or restoring.' : ' Use Check PC to try again.'}</div>`;
+    if (lastResult) content += `<div class="${lastResult.success && !lastResult.restartRequired ? 'form-field' : 'warning'}" id="valorantLastResult"><strong>${lastResult.success ? 'Last repair result' : 'Repair needs attention'}:</strong> ${escapeHtml(lastResult.message)}${lastResult.failures.length ? '<br>' + lastResult.failures.map(item => escapeHtml(typeof item === 'string' ? item : item.message || item.detail || item.label || item.id)).join('<br>') : ''}</div>`;
+    if (validReport) {
+      const counts = { ready:0, attention:0, unconfirmed:0, info:0 };
+      rows.forEach(row => { counts[row.status === 'Pass' ? 'ready' : row.status === 'Info' ? 'info' : ['NeedsFix','RestartRequired','BiosRequired','Missing','Unsupported'].includes(row.status) ? 'attention' : 'unconfirmed']++; });
+      content += `<section id="valorantSummary" aria-live="polite"><p class="valorant-count-note">${loading || failed ? 'Previous check' : 'Checked'}: ${escapeHtml(checkedLabel)}</p><div class="valorant-counts" aria-label="${loading || failed ? 'Previous check counts' : 'Checklist counts'}"><div class="valorant-count" data-valorant-count="ready"><b style="color:var(--green)">${counts.ready}</b>Ready</div><div class="valorant-count" data-valorant-count="attention"><b style="color:var(--gold)">${counts.attention}</b>Needs attention</div><div class="valorant-count" data-valorant-count="unconfirmed"><b style="color:#b6c4d5">${counts.unconfirmed}</b>Unconfirmed</div><div class="valorant-count" data-valorant-count="info"><b style="color:var(--blue)">${counts.info}</b>Information</div></div></section>`;
+      if (normalizeBoolean(report.restartRequired)) content += '<div class="warning" id="valorantRestartNotice">Restart Windows, then Recheck PC. Pending settings have not been verified as running.</div>';
+      content += `<p class="valorant-list-count" id="valorantListCount" aria-live="polite"></p><div class="valorant-checklist${loading || failed ? ' valorant-checklist-stale' : ''}" id="valorantCheckRows" aria-label="Windows and Vanguard requirements"></div>`;
+      if (!rows.length) content += '<div class="warning">No checks were returned. Recheck PC before making changes.</div>';
+    } else if (loading) content += '<div class="loading-state" role="status">Reading Windows and Vanguard status. No settings are being changed.</div>';
+    else if (!failed) content += '<div class="warning">A complete check has not been received. Use Check PC before repairing Windows settings.</div>';
+    if (validReport) content += `<details class="valorant-report-detail"><summary>Full check summary</summary><p>${escapeHtml(summary)}</p><p>Checked: ${escapeHtml(checked)}</p></details>`;
+    content += '<section class="form-field" style="margin-top:16px"><label>What this checker can do</label><p>A checkmark means Windows verified this item. Use Fix Windows Settings for available repairs.</p><p>Check TPM 2.0, Secure Boot, Windows security, virtualization, and Vanguard. Fix Windows Settings backs up and repairs supported Windows settings. BIOS options, incompatible drivers, and missing Windows components may need attention outside the Suite.</p><p>Requirements depend on your PC and the restriction reported by Vanguard. Optional Vanguard on-demand requirements are shown separately; a stopped component alone does not prove that regular play is blocked.</p></section><section class="form-field" style="margin-top:16px"><label>When another step is needed</label><p>BIOS change needed: use the PC or motherboard manufacturer’s instructions for TPM, Secure Boot, or virtualization. Missing Vanguard: install or repair it through the official Riot Client. Incompatible driver: review Windows Security and update the affected driver before enabling Memory Integrity.</p><p>Core Isolation is part of Windows security. Registry settings alone cannot recreate removed Windows components or confirm that Memory Integrity is running.</p></section>';
+    document.getElementById('workspaceBody').innerHTML = content;
+    const nextSteps = {
+      Pass: 'No change is needed for this item. Recheck after other repairs and test VALORANT through Riot.',
+      NeedsFix: 'Review this item and use Fix Windows Settings when available. Follow the reported instructions if Windows cannot repair it.',
+      RestartRequired: 'Restart Windows, then use Recheck PC to verify whether the protection is running.',
+      BiosRequired: 'Follow the PC or motherboard manufacturer’s BIOS instructions, then restart and recheck.',
+      Missing: 'Review the missing component and use its official installation or Windows repair instructions.',
+      Unknown: 'Recheck PC. If this remains unconfirmed, review Windows Security or the restriction reported by Riot.',
+      Info: 'Read the detail for this PC. This informational check does not confirm or block game launch by itself.',
+      Unsupported: 'Review Windows or hardware compatibility and follow the requirement reported by Riot.'
+    };
+    const group = row => row.status === 'Pass' ? 2 : row.status === 'Info' ? 3 : ['NeedsFix','RestartRequired','BiosRequired','Missing','Unsupported'].includes(row.status) ? 0 : 1;
+    const orderedRows = rows.map((row, index) => ({ row, index })).sort((a, b) => group(a.row) - group(b.row) || a.index - b.index).map(item => item.row);
+    const search = document.getElementById('valorantSearch');
+    search.value = state.valorantSearch;
+    const drawChecklist = () => {
+      if (!validReport) return;
+      const term = state.valorantSearch.trim().toLowerCase();
+      const filtered = orderedRows.filter(row => [row.label, row.id, row.stateLabel, row.nextStep, row.value, row.detail, row.category, (statuses[row.status] || statuses.Unknown)[0]].map(searchText).join(' ').includes(term));
+      document.getElementById('valorantListCount').textContent = `Showing ${filtered.length} of ${rows.length} checks${term ? '.' : '. Items needing attention appear first; verified checks remain below.'}`;
+      document.getElementById('valorantCheckRows').innerHTML = filtered.map(row => {
+        const itemStatus = statuses[row.status] || statuses.Unknown;
+        const stateLabel = text(row.stateLabel, text(row.value, itemStatus[0]));
+        const nextStep = text(row.nextStep, nextSteps[row.status] || nextSteps.Unknown);
+        const mark = row.status === 'Pass' ? '&#10003;' : row.status === 'RestartRequired' ? '&#8635;' : row.status === 'Info' ? 'i' : group(row) === 1 ? '?' : '!';
+        return `<article class="valorant-check-row" data-valorant-row="${escapeHtml(row.id)}" data-valorant-status="${escapeHtml(row.status)}"><header><span class="valorant-check-mark" data-valorant-verified="${row.status === 'Pass'}" style="color:${itemStatus[2]}" role="img" aria-label="${itemStatus[0]}">${mark}</span><h3>${escapeHtml(row.label || row.id)}</h3><span class="valorant-row-status" style="color:${itemStatus[2]}">${itemStatus[0]}</span></header><dl class="valorant-check-fields"><div><dt>Current state</dt><dd data-valorant-current>${escapeHtml(stateLabel)}</dd></div><div><dt>What to do</dt><dd data-valorant-next>${escapeHtml(nextStep)}</dd></div></dl><details><summary>Check details</summary>${row.value ? '<p>' + escapeHtml(row.value) + '</p>' : ''}${row.detail ? '<p>' + escapeHtml(row.detail) + '</p>' : ''}${row.category ? '<p>' + escapeHtml(row.category) + '</p>' : ''}</details></article>`;
+      }).join('') || (rows.length ? '<div class="loading-state" id="valorantNoMatches">No matching checks. Clear the search to see the complete checklist.</div>' : '');
+    };
+    search.addEventListener('input', event => { state.valorantSearch = event.target.value; drawChecklist(); });
+    drawChecklist();
+    document.getElementById('workspaceFooterActions').innerHTML = `<button class="secondary-button" id="valorantRestore" ${canRestore ? '' : 'disabled'}><i data-lucide="rotate-ccw"></i> Restore repair backup</button><button class="primary-button" id="valorantRepair" ${canFix ? '' : 'disabled'}><i data-lucide="wrench"></i> Fix Windows Settings</button>`;
+    document.getElementById('valorantCheck').addEventListener('click', () => query('windowsValorantCheck'));
+    document.getElementById('valorantRepair').addEventListener('click', function () {
+      requestConfirmation('windowsValorantRepair', {}, this, 'Repair Windows settings for VALORANT?', 'TaC9 will save a separate repair backup, then enable supported Windows security and boot settings and repair eligible Vanguard service settings. Security features can affect performance or reveal incompatible drivers. BIOS options are not changed automatically. Missing components and driver issues are reported for attention. Restart Windows afterward if requested; the Suite will not restart your PC automatically. Read back the results and recheck after restarting; game launch is not guaranteed.');
+    });
+    document.getElementById('valorantRestore').addEventListener('click', function () {
+      requestConfirmation('windowsValorantRestore', {}, this, 'Restore the VALORANT repair backup?', 'Restore only the settings saved by the latest validated VALORANT repair backup. This may turn required security features off again and prevent VALORANT from launching. Firmware options and installed files are not restored by this backup. A restart may be needed; the Suite will not restart your PC automatically.');
+    });
+    iconRefresh();
+  }
+
+  function bindPersonalValorant(data, key) {
+    const choice = document.getElementById('personalValorant');
+    const draft = state.personalValorantDraft[key];
+    choice.value = typeof draft === 'string' ? draft : data.valorant === true ? 'yes' : data.valorant === false ? 'no' : data.securityEdition ? 'yes' : '';
+    choice.addEventListener('change', () => { state.personalValorantDraft[key] = choice.value; });
+  }
+
+  function showPersonalTweakEntry() {
+    document.getElementById('workspaceToolbar').innerHTML = '<button class="secondary-button" type="button" id="personalBrowseTweaks"><i data-lucide="list-filter"></i> Individual tweaks</button>';
+    document.getElementById('personalBrowseTweaks').onclick = () => openWorkspace('personal-tweaks');
+  }
+
+  function renderPersonal() {
+    const data = state.data.windowsPersonal || {};
+    const restorePosition = preserveSettingsPosition();
+    const loading = state.loading.has('windowsPersonal');
+    const canRestore = !loading && !state.personalReadError && data.backupAvailable === true;
+    setWorkspaceChrome('', 'Supported settings run together. Unsupported components are skipped and logged. A separate backup is saved first; a restart or sign-out may be needed.', loading ? 'Reading saved choices' : state.personalReadError ? 'Unavailable' : canRestore ? 'Backup available' : 'Ready');
+    showPersonalTweakEntry();
+    document.getElementById('workspaceBody').innerHTML = `
+      ${state.personalReadError ? `<div class="warning" role="alert"><p>${escapeHtml(state.personalReadError)}</p><button class="secondary-button" type="button" id="personalRetryRead" ${loading ? 'disabled' : ''}>Retry</button></div>` : ''}
+      <div class="warning" id="personalRecallNotice"><strong>Before you apply</strong><p>Recommended Debloat removes installed apps selected by TaC9. Recommended Cleanup permanently deletes eligible files and empties your Recycle Bin. Restore cannot recover deleted files, saved Explorer folder views or Recall snapshots. Removed apps may need to be reinstalled.</p></div>
+      <div class="form-grid">
+        <section class="form-field"><label for="reviewedPersonalSearch">Windows Search</label><select class="native-select" id="reviewedPersonalSearch" required><option value="">Choose Enable or Disable</option><option value="Enable">Enable Windows Search</option><option value="Disable">Disable Windows Search</option></select><p>Enable starts the search indexing service. Disable stops background indexing; file searches may take longer. Your previous state is saved for restore.</p></section>
+        <section class="form-field"><label for="personalValorant">Do you play VALORANT?</label><select class="native-select" id="personalValorant" required><option value="">Choose Yes or No</option><option value="yes">Yes - VALORANT-compatible</option><option value="no">No - virtualization off</option></select><p>Yes preserves Windows virtualization settings. No disables the Windows hypervisor, VBS, Memory Integrity and Hyper-V services after restart. BIOS settings are unchanged. Game launch is not guaranteed.</p></section>
+        <section class="form-field"><label>Windows Settings and performance</label><p>Apply the supported Windows Settings choices from TaC9’s reference PC, including its defaults and mixed settings. Apply the TaC9 CPU, timing, I/O and graphics settings. Restart to finish.</p></section>
+        <section class="form-field"><label>TaC-_-9 Power Plan V2</label><p>Apply the complete V2 power plan and activate it.</p></section>
+        <section class="form-field"><label>Mouse, keyboard and menus</label><p>Turn off pointer acceleration, use the shortest keyboard repeat delay and fastest repeat rate, and show menus without a delay.</p></section>
+        <section class="form-field"><label>Accessibility shortcuts</label><p>Turn off the Sticky Keys, Filter Keys and Toggle Keys shortcuts while preserving accessibility features that are already enabled.</p></section>
+        <section class="form-field"><label>Diagnostic and input privacy</label><p>Use the lowest diagnostic-data level supported by this Windows edition. Turn off feedback prompts, exclude the device name from diagnostics, and limit typing, inking and contact collection.</p></section>
+        <section class="form-field"><label>Activity and personalization</label><p>Turn off Activity History publishing and uploads, the advertising ID, tailored experiences, and app-launch tracking. Turn off Microsoft consumer promotions on supported Windows editions.</p></section>
+        <section class="form-field"><label>Windows location</label><p>Disable the location service and apply the supported location policy. Location-dependent apps, Find My Device and automatic time-zone detection may be affected.</p></section>
+        <section class="form-field"><label>Storage and networking</label><p>Disable IPv6 on eligible adapters, hibernation, automatic Storage Sense and WPBT firmware app execution. Enable supported TRIM and receive-side scaling. IPv6-only connections and some VPNs can lose access.</p></section>
+        <section class="form-field"><label>Windows apps and Explorer</label><p>Remove supported Widgets, Copilot and Office Hub packages. Apply Edge policies, reset saved Explorer folder views and open Explorer to This PC.</p></section>
+        <section class="form-field"><label>App privacy</label><p>Turn off PowerShell 7 telemetry. Turn off Brave analytics and usage reporting on supported installations, and Notepad AI features where supported.</p></section>
+        <section class="form-field"><label>Recall and animations</label><p>On supported editions of Windows, turn off Recall snapshot saving by policy and keep the optional feature installed. Also turn off minimize, maximize and taskbar animations. Restore can return the previous policy. Windows deletes existing Recall history when the policy takes effect.</p></section>
+        <section class="form-field"><label>Selected services</label><p>Disable telemetry, location, graphics performance monitoring, SysMain and the Windows printing services. Printing is unavailable while this profile is applied. Set Downloaded Maps Manager (MapsBroker) to Manual where present.</p></section>
+        <section class="form-field"><label>Recommended Debloat and Cleanup</label><p>After Windows settings finish, remove installed apps selected by Recommended Debloat, then scan and clean the recommended categories. Recycle Bin runs last. Review the activity log for each result.</p></section>
+      </div>`;
+    document.getElementById('workspaceFooterActions').innerHTML = `<button class="secondary-button" id="personalRestore" ${canRestore ? '' : 'disabled'}><i data-lucide="rotate-ccw"></i> Restore Personal Settings backup</button><button class="primary-button" id="personalApply" ${state.personalReadError ? 'disabled' : ''}><i data-lucide="check"></i> Apply Personal Settings</button>`;
+    const retry = document.getElementById('personalRetryRead');
+    if (retry) retry.onclick = () => { query('windowsPersonal'); renderPersonal(); };
+    bindPersonalValorant(data, 'windowsPersonal');
+    const searchChoice = document.getElementById('reviewedPersonalSearch');
+    searchChoice.value = state.personalSearchDraft ?? (['Enable', 'Disable'].includes(data.windowsSearch) ? data.windowsSearch : '');
+    searchChoice.onchange = () => { state.personalSearchDraft = searchChoice.value; };
+    document.getElementById('personalApply').addEventListener('click', function () {
+      const choice = document.getElementById('personalValorant');
+      if (!choice.reportValidity() || !searchChoice.reportValidity()) return;
+      const valorant = choice.value === 'yes';
+      const windowsSearch = document.getElementById('reviewedPersonalSearch').value;
+      requestConfirmation('windowsApplyPersonal', { valorant, windowsSearch, confirmRecommendedMaintenance: true }, this, valorant ? 'Apply VALORANT-compatible Personal Settings?' : 'Apply Personal Settings?', 'Apply TaC9’s Windows Settings choices, performance settings, Power Plan V2, privacy, Edge and Explorer changes. Windows Search will be ' + (windowsSearch === 'Disable' ? 'disabled. ' : 'enabled. ') + (valorant ? 'Windows virtualization settings are preserved. ' : 'The Windows hypervisor, VBS, Memory Integrity and Hyper-V services will be disabled after restart. This reduces Windows protection and affects Hyper-V and WSL2. ') + 'Printing, hibernation and IPv6 will be disabled. Some VPNs and IPv6-only connections may lose access. Explorer folder views will reset. On supported Windows editions, the Suite turns off Recall snapshot saving by policy and leaves the optional feature installed. Windows can delete existing Recall history when the policy takes effect. Recommended Debloat removes installed default selections, which can include Photos and Calculator. Recommended Cleanup permanently deletes eligible files and empties the current user’s Recycle Bin across drives. Restore can recover saved settings. Removed apps may require reinstallation, and deleted files, folder views and Recall history cannot be recovered.');
+    });
+    document.getElementById('personalRestore').addEventListener('click', function () {
+      requestConfirmation('windowsRestorePersonal', {}, this, 'Restore the Personal Settings backup?', 'Restore and verify the settings saved before this run. Removed apps may need to be reinstalled. Cleaned files, emptied Recycle Bin items, reset Explorer folder views and deleted Recall history cannot be recovered. Restart Windows to finish pending changes.');
+    });
+    restorePosition();
+  }
+
+  function renderPersonalTweaks() {
+    const browser = state.personalTweaks;
+    const restorePosition = preserveSettingsPosition();
+    const config = workspaceConfig['personal-tweaks'];
+    const rows = state.data.windowsPersonalTweaks?.items || [];
+    const selected = rows.find(item => item.id === browser.selectedId);
+    const loading = state.loading.has('windowsPersonalTweaks');
+    if (!selected && !loading) browser.selectedId = '';
+    const body = document.getElementById('workspaceBody');
+    const footer = document.getElementById('workspaceFooterActions');
+    const searchMarkup = '<label class="search-box"><i data-lucide="search"></i><input type="search" id="personalTweakSearch" placeholder="Search tweaks" aria-label="Search tweaks"></label>';
+    const toolbar = (selected ? '' : searchMarkup) + '<button type="button" class="secondary-button" id="personalTweakRefresh"><i data-lucide="refresh-cw"></i> Refresh</button>';
+    setWorkspaceChrome(toolbar, selected ? 'Undo uses the values saved before this individual tweak was applied.' : 'Select a tweak to review its source and available actions.', loading ? 'Refreshing' : browser.error ? 'Unavailable' : 'Ready');
+    document.getElementById('workspaceBack').setAttribute('aria-label', selected ? 'Back to individual tweaks' : browser.fromProfile ? 'Back to Personal Settings' : 'Return to app overview');
+    document.getElementById('workspaceTitle').textContent = selected ? selected.label : config.title;
+    document.getElementById('workspaceSubtitle').textContent = selected ? selected.description : config.subtitle;
+    const refresh = document.getElementById('personalTweakRefresh');
+    refresh.disabled = loading || !!browser.pending;
+    refresh.onclick = () => query('windowsPersonalTweaks');
+    footer.replaceChildren();
+    const footerText = document.getElementById('workspaceFooterText');
+    footerText.setAttribute('role', 'status');
+    if (selected && browser.pending?.id === selected.id) footerText.textContent = browser.pending.label + ' — ' + (browser.pending.undo ? 'Undoing one tweak' : 'Applying one tweak');
+    else if (selected && browser.result?.id === selected.id) {
+      footerText.textContent = browser.result.message;
+      footerText.classList.toggle('personal-tweak-error', !browser.result.success);
+    }
+    if (selected) {
+      renderPersonalTweakSource(selected, loading || !!browser.error, body, footer);
+    } else {
+      delete footer.dataset.settingsRow;
+      const search = document.getElementById('personalTweakSearch');
+      search.value = browser.search;
+      const draw = () => {
+        const term = browser.search.trim().toLowerCase();
+        const matches = rows.filter(item => [item.label, item.category, item.description, item.state].some(value => searchText(value).includes(term)));
+        const empty = browser.error || (loading ? 'Reading individual tweaks…' : term ? 'No tweaks match your search.' : core.nativeRuntime ? 'No individual tweaks are available.' : 'Open the desktop Suite to inspect tweaks on this PC.');
+        if (!matches.length) {
+          body.innerHTML = '<p class="loading-state" role="status"></p>';
+          body.firstElementChild.textContent = empty;
+          return;
+        }
+        const signature = JSON.stringify(matches.map(item => [item.id,item.label,item.category]));
+        let list = body.querySelector(':scope > .personal-tweak-list');
+        if (list && list.dataset.signature === signature) {
+          for (const [i, item] of matches.entries()) {
+            const card = list.children[i];
+            const oldSwitch = card.querySelector('[data-personal-toggle]');
+            if (oldSwitch && card.dataset.state === item.state) {
+              oldSwitch.disabled = tweakSwitchDisabled(item, loading);
+            } else {
+              oldSwitch?.remove();
+              const switchMarkup = tweakSwitch(item, loading);
+              if (switchMarkup) card.insertAdjacentHTML('beforeend',switchMarkup);
+            }
+            if (card.dataset.state !== item.state) card.querySelector('.personal-tweak-status').textContent = item.state;
+            card.dataset.state = item.state;
+            card.querySelector('.setting-row-receipt')?.remove();
+            const receipt = tweakReceipt(item.id);
+            if (receipt) card.insertAdjacentHTML('beforeend',receipt);
+          }
+        } else {
+          body.innerHTML = '<div class="personal-tweak-list">' + matches.map(item => `
+          <article class="personal-tweak-item" data-settings-row="${escapeHtml(item.id)}"><button class="personal-tweak-row" data-settings-control="source" data-personal-tweak-id="${escapeHtml(item.id)}" type="button">
+            <span class="personal-tweak-name"><small>${escapeHtml(item.category)}</small><strong>${escapeHtml(item.label)}</strong></span>
+            <span class="personal-tweak-status">${escapeHtml(item.state)}</span><span class="personal-tweak-source-link"><i data-lucide="code"></i><span>View source</span></span>
+          </button>${tweakSwitch(item, loading)}${tweakReceipt(item.id)}</article>`).join('') + '</div>';
+          list = body.firstElementChild;
+          list.dataset.signature = signature;
+          matches.forEach((item,index) => { list.children[index].dataset.state = item.state; });
+        }
+        list.onclick = event => {
+          const toggle = event.target.closest('[data-personal-toggle]');
+          if (toggle) {
+            const target = rows.find(row => row.id === toggle.dataset.personalToggle);
+            if (target) runIndividualTweak(target, target.state === 'Applied');
+            return;
+          }
+          const row = event.target.closest('[data-personal-tweak-id]');
+          if (!row) return;
+          browser.scroll = body.scrollTop;
+          browser.selectedId = row.dataset.personalTweakId;
+          browser.source = 'apply';
+          renderPersonalTweaks();
+          body.scrollTop = 0;
+          document.getElementById('personalApplySource')?.focus({ preventScroll: true });
+        };
+        iconRefresh();
+      };
+      search.oninput = () => { browser.search = search.value; draw(); };
+      draw();
+    }
+    body.querySelector(':scope > .personal-catalog-error')?.remove();
+    if (browser.error && rows.length) {
+      const notice = document.createElement('p');
+      notice.className = 'startup-warning personal-catalog-error'; notice.setAttribute('role','alert');
+      notice.textContent = browser.error; body.prepend(notice);
+    }
+    iconRefresh();
+    restorePosition();
+  }
+
+  function tweakReceipt(id) {
+    const {pending, result} = state.personalTweaks;
+    const saving = pending?.id === id;
+    if (!saving && result?.id !== id) return '';
+    const failed = !saving && !result.success;
+    const message = saving ? (pending.undo ? 'Undoing one tweak' : 'Applying one tweak') : result.message;
+    return '<small class="setting-row-receipt ' + (failed ? 'startup-warning' : 'startup-receipt') + '" role="' + (failed ? 'alert' : 'status') + '">' + escapeHtml(message) + '</small>';
+  }
+
+  function renderPersonalTweakSource(item, loading, body, footer) {
+    const browser = state.personalTweaks;
+    footer.dataset.settingsRow = 'detail-' + item.id;
+    body.innerHTML = `
+      <div class="personal-tweak-meta"><span>${escapeHtml(item.category)}</span><strong>${escapeHtml(item.state)}</strong></div>
+      ${item.reason ? '<p class="personal-tweak-reason">' + escapeHtml(item.reason) + '</p>' : ''}
+      <div class="personal-tweak-source-switch" role="group" aria-label="Source code">
+        <button id="personalApplySource" type="button" class="secondary-button" aria-controls="personalSourceCode"><i data-lucide="code"></i> Apply source</button>
+        <button id="personalUndoSource" type="button" class="secondary-button" aria-controls="personalSourceCode"><i data-lucide="code"></i> Undo source</button>
+      </div>
+      <pre id="personalSourceBlock" class="personal-tweak-source" dir="ltr" tabindex="0" data-i18n-skip><code id="personalSourceCode"></code></pre>`;
+    const applySource = document.getElementById('personalApplySource');
+    const undoSource = document.getElementById('personalUndoSource');
+    const code = document.getElementById('personalSourceCode');
+    function showSource(kind) {
+      browser.source = kind;
+      const apply = kind === 'apply';
+      applySource.setAttribute('aria-pressed', String(apply));
+      undoSource.setAttribute('aria-pressed', String(!apply));
+      code.textContent = text(apply ? item.applySource : item.undoSource);
+      document.getElementById('personalSourceBlock').scrollTop = 0;
+    }
+    applySource.onclick = () => showSource('apply');
+    undoSource.onclick = () => showSource('undo');
+    showSource(browser.source);
+    footer.innerHTML = '<button type="button" class="secondary-button" id="personalUndoTweak"><i data-lucide="undo-2"></i> Undo tweak</button><button type="button" class="primary-button" id="personalApplyTweak"><i data-lucide="check"></i> Apply tweak</button>';
+    const undo = document.getElementById('personalUndoTweak');
+    const apply = document.getElementById('personalApplyTweak');
+    undo.dataset.settingsControl = 'undo';
+    apply.dataset.settingsControl = 'apply';
+    undo.disabled = loading || !!browser.pending || !normalizeBoolean(item.canUndo);
+    apply.disabled = loading || !!browser.pending || !normalizeBoolean(item.available) || item.state === 'Applied';
+    undo.onclick = () => runIndividualTweak(item, true);
+    apply.onclick = () => runIndividualTweak(item, false);
+  }
+
+  function tweakSwitch(item, loading) {
+    // Changed or interrupted settings need an explicit decision in their detail screen.
+    if (item.state !== 'Applied' && item.state !== 'Available') return '';
+    const on = item.state === 'Applied';
+    const blocked = tweakSwitchDisabled(item, loading);
+    return `<button type="button" role="switch" class="personal-tweak-toggle" data-settings-control="enabled" data-personal-toggle="${escapeHtml(item.id)}"
+      aria-label="${escapeHtml(item.label)}" aria-checked="${on}" ${blocked ? 'disabled' : ''}><span class="personal-tweak-track" aria-hidden="true"></span><span>${on ? 'On' : 'Off'}</span></button>`;
+  }
+
+  function tweakSwitchDisabled(item, loading) {
+    return !!(loading || state.personalTweaks.error || state.personalTweaks.pending || !(item.state === 'Applied' ? item.canUndo : item.available));
+  }
+
+  function runIndividualTweak(item, undo) {
+    const browser = state.personalTweaks;
+    if (browser.pending || browser.error || state.loading.has('windowsPersonalTweaks') || !core.nativeRuntime) return;
+    if (undo ? !item.canUndo : !item.available || item.state === 'Applied') return;
+    const key = undo ? 'windowsUndoPersonalTweak' : 'windowsApplyPersonalTweak';
+    const requestId = 'individual-' + (++browser.action);
+    browser.pending = { key, id: item.id, label: item.label, undo, requestId };
+    browser.result = null;
+    renderPersonalTweaks();
+    try {
+      if (core.postNative({ action: 'run', key, payload: { id: item.id, requestId } }) === false) throw new Error('The Windows engine is unavailable.');
+    } catch (error) {
+      browser.pending = null;
+      browser.result = { id: item.id, success: false, message: String(error.message || error) };
+      renderPersonalTweaks();
+    }
+  }
+
+  function setToggle(button, enabled) {
+    button.classList.toggle('on', !!enabled);
+    button.setAttribute('aria-checked', enabled ? 'true' : 'false');
+  }
+
+  function isToggleOn(button) {
+    return button.classList.contains('on');
+  }
+
+  function toggleButton() {
+    setToggle(this, !isToggleOn(this));
+  }
+
+  function cardsForWorkspace(kind) {
+    const rows = array(state.data.windowsCatalog);
+    if (kind === 'repair-tools') return rows.filter(item => /Windows Image Repair|Network Repair/i.test(text(item.category)));
+    if (kind === 'caution') return rows.filter(item => !item.soloOnly && (Number(item.order) >= 22 || /Caution|Privacy|Debloat|Browser|File Explorer|System/i.test(text(item.category))));
+    return rows;
+  }
+
+  function renderCards(kind) {
+    const oldSearch = document.getElementById('workspaceSearch');
+    const searchValue = oldSearch ? oldSearch.value : '';
+    const restoreSearchFocus = oldSearch && document.activeElement === oldSearch;
+    const scrollTop = document.getElementById('workspaceBody').scrollTop;
+    const rows = cardsForWorkspace(kind);
+    if (!rows.length) {
+      setWorkspaceChrome('', 'No controls were returned by the current engine.', 'No controls');
+      document.getElementById('workspaceBody').innerHTML = '<div class="loading-state">No matching Windows controls were found.</div>';
+      document.getElementById('workspaceFooterActions').innerHTML = '';
+      return;
+    }
+    rows.forEach(item => { if (typeof item._selected !== 'boolean') item._selected = normalizeBoolean(item.selected); });
+    setWorkspaceChrome(`<label class="search-box"><i data-lucide="search"></i><input id="workspaceSearch" type="search" placeholder="Search ${rows.length} controls" aria-label="Search Windows controls"></label><button class="secondary-button" id="workspaceSelectEnabled"><i data-lucide="check-check"></i> Select enabled</button>`, 'Action controls run alone; reversible settings can restore their first-seen values.', rows.length + ' controls');
+    document.getElementById('workspaceFooterActions').innerHTML = `<button class="primary-button" id="workspaceApplyCards"><i data-lucide="play"></i> Apply selected</button>`;
+    document.getElementById('workspaceSearch').value = searchValue;
+    const draw = () => {
+      const term = text(document.getElementById('workspaceSearch').value).trim().toLowerCase();
+      const filtered = rows.filter(item => !term || [item.name, item.description, item.category, item.summary].some(value => searchText(value).includes(term)));
+      document.getElementById('workspaceBody').innerHTML = `<div class="control-list">${filtered.map(item => cardRow(item)).join('')}</div>`;
+      document.querySelectorAll('[data-card-select]').forEach(input => input.addEventListener('change', function () {
+        const item = rows.find(row => String(row.order) === this.dataset.cardSelect);
+        if (item) item._selected = this.checked;
+        updateCardApplyLabel(rows);
+      }));
+      document.querySelectorAll('[data-card-run]').forEach(button => button.addEventListener('click', function () {
+        const item = rows.find(row => String(row.order) === this.dataset.cardRun);
+        if (!item) return;
+        const key = Number(item.order) === 17 ? 'repairFull' : Number(item.order) === 18 ? 'dism' : Number(item.order) === 19 ? 'sfc' : 'windowsApplyCards';
+        requestConfirmation(key, key === 'windowsApplyCards' ? { orders: [Number(item.order)] } : {}, this, 'Run ' + text(item.name, 'this control') + '?', text(item.description, 'The selected Windows operation will run and report its verified result here.'));
+      }));
+      document.querySelectorAll('[data-card-restore]').forEach(button => button.addEventListener('click', function () {
+        const item = rows.find(row => String(row.order) === this.dataset.cardRestore);
+        if (!item) return;
+        requestConfirmation('windowsRestoreCard', { order: Number(item.order) }, this, 'Restore ' + text(item.name) + '?', 'Restore every reversible first-seen value associated with this control, then read back its live state.');
+      }));
+      document.querySelectorAll('[data-card-view]').forEach(button => button.addEventListener('click', function () {
+        const item = rows.find(row => String(row.order) === this.dataset.cardView);
+        if (item) openCardSettings(item);
+      }));
+      iconRefresh();
+    };
+    document.getElementById('workspaceSearch').addEventListener('input', draw);
+    document.getElementById('workspaceSelectEnabled').addEventListener('click', () => {
+      rows.forEach(item => { if (!item.soloOnly) item._selected = normalizeBoolean(item.selected); });
+      draw();
+      updateCardApplyLabel(rows);
+    });
+    document.getElementById('workspaceApplyCards').addEventListener('click', function () {
+      const orders = rows.filter(item => !item.soloOnly && item._selected).map(item => Number(item.order));
+      if (!orders.length) return showToast(false, 'Nothing selected', 'Select at least one Windows control before applying.');
+      requestConfirmation('windowsApplyCards', { orders }, this, 'Apply Windows controls (' + orders.length + ')?', 'TaC9 will create the required protection data, apply every selected control, verify the final state, and refresh this page.');
+    });
+    draw();
+    document.getElementById('workspaceBody').scrollTop = scrollTop;
+    if (restoreSearchFocus) document.getElementById('workspaceSearch').focus();
+    updateCardApplyLabel(rows);
+  }
+
+  function cardRow(item) {
+    const solo = normalizeBoolean(item.soloOnly);
+    const order = escapeHtml(item.order);
+    const lead = solo
+      ? `<button class="secondary-button" data-card-run="${order}"><i data-lucide="play"></i> ${text(item.category) === 'Power' ? 'Apply' : 'Run'}</button>`
+      : `<input class="native-check" type="checkbox" data-card-select="${order}" ${item._selected ? 'checked' : ''} aria-label="Select ${escapeHtml(item.name)}">`;
+    const restore = normalizeBoolean(item.reversible) ? `<button class="secondary-button" data-card-restore="${order}" title="Restore first-seen values"><i data-lucide="rotate-ccw"></i> Restore</button>` : '';
+    return `<article class="control-row">${lead}<div class="control-copy"><strong>${String(Number(item.order)).padStart(2, '0')} - ${escapeHtml(item.name)}</strong><span>${escapeHtml(item.description)}</span><small>${escapeHtml(item.category)}${solo ? ' - runs independently' : ''}</small></div><div class="control-state"><strong>${escapeHtml(item.state, 'Unknown')}</strong>${escapeHtml(item.summary, '')}</div><div class="card-row-actions"><button class="secondary-button" data-card-view="${order}" aria-label="View settings for ${escapeHtml(item.name)}"><i data-lucide="list"></i> View settings</button>${restore}</div></article>`;
+  }
+
+  function openCardSettings(item) {
+    state.cardListPosition = {
+      search: text((document.getElementById('workspaceSearch') || {}).value),
+      scrollTop: document.getElementById('workspaceBody').scrollTop
+    };
+    state.cardDetails = { order: Number(item.order), name: text(item.name), data: null, loading: true, error: '' };
+    renderCardSettings();
+    refreshCardSettings();
+    document.getElementById('workspaceBack').focus();
+  }
+
+  function refreshCardSettings() {
+    const detail = state.cardDetails;
+    if (!detail) return;
+    detail.loading = true;
+    detail.error = '';
+    renderCardSettings();
+    // Queries are serialized because the native result envelope identifies the route,
+    // not a request. A response from a previous card must never populate this one.
+    if (state.cardQueryOrder !== null) {
+      state.cardQueryAgain = true;
+      return;
+    }
+    state.cardQueryAgain = false;
+    state.cardQueryOrder = detail.order;
+    query('windowsCardSettings', { order: detail.order });
+  }
+
+  function handleCardSettingsQuery(message) {
+    const requestedOrder = state.cardQueryOrder;
+    const again = state.cardQueryAgain;
+    state.cardQueryOrder = null;
+    state.cardQueryAgain = false;
+    const detail = state.cardDetails;
+    if (!detail || !state.workspace || requestedOrder === null) return;
+    if (again || requestedOrder !== detail.order) return refreshCardSettings();
+    detail.loading = false;
+    if (!message.success || !message.data || Number(message.data.order) !== detail.order) {
+      detail.data = null;
+      detail.error = text(message.message, 'The current settings could not be read. Try refreshing.');
+    } else {
+      detail.data = message.data;
+      detail.error = '';
+    }
+    renderCardSettings();
+  }
+
+  function renderCardSettings() {
+    const detail = state.cardDetails;
+    if (!detail) return;
+    const data = detail.data || {};
+    const rows = array(data.rows);
+    const baseline = data.baseline || {};
+    const unavailable = detail.loading || !!detail.error || !detail.data;
+    document.getElementById('workspaceTitle').textContent = text(data.name, detail.name);
+    document.getElementById('workspaceSubtitle').textContent = 'Live Windows settings · Current values, TaC9 targets, and individual controls';
+    document.getElementById('workspaceBack').setAttribute('aria-label', 'Back to Windows controls');
+    setWorkspaceChrome(`<span class="settings-summary">${escapeHtml(detail.loading ? 'Reading current Windows values...' : detail.error ? 'Live values unavailable' : data.summary)}</span><button class="secondary-button" id="windowsSettingsRefresh" ${detail.loading ? 'disabled' : ''}><i data-lucide="refresh-cw"></i> Refresh live state</button>`, 'First-seen restores the values recorded when this PC was first checked. Some changes need a restart.', detail.loading ? 'Refreshing' : detail.error ? 'Unavailable' : 'Live state');
+    const stamp = baseline.capturedAt ? new Date(baseline.capturedAt) : null;
+    const captured = stamp && !Number.isNaN(stamp.getTime()) ? stamp.toLocaleString() : text(baseline.capturedAt);
+    const baselineText = baseline.kind === 'Unavailable' ? 'First-seen baseline unavailable.' : captured ? 'First-seen baseline · ' + captured : 'No first-seen baseline available for this control.';
+    let content = '';
+    if (detail.loading) content = '<div class="loading-state" role="status">Reading each setting from Windows...</div>';
+    else if (detail.error) content = `<div class="settings-error" role="alert"><strong>Could not load these settings</strong><p>${escapeHtml(detail.error)}</p><p>Use Refresh live state to try again.</p></div>`;
+    else {
+      content = `<div class="settings-baseline"><span>${escapeHtml(baselineText)}</span>${baseline.warning ? `<p class="settings-baseline-warning">${escapeHtml(baseline.warning)}</p>` : ''}</div>`;
+      if (!rows.length) content += `<div class="loading-state">${escapeHtml(data.state === 'Action' ? 'This control runs on demand and has no individual saved settings.' : 'No individual settings are available for this control.')}</div>`;
+      else content += `<table class="windows-settings-table" id="windowsSettingsTable"><caption class="visually-hidden">${escapeHtml(text(data.name, detail.name))} live settings</caption><thead><tr><th scope="col">Setting</th><th scope="col">Current</th><th scope="col">TaC9 target</th><th scope="col">State</th><th scope="col">Control</th></tr></thead><tbody>${rows.map(row => {
+        const canRestore = normalizeBoolean(row.canRestore);
+        const canApply = normalizeBoolean(row.canApply);
+        const applied = row.state === 'Applied';
+        const stateLabel = ({ NotApplied: 'Not applied', Mixed: 'Partly applied' })[row.state] || text(row.state, 'Unknown');
+        const control = canRestore && (applied || !canApply) ? `<button class="secondary-button" data-setting-restore="${escapeHtml(row.id)}" aria-label="Restore ${escapeHtml(row.name)}">Restore</button>`
+          : canApply ? `<button class="secondary-button" data-setting-apply="${escapeHtml(row.id)}" aria-label="Apply ${escapeHtml(row.name)}">Apply</button>`
+          : `<span class="setting-no-control">${applied ? 'Applied' : row.state === 'Unavailable' ? 'Unavailable' : 'Card only'}</span>`;
+        return `<tr><th scope="row">${escapeHtml(row.name)}${row.note ? `<small>${escapeHtml(row.note)}</small>` : ''}</th><td>${escapeHtml(row.current)}${row.detail ? `<small>${escapeHtml(row.detail)}</small>` : ''}</td><td>${escapeHtml(row.target)}</td><td><span class="setting-state ${applied ? 'applied' : row.state === 'Unavailable' ? 'unavailable' : 'different'}">${escapeHtml(stateLabel)}</span></td><td>${control}</td></tr>`;
+      }).join('')}</tbody></table>`;
+    }
+    const body = document.getElementById('workspaceBody');
+    const previousScroll = body.scrollTop;
+    body.innerHTML = content;
+    body.scrollTop = previousScroll;
+    document.getElementById('workspaceFooterActions').innerHTML = `<button class="secondary-button" id="windowsSettingsRestoreCard" ${unavailable || !normalizeBoolean(data.canRestoreCard) ? 'disabled' : ''}><i data-lucide="rotate-ccw"></i> Restore first-seen</button><button class="primary-button" id="windowsSettingsApplyCard" ${unavailable || !normalizeBoolean(data.canApplyCard) ? 'disabled' : ''}><i data-lucide="play"></i> ${data.state === 'Action' ? 'Run card' : 'Apply whole card'}</button>`;
+    document.getElementById('windowsSettingsRefresh').addEventListener('click', refreshCardSettings);
+    document.getElementById('windowsSettingsApplyCard').addEventListener('click', function () {
+      const key = data.state === 'Action' && detail.order === 17 ? 'repairFull' : data.state === 'Action' && detail.order === 18 ? 'dism' : data.state === 'Action' && detail.order === 19 ? 'sfc' : 'windowsApplyCards';
+      requestConfirmation(key, key === 'windowsApplyCards' ? { orders: [detail.order] } : {}, this, (data.state === 'Action' ? 'Run ' : 'Apply ') + text(data.name, detail.name) + '?', 'Run all settings in this card, then refresh their current Windows values.');
+    });
+    document.getElementById('windowsSettingsRestoreCard').addEventListener('click', function () {
+      requestConfirmation('windowsRestoreCard', { order: detail.order }, this, 'Restore first-seen settings?', 'Restore the saved first-seen values for the reversible settings in this card. ' + text(baseline.warning));
+    });
+    body.querySelectorAll('[data-setting-apply], [data-setting-restore]').forEach(button => button.addEventListener('click', function () {
+      const restore = this.hasAttribute('data-setting-restore');
+      const id = restore ? this.dataset.settingRestore : this.dataset.settingApply;
+      const row = rows.find(item => text(item.id) === id);
+      if (!row) return;
+      requestConfirmation(restore ? 'windowsRestoreSetting' : 'windowsApplySetting', { order: detail.order, probeId: id }, this, (restore ? 'Restore ' : 'Apply ') + text(row.name) + '?', restore ? 'Restore this setting to its saved first-seen value. ' + text(baseline.warning) : 'Change this setting from ' + text(row.current) + ' to the TaC9 target: ' + text(row.target) + '.');
+    }));
+    iconRefresh();
+    if (typeof window.attachSuiteSurfaceTraces === 'function') window.attachSuiteSurfaceTraces();
+  }
+
+  function updateCardApplyLabel(rows) {
+    const button = document.getElementById('workspaceApplyCards');
+    if (!button) return;
+    const count = rows.filter(item => !item.soloOnly && item._selected).length;
+    button.innerHTML = `<i data-lucide="play"></i> Apply selected (${count})`;
+    button.disabled = count === 0;
+    iconRefresh();
+  }
+
+  function renderServices() {
+    const rows = array(state.data.windowsServices);
+    rows.forEach(item => {
+      if (typeof item._selected !== 'boolean') item._selected = normalizeBoolean(item.selected);
+      if (!item._mode) item._mode = 'Profile';
+    });
+    setWorkspaceChrome(`<label class="search-box"><i data-lucide="search"></i><input id="workspaceSearch" type="search" placeholder="Search ${rows.length} service targets" aria-label="Search service targets"></label><button class="secondary-button" id="serviceSelectProfile"><i data-lucide="check-check"></i> Select profile</button>`, 'Protected Windows, security, networking, and streaming dependencies cannot be disabled by this page.', rows.length + ' targets');
+    document.getElementById('workspaceFooterActions').innerHTML = `<button class="primary-button" id="serviceApplySelected"><i data-lucide="play"></i> Apply selected profile</button>`;
+    const draw = () => {
+      const term = text(document.getElementById('workspaceSearch').value).trim().toLowerCase();
+      const filtered = rows.filter(item => !term || [item.name, item.displayName, item.current, item.liveState].some(value => searchText(value).includes(term)));
+      document.getElementById('workspaceBody').innerHTML = `<div class="control-list">${filtered.map(item => {
+        const name = escapeHtml(item.name);
+        return `<article class="control-row"><input class="native-check" type="checkbox" data-service-select="${name}" ${item._selected ? 'checked' : ''} aria-label="Select ${escapeHtml(item.displayName)}"><div class="control-copy"><strong>${escapeHtml(item.displayName, item.name)}</strong><span>${escapeHtml(item.name)} - target ${escapeHtml(item.targetStartMode)} / ${escapeHtml(item.targetState)}</span><small>Actual service: ${escapeHtml(item.actualName, item.name)}</small></div><div class="control-state"><strong>${escapeHtml(item.liveState, 'Unknown')}</strong>${escapeHtml(item.current, '')}</div><div class="button-row"><select class="native-select" data-service-mode="${name}" aria-label="Mode for ${escapeHtml(item.displayName)}"><option value="Profile">Profile</option><option value="Enable">Enable</option><option value="Manual">Manual</option><option value="Disable">Disable</option></select><button class="secondary-button" data-service-apply="${name}"><i data-lucide="check"></i> Apply</button></div></article>`;
+      }).join('')}</div>`;
+      document.querySelectorAll('[data-service-select]').forEach(input => input.addEventListener('change', function () {
+        const item = rows.find(row => text(row.name) === this.dataset.serviceSelect);
+        if (item) item._selected = this.checked;
+        updateServiceApplyLabel(rows);
+      }));
+      document.querySelectorAll('[data-service-mode]').forEach(select => {
+        const item = rows.find(row => text(row.name) === select.dataset.serviceMode);
+        select.value = item ? item._mode : 'Profile';
+        select.addEventListener('change', function () { if (item) item._mode = this.value; });
+      });
+      document.querySelectorAll('[data-service-apply]').forEach(button => button.addEventListener('click', function () {
+        const item = rows.find(row => text(row.name) === this.dataset.serviceApply);
+        if (!item) return;
+        requestConfirmation('windowsServiceControl', { name: text(item.name), mode: item._mode || 'Profile' }, this, 'Apply ' + text(item.displayName, item.name) + '?', 'TaC9 will enforce protected dependency rules, apply the selected service mode, and read back the live state.');
+      }));
+      iconRefresh();
+    };
+    document.getElementById('workspaceSearch').addEventListener('input', draw);
+    document.getElementById('serviceSelectProfile').addEventListener('click', () => {
+      rows.forEach(item => { item._selected = normalizeBoolean(item.selected); });
+      draw();
+      updateServiceApplyLabel(rows);
+    });
+    document.getElementById('serviceApplySelected').addEventListener('click', function () {
+      const names = rows.filter(item => item._selected).map(item => text(item.name));
+      if (!names.length) return showToast(false, 'Nothing selected', 'Select at least one service target before applying.');
+      const personal = state.data.windowsPersonal;
+      requestConfirmation('windowsApplyServices', { names, windowsSearch: personal ? text(personal.windowsSearch, 'Enable') : 'Disable' }, this, 'Apply service targets (' + names.length + ')?', 'A restore point is requested before TaC9 applies the selected service profile and verifies every target.');
+    });
+    draw();
+    updateServiceApplyLabel(rows);
+    if (!state.data.windowsPersonal) query('windowsPersonal');
+  }
+
+  function updateServiceApplyLabel(rows) {
+    const button = document.getElementById('serviceApplySelected');
+    if (!button) return;
+    const count = rows.filter(item => item._selected).length;
+    button.innerHTML = `<i data-lucide="play"></i> Apply selected profile (${count})`;
+    button.disabled = count === 0;
+    iconRefresh();
+  }
+
+  function renderRegistry() {
+    const rows = array(state.data.windowsRegistry);
+    setWorkspaceChrome(`<label class="search-box"><i data-lucide="search"></i><input id="workspaceSearch" type="search" placeholder="Search ${rows.length} registry controls" aria-label="Search advanced registry controls"></label>`, 'Each value is checked against the built-in allowlist. Restart Windows after applying settings marked as reboot-required.', rows.length + ' controls');
+    document.getElementById('workspaceFooterActions').innerHTML = '<button class="secondary-button" id="registryRefresh"><i data-lucide="refresh-cw"></i> Refresh live values</button>';
+    const draw = () => {
+      const term = text(document.getElementById('workspaceSearch').value).trim().toLowerCase();
+      const filtered = rows.filter(item => !term || [item.name, item.description, item.liveLabel, item.recommended].some(value => searchText(value).includes(term)));
+      document.getElementById('workspaceBody').innerHTML = `<div class="control-list">${filtered.map(item => {
+        const id = escapeHtml(item.id);
+        const options = array(item.options);
+        const selected = text(item._value, text(item.liveValue, text(item.savedValue, options[0] && options[0].value)));
+        item._value = selected;
+        return `<article class="control-row"><i data-lucide="binary" style="color:var(--blue)"></i><div class="control-copy"><strong>${escapeHtml(item.name)}</strong><span>${escapeHtml(item.description)}</span><small>Recommended: ${escapeHtml(item.recommended)}${normalizeBoolean(item.reboot) ? ' - restart required' : ''}</small></div><div class="control-state"><strong>${escapeHtml(item.liveLabel, 'Not detected')}</strong>${escapeHtml(item.liveValue, '')}</div><div class="button-row"><select class="native-select" data-registry-value="${id}">${options.map(option => `<option value="${escapeHtml(option.value)}" ${text(option.value) === selected ? 'selected' : ''}>${escapeHtml(option.label)}</option>`).join('')}</select><button class="secondary-button" data-registry-apply="${id}"><i data-lucide="check"></i> Apply</button></div></article>`;
+      }).join('')}</div>`;
+      document.querySelectorAll('[data-registry-value]').forEach(select => select.addEventListener('change', function () {
+        const item = rows.find(row => text(row.id) === this.dataset.registryValue);
+        if (item) item._value = this.value;
+      }));
+      document.querySelectorAll('[data-registry-apply]').forEach(button => button.addEventListener('click', function () {
+        const item = rows.find(row => text(row.id) === this.dataset.registryApply);
+        if (!item) return;
+        const option = array(item.options).find(entry => text(entry.value) === text(item._value));
+        requestConfirmation('windowsApplyRegistry', { id: text(item.id), value: text(item._value) }, this, 'Apply ' + text(item.name) + '?', 'Apply the allowed value "' + text(option && option.label, item._value) + '" and refresh the live registry state.');
+      }));
+      iconRefresh();
+    };
+    document.getElementById('workspaceSearch').addEventListener('input', draw);
+    document.getElementById('registryRefresh').addEventListener('click', () => query('windowsRegistry'));
+    draw();
+  }
+
+  function renderLeftovers() {
+    const cleanup = state.cleanup;
+    if (!cleanup) {
+      closeWorkspace();
+      return;
+    }
+    const rows = array(cleanup.candidates);
+    rows.forEach(item => { if (typeof item._selected !== 'boolean') item._selected = normalizeBoolean(item.selected); });
+    setWorkspaceChrome(`<div class="inline-state"><span class="dot"></span> ${rows.length} high-confidence candidate${rows.length === 1 ? '' : 's'}</div>`, 'Registry entries, services, scheduled tasks, drivers, Windows locations, and shared runtimes are excluded.', 'Review required');
+    document.getElementById('workspaceBody').innerHTML = rows.length ? `<div class="control-list">${rows.map(item => `<article class="control-row"><input class="native-check" type="checkbox" data-cleanup-select="${escapeHtml(item.id)}" ${item._selected ? 'checked' : ''}><div class="control-copy"><strong>${escapeHtml(array(item.appNames).join(', '), 'Application leftover')}</strong><span>${escapeHtml(item.target)}</span><small>${escapeHtml(item.kind)} - ${escapeHtml(item.confidence)} confidence - ${escapeHtml(item.reason)}</small></div><div class="control-state"><strong>SAFE SCOPE</strong>User reviewed</div><span></span></article>`).join('')}</div>` : '<div class="loading-state">No safe leftover candidates were found. The uninstall phase is complete.</div>';
+    document.getElementById('workspaceFooterActions').innerHTML = rows.length ? '<button class="secondary-button" id="cleanupSkip">Keep leftovers</button><button class="primary-button" id="cleanupApply"><i data-lucide="trash-2"></i> Remove approved leftovers</button>' : '<button class="primary-button" id="cleanupSkip">Finish</button>';
+    document.querySelectorAll('[data-cleanup-select]').forEach(input => input.addEventListener('change', function () {
+      const item = rows.find(row => text(row.id) === this.dataset.cleanupSelect);
+      if (item) item._selected = this.checked;
+    }));
+    document.getElementById('cleanupSkip').addEventListener('click', () => { state.cleanup = null; closeWorkspace(); query('debloatApps', { includeOther: state.debloatIncludeOther }); });
+    const apply = document.getElementById('cleanupApply');
+    if (apply) apply.addEventListener('click', function () {
+      const ids = rows.filter(item => item._selected).map(item => text(item.id));
+      if (!ids.length) return showToast(false, 'Nothing selected', 'Select a safe leftover or keep all leftovers.');
+      requestConfirmation('debloatCleanup', { session: cleanup.session, ids }, this, 'Remove approved leftovers (' + ids.length + ')?', 'TaC9 will run one final ownership and path safety check before removal.');
+    });
+  }
+
+  function renderProtections() {
+    const rows = array(state.data.debloatApps);
+    const guardedApps = rows.filter(item => isLockedDebloatItem(item) || isWarningDebloatItem(item) || isXboxItem(item));
+    const boundaries = [
+      ['Registry data', 'Registry keys, values, and hives never enter the leftover-removal candidate list.'],
+      ['Windows services', 'Services and service configuration are excluded from Debloat leftover cleanup.'],
+      ['Scheduled tasks', 'Task Scheduler entries are never deleted by the Debloat cleanup pass.'],
+      ['Drivers and device packages', 'Display, audio, chipset, controller, and other driver packages remain locked.'],
+      ['Frameworks and shared runtimes', 'VCLibs, UI.Xaml, .NET Native, Windows App Runtime, and shared component runtimes stay locked.'],
+      ['Windows system locations', 'WindowsApps, WinSxS, System32, AppRepository, Installer, component-store, and operating-system paths are refused.'],
+      ['Shell and security components', 'Taskbar, Start, Search, Settings, Shell Experience, Windows Security, account, and sign-in foundations stay locked when Windows marks them as system components.'],
+      ['Ambiguous or shared leftovers', 'Only high-confidence files, folders, and shortcuts owned by a removed app can be offered for review.'],
+      ['Rollback evidence', 'Cleanup manifests, refusals, failures, and the pre-change package state are saved for recovery and support.']
+    ];
+    setWorkspaceChrome('<button class="secondary-button" id="protectionRefresh"><i data-lucide="refresh-cw"></i> Refresh inventory</button>', 'Locked boundaries cannot be overridden. Warning-gated installed apps can be removed only after explicit confirmation; registry data remains non-deletable.', boundaries.length + guardedApps.length + ' protections');
+    const boundaryMarkup = boundaries.map(item => `<article class="control-row"><i data-lucide="shield-check" style="color:var(--green)"></i><div class="control-copy"><strong>${escapeHtml(item[0])}</strong><span>${escapeHtml(item[1])}</span><small>Hard protection - never selectable in Debloat cleanup</small></div><div class="control-state"><strong>LOCKED</strong>Always enforced</div><span></span></article>`).join('');
+    const appMarkup = guardedApps.length ? guardedApps.map(item => {
+      const xbox = isXboxItem(item);
+      const locked = isLockedDebloatItem(item);
+      const stateLabel = locked ? 'LOCKED' : xbox ? 'YES / NO CHOICE' : 'WARNING REQUIRED';
+      const detail = locked ? 'Cannot be selected' : xbox ? 'Asked at every uninstall' : 'Selectable after warning';
+      const icon = locked ? 'lock-keyhole' : xbox ? 'gamepad-2' : 'triangle-alert';
+      const color = locked ? 'var(--green)' : 'var(--amber)';
+      return `<article class="control-row"><i data-lucide="${icon}" style="color:${color}"></i><div class="control-copy"><strong>${escapeHtml(item.displayName)}</strong><span>${escapeHtml(item.notes, xbox ? 'Included only when Yes is selected for Xbox removal.' : 'Removing this package may affect Windows or dependent apps.')}</span><small>${escapeHtml(item.source)} - ${escapeHtml(debloatRisk(item))} - ${escapeHtml(item.status, 'Detected')}</small></div><div class="control-state"><strong>${stateLabel}</strong>${detail}</div><span></span></article>`;
+    }).join('') : '<div class="loading-state">No locked, warning-gated, or Xbox package entries are currently detected.</div>';
+    document.getElementById('workspaceBody').innerHTML = `<div class="eyebrow" style="margin-bottom:9px">Locked cleanup boundaries</div><div class="control-list">${boundaryMarkup}</div><div class="eyebrow" style="margin:18px 0 9px">Detected protected and choice-controlled apps</div><div class="control-list">${appMarkup}</div>`;
+    document.getElementById('workspaceFooterActions').innerHTML = '<button class="primary-button" id="protectionDone"><i data-lucide="check"></i> Done</button>';
+    document.getElementById('protectionRefresh').addEventListener('click', () => query('debloatApps', { includeOther: true, includeProtected: true }));
+    document.getElementById('protectionDone').addEventListener('click', () => {
+      closeWorkspace();
+      query('debloatApps', { includeOther: state.debloatIncludeOther });
+    });
+  }
+
+  function codPayload() {
+    const path = document.getElementById('codShaderPath');
+    return { profile: state.cod.profile, store: state.cod.store, shaderCachePath: path ? path.value.trim() : state.cod.shaderCachePath };
+  }
+
+  function normalizeCodProfile(value) {
+    const normalized = text(value, 'mw4-retail').toLowerCase();
+    return normalized === 'mw4' ? 'mw4' : normalized === 'bops7' || normalized === 'cod25' ? 'bops7' : 'mw4-retail';
+  }
+
+  function updateCodOperationProfiles() {
+    const retail = state.cod.profile === 'mw4-retail';
+    const profileName = retail ? 'MW4' : state.cod.profile === 'bops7' ? 'Black Ops 7' : 'MW4 Beta';
+    const storeName = state.cod.store === 'steam' ? 'Steam' : state.cod.store === 'xbox' ? 'Xbox App' : 'Battle.net';
+    const singleFile = state.cod.profile !== 'bops7';
+    const managedFiles = singleFile ? `${profileName} player configuration file` : `${profileName} player files`;
+    const managedFilesWithArticle = singleFile ? `the ${managedFiles}` : `both ${managedFiles}`;
+    core.operationProfiles.cod = {
+      kicker: 'COD Configuration',
+      title: `Installing ${profileName} configuration`,
+      description: retail ? 'The existing players\\s.1.0.cod26.txt is backed up, preserving this PC\'s hardware metadata. Only a verified MW4 shader cache is cleared.' : `${singleFile ? 'The' : 'Both'} ${managedFiles} and the selected ${storeName} shader-cache path are validated before replacement.`,
+      stages: ['Game closed', 'Path safety', 'Original backup', 'Install', 'Hash verify'],
+      messages: retail
+        ? ['Checking that MW4 is closed.', 'Checking the CPU worker count, existing s.1.0.cod26.txt, and selected MW4 cache path.', 'Saving the original configuration before installation.', 'Applying the MW4 config with this PC\'s CPU worker count and hardware metadata preserved. Clearing a verified cache, or skipping cleanup if none is available.', 'Reading the saved configuration back to verify the installation.']
+        : [`Checking that ${profileName} is closed.`, `Checking the CPU worker count and selected ${profileName} ${storeName} folders.`, 'Saving the original configuration before installation.', `Installing ${managedFilesWithArticle} with the CPU worker count and clearing the recognized shader cache.`, `Reading ${singleFile ? 'the saved config file' : 'both saved config files'} back to verify the installation.`],
+      policy: retail ? 'Launch MW4 once and close it before installing. Missing or unconfirmed shader locations skip cleanup while the config still applies. Links, junctions, and unsafe paths are refused. Any player-file failure rolls back from the pre-install snapshot.' : 'Any player-file failure rolls back from the pre-install snapshot. Links, junctions, and unrecognized shader paths are refused.',
+      done: `${profileName} configuration verified`,
+      status: `${profileName} ${storeName} configuration install complete`
+    };
+    core.operationProfiles.codRestore = {
+      ...core.operationProfiles.codRestore,
+      title: `Restoring first-seen ${managedFiles}`,
+      description: `${singleFile ? 'The current file is' : 'The current files are'} backed up before the original snapshot is restored.`,
+      messages: [`Checking that ${profileName} is closed.`, 'Validating the complete first-seen backup.', `Saving ${singleFile ? 'the current player configuration file' : 'the current player files'} before restore.`, `Restoring ${managedFilesWithArticle} atomically.`, 'Verifying the restored snapshot and recording history.'],
+      done: `${profileName} original configuration restored`,
+      status: `${profileName} original configuration restore complete`
+    };
+  }
+
+  function updateCodLayout() {
+    const retail = state.cod.profile === 'mw4-retail';
+    steamButton.hidden = state.cod.profile === 'mw4';
+    document.getElementById('codShaderPath').placeholder = retail ? 'Optional verified MW4 shader-cache path' : '';
+    document.getElementById('codInstallNote').textContent = retail
+      ? 'Launch MW4 once, then close it. The config is backed up and this PC\'s hardware metadata is preserved. Shader cleanup skips if no verified cache is found.'
+      : 'A timestamped rollback copy is created before any file is changed.';
+  }
+
+  function selectCodOption(kind, value) {
+    state.cod[kind] = value;
+    if (state.cod.profile === 'mw4' && state.cod.store === 'steam') state.cod.store = 'battlenet';
+    updateCodLayout();
+    state.cod.shaderCachePath = '';
+    const path = document.getElementById('codShaderPath');
+    if (path) path.value = '';
+    document.querySelectorAll('[data-cod-profile]').forEach(button => button.classList.toggle('active', button.dataset.codProfile === state.cod.profile));
+    document.querySelectorAll('[data-cod-store]').forEach(button => button.classList.toggle('active', button.dataset.codStore === state.cod.store));
+    updateCodOperationProfiles();
+    query('codState', codPayload());
+  }
+
+  function renderCod(data) {
+    data = data || {};
+    state.cod.profile = normalizeCodProfile(data.profile || state.cod.profile);
+    const retail = state.cod.profile === 'mw4-retail';
+    updateCodLayout();
+    state.cod.store = text(data.store, state.cod.store).toLowerCase();
+    state.cod.shaderCachePath = text(data.shaderCachePath, state.cod.shaderCachePath);
+    updateCodOperationProfiles();
+    document.querySelectorAll('[data-cod-profile]').forEach(button => button.classList.toggle('active', button.dataset.codProfile === state.cod.profile));
+    document.querySelectorAll('[data-cod-store]').forEach(button => button.classList.toggle('active', button.dataset.codStore === state.cod.store));
+    const path = document.getElementById('codShaderPath');
+    if (path && document.activeElement !== path) path.value = state.cod.shaderCachePath;
+    const detected = retail ? normalizeBoolean(data.targetConfigExists) : normalizeBoolean(data.gameDetected);
+    const cacheExists = normalizeBoolean(data.shaderCacheExists);
+    const installed = normalizeBoolean(data.installed);
+    const backup = normalizeBoolean(data.backupAvailable);
+    const workerCount = Number(data.workerCount);
+    const cpuReady = Number.isInteger(workerCount) && workerCount >= 1 && workerCount <= 16 && !!text(data.cpuSummary).trim();
+    const cpuError = text(data.cpuDetectionError) || (cpuReady ? '' : 'CPU information is unavailable. Click Refresh to try again.');
+    document.getElementById('codDetectionBadge').innerHTML = `<span class="dot"></span> ${retail ? detected ? 'MW4 config found' : 'Launch MW4 once' : detected ? 'Game detected' : 'Game path not detected'}`;
+    document.getElementById('codConfigurationStatus').innerHTML = `<span class="dot"></span> ${retail && !detected ? 'Launch MW4 once' : cpuError ? 'CPU check needed' : installed ? 'TaC9 configuration installed' : 'Ready to install'}`;
+    setStep('codLocationStatus', retail ? cacheExists : detected, retail ? cacheExists ? 'Cache found' : 'Optional' : detected ? 'Verified' : 'Select path');
+    setStep('codPlayerStatus', installed && !cpuError, retail && !detected ? 'File missing' : cpuError ? 'Check CPU' : installed ? 'Installed' : 'Ready');
+    setStep('codShaderStatus', cacheExists, cacheExists ? text(data.shaderFileCount, '0') + ' files' : retail ? 'Cleanup skipped' : 'Folder not found');
+    const configFiles = array(data.configFiles).filter(file => file && text(file.name));
+    const fileState = configFiles.length
+      ? configFiles.map(file => `${text(file.name)}: ${text(file.state, 'Unknown')}`).join(' / ')
+      : [text(data.configZero, 'Unknown'), text(data.configOne)].filter(value => value && value !== 'Unavailable').join(' / ');
+    document.getElementById('codPlayerDetail').textContent = text(data.playerRoot, 'Player root not detected') + ' - ' + (fileState || 'Unknown') + (retail && !detected ? ' - Launch MW4 once to create s.1.0.cod26.txt, then close the game and click Refresh.' : '');
+    document.getElementById('codWorkerDetail').textContent = cpuError || text(data.cpuSummary, 'The CPU worker count will be checked during installation.');
+    document.getElementById('codShaderDetail').textContent = cacheExists ? text(data.shaderFileCount, '0') + ' recognized files (' + formatBytes(data.shaderBytes) + ') will be cleared after backup.' : retail ? 'No verified MW4 shader cache was found. Cleanup will be skipped; the configuration can still be installed.' : 'No shader-cache folder was found at the selected path. If you have not cleared it, check the game location.';
+    document.getElementById('codRestoreButton').disabled = !backup;
+    document.getElementById('codApplyButton').disabled = !!cpuError || (retail ? !detected : !detected && !state.cod.shaderCachePath);
+  }
+
+  function setStep(id, good, label) {
+    const element = document.getElementById(id);
+    setTextIfChanged(element, label);
+    element.classList.toggle('pending', !good);
+  }
+
+  function selectRecommendedDebloat(rows) {
+    rows.forEach(item => {
+      item._selected = isInstalledDebloatItem(item) && normalizeBoolean(item.recommended) && !isLockedDebloatItem(item) && !isWarningDebloatItem(item) && !isXboxItem(item);
+    });
+  }
+
+  function renderDebloat(rows, forceRecommended) {
+    rows = array(rows);
+    rows.forEach(item => {
+      if (typeof item._selected !== 'boolean') item._selected = isInstalledDebloatItem(item) && normalizeBoolean(item.selected) && !isLockedDebloatItem(item) && !isXboxItem(item);
+      if (!isInstalledDebloatItem(item) || isLockedDebloatItem(item) || isXboxItem(item)) item._selected = false;
+    });
+    if (forceRecommended) selectRecommendedDebloat(rows);
+    const installedCount = rows.filter(isInstalledDebloatItem).length;
+    document.getElementById('debloatDetectedCount').textContent = installedCount + ' installed / ' + rows.length + ' catalog';
+    const draw = () => {
+      const term = text(document.getElementById('debloatSearch').value).trim().toLowerCase();
+      const filtered = rows.filter(item => !term || [item.displayName, item.publisher, item.category, item.source].some(value => searchText(value).includes(term)));
+      const table = document.getElementById('debloatTable');
+      table.innerHTML = '<div class="table-row header"><span></span><span>Application</span><span>Publisher</span><span>Source</span><span>Safety</span></div>' + (filtered.length ? filtered.map(item => {
+        const locked = isLockedDebloatItem(item);
+        const warning = isWarningDebloatItem(item);
+        const xbox = isXboxItem(item);
+        const installed = isInstalledDebloatItem(item);
+        const risk = !installed ? 'Not installed' : locked ? 'Locked' : xbox ? 'Xbox choice' : warning ? 'Protected - warning' : debloatRisk(item);
+        return `<label class="table-row"><span><input class="native-check" type="checkbox" data-debloat-select="${escapeHtml(item.id)}" ${item._selected ? 'checked' : ''} ${!installed || locked || xbox ? 'disabled' : ''}></span><strong>${escapeHtml(item.displayName)}</strong><span>${escapeHtml(item.publisher)}</span><span>${escapeHtml(item.source)}</span><span class="${!installed || locked ? 'status-protected' : warning || xbox ? 'risk review' : 'status-safe'}"><span class="dot"></span> ${escapeHtml(risk)}</span></label>`;
+      }).join('') : '<div class="table-empty">No installed applications match this search.</div>');
+      document.querySelectorAll('[data-debloat-select]').forEach(input => input.addEventListener('change', function () {
+        const item = rows.find(row => text(row.id) === this.dataset.debloatSelect);
+        if (item) item._selected = this.checked;
+        updateDebloatSelection(rows);
+      }));
+      updateDebloatSelection(rows);
+    };
+    document.getElementById('debloatSearch').oninput = draw;
+    document.getElementById('debloatRecommended').onclick = () => {
+      if (state.debloatIncludeOther) {
+        state.debloatIncludeOther = false;
+        state.debloatAutoSelectRecommended = true;
+        if (state.debloatRecommendedRows && state.debloatRecommendedRows.length) {
+          state.data.debloatApps = state.debloatRecommendedRows;
+          renderDebloat(state.debloatRecommendedRows, true);
+          showToast(true, 'Recommended debloat selected', 'The tested Recommended Debloat apps are checked. A live installed-app refresh is running in the background.');
+        } else {
+          showToast(true, 'Recommended debloat loading', 'Loading the installed apps covered by the tested Recommended Debloat catalog.');
+        }
+        query('debloatApps', { includeOther: false });
+        return;
+      }
+      selectRecommendedDebloat(rows);
+      draw();
+      const count = rows.filter(item => item._selected).length;
+      showToast(true, count ? 'Recommended debloat selected' : 'Recommended debloat is clear', count ? count + ' installed recommended app' + (count === 1 ? ' is' : 's are') + ' checked. Review the list, then choose Remove selected apps.' : 'None of the recommended removable apps are currently installed.');
+    };
+    document.getElementById('debloatSelectSafe').onclick = () => { rows.forEach(item => { item._selected = isInstalledDebloatItem(item) && !isLockedDebloatItem(item) && !isWarningDebloatItem(item) && !isXboxItem(item); }); draw(); };
+    draw();
+  }
+
+  function updateDebloatSelection(rows) {
+    const count = rows.filter(item => item._selected && isInstalledDebloatItem(item) && !isLockedDebloatItem(item) && !isXboxItem(item)).length;
+    const xboxCount = rows.filter(item => isInstalledDebloatItem(item) && isXboxItem(item)).length;
+    setTextIfChanged('debloatSelectionCount', count);
+    document.getElementById('debloatSelectionDetail').textContent = count ? count + ' application' + (count === 1 ? '' : 's') + ' selected; Xbox choice is asked at apply' : xboxCount ? 'No regular apps selected; Xbox choice is available at apply' : 'No applications selected';
+    document.getElementById('debloatApplyButton').disabled = count === 0 && xboxCount === 0;
+  }
+
+  function normalizeNvidiaDriverVersion(value) {
+    const version = text(value).trim();
+    const publicVersion = /^(\d{3})\.(\d{2})$/.exec(version);
+    if (publicVersion) return publicVersion[1] + publicVersion[2];
+    const windowsVersion = /^\d+\.\d+\.(\d+)\.(\d{1,4})$/.exec(version);
+    return windowsVersion ? windowsVersion[1].slice(-1) + windowsVersion[2].padStart(4, '0') : '';
+  }
+
+  function renderGpu(data) {
+    data = data || {};
+    // Queries may carry fields from an older build. Only an explicitly current
+    // run or this page's operation result can describe an installation outcome.
+    const currentRun = normalizeBoolean(data.currentRun) ? data : {};
+    const audit = (state.gpuLast ? state.gpuLast.audit : currentRun.audit) || {};
+    const stage = text(currentRun.stage, currentRun.status);
+    const completedWithWarnings = state.gpuLast ? state.gpuLast.warning : normalizeBoolean(currentRun.warning) || currentRun.status === 'CompletedWithWarnings';
+    const displayWarnings = array(state.gpuLast ? state.gpuLast.displayWarnings : currentRun.displayWarnings || audit.displaySettingsWarnings).map(item => text(item)).filter(Boolean);
+    const completionWarnings = [...new Set(array(state.gpuLast ? state.gpuLast.warnings : currentRun.warnings).concat(displayWarnings, array(state.gpuLast ? state.gpuLast.companionWarnings : currentRun.companionWarnings || audit.companionWarnings)).map(item => text(item)).filter(Boolean))];
+    const previousDriver = text(data.previousDriver).trim();
+    const previousVersion = normalizeNvidiaDriverVersion(previousDriver);
+    const currentVersion = normalizeNvidiaDriverVersion(data.currentDriver);
+    const alreadyInstalled = data.rollbackStatus === 'AlreadyInstalled' || !!(previousVersion && currentVersion && previousVersion === currentVersion);
+    const canRollback = normalizeBoolean(data.canRollback) && !!previousDriver && !alreadyInstalled;
+    const rollbackReason = text(data.rollbackReason, alreadyInstalled ? 'The saved driver is already installed. No different previous driver is available.' : text(data.recoveryError, 'Rollback is unavailable until an install has saved a verified previous driver version.'));
+    rollbackButton.disabled = !canRollback;
+    document.getElementById('gpuRollbackVersion').textContent = alreadyInstalled ? 'Already installed' : canRollback ? previousDriver : data.rollbackStatus === 'Unavailable' || previousDriver ? 'Unavailable' : 'No backup';
+    document.getElementById('gpuRollbackDescription').textContent = alreadyInstalled ? rollbackReason : rollbackDescription;
+    rollbackButton.title = canRollback ? 'Reinstall your saved previous driver' : rollbackReason;
+    document.getElementById('gpuWorkflowState').textContent = completedWithWarnings ? 'Complete with notes' : state.gpuLast ? (state.gpuLast.success ? 'Complete' : 'Stopped safely') : text(stage, 'Ready');
+    const reportedDriver = text(data.currentDriver, text(currentRun.selectedDriver));
+    if (reportedDriver) document.getElementById('gpuDriverVersion').textContent = reportedDriver;
+    document.getElementById('gpuPackageStatus').textContent = normalizeBoolean(audit.packageVerified) ? 'NVCleanstall package verified' : 'Package verification pending';
+    const auditRows = [
+      ['GPU utility preflight', normalizeBoolean(audit.gpuAppsClosed), Array.isArray(audit.closedGpuApps) && audit.closedGpuApps.length ? audit.closedGpuApps.length + ' closed' : normalizeBoolean(audit.gpuAppsClosed) ? 'Clear' : 'Pending'],
+      ['NVCleanstall ' + text(audit.nvCleanstallVersion, ''), normalizeBoolean(audit.packageVerified), normalizeBoolean(audit.nvCleanstallCompleted) ? 'Verified' : normalizeBoolean(audit.nvCleanstallLaunched) ? 'Running' : 'Pending'],
+      ['DDU cleanup', normalizeBoolean(audit.dduVerified), normalizeBoolean(audit.dduVerified) ? 'Log verified' : normalizeBoolean(audit.dduCompleted) ? 'Unverified' : 'Pending'],
+      ['Clean driver install', normalizeBoolean(audit.driverInstalled), normalizeBoolean(audit.driverInstalled) ? 'Verified' : 'Pending'],
+      ['NVIDIA profile', normalizeBoolean(audit.profileApplied), normalizeBoolean(audit.profileApplied) ? 'Applied' : 'Pending'],
+      ['Display settings', normalizeBoolean(audit.displaySettingsApplied), displayWarnings.length ? 'Display warnings' : normalizeBoolean(audit.displaySettingsApplied) ? 'Applied' : normalizeBoolean(audit.displaySettingsAttempted) ? 'Not applied' : 'Pending', displayWarnings.length > 0]
+    ];
+    const auditHtml = `<div class="gpu-audit">${auditRows.map(row => `<div class="gpu-audit-row"><span>${escapeHtml(row[0])}</span><strong class="${row[3] ? 'display-warning' : row[1] ? '' : 'pending'}">${escapeHtml(row[2])}</strong></div>`).join('')}</div>`;
+    const warningHtml = completedWithWarnings && completionWarnings.length ? `<ul class="gpu-display-warnings">${completionWarnings.map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ul>` : '';
+    if (state.gpuLast) {
+      document.getElementById('gpuLastTime').textContent = state.gpuLast.time;
+      document.getElementById('gpuLastResult').innerHTML = `<strong style="color:${completedWithWarnings ? 'var(--amber)' : state.gpuLast.success ? 'var(--green)' : 'var(--orange)'}">${escapeHtml(completedWithWarnings ? 'Driver installed with notes' : state.gpuLast.label)}.</strong><br><br>${escapeHtml(state.gpuLast.message)}${warningHtml}${auditHtml}`;
+    } else {
+      document.getElementById('gpuLastTime').textContent = text(stage, 'Ready');
+      const summary = completedWithWarnings ? 'Driver installed with notes.' : currentRun.lastError ? 'This run stopped safely.' : 'GPU tools ready.';
+      const detail = completedWithWarnings ? 'The driver installation finished. Review the notes below.' : text(currentRun.lastError);
+      document.getElementById('gpuLastResult').innerHTML = `<strong style="color:${completedWithWarnings ? 'var(--amber)' : currentRun.lastError ? 'var(--orange)' : '#79bdff'}">${escapeHtml(summary)}</strong>${detail ? '<br><br>' + escapeHtml(detail) : ''}${warningHtml}${auditHtml}`;
+    }
+  }
+
+  function renderIslc(data) {
+    data = data || {};
+    const fields = document.querySelectorAll('[data-screen="islc"] .config-field strong');
+    if (fields[0]) setTextIfChanged(fields[0], text(data.ram, '--') + ' GB detected');
+    if (fields[1]) setTextIfChanged(fields[1], text(data.listSize, '--') + ' MB');
+    if (fields[2]) setTextIfChanged(fields[2], text(data.freeMemory, '--') + ' MB');
+    if (fields[3]) setTextIfChanged(fields[3], text(data.timer, '--') + ' ms - ' + text(data.polling, '--') + ' ms');
+    document.getElementById('islcLiveState').textContent = normalizeBoolean(data.running) ? 'Running' : normalizeBoolean(data.prepared) ? 'Prepared' : 'Not prepared';
+  }
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  function formatDuration(totalSeconds) {
+    let seconds = Math.max(0, Math.round(Number(totalSeconds) || 0));
+    const hours = Math.floor(seconds / 3600);
+    seconds -= hours * 3600;
+    const minutes = Math.floor(seconds / 60);
+    seconds -= minutes * 60;
+    if (hours) return hours + 'h ' + String(minutes).padStart(2, '0') + 'm';
+    if (minutes) return minutes + 'm ' + String(seconds).padStart(2, '0') + 's';
+    return seconds + 's';
+  }
+
+  
+
+  
+
+  
+
+  
+
+  
+
+  function formatSensor(reading) {
+    const value = Number(reading.value);
+    const unit = text(reading.unit);
+    if (!Number.isFinite(value)) return '--';
+    const digits = unit === 'V' ? 3 : unit === 'x' || unit === 'C' || unit === 'W' || unit === 'A' ? 2 : (unit === 'MHz' ? 0 : 1);
+    return value.toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits }) + (unit ? ' ' + (unit === 'C' ? '°C' : unit) : '');
+  }
+
+  
+
+  
+
+  
+
+  
+
+  function handleQuery(message) {
+    if (window.TaC9StartupManager.handleQuery(message)) return;
+    if (window.TaC9WindowsPreferences.handleQuery(message)) return;
+    if (message.key === 'windowsPersonalTweaks') {
+      const result = message.data || {};
+      if (String(result.requestId) !== String(state.personalTweaks.request)) return;
+      state.loading.delete(message.key);
+      if (message.success && Array.isArray(result.items)) state.data[message.key] = result;
+      else {
+        state.personalTweaks.error = text(message.message, 'The tweak list could not be loaded.');
+      }
+      if (state.workspace === 'personal-tweaks') renderPersonalTweaks();
+      return;
+    }
+    if (message.key === 'codState' && message.success && message.data) {
+      const response = message.data;
+      if ((response.profile && normalizeCodProfile(response.profile) !== state.cod.profile) ||
+          (response.store && text(response.store).toLowerCase() !== state.cod.store)) return;
+    }
+    state.loading.delete(message.key);
+    if (message.key === 'windowsPersonal') {
+      if (state.personalRefreshQueued) {
+        state.personalRefreshQueued = false;
+        query('windowsPersonal');
+      } else if (message.success && typeof message.data?.backupAvailable === 'boolean') {
+        state.data.windowsPersonal = message.data;
+        state.personalReadError = '';
+      } else {
+        delete state.data.windowsPersonal;
+        state.personalReadError = message.success ? 'Personal Settings returned an incomplete response.' : text(message.message, 'Personal Settings could not be loaded.');
+      }
+      if (state.workspace === 'personal') renderPersonal();
+      return;
+    }
+    if (message.key === 'windowsCardSettings') return handleCardSettingsQuery(message);
+    if (message.key === 'windowsValorantCheck') {
+      const report = message.data;
+      if (message.success && report && Number(report.schema || report.schemaVersion) === 1 && Array.isArray(report.rows)) {
+        state.data.windowsValorantCheck = report;
+        state.valorantQueryError = '';
+      } else {
+        state.valorantQueryError = text(message.message, 'Windows and Vanguard status could not be verified.');
+        if (message.success) state.valorantQueryError = 'The checker did not return a complete report.';
+      }
+      if (state.workspace === 'valorant-checker') renderWorkspace();
+      return;
+    }
+    if (!message.success) {
+      if (message.key === 'codState') {
+        document.getElementById('codWorkerDetail').textContent = text(message.message, 'CPU information is unavailable. Click Refresh to try again.');
+        document.getElementById('codApplyButton').disabled = true;
+      }
+      if (state.workspace && !state.cardDetails && workspaceConfig[state.workspace] && workspaceConfig[state.workspace].query === message.key) {
+        document.getElementById('workspaceStatus').textContent = 'Unavailable';
+        document.getElementById('workspaceBody').innerHTML = `<div class="loading-state">${escapeHtml(message.message, 'The live state could not be loaded.')}</div>`;
+      }
+      showToast(false, 'Live state unavailable', message.message);
+      
+      return;
+    }
+    if (message.key === 'windowsCatalog') {
+      message.data = array(message.data).filter(row => Number(row.order) !== 6);
+      const cardCount = document.getElementById('coverageWindowsCardCount');
+      if (cardCount) cardCount.textContent = message.data.length + ' / ' + message.data.length;
+      const previous = array(state.data.windowsCatalog);
+      array(message.data).forEach(row => {
+        const old = previous.find(item => Number(item.order) === Number(row.order));
+        if (old && typeof old._selected === 'boolean') row._selected = old._selected;
+      });
+    }
+    state.data[message.key] = message.data;
+    if (message.key === 'windowsServices') {
+      const serviceCount = array(message.data).length;
+      ['dashboardServiceCount', 'coverageServiceCount'].forEach(id => {
+        const element = document.getElementById(id);
+        if (element) element.textContent = serviceCount + ' / ' + serviceCount;
+      });
+    }
+    if (message.key === 'codState') renderCod(message.data);
+    if (message.key === 'debloatApps') {
+      if (!state.debloatIncludeOther) {
+        state.debloatRecommendedRows = array(message.data);
+        renderDebloat(message.data, state.debloatAutoSelectRecommended);
+        state.debloatAutoSelectRecommended = false;
+      } else {
+        renderDebloat(message.data);
+      }
+    }
+    if (message.key === 'gpuState') renderGpu(message.data);
+    if (message.key === 'islcState') renderIslc(message.data);
+    
+    if (state.workspace && workspaceConfig[state.workspace] && workspaceConfig[state.workspace].query === message.key) renderWorkspace();
+  }
+
+  function handleOperationResult(message) {
+    if (window.TaC9StartupManager.handleResult(message)) return;
+    if (window.TaC9WindowsPreferences.handleResult(message)) return;
+    if (['windowsApplyPersonalTweak','windowsUndoPersonalTweak'].includes(message.key)) {
+      const result = message.data || {};
+      const pending = state.personalTweaks.pending;
+      if (!pending || pending.key !== message.key || pending.requestId !== result.requestId || (result.id && result.id !== pending.id)) return;
+      state.personalTweaks.pending = null;
+      state.personalTweaks.result = { id: pending.id, success: !!message.success && result.success !== false, message: pending.label + ' — ' + text(result.message || message.message) };
+      if (normalizeBoolean(result.restartRequired)) state.personalTweaks.result.message += ' ' + (window.TaC9I18n?.t('Restart required') || 'Restart required');
+      if (state.workspace === 'personal-tweaks') query('windowsPersonalTweaks');
+      else delete state.data.windowsPersonalTweaks;
+      return;
+    }
+    if (['windowsValorantRepair', 'windowsValorantRestore'].includes(message.key)) {
+      const data = message.data || {};
+      const report = data.report;
+      if (report && Number(report.schema || report.schemaVersion) === 1 && Array.isArray(report.rows)) state.data.windowsValorantCheck = report;
+      const success = !!message.success && data.success !== false;
+      const restartRequired = normalizeBoolean(data.restartRequired) || normalizeBoolean(report && report.restartRequired);
+      state.valorantLastResult = { success, restartRequired, message: text(data.message || message.message, 'Review the checker results.'), failures: array(data.failures) };
+      if (state.workspace === 'valorant-checker') renderWorkspace();
+      showToast(success, !success ? 'Repair needs attention' : restartRequired ? 'Restart and recheck required' : 'Review checker results', state.valorantLastResult.message, restartRequired);
+      query('windowsValorantCheck');
+      return;
+    }
+    if (message.key === 'windowsCacheCleanup') {
+      state.data.windowsCacheCleanup = message.data || {};
+      if (state.workspace === 'cache-cleanup') renderWorkspace();
+    }
+    if (message.key === 'codOpenFolder') {
+      state.codFolderOpening = false;
+      const button = document.getElementById('codOpenFolderButton');
+      button.disabled = false;
+      button.removeAttribute('aria-busy');
+      showToast(!!message.success, message.success ? 'Config folder opened' : 'Config folder unavailable', message.message);
+      return;
+    }
+    let data = message.data || {};
+    if (!core.nativeRuntime && message.key === 'debloatApply') {
+      data = {
+        cleanupSession: 'preview-session',
+        cleanupCandidates: [
+          { id: 'candidate-0001', appNames: ['Selected application'], kind: 'Folder', confidence: 'High', target: 'C:\\Users\\User\\AppData\\Local\\SelectedApplication', reason: 'Owned by the removed application', selected: true }
+        ]
+      };
+    }
+    const gpuWarning = !!message.success && ['gpu', 'gpuChoose', 'gpuRestore'].includes(message.key) && normalizeBoolean(data.warning);
+    showToast(!!message.success, gpuWarning ? 'Driver installed with notes' : message.success ? 'Operation complete' : 'Operation stopped safely', message.message, gpuWarning);
+    if (message.key === 'gpu' || message.key === 'gpuChoose' || message.key === 'gpuRestore') {
+      const gpuLabels = { gpu: 'Automatic GPU Debloat', gpuChoose: 'Selected-driver GPU Debloat', gpuRestore: 'Driver rollback' };
+      state.gpuLast = {
+        key: message.key,
+        success: !!message.success,
+        warning: gpuWarning,
+        displayWarnings: gpuWarning ? array(data.displayWarnings) : [],
+        warnings: gpuWarning ? array(data.warnings) : [],
+        companionWarnings: gpuWarning ? array(data.companionWarnings) : [],
+        audit: data.audit || {},
+        label: gpuLabels[message.key] || 'GPU operation',
+        message: text(message.message, message.success ? 'The operation completed and its result was accepted.' : 'The operation stopped without reporting success.'),
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      };
+      renderGpu(state.data.gpuState);
+    }
+    
+    const windowsResult = /^windows/.test(text(message.key)) || ['repairFull', 'dism', 'sfc'].includes(message.key);
+    if (state.cardDetails && windowsResult) {
+      state.cardCatalogNeedsRefresh = true;
+      const card = data.card || (data.order && Array.isArray(data.rows) ? data : null);
+      if (card && Number(card.order) === state.cardDetails.order && state.cardQueryOrder === null) {
+        // This state was just read back by the action. Reuse it instead of starting
+        // another engine process and a scan of every Windows control after one edit.
+        state.cardDetails.data = card;
+        state.cardDetails.loading = false;
+        state.cardDetails.error = '';
+        renderCardSettings();
+      } else refreshCardSettings();
+    }
+    if (['windowsApplyPersonal', 'windowsRestorePersonal'].includes(message.key)) {
+      if (state.loading.has('windowsPersonal')) state.personalRefreshQueued = true;
+      if (message.success) {
+        delete state.personalValorantDraft.windowsPersonal;
+        state.personalSearchDraft = null;
+      }
+      query('windowsPersonal');
+      if (state.workspace === 'personal') renderPersonal();
+    }
+    if (!message.success) {
+      if (message.key === 'windowsApplyRegistry' && state.workspace === 'registry') query('windowsRegistry');
+      return;
+    }
+    const key = text(message.key);
+    if (/^windows/.test(key)) {
+      const config = state.workspace && workspaceConfig[state.workspace];
+      if (config && config.query && !state.cardDetails) query(config.query);
+    }
+    if (key === 'gpu' || key === 'gpuChoose' || key === 'gpuRestore' || key === 'npi') query('gpuState');
+    if (key === 'cod' || key === 'codRestore') query('codState', codPayload());
+    if (/^islc/.test(key)) query('islcState');
+    if (key === 'debloatApply') {
+      const candidates = array(data.cleanupCandidates);
+      query('debloatApps', { includeOther: state.debloatIncludeOther });
+      if (candidates.length) {
+        state.cleanup = { session: text(data.cleanupSession), candidates };
+        openWorkspace('leftovers');
+      }
+    }
+    if (key === 'debloatCleanup') {
+      state.cleanup = null;
+      closeWorkspace();
+      query('debloatApps', { includeOther: state.debloatIncludeOther });
+    }
+  }
+
+  function handleCacheRefresh(message) {
+    if (!message) return;
+    if (message.key === 'debloatApps' && state.view === 'debloat' && !state.debloatIncludeOther) {
+      query('debloatApps', { includeOther: false });
+      return;
+    }
+    if (message.key === 'windowsCatalog' && state.workspace && workspaceConfig[state.workspace] && workspaceConfig[state.workspace].query === 'windowsCatalog') {
+      query('windowsCatalog');
+    }
+  }
+
+  function mockData(key, payload) {
+    if (key === 'windowsPersonalTweaks') return { requestId: payload.requestId, items: [] };
+    if (key === 'windowsValorantCheck') return { schema: 1, checkedAt: 'Preview only', summary: 'Open the Windows app to check this PC.', backupAvailable: false, restartRequired: false, gameLaunchVerified: false, rows: [{ id: 'preview', label: 'Live Windows and Vanguard state', status: 'Unknown', value: 'Not checked in browser preview', detail: 'No security status is assumed and no Windows changes are made by this preview.', fixable: false, category: 'Preview' }] };
+    if (key === 'windowsCardSettings') {
+      const card = array(mockData('windowsCatalog', {})).find(row => Number(row.order) === Number(payload.order));
+      if (!card) return {};
+      const examples = [['Foreground scheduler priority', '38', '38'], ['Multiplane overlay path', 'Not configured', '5'], ['Fullscreen optimization behavior', '2', '2'], ['System responsiveness', '20', '10'], ['GPU timeout delay', '10', '10'], ['Network throttling index', 'Disabled (0xFFFFFFFF)', 'Disabled (0xFFFFFFFF)']];
+      return { order: card.order, name: card.name, state: card.soloOnly ? 'Action' : 'Mixed', summary: card.soloOnly ? 'Runs on demand' : '4 of 6 tracked settings match', baseline: { kind: 'FirstSeenAfterExistingTaC9History', capturedAt: '2026-08-26T08:17:23-05:00', warning: 'Preview values. The first-seen baseline may already include earlier TaC9 changes; it is not a factory reset.' }, canApplyCard: true, canRestoreCard: !card.soloOnly, rows: card.soloOnly ? [] : examples.map((row, index) => ({ id: 'preview-setting-' + index, name: row[0], current: row[1], target: row[2], state: row[1] === row[2] ? 'Applied' : 'NotApplied', detail: '', note: '', canApply: row[1] !== row[2], canRestore: row[1] === row[2], reversible: true })) };
+    }
+    if (key === 'windowsPersonal') return { profile: 'ReviewedPersonalSettingsV2', windowsSearch: 'Enable', valorant: null, securityEdition: false, backupAvailable: true, backupPath: 'ReviewedPersonalSettingsV2\\snapshot.json' };
+    if (key === 'windowsCatalog') {
+      const definitions = [
+        [1, 'Gaming', 'Gaming Optimizations'], [2, 'Telemetry', 'Disable Telemetry'], [3, 'Defender', 'Defender Safe Scan CPU / Idle Only'], [4, 'Latency', 'Disable FSO + Latency Registry Edits'], [5, 'Network', 'Network Tweaks'], [7, 'Power', 'TaC-_-9 Power Plan V2'], [38, 'Power', 'TaC-_-9 Power Plan (Original)', true], [8, 'Graphics', 'Graphics / GPU Scheduling'], [9, 'Input', 'Input / USB / Controller Latency'], [10, 'Storage', 'Storage / NVMe Game Loads'], [12, 'Visual', 'Background Noise Reduction'], [13, 'Windows Settings Performance', 'Custom Performance Visual Effects'], [14, 'Windows Settings Performance', 'Disable Notifications'], [15, 'Windows Settings Performance', 'Disable Resume'], [16, 'Windows Settings Performance', 'Disable Xbox Game Bar'], [17, 'Windows Image Repair', 'DISM + SFC Full Repair', true], [18, 'Windows Image Repair', 'DISM RestoreHealth', true], [19, 'Windows Image Repair', 'SFC Scannow', true], [22, 'Privacy', 'Privacy / Activity / Location'], [23, 'Debloat / AI', 'Remove Widgets / Copilot / Windows AI'], [24, 'Browser', 'Microsoft Edge Debloat'], [25, 'File Explorer', 'Explorer Home / Gallery Cleanup'], [26, 'Network', 'Prefer IPv4 + Disable Teredo'], [27, 'Advanced / Caution', 'FULL Disable IPv6 - Caution'], [28, 'System', 'Hibernation / Storage Sense / WPBT'], [29, 'Windows Settings Performance', 'Hard Disable Notification Center'], [30, 'Advanced / Caution', 'Disable RDP Unsigned File Warnings'], [31, 'Windows Image Repair', 'Windows Update Repair', true], [32, 'Windows Image Repair', 'Microsoft Store Repair', true], [33, 'Windows Image Repair', 'Xbox App Repair', true], [34, 'Network Repair / Reset', 'Network Repair - Dual-PC / VPN Safe', true], [35, 'Windows Image Repair', 'Visual C++ Runtime Installer', true], [36, 'Windows Image Repair', 'DirectX Runtime Installer', true], [37, 'Network Repair / Reset', 'Network Reset - Full Repair', true]
+      ];
+      return definitions.map((entry, index) => ({ order: entry[0], category: entry[1], name: entry[2], description: 'Live Windows setting with protected application, verification, and first-seen recovery where supported.', selected: index < 15, soloOnly: !!entry[3], state: index % 3 ? 'Applied' : 'Mixed', summary: 'Live state checked', reversible: !entry[3] }));
+    }
+    if (key === 'windowsServices') return ['DiagTrack', 'SysMain', 'WSearch', 'XboxGipSvc', 'BITS', 'DoSvc', 'WlanSvc', 'WinDefend'].map((name, index) => ({ name, displayName: name === 'WSearch' ? 'Windows Search' : name, targetStartMode: index < 3 ? 'Disabled' : 'Manual', targetState: index < 3 ? 'Stopped' : 'Any', selected: index < 6, liveState: index % 2 ? 'Running' : 'Stopped', current: index % 2 ? 'Automatic / Running' : 'Manual / Stopped', actualName: name }));
+    if (key === 'windowsRegistry') return ['CSRSS Priority', 'TSC Policy', 'Interrupt Steering', 'Threaded DPC', 'IoLatencyCap', 'IOPageLockLimit', 'Queued Presents', 'Core Isolation'].map((name, index) => ({ id: 'registry-' + (index + 1), name, description: 'Validated advanced performance control from the complete Windows profile.', recommended: index % 2 ? 'Enabled' : 'TaC9 best setting', reboot: true, options: [{ label: 'TaC9 recommended', value: 'recommended' }, { label: 'Windows default', value: 'default' }], savedLabel: 'TaC9 recommended', savedValue: 'recommended', liveLabel: 'TaC9 recommended', liveValue: 'recommended' }));
+    if (key === 'gpuState') return { currentDriver: 'Preview', previousDriver: '', canRollback: false };
+    if (key === 'islcState') return { ram: '32', listSize: '18000', freeMemory: '15000', timer: '0.5000', polling: '1000', prepared: true, running: true, path: 'C:\\TaC9\\ISLC.exe' };
+    
+    if (key === 'debloatApps') {
+      if (normalizeBoolean(payload && payload.includeOther)) {
+        return [
+          ['7-Zip', 'Igor Pavlov'],
+          ['Brave', 'Brave Software'],
+          ['Discord', 'Discord Inc.']
+        ].map((item, index) => ({ id: 'other-' + index, displayName: item[0], publisher: item[1], category: 'Other Apps', source: 'Win32', risk: 'Scanned', status: 'Installed', installed: true, selected: false, recommended: false, protected: false, overrideable: false, xbox: false, locked: false, notes: 'Detected installed desktop application.' }));
+      }
+      return [
+        ['Copilot', 'Safe', true],
+        ['Calculator', 'Safe', true],
+        ['ChatGPT', 'Optional', false],
+        ['Clock', 'Safe', false],
+        ['Cross Device Experience Host', 'Gaming', true],
+        ['Dev Home', 'Safe', true],
+        ['Feedback Hub', 'Safe', true],
+        ['Game Bar', 'Xbox', false],
+        ['Gaming Services', 'Xbox', false],
+        ['Game Speech Window', 'Xbox', false],
+        ['Get Help', 'Safe', true],
+        ['LG Monitor App Installer', 'Optional', false],
+        ['Media Player', 'Safe', false],
+        ['Microsoft Bing', 'Gaming', true],
+        ['Microsoft Clipchamp', 'Safe', true],
+        ['Microsoft Family', 'Safe', true],
+        ['Microsoft News', 'Safe', true],
+        ['Microsoft Teams', 'Safe', true],
+        ['Microsoft To Do', 'Safe', true],
+        ['Outlook for Windows', 'Safe', true],
+        ['Paint', 'Safe', true],
+        ['Phone Link', 'Gaming', true],
+        ['Photos', 'Safe', true],
+        ['Power Automate', 'Safe', true],
+        ['Quick Assist', 'Safe', true],
+        ['Solitaire Casual Games', 'Safe', true],
+        ['Sound Recorder', 'Safe', true],
+        ['Sticky Notes', 'Safe', true],
+        ['Weather', 'Safe', true],
+        ['Web Media Extensions', 'Optional', false],
+        ['Webp Image Extension', 'Optional', false],
+        ['WidgetsPlatformRuntime', 'Widgets', true],
+        ['Windows Camera', 'Safe', true],
+        ['Windows Web Experience Pack', 'Widgets', true],
+        ['Xbox', 'Xbox', false],
+        ['Xbox Identity Provider', 'Xbox', false],
+        ['Xbox Live', 'Xbox', false],
+        ['Microsoft 365 / Office Hub', 'Safe', true],
+        ['Microsoft Store', 'Protected', false],
+        ['Microsoft VCLibs Runtime', 'Framework', false]
+      ].map((item, index) => {
+        const risk = item[1];
+        const xbox = risk === 'Xbox';
+        const locked = risk === 'Driver' || risk === 'Framework' || risk === 'System';
+        return {
+          id: 'app-' + index,
+          displayName: item[0],
+          publisher: 'Microsoft',
+          category: xbox ? 'Gaming Debloat - Optional Xbox' : risk === 'Protected' || locked ? 'Protected Windows Apps' : 'Gaming Debloat',
+          source: 'Appx',
+          risk,
+          status: 'Installed',
+          installed: true,
+          selected: item[2],
+          recommended: item[2],
+          protected: risk === 'Protected' || locked,
+          overrideable: risk === 'Protected',
+          xbox,
+          locked,
+          notes: risk === 'Protected' ? 'Removing this protected package can affect Windows features and dependent apps.' : ''
+        };
+      });
+    }
+    if (key === 'codState') {
+      const profile = text(payload.profile, 'mw4-retail');
+      const store = text(payload.store, 'battlenet');
+      const retail = profile === 'mw4-retail';
+      const detectedPath = retail
+        ? (store === 'steam' ? 'C:\\Program Files (x86)\\Steam\\steamapps\\common\\Call of Duty HQ\\cod26\\shadercache' : store === 'xbox' ? 'C:\\XboxGames\\Call of Duty\\Content\\cod26\\shadercache' : 'C:\\Program Files (x86)\\Call of Duty\\_retail_\\cod26\\shadercache')
+        : store === 'steam' && profile === 'bops7'
+        ? 'C:\\Program Files (x86)\\Steam\\steamapps\\common\\Call of Duty HQ\\cod25\\shadercache'
+        : profile === 'bops7'
+        ? (store === 'xbox' ? 'C:\\XboxGames\\Call of Duty\\Content\\cod25\\shadercache' : 'C:\\Program Files (x86)\\Call of Duty\\_retail_\\cod25\\shadercache')
+        : (store === 'xbox' ? 'C:\\XboxGames\\Call of Duty- Modern Warfare 4- Beta\\Content\\cod26\\shadercache' : 'C:\\Program Files (x86)\\Call of Duty\\_beta_\\cod26\\shadercache');
+      const configFiles = profile === 'bops7'
+        ? [{ name: 's.1.0.cod25.txt0', state: 'Different' }, { name: 's.1.0.cod25.txt1', state: 'Different' }]
+        : [{ name: retail ? 's.1.0.cod26.txt' : 's.1.1.bt.cod26.txt', state: 'Different' }];
+      return { profile, profileName: retail ? 'MW4' : profile === 'bops7' ? 'BOPS7' : 'MW4 Beta', store, storeName: store === 'steam' ? 'Steam' : store === 'xbox' ? 'Xbox App' : 'Battle.net', playerRoot: `C:\\Users\\User\\AppData\\Local\\Activision\\Call of Duty\\${profile === 'mw4' ? 'playersBeta' : 'players'}`, configOnly: false, targetConfigExists: true, shaderCleanupSupported: true, shaderCleanupOptional: retail, shaderCleanupAvailable: true, shaderCachePath: text(payload.shaderCachePath, detectedPath), gameDetected: true, playerRootExists: true, configFiles, configFileCount: configFiles.length, installedConfigFileCount: 0, installed: false, shaderCacheExists: true, shaderFileCount: 17, shaderBytes: 114294784, backupAvailable: true, workerCount: 7, cpuSummary: 'Preview example: 8 physical cores. Worker count: 7.' };
+    }
+    return {};
+  }
+
+  document.getElementById('workspaceBack').addEventListener('click', backWorkspace);
+  document.getElementById('confirmCancel').addEventListener('click', cancelConfirmation);
+  document.getElementById('confirmAccept').addEventListener('click', acceptConfirmation);
+  document.getElementById('confirmXboxNo').addEventListener('click', () => updateDebloatConfirmationChoice(false));
+  document.getElementById('confirmXboxYes').addEventListener('click', () => updateDebloatConfirmationChoice(true));
+  document.getElementById('confirmOverlay').addEventListener('click', event => { if (event.target.id === 'confirmOverlay') cancelConfirmation(); });
+  document.getElementById('resultToastClose').addEventListener('click', () => { document.getElementById('resultToast').hidden = true; });
+
+  document.querySelectorAll('[data-workspace]').forEach(button => button.addEventListener('click', () => openWorkspace(button.dataset.workspace)));
+  document.querySelectorAll('[data-confirm-operation]').forEach(button => button.addEventListener('click', function () { requestConfirmation(this.dataset.confirmOperation, {}, this); }));
+  document.querySelectorAll('.nav-button[data-view]').forEach(button => button.addEventListener('click', () => { closeWorkspace(); loadViewData(button.dataset.view); }));
+  document.getElementById('notificationsButton').addEventListener('click', () => showToast(true, 'No pending notifications', 'All current operations are complete and no action requires attention.'));
+  document.getElementById('gpuRefreshButton').addEventListener('click', () => query('gpuState'));
+
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+
+  document.querySelectorAll('[data-cod-profile]').forEach(button => button.addEventListener('click', () => {
+    selectCodOption('profile', button.dataset.codProfile);
+  }));
+  document.querySelectorAll('[data-cod-store]').forEach(button => button.addEventListener('click', () => {
+    selectCodOption('store', button.dataset.codStore);
+  }));
+  document.getElementById('codShaderPath').addEventListener('change', event => { state.cod.shaderCachePath = event.target.value.trim(); query('codState', codPayload()); });
+  document.getElementById('codRefreshButton').addEventListener('click', () => query('codState', codPayload()));
+  document.getElementById('codOpenFolderButton').addEventListener('click', function () {
+    if (state.codFolderOpening) return;
+    if (!core.nativeRuntime) {
+      showToast(false, 'Available in the Windows app', 'Open config folder opens File Explorer when you run the Suite on Windows.');
+      return;
+    }
+    state.codFolderOpening = true;
+    this.disabled = true;
+    this.setAttribute('aria-busy', 'true');
+    core.postNative({ action: 'run', key: 'codOpenFolder', payload: codPayload() });
+  });
+  document.getElementById('codApplyButton').addEventListener('click', function () {
+    if (this.disabled) return;
+    const retail = state.cod.profile === 'mw4-retail';
+    const singleFile = state.cod.profile !== 'bops7';
+    requestConfirmation('cod', codPayload(), this, retail ? 'Install the MW4 configuration?' : 'Install the selected COD configuration?', retail
+      ? 'The existing players\\s.1.0.cod26.txt will be backed up and replaced atomically, preserving this PC\'s hardware metadata and applying its CPU worker count. Only a verified MW4 shader cache will be cleared. If no verified cache is found, cleanup is skipped and the config still applies. MW4 must be closed.'
+      : `${singleFile ? 'The player configuration file' : 'Both player files'} will be backed up and replaced atomically. Only the recognized shader cache path will be cleared.`);
+  });
+  document.getElementById('codRestoreButton').addEventListener('click', function () {
+    const singleFile = state.cod.profile !== 'bops7';
+    requestConfirmation('codRestore', codPayload(), this, 'Restore the first-seen COD configuration?', `${singleFile ? 'The current file will' : 'The current files will'} be backed up before ${singleFile ? 'the validated original player configuration file is' : 'both validated original player files are'} restored.`);
+  });
+
+  document.getElementById('debloatScanAll').addEventListener('click', () => {
+    state.debloatIncludeOther = true;
+    query('debloatApps', { includeOther: true });
+  });
+  document.getElementById('debloatProtectionsButton').addEventListener('click', () => openWorkspace('protections'));
+  document.getElementById('debloatApplyButton').addEventListener('click', function () {
+    const rows = array(state.data.debloatApps);
+    const selected = rows.filter(item => item._selected && isInstalledDebloatItem(item) && !isLockedDebloatItem(item) && !isXboxItem(item));
+    const ids = selected.map(item => text(item.id));
+    const protectedNames = selected.filter(isWarningDebloatItem).map(item => text(item.displayName));
+    const xboxCount = rows.filter(item => isInstalledDebloatItem(item) && isXboxItem(item)).length;
+    if (!ids.length && !xboxCount) return showToast(false, 'Nothing selected', 'Select at least one removable application.');
+    const title = ids.length ? 'Review removal of ' + ids.length + ' selected application' + (ids.length === 1 ? '' : 's') + '?' : 'Review Xbox component removal?';
+    requestConfirmation('debloatApply', { ids, removeXbox: false, allowProtected: protectedNames.length > 0, protectedNames }, this, title, 'Choose whether Xbox components should also be removed. Normal uninstallers run first, and safe leftovers are reviewed inside this same premium page.');
+  });
+
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    if (!document.getElementById('confirmOverlay').hidden) cancelConfirmation();
+    else if (state.workspace && document.getElementById('operationOverlay').hidden) backWorkspace();
+  });
+
+  
+  window.TaC9Workspace = { handleQuery, handleOperationResult, handleCacheRefresh, open: openWorkspace, close: closeWorkspace, loadViewData, state };
+  loadViewData(state.view);
+  iconRefresh();
+})();

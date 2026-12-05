@@ -1,0 +1,8 @@
+/* Test controls only. Production layout, typography, artwork, and trim styling stay intact. */
+.visual-preview-controls{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto}
+.visual-preview-button{display:inline-grid;place-items:center;width:24px;height:24px;padding:0;background:#03080b;color:#cbeaff;border:1px solid #36566b;border-radius:3px;cursor:pointer}
+.visual-preview-button:hover{border-color:#70b9ef;background:#082333}
+.visual-preview-button:focus-visible{outline:2px solid #70b9ef;outline-offset:3px}
+.visual-preview-button svg{width:14px;height:14px}
+.visual-preview-boot-controls{position:absolute;bottom:18px;right:18px;z-index:30}
+.visual-preview-boot-controls>span{font:600 10px/1 'Segoe UI',sans-serif;color:#c6cdd3;margin-right:6px}

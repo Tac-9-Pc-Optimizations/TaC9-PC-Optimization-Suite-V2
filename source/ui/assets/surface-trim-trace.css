@@ -1,0 +1,160 @@
+.tac9-surface-trace-target {
+  position: relative;
+  isolation: isolate;
+}
+
+.tac9-surface-trace-target > .tac9-surface-trace {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 110ms ease-out, filter 90ms ease-out;
+}
+
+.tac9-surface-trace-target:not([data-tac9-trace-ready]) > .tac9-surface-trace {
+  opacity: 0 !important;
+}
+
+.tac9-surface-trace rect {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dashoffset: var(--tac9-surface-trace-start);
+  animation: tac9-surface-trace-follow 1.8s linear infinite paused;
+  animation-delay: 0s;
+}
+
+.tac9-surface-trace .trace-blue-trail {
+  stroke: #159cff;
+  stroke-width: 3;
+  opacity: .34;
+  filter: drop-shadow(0 0 1px rgba(0, 120, 255, .58)) drop-shadow(0 0 2px rgba(0, 126, 255, .48));
+}
+
+.tac9-surface-trace .trace-blue-core {
+  stroke: #d8f6ff;
+  stroke-width: 1.15;
+  opacity: .82;
+  filter: drop-shadow(0 0 1px rgba(0, 126, 255, .55));
+}
+
+.tac9-surface-trace .trace-gold-trail {
+  stroke: #ffc400;
+  stroke-width: 3;
+  opacity: .34;
+  filter: drop-shadow(0 0 1px rgba(255, 176, 0, .56)) drop-shadow(0 0 2px rgba(255, 190, 0, .46));
+}
+
+.tac9-surface-trace .trace-gold-core {
+  stroke: #fff4a8;
+  stroke-width: 1.15;
+  opacity: .82;
+  filter: drop-shadow(0 0 1px rgba(255, 196, 0, .54));
+}
+
+.tac9-surface-trace-target:is(:hover, :focus-visible, :focus-within):not(:has(.tac9-surface-trace-target:is(:hover, :focus-visible, :focus-within))) > .tac9-surface-trace,
+.tac9-surface-trace-target.tac9-trace-pressing > .tac9-surface-trace,
+.tac9-surface-trace-target.tac9-trace-rebound > .tac9-surface-trace {
+  opacity: 1;
+}
+
+.tac9-surface-trace-target:is(:hover, :focus-visible, :focus-within):not(:has(.tac9-surface-trace-target:is(:hover, :focus-visible, :focus-within))) > .tac9-surface-trace rect,
+.tac9-surface-trace-target.tac9-trace-pressing > .tac9-surface-trace rect,
+.tac9-surface-trace-target.tac9-trace-rebound > .tac9-surface-trace rect {
+  animation-play-state: running;
+}
+
+.operation-overlay.operation-traces-running .operation-stage.active > .tac9-surface-trace,
+.operation-overlay.operation-traces-running #operationProgress > .tac9-surface-trace,
+.scan-dialog.scan-traces-running .scan-stages > .active > .tac9-surface-trace,
+.scan-dialog.scan-traces-running .scan-progress > .tac9-surface-trace {
+  opacity: 1;
+}
+
+.operation-overlay.operation-traces-running .operation-stage.active > .tac9-surface-trace rect,
+.operation-overlay.operation-traces-running #operationProgress > .tac9-surface-trace rect,
+.scan-dialog.scan-traces-running .scan-stages > .active > .tac9-surface-trace rect,
+.scan-dialog.scan-traces-running .scan-progress > .tac9-surface-trace rect {
+  animation-play-state: running;
+}
+
+.tac9-surface-trace-target.tac9-trace-pressing > .tac9-surface-trace,
+.tac9-surface-trace-target.tac9-trace-rebound > .tac9-surface-trace {
+  filter: brightness(1.08) saturate(1.04);
+}
+
+.tac9-surface-trace-target.tac9-trace-pressing > .tac9-surface-trace rect,
+.tac9-surface-trace-target.tac9-trace-rebound > .tac9-surface-trace rect {
+  animation-duration: .9s;
+}
+
+.tac9-surface-trace-target[data-tac9-trace-lift] > :not(.tac9-surface-trace) {
+  transition: transform 160ms cubic-bezier(.16, .84, .24, 1);
+}
+
+.tac9-surface-trace-target[data-tac9-trace-lift]:hover > :not(.tac9-surface-trace) {
+  transform: translateY(-2px);
+}
+
+.tac9-surface-trace-target[data-tac9-trace-lift].tac9-trace-pressing > :not(.tac9-surface-trace) {
+  transform: translateY(1px);
+  transition-duration: 65ms;
+  transition-timing-function: cubic-bezier(.4, 0, 1, 1);
+}
+
+.tac9-surface-trace-target[data-tac9-trace-lift].tac9-trace-rebound > :not(.tac9-surface-trace) {
+  animation: tac9-surface-click-release 190ms cubic-bezier(.16, .84, .24, 1);
+}
+
+.tac9-surface-trace-target[data-tac9-trace-lift-self] {
+  transition: transform 160ms cubic-bezier(.16, .84, .24, 1);
+}
+
+.tac9-surface-trace-target[data-tac9-trace-lift-self]:hover {
+  transform: translateY(-2px);
+}
+
+.tac9-surface-trace-target[data-tac9-trace-lift-self].tac9-trace-pressing {
+  transform: translateY(1px);
+  transition-duration: 65ms;
+  transition-timing-function: cubic-bezier(.4, 0, 1, 1);
+}
+
+.tac9-surface-trace-target[data-tac9-trace-lift-self].tac9-trace-rebound {
+  animation: tac9-surface-click-release 190ms cubic-bezier(.16, .84, .24, 1);
+}
+
+@keyframes tac9-surface-trace-follow {
+  from { stroke-dashoffset: var(--tac9-surface-trace-start); }
+  to { stroke-dashoffset: var(--tac9-surface-trace-end); }
+}
+
+@keyframes tac9-surface-click-release {
+  0%, 30% { transform: translateY(1px); }
+  100% { transform: translateY(-2px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tac9-surface-trace-target[data-tac9-trace-lift] > :not(.tac9-surface-trace) {
+    transition: none;
+  }
+
+  .tac9-surface-trace-target[data-tac9-trace-lift].tac9-trace-rebound > :not(.tac9-surface-trace),
+  .tac9-surface-trace-target[data-tac9-trace-lift-self].tac9-trace-rebound {
+    animation: none;
+  }
+
+  .tac9-surface-trace-target[data-tac9-trace-lift-self] {
+    transition: none;
+  }
+}

@@ -1,0 +1,1206 @@
+[
+  {
+    "Name": "amd3dvcacheSvc",
+    "DisplayName": "AMD 3D V-Cache Performance Optimizer Service",
+    "State": "Running",
+    "StartMode": "Auto",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "AmdPpkgSvc",
+    "DisplayName": "AMD Provisioning Packages Service",
+    "State": "Running",
+    "StartMode": "Auto",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "DispBrokerDesktopSvc",
+    "DisplayName": "Display Policy Service",
+    "State": "Running",
+    "StartMode": "Auto",
+    "StartName": "NT AUTHORITY\\LocalService"
+  },
+  {
+    "Name": "edgeupdate",
+    "DisplayName": "Microsoft Edge Update Service (edgeupdate)",
+    "State": "Stopped",
+    "StartMode": "Auto",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "GameInputRedistService",
+    "DisplayName": "GameInput Redist Service",
+    "State": "Running",
+    "StartMode": "Auto",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "GamingServices",
+    "DisplayName": "Gaming Services",
+    "State": "Running",
+    "StartMode": "Auto",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "GamingServicesNet",
+    "DisplayName": "Gaming Services",
+    "State": "Running",
+    "StartMode": "Auto",
+    "StartName": "NT AUTHORITY\\LocalService"
+  },
+  {
+    "Name": "InventorySvc",
+    "DisplayName": "Inventory and Compatibility Appraisal service",
+    "State": "Stopped",
+    "StartMode": "Disabled",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "logi_lamparray_service",
+    "DisplayName": "Logitech LampArray Service",
+    "State": "Running",
+    "StartMode": "Auto",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "MTKBTSVC",
+    "DisplayName": "MTKBTSVC",
+    "State": "Running",
+    "StartMode": "Auto",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "NVDisplay.ContainerLocalSystem",
+    "DisplayName": "NVIDIA Display Container LS",
+    "State": "Running",
+    "StartMode": "Auto",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "ProcessGovernor",
+    "DisplayName": "Process Lasso Core (Process Governor)",
+    "State": "Running",
+    "StartMode": "Auto",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "RtkAudioUniversalService",
+    "DisplayName": "Realtek Audio Universal Service",
+    "State": "Running",
+    "StartMode": "Auto",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "sppsvc",
+    "DisplayName": "Software Protection",
+    "State": "Stopped",
+    "StartMode": "Auto",
+    "StartName": "NT AUTHORITY\\NetworkService"
+  },
+  {
+    "Name": "TextInputManagementService",
+    "DisplayName": "Text Input Management Service",
+    "State": "Running",
+    "StartMode": "Auto",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "Themes",
+    "DisplayName": "Themes",
+    "State": "Running",
+    "StartMode": "Auto",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "TrkWks",
+    "DisplayName": "Distributed Link Tracking Client",
+    "State": "Stopped",
+    "StartMode": "Disabled",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "whesvc",
+    "DisplayName": "Windows Health and Optimized Experiences",
+    "State": "Running",
+    "StartMode": "Auto",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "AppVClient",
+    "DisplayName": "Microsoft App-V Client",
+    "State": "Stopped",
+    "StartMode": "Disabled",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "AssignedAccessManagerSvc",
+    "DisplayName": "AssignedAccessManager Service",
+    "State": "Stopped",
+    "StartMode": "Disabled",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "CscService",
+    "DisplayName": "Offline Files",
+    "State": "Stopped",
+    "StartMode": "Disabled",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "DiagTrack",
+    "DisplayName": "Connected User Experiences and Telemetry",
+    "State": "Stopped",
+    "StartMode": "Disabled",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "DialogBlockingService",
+    "DisplayName": "DialogBlockingService",
+    "State": "Stopped",
+    "StartMode": "Disabled",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "dmwappushservice",
+    "DisplayName": "Device Management Wireless Application Protocol (WAP) Push message Routing Service",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "DusmSvc",
+    "DisplayName": "Data Usage",
+    "State": "Stopped",
+    "StartMode": "Disabled",
+    "StartName": "NT Authority\\LocalService"
+  },
+  {
+    "Name": "Futuremark SystemInfo Service",
+    "DisplayName": "Futuremark SystemInfo Service",
+    "State": "Stopped",
+    "StartMode": "Disabled",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "GraphicsPerfSvc",
+    "DisplayName": "GraphicsPerfSvc",
+    "State": "Stopped",
+    "StartMode": "Disabled",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "lfsvc",
+    "DisplayName": "Geolocation Service",
+    "State": "Stopped",
+    "StartMode": "Disabled",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "lltdsvc",
+    "DisplayName": "Link-Layer Topology Discovery Mapper",
+    "State": "Stopped",
+    "StartMode": "Disabled",
+    "StartName": "NT AUTHORITY\\LocalService"
+  },
+  {
+    "Name": "lmhosts",
+    "DisplayName": "TCP/IP NetBIOS Helper",
+    "State": "Stopped",
+    "StartMode": "Disabled",
+    "StartName": "NT AUTHORITY\\LocalService"
+  },
+  {
+    "Name": "MsKeyboardFilter",
+    "DisplayName": "Microsoft Keyboard Filter",
+    "State": "Stopped",
+    "StartMode": "Disabled",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "NetTcpPortSharing",
+    "DisplayName": "Net.Tcp Port Sharing Service",
+    "State": "Stopped",
+    "StartMode": "Disabled",
+    "StartName": "NT AUTHORITY\\LocalService"
+  },
+  {
+    "Name": "PrintDeviceConfigurationService",
+    "DisplayName": "Print Device Configuration Service",
+    "State": "Stopped",
+    "StartMode": "Disabled",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "PrintNotify",
+    "DisplayName": "Printer Extensions and Notifications",
+    "State": "Stopped",
+    "StartMode": "Disabled",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "PrintScanBrokerService",
+    "DisplayName": "PrintScanBrokerService",
+    "State": "Stopped",
+    "StartMode": "Disabled",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "PrintWorkflowUserSvc_00000",
+    "DisplayName": "PrintWorkflow_7d7f7",
+    "State": "Stopped",
+    "StartMode": "Disabled",
+    "StartName": null
+  },
+  {
+    "Name": "RemoteAccess",
+    "DisplayName": "Routing and Remote Access",
+    "State": "Stopped",
+    "StartMode": "Disabled",
+    "StartName": "localSystem"
+  },
+  {
+    "Name": "RemoteRegistry",
+    "DisplayName": "Remote Registry",
+    "State": "Stopped",
+    "StartMode": "Disabled",
+    "StartName": "NT AUTHORITY\\LocalService"
+  },
+  {
+    "Name": "SensrSvc",
+    "DisplayName": "Sensor Monitoring Service",
+    "State": "Stopped",
+    "StartMode": "Disabled",
+    "StartName": "NT AUTHORITY\\LocalService"
+  },
+  {
+    "Name": "shpamsvc",
+    "DisplayName": "Shared PC Account Manager",
+    "State": "Stopped",
+    "StartMode": "Disabled",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "Spooler",
+    "DisplayName": "Print Spooler",
+    "State": "Stopped",
+    "StartMode": "Disabled",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "ssh-agent",
+    "DisplayName": "OpenSSH Authentication Agent",
+    "State": "Stopped",
+    "StartMode": "Disabled",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "SysMain",
+    "DisplayName": "SysMain",
+    "State": "Stopped",
+    "StartMode": "Disabled",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "tzautoupdate",
+    "DisplayName": "Auto Time Zone Updater",
+    "State": "Stopped",
+    "StartMode": "Disabled",
+    "StartName": "NT AUTHORITY\\LocalService"
+  },
+  {
+    "Name": "UevAgentService",
+    "DisplayName": "User Experience Virtualization Service",
+    "State": "Stopped",
+    "StartMode": "Disabled",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "vmicguestinterface",
+    "DisplayName": "Hyper-V Guest Service Interface",
+    "State": "Stopped",
+    "StartMode": "Disabled",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "vmicheartbeat",
+    "DisplayName": "Hyper-V Heartbeat Service",
+    "State": "Stopped",
+    "StartMode": "Disabled",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "vmickvpexchange",
+    "DisplayName": "Hyper-V Data Exchange Service",
+    "State": "Stopped",
+    "StartMode": "Disabled",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "vmicrdv",
+    "DisplayName": "Hyper-V Remote Desktop Virtualization Service",
+    "State": "Stopped",
+    "StartMode": "Disabled",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "vmicshutdown",
+    "DisplayName": "Hyper-V Guest Shutdown Service",
+    "State": "Stopped",
+    "StartMode": "Disabled",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "vmictimesync",
+    "DisplayName": "Hyper-V Time Synchronization Service",
+    "State": "Stopped",
+    "StartMode": "Disabled",
+    "StartName": "NT AUTHORITY\\LocalService"
+  },
+  {
+    "Name": "vmicvmsession",
+    "DisplayName": "Hyper-V PowerShell Direct Service",
+    "State": "Stopped",
+    "StartMode": "Disabled",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "vmicvss",
+    "DisplayName": "Hyper-V Volume Shadow Copy Requestor",
+    "State": "Stopped",
+    "StartMode": "Disabled",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "wercplsupport",
+    "DisplayName": "Problem Reports Control Panel Support",
+    "State": "Stopped",
+    "StartMode": "Disabled",
+    "StartName": "localSystem"
+  },
+  {
+    "Name": "WerSvc",
+    "DisplayName": "Windows Error Reporting Service",
+    "State": "Stopped",
+    "StartMode": "Disabled",
+    "StartName": "localSystem"
+  },
+  {
+    "Name": "WSAIFabricSvc",
+    "DisplayName": "WSAIFabricSvc",
+    "State": "Stopped",
+    "StartMode": "Disabled",
+    "StartName": "NT AUTHORITY\\LocalService"
+  },
+  {
+    "Name": "WSearch",
+    "DisplayName": "Windows Search",
+    "State": "Stopped",
+    "StartMode": "Disabled",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "AarSvc_00000",
+    "DisplayName": "Agent Activation Runtime_7d7f7",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": null
+  },
+  {
+    "Name": "ADPSvc",
+    "DisplayName": "Aggregated Data Platform Service",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "NT AUTHORITY\\LocalService"
+  },
+  {
+    "Name": "ALG",
+    "DisplayName": "Application Layer Gateway Service",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "NT AUTHORITY\\LocalService"
+  },
+  {
+    "Name": "AppIDSvc",
+    "DisplayName": "Application Identity",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "NT Authority\\LocalService"
+  },
+  {
+    "Name": "AppMgmt",
+    "DisplayName": "Application Management",
+    "State": "Running",
+    "StartMode": "Manual",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "ApxSvc",
+    "DisplayName": "Windows Virtual Audio Device Proxy Service",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "NT AUTHORITY\\LocalService"
+  },
+  {
+    "Name": "autotimesvc",
+    "DisplayName": "Cellular Time",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "NT AUTHORITY\\LocalService"
+  },
+  {
+    "Name": "AxInstSV",
+    "DisplayName": "ActiveX Installer (AxInstSV)",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "BcastDVRUserService_00000",
+    "DisplayName": "GameDVR and Broadcast User Service_7d7f7",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": null
+  },
+  {
+    "Name": "BEService",
+    "DisplayName": "BattlEye Service",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "BluetoothUserService_00000",
+    "DisplayName": "Bluetooth User Support Service_7d7f7",
+    "State": "Running",
+    "StartMode": "Manual",
+    "StartName": null
+  },
+  {
+    "Name": "BTAGService",
+    "DisplayName": "Bluetooth Audio Gateway Service",
+    "State": "Running",
+    "StartMode": "Manual",
+    "StartName": "NT AUTHORITY\\LocalService"
+  },
+  {
+    "Name": "BthAvctpSvc",
+    "DisplayName": "AVCTP service",
+    "State": "Running",
+    "StartMode": "Manual",
+    "StartName": "NT AUTHORITY\\LocalService"
+  },
+  {
+    "Name": "bthserv",
+    "DisplayName": "Bluetooth Support Service",
+    "State": "Running",
+    "StartMode": "Manual",
+    "StartName": "NT AUTHORITY\\LocalService"
+  },
+  {
+    "Name": "CaptureService_00000",
+    "DisplayName": "CaptureService_7d7f7",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": null
+  },
+  {
+    "Name": "CloudBackupRestoreSvc_00000",
+    "DisplayName": "Cloud Backup and Restore Service_7d7f7",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": null
+  },
+  {
+    "Name": "COD.Broker.Service",
+    "DisplayName": "COD Broker Service",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "COMSysApp",
+    "DisplayName": "COM+ System Application",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "ConsentUxUserSvc_00000",
+    "DisplayName": "ConsentUX User Service_7d7f7",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": null
+  },
+  {
+    "Name": "dcsvc",
+    "DisplayName": "Declared Configuration(DC) service",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "defragsvc",
+    "DisplayName": "Optimize drives",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "localSystem"
+  },
+  {
+    "Name": "DeviceAssociationBrokerSvc_00000",
+    "DisplayName": "DeviceAssociationBroker_7d7f7",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": null
+  },
+  {
+    "Name": "DeviceAssociationService",
+    "DisplayName": "Device Association Service",
+    "State": "Running",
+    "StartMode": "Manual",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "DeviceInstall",
+    "DisplayName": "Device Install Service",
+    "State": "Running",
+    "StartMode": "Manual",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "DevicePickerUserSvc_00000",
+    "DisplayName": "DevicePicker_7d7f7",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": null
+  },
+  {
+    "Name": "DevicesFlowUserSvc_00000",
+    "DisplayName": "DevicesFlow_7d7f7",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": null
+  },
+  {
+    "Name": "DevQueryBroker",
+    "DisplayName": "DevQuery Background Discovery Broker",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "diagsvc",
+    "DisplayName": "Diagnostic Execution Service",
+    "State": "Stopped",
+    "StartMode": "Disabled",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "DisplayEnhancementService",
+    "DisplayName": "Display Enhancement Service",
+    "State": "Running",
+    "StartMode": "Manual",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "DmEnrollmentSvc",
+    "DisplayName": "Device Management Enrollment Service",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "dot3svc",
+    "DisplayName": "Wired AutoConfig",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "localSystem"
+  },
+  {
+    "Name": "DsmSvc",
+    "DisplayName": "Device Setup Manager",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "DsSvc",
+    "DisplayName": "Data Sharing Service",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "EAAntiCheatService",
+    "DisplayName": "EAAntiCheatService",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "edgeupdatem",
+    "DisplayName": "Microsoft Edge Update Service (edgeupdatem)",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "EFS",
+    "DisplayName": "Encrypting File System (EFS)",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "embeddedmode",
+    "DisplayName": "Embedded Mode",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "EntAppSvc",
+    "DisplayName": "Enterprise App Management Service",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "fdPHost",
+    "DisplayName": "Function Discovery Provider Host",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "NT AUTHORITY\\LocalService"
+  },
+  {
+    "Name": "FDResPub",
+    "DisplayName": "Function Discovery Resource Publication",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "NT AUTHORITY\\LocalService"
+  },
+  {
+    "Name": "fhsvc",
+    "DisplayName": "File History Service",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "FrameServer",
+    "DisplayName": "Windows Camera Frame Server",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "NT AUTHORITY\\LocalService"
+  },
+  {
+    "Name": "FrameServerMonitor",
+    "DisplayName": "Windows Camera Frame Server Monitor",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "GameInputSvc",
+    "DisplayName": "GameInput Service",
+    "State": "Running",
+    "StartMode": "Manual",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "hidserv",
+    "DisplayName": "Human Interface Device Service",
+    "State": "Running",
+    "StartMode": "Manual",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "hpatchmon",
+    "DisplayName": "Hotpatch Monitoring Service",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "HvHost",
+    "DisplayName": "HV Host Service",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "icssvc",
+    "DisplayName": "Windows Mobile Hotspot Service",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "NT Authority\\LocalService"
+  },
+  {
+    "Name": "IKEEXT",
+    "DisplayName": "IKE and AuthIP IPsec Keying Modules",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "IpxlatCfgSvc",
+    "DisplayName": "IP Translation Configuration Service",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "LocalKdc",
+    "DisplayName": "Kerberos Local Key Distribution Center",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "LxpSvc",
+    "DisplayName": "Language Experience Service",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "MapsBroker",
+    "DisplayName": "Downloaded Maps Manager",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "NT AUTHORITY\\NetworkService"
+  },
+  {
+    "Name": "McmSvc",
+    "DisplayName": "Mobile Connectivity Management Service",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "NT SERVICE\\McmSvc"
+  },
+  {
+    "Name": "McpManagementService",
+    "DisplayName": "McpManagementService",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "midisrv",
+    "DisplayName": "Windows MIDI Service",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "NT AUTHORITY\\LocalService"
+  },
+  {
+    "Name": "MSiSCSI",
+    "DisplayName": "Microsoft iSCSI Initiator Service",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "NcaSvc",
+    "DisplayName": "Network Connectivity Assistant",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "Netlogon",
+    "DisplayName": "Netlogon",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "NetSetupSvc",
+    "DisplayName": "Network Setup Service",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "NPSMSvc_00000",
+    "DisplayName": "Now Playing Session Manager Service_7d7f7",
+    "State": "Running",
+    "StartMode": "Manual",
+    "StartName": null
+  },
+  {
+    "Name": "P9RdrService_00000",
+    "DisplayName": "P9RdrService_7d7f7",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": null
+  },
+  {
+    "Name": "PeerDistSvc",
+    "DisplayName": "BranchCache",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "NT AUTHORITY\\NetworkService"
+  },
+  {
+    "Name": "PenService_00000",
+    "DisplayName": "PenService_7d7f7",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": null
+  },
+  {
+    "Name": "perceptionsimulation",
+    "DisplayName": "Windows Perception Simulation Service",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "PerfHost",
+    "DisplayName": "Performance Counter DLL Host",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "NT AUTHORITY\\LocalService"
+  },
+  {
+    "Name": "pla",
+    "DisplayName": "Performance Logs & Alerts",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "NT AUTHORITY\\LocalService"
+  },
+  {
+    "Name": "PolicyAgent",
+    "DisplayName": "IPsec Policy Agent",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "NT Authority\\NetworkService"
+  },
+  {
+    "Name": "PushToInstall",
+    "DisplayName": "Windows PushToInstall Service",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "QWAVE",
+    "DisplayName": "Quality Windows Audio Video Experience",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "NT AUTHORITY\\LocalService"
+  },
+  {
+    "Name": "RasAuto",
+    "DisplayName": "Remote Access Auto Connection Manager",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "localSystem"
+  },
+  {
+    "Name": "RasMan",
+    "DisplayName": "Remote Access Connection Manager",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "localSystem"
+  },
+  {
+    "Name": "refsdedupsvc",
+    "DisplayName": "ReFS Dedup Service",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "RetailDemo",
+    "DisplayName": "Retail Demo Service",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "RmSvc",
+    "DisplayName": "Radio Management Service",
+    "State": "Running",
+    "StartMode": "Manual",
+    "StartName": "NT AUTHORITY\\LocalService"
+  },
+  {
+    "Name": "RpcLocator",
+    "DisplayName": "Remote Procedure Call (RPC) Locator",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "NT AUTHORITY\\NetworkService"
+  },
+  {
+    "Name": "SDRSVC",
+    "DisplayName": "Windows Backup",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "localSystem"
+  },
+  {
+    "Name": "SEMgrSvc",
+    "DisplayName": "Payments and NFC/SE Manager",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "NT AUTHORITY\\LocalService"
+  },
+  {
+    "Name": "SensorDataService",
+    "DisplayName": "Sensor Data Service",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "SensorService",
+    "DisplayName": "Sensor Service",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "SharedAccess",
+    "DisplayName": "Internet Connection Sharing (ICS)",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "smphost",
+    "DisplayName": "Microsoft Storage Spaces SMP",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "NT AUTHORITY\\NetworkService"
+  },
+  {
+    "Name": "SmsRouter",
+    "DisplayName": "Microsoft Windows SMS Router Service.",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "NT Authority\\LocalService"
+  },
+  {
+    "Name": "SNMPTrap",
+    "DisplayName": "SNMP Trap",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "NT AUTHORITY\\LocalService"
+  },
+  {
+    "Name": "SSDPSRV",
+    "DisplayName": "SSDP Discovery",
+    "State": "Running",
+    "StartMode": "Manual",
+    "StartName": "NT AUTHORITY\\LocalService"
+  },
+  {
+    "Name": "SstpSvc",
+    "DisplayName": "Secure Socket Tunneling Protocol Service",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "NT Authority\\LocalService"
+  },
+  {
+    "Name": "Steam Client Service",
+    "DisplayName": "Steam Client Service",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "StorSvc",
+    "DisplayName": "Storage Service",
+    "State": "Running",
+    "StartMode": "Manual",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "svsvc",
+    "DisplayName": "Spot Verifier",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "swprv",
+    "DisplayName": "Microsoft Software Shadow Copy Provider",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "TapiSrv",
+    "DisplayName": "Telephony",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "NT AUTHORITY\\NetworkService"
+  },
+  {
+    "Name": "TieringEngineService",
+    "DisplayName": "Storage Tiers Management",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "localSystem"
+  },
+  {
+    "Name": "TroubleshootingSvc",
+    "DisplayName": "Recommended Troubleshooting Service",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "UdkUserSvc_00000",
+    "DisplayName": "Udk User Service_7d7f7",
+    "State": "Running",
+    "StartMode": "Manual",
+    "StartName": null
+  },
+  {
+    "Name": "UpcElevationService",
+    "DisplayName": "Ubisoft UPC Elevation Service",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "upnphost",
+    "DisplayName": "UPnP Device Host",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "NT AUTHORITY\\LocalService"
+  },
+  {
+    "Name": "vds",
+    "DisplayName": "Virtual Disk",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "VSS",
+    "DisplayName": "Volume Shadow Copy",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "WalletService",
+    "DisplayName": "WalletService",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "WarpJITSvc",
+    "DisplayName": "Warp JIT Service",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "NT Authority\\LocalService"
+  },
+  {
+    "Name": "wbengine",
+    "DisplayName": "Block Level Backup Engine Service",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "localSystem"
+  },
+  {
+    "Name": "wcncsvc",
+    "DisplayName": "Windows Connect Now - Config Registrar",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "NT AUTHORITY\\LocalService"
+  },
+  {
+    "Name": "WEPHOSTSVC",
+    "DisplayName": "Windows Encryption Provider Host Service",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "NT AUTHORITY\\LocalService"
+  },
+  {
+    "Name": "wisvc",
+    "DisplayName": "Windows Insider Service",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "wlpasvc",
+    "DisplayName": "Local Profile Assistant Service",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "NT Authority\\LocalService"
+  },
+  {
+    "Name": "WManSvc",
+    "DisplayName": "Windows Management Service",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "wmiApSrv",
+    "DisplayName": "WMI Performance Adapter",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "localSystem"
+  },
+  {
+    "Name": "WpcMonSvc",
+    "DisplayName": "Parental Controls",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "wuqisvc",
+    "DisplayName": "Microsoft Usage and Quality Insights",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "NT AUTHORITY\\LocalService"
+  },
+  {
+    "Name": "WwanSvc",
+    "DisplayName": "WWAN AutoConfig",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "localSystem"
+  },
+  {
+    "Name": "XblAuthManager",
+    "DisplayName": "Xbox Live Auth Manager",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "XblGameSave",
+    "DisplayName": "Xbox Live Game Save",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "XboxGipSvc",
+    "DisplayName": "Xbox Accessory Management Service",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "XboxNetApiSvc",
+    "DisplayName": "Xbox Live Networking Service",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "LocalSystem"
+  },
+  {
+    "Name": "ZTHELPER",
+    "DisplayName": "ZTDNS Helper service",
+    "State": "Stopped",
+    "StartMode": "Manual",
+    "StartName": "LocalSystem"
+  }
+]

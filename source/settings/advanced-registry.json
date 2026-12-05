@@ -1,0 +1,214 @@
+[
+  {
+    "Id": "CSRSS_PRIORITY",
+    "Name": "CSRSS Priority",
+    "Reboot": true,
+    "Desc": "Changes Client/Server Runtime Subsystem CPU priority through IFEO PerfOptions. Can improve responsiveness on some systems. RealTime is advanced and can cause instability on some PCs.",
+    "Recommended": "Recommended: High for safer you use. RealTime only for advanced users/testing.",
+    "Options": [
+      {
+        "Label": "Default / Remove setting",
+        "Value": "DEFAULT"
+      },
+      {
+        "Label": "RealTime",
+        "Value": "4"
+      },
+      {
+        "Label": "High",
+        "Value": "3"
+      },
+      {
+        "Label": "AboveNormal",
+        "Value": "6"
+      },
+      {
+        "Label": "Normal",
+        "Value": "2"
+      },
+      {
+        "Label": "BelowNormal",
+        "Value": "5"
+      }
+    ]
+  },
+  {
+    "Id": "TSC_SYNC_POLICY",
+    "Name": "TSC Sync Policy",
+    "Reboot": true,
+    "Desc": "Controls how Windows synchronizes the Time Stamp Counter across CPU cores. Can affect timing consistency, latency, and stability.",
+    "Recommended": "Best for max performance: Enhanced (Default). Use Legacy only for timing troubleshooting.",
+    "Options": [
+      {
+        "Label": "Enhanced (Default)",
+        "Value": "Enhanced"
+      },
+      {
+        "Label": "Legacy",
+        "Value": "Legacy"
+      },
+      {
+        "Label": "Default / Delete setting",
+        "Value": "DEFAULT"
+      }
+    ]
+  },
+  {
+    "Id": "DISABLE_INTERRUPT_STEERING",
+    "Name": "Disable Interrupt Steering",
+    "Reboot": true,
+    "Desc": "Disables dynamic hardware interrupt steering across CPU cores. Can improve latency consistency on some systems, but may reduce load balancing efficiency.",
+    "Recommended": "Recommended: Disabled/default for most you. Enable only for advanced testing.",
+    "Options": [
+      {
+        "Label": "Default / Delete setting",
+        "Value": "DEFAULT"
+      },
+      {
+        "Label": "Enabled (Disable Interrupt Steering)",
+        "Value": "1"
+      },
+      {
+        "Label": "Disabled (Allow Windows Steering)",
+        "Value": "0"
+      }
+    ]
+  },
+  {
+    "Id": "THREADED_DPC",
+    "Name": "Threaded DPC",
+    "Reboot": true,
+    "Desc": "Changes Deferred Procedure Call behavior. Can improve responsiveness under load on some PCs, but may add scheduling overhead on others.",
+    "Recommended": "Best for max performance: Enabled. Restore Default/Disabled if DPC latency or stutter gets worse.",
+    "Options": [
+      {
+        "Label": "Default / Delete setting",
+        "Value": "DEFAULT"
+      },
+      {
+        "Label": "Enabled",
+        "Value": "1"
+      },
+      {
+        "Label": "Disabled",
+        "Value": "0"
+      }
+    ]
+  },
+  {
+    "Id": "IO_LATENCY_CAP",
+    "Name": "IoLatencyCap",
+    "Reboot": true,
+    "Desc": "Controls StorPort I/O latency cap behavior. Can affect storage request handling and latency consistency.",
+    "Recommended": "Best for max performance: Disable (0). Restore Default if storage/device behavior feels wrong.",
+    "Options": [
+      {
+        "Label": "Default / Delete value",
+        "Value": "DEFAULT"
+      },
+      {
+        "Label": "Disable (0)",
+        "Value": "0"
+      },
+      {
+        "Label": "20",
+        "Value": "20"
+      },
+      {
+        "Label": "25",
+        "Value": "25"
+      },
+      {
+        "Label": "50",
+        "Value": "50"
+      },
+      {
+        "Label": "500",
+        "Value": "500"
+      }
+    ]
+  },
+  {
+    "Id": "IO_PAGE_LOCK_LIMIT",
+    "Name": "IOPageLockLimit",
+    "Reboot": true,
+    "Desc": "Controls memory reserved for certain I/O operations. This is an older Windows tweak and may have limited effect on modern Windows.",
+    "Recommended": "Best for max performance: Default / Delete value. 50 MB is only for optional testing and may not improve modern Windows.",
+    "Options": [
+      {
+        "Label": "Default / Delete value",
+        "Value": "DEFAULT"
+      },
+      {
+        "Label": "10 MB (0x00A00000)",
+        "Value": "10485760"
+      },
+      {
+        "Label": "25 MB (0x01900000)",
+        "Value": "26214400"
+      },
+      {
+        "Label": "50 MB (0x03200000)",
+        "Value": "52428800"
+      },
+      {
+        "Label": "75 MB (0x04B00000)",
+        "Value": "78643200"
+      },
+      {
+        "Label": "100 MB (0x06400000)",
+        "Value": "104857600"
+      }
+    ]
+  },
+  {
+    "Id": "QUEUED_PRESENT_LIMIT",
+    "Name": "Queued Present Limit",
+    "Reboot": true,
+    "Desc": "Controls how many rendered frames can be queued before presentation. Lower values can reduce input latency but may increase stutter on some systems.",
+    "Recommended": "Best for max performance/lowest latency: 1. Restore Default if stutter appears.",
+    "Options": [
+      {
+        "Label": "Default / Delete setting",
+        "Value": "DEFAULT"
+      },
+      {
+        "Label": "1",
+        "Value": "1"
+      },
+      {
+        "Label": "2",
+        "Value": "2"
+      },
+      {
+        "Label": "3",
+        "Value": "3"
+      },
+      {
+        "Label": "4",
+        "Value": "4"
+      }
+    ]
+  },
+  {
+    "Id": "CORE_ISOLATION_MEMORY_INTEGRITY",
+    "Name": "Core Isolation / Memory Integrity + Driver Blocklist",
+    "Reboot": true,
+    "Desc": "Disables or enables Core Isolation / Memory Integrity in a reversible way only when this card is run manually or selected directly. OFF is used for performance. TaC9 changes the same runtime values Windows Security uses, removes policy/managed lock markers first, and does not write a policy lock, so the Windows Security toggle stays usable after reboot.",
+    "Recommended": "Best for max performance: OFF (Reversible / No Lock). Use ON when you want to restore Memory Integrity prerequisites. Closing the app alone will not change this setting. No Defender services are touched.",
+    "Options": [
+      {
+        "Label": "OFF for Performance (Reversible / No Lock)",
+        "Value": "OFF"
+      },
+      {
+        "Label": "ON / Enable Prereq (No Defender Touch)",
+        "Value": "ON"
+      },
+      {
+        "Label": "Default / Remove Locks Only",
+        "Value": "DEFAULT"
+      }
+    ]
+  }
+]

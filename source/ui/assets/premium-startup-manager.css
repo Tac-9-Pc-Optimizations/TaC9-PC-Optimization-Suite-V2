@@ -1,0 +1,54 @@
+.startup-manager .workspace-toolbar { flex-wrap: wrap; gap: 8px; }
+.startup-manager .workspace-toolbar .search-box { min-width: 140px; }
+.startup-manager .search-box input { min-width: 0; width: 100%; }
+.startup-manager .startup-tabs { width: auto; flex: 0 0 auto; }
+.startup-manager .startup-entry { grid-template-columns: minmax(0, 1fr) auto; }
+.startup-entry .control-copy, .startup-location, .startup-details dd { min-width: 0; overflow-wrap: anywhere; }
+.startup-entry-action { display: grid; gap: 6px; justify-items: end; align-self: start; }
+.startup-state { color: var(--text); font-weight: 700; }
+.windows-preferences .workspace-toolbar { flex-wrap:wrap; }
+.windows-preferences .pref-tabs { flex-wrap:wrap; width:auto; }
+.windows-preferences .search-box input { width:100%; min-width:0; }
+.windows-preferences .pref-row { grid-template-columns:minmax(0, 1fr) minmax(100px, 32%); }
+.pref-row .control-copy, .pref-controls { min-width:0; overflow-wrap:anywhere; }
+.pref-controls { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; align-items:center; }
+.pref-controls .pref-restore { max-width:100%; min-width:0; overflow:hidden; white-space:normal; }
+.pref-filter { display:inline-flex; align-items:center; gap:6px; min-height:36px; max-width:100%; }
+.pref-filter input { inline-size:16px; block-size:16px; accent-color:var(--blue); }
+.pref-filter label { cursor:pointer; }
+.pref-recommendation { flex-basis:100%; display:flex; align-items:center; justify-content:flex-end; gap:5px; text-align:end; color:var(--gold); font-size:.85rem; line-height:1.4; }
+.pref-match { color:var(--gold); }
+.pref-sr { position:absolute; inline-size:1px; block-size:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.startup-manager .control-list, .windows-preferences .control-list { min-width:0; }
+.pref-choice { max-width:100%; background:var(--surface-2); color:var(--text); border:1px solid var(--line); padding:6px 8px; border-radius:4px; }
+.pref-source { margin-block-start:5px; }
+.pref-source pre { direction:ltr; text-align:left; white-space:pre-wrap; overflow-wrap:anywhere; color:var(--text); user-select:text; margin:6px 0; }
+#windowsSettingsShortcut[aria-expanded="true"] { background:var(--surface-2); border-color:var(--gold); }
+@media(max-width:720px) {
+  .windows-preferences .pref-tabs { flex:1 0 100%; }
+  .windows-preferences .workspace-body,.windows-preferences .workspace-toolbar { padding-inline:10px; }
+  .windows-preferences .pref-row { grid-template-columns:minmax(0, 1fr); }
+}
+.windows-inline-switch { appearance: none; position: relative; width: 42px; height: 24px; border: 1px solid #677483; background:#202832; padding: 0; border-radius: 20px; cursor: pointer; }
+.windows-inline-switch::after { content: ''; position:absolute; top: 3px; inset-inline-start: 4px; width: 16px; height: 16px; border-radius: 50%; background:#e1e7ef; }
+.windows-inline-switch[aria-checked="true"] { background:#07589a; border-color:#58bcff; }
+.windows-inline-switch[aria-checked="true"]::after { inset-inline-start: 20px; background:white; }
+.windows-inline-switch[aria-checked="mixed"]::after { inset-inline-start: 12px; }
+.windows-inline-switch:focus-visible { outline:2px solid var(--gold); outline-offset:3px; }
+.windows-inline-switch:disabled { opacity:.55; cursor: default; }
+.startup-receipt { color:var(--text); }
+.setting-row-receipt { grid-column:1 / -1; justify-self:stretch; text-align:end; overflow-wrap:anywhere; font-size:.82rem; line-height:1.45; }
+.personal-tweak-item:has(.setting-row-receipt) { display:grid; grid-template-columns:minmax(0,1fr) auto; row-gap:0; }
+.personal-tweak-item .setting-row-receipt { padding:0 4px 8px 12px; }
+.startup-details summary { cursor: pointer; color: var(--blue); font-size: .88em; }
+.startup-details dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 8px 0 0; }
+.startup-details dt { font-weight: 650; }
+.startup-details dd { margin: 0; white-space: pre-wrap; user-select: text; }
+.startup-warning, .startup-entry .startup-reason { color: var(--gold); }
+.startup-pages { display: flex; justify-content: end; align-items: center; gap: 8px; margin-bottom: 8px; }
+@media (max-width: 720px) {
+  .startup-manager .workspace-toolbar { padding-inline: 10px; }
+  .startup-manager .startup-tabs { flex: 1 0 100%; }
+  .startup-manager .startup-tabs button { flex: 1; }
+  .startup-manager .workspace-body { padding-inline: 10px; }
+}

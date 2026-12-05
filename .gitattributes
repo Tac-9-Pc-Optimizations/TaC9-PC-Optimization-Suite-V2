@@ -1,0 +1,2 @@
+# The source inventory records SHA-256 over the exported bytes, including the original line endings.
+source/** -text

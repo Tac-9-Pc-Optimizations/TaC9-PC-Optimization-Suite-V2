@@ -1,0 +1,204 @@
+# TAC9_STABLE_COMPILED_LICENSE_GUARD_BEGIN
+function Get-TaC9GuardSha256 {
+    param([string]$Text)
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try {
+        $bytes = [Text.Encoding]::UTF8.GetBytes([string]$Text)
+        return (($sha.ComputeHash($bytes) | ForEach-Object { $_.ToString('x2') }) -join '').ToUpperInvariant()
+    } finally {
+        try { $sha.Dispose() } catch {}
+    }
+}
+
+function Get-TaC9GuardHmacSha256 {
+    param([string]$Text, [byte[]]$Key)
+    $hmac = [Security.Cryptography.HMACSHA256]::new($Key)
+    try {
+        $bytes = [Text.Encoding]::UTF8.GetBytes([string]$Text)
+        return (($hmac.ComputeHash($bytes) | ForEach-Object { $_.ToString('x2') }) -join '').ToUpperInvariant()
+    } finally {
+        try { $hmac.Dispose() } catch {}
+    }
+}
+
+function Test-TaC9GuardFixedTimeText {
+    param([string]$Left, [string]$Right)
+    if ($null -eq $Left -or $null -eq $Right -or $Left.Length -ne $Right.Length) { return $false }
+    $difference = 0
+    for ($index = 0; $index -lt $Left.Length; $index++) {
+        $difference = $difference -bor ([int]$Left[$index] -bxor [int]$Right[$index])
+    }
+    return ($difference -eq 0)
+}
+
+function Get-TaC9GuardHwid {
+    $parts = New-Object Collections.Generic.List[string]
+    try { $parts.Add('MachineGuid=' + (Get-ItemPropertyValue 'HKLM:\SOFTWARE\Microsoft\Cryptography' -Name 'MachineGuid' -ErrorAction Stop)) } catch {}
+    try { $parts.Add('UUID=' + (Get-CimInstance Win32_ComputerSystemProduct -ErrorAction Stop).UUID) } catch {}
+    try { $parts.Add('BIOS=' + (Get-CimInstance Win32_BIOS -ErrorAction Stop).SerialNumber) } catch {}
+    try { $parts.Add('BOARD=' + (Get-CimInstance Win32_BaseBoard -ErrorAction Stop).SerialNumber) } catch {}
+    try { $parts.Add('CPU=' + (Get-CimInstance Win32_Processor -ErrorAction Stop | Select-Object -First 1).ProcessorId) } catch {}
+    try {
+        $disk = Get-CimInstance Win32_DiskDrive -ErrorAction Stop | Sort-Object Index | Select-Object -First 1
+        if ($disk) { $parts.Add('DISK=' + $disk.SerialNumber) }
+    } catch {}
+    if ($parts.Count -eq 0) {
+        $parts.Add('FallbackComputer=' + $env:COMPUTERNAME)
+        $parts.Add('FallbackUser=' + $env:USERNAME)
+    }
+    return Get-TaC9GuardSha256 (($parts | Where-Object { $_ }) -join '|')
+}
+
+# Compatibility helpers retained for the migrated Windows action engine.
+function TaC9-FastSHA256Text {
+    param([string]$Text)
+    return Get-TaC9GuardSha256 $Text
+}
+
+function TaC9-FindRoot {
+    param([string]$Start)
+    $candidates = New-Object Collections.Generic.List[string]
+    foreach ($candidate in @($env:TAC9_BUNDLE_ROOT, $Start, [AppDomain]::CurrentDomain.BaseDirectory, (Get-Location).Path)) {
+        if (-not [string]::IsNullOrWhiteSpace([string]$candidate)) { $candidates.Add([string]$candidate) }
+    }
+    foreach ($candidate in $candidates) {
+        try {
+            $directory = [IO.DirectoryInfo]::new([IO.Path]::GetFullPath($candidate))
+            for ($index = 0; $index -lt 16 -and $null -ne $directory; $index++) {
+                if (Test-Path -LiteralPath (Join-Path $directory.FullName 'Apps') -PathType Container) { return $directory.FullName }
+                $directory = $directory.Parent
+            }
+        } catch {}
+    }
+    return [AppDomain]::CurrentDomain.BaseDirectory.TrimEnd('\')
+}
+
+function TaC9-GetSavedLicenseKeyFast {
+    param([string]$Root)
+    $licenseFile = Join-Path $env:LOCALAPPDATA 'TaC9\License\license.tac9'
+    try {
+        if (Test-Path -LiteralPath $licenseFile -PathType Leaf) {
+            $record = Get-Content -LiteralPath $licenseFile -Raw | ConvertFrom-Json
+            if ($record.protected_key) {
+                Add-Type -AssemblyName System.Security -ErrorAction SilentlyContinue
+                $cipher = [Convert]::FromBase64String(([string]$record.protected_key).Trim())
+                $entropy = [Text.Encoding]::UTF8.GetBytes('TaC9-License-v49')
+                $plain = [Security.Cryptography.ProtectedData]::Unprotect($cipher, $entropy, [Security.Cryptography.DataProtectionScope]::CurrentUser)
+                try { return ([Text.Encoding]::UTF8.GetString($plain)).Trim() }
+                finally {
+                    if ($plain) { [Array]::Clear($plain, 0, $plain.Length) }
+                    if ($cipher) { [Array]::Clear($cipher, 0, $cipher.Length) }
+                }
+            }
+            if ($record.license_key) { return ([string]$record.license_key).Trim() }
+        }
+    } catch {}
+    if (-not [string]::IsNullOrWhiteSpace($Root)) {
+        foreach ($path in @((Join-Path $Root 'license.tac9'), (Join-Path $Root 'License\Runtime\license.tac9'))) {
+            try {
+                if (Test-Path -LiteralPath $path -PathType Leaf) {
+                    $record = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+                    if ($record.license_key) { return ([string]$record.license_key).Trim() }
+                }
+            } catch {}
+        }
+    }
+    return ''
+}
+
+function TaC9-GetHWIDFast {
+    return Get-TaC9GuardHwid
+}
+
+function Get-TaC9GuardArgument {
+    param([object[]]$Values, [string]$Name)
+    for ($index = 0; $index -lt ($Values.Count - 1); $index++) {
+        if (([string]$Values[$index]).TrimStart('-') -eq $Name.TrimStart('-')) { return [string]$Values[$index + 1] }
+    }
+    return ''
+}
+
+function Get-TaC9GuardRuntimeKey {
+    param([object]$Record)
+    Add-Type -AssemblyName System.Security -ErrorAction SilentlyContinue
+    $packagePid = 0
+    $parsedBuildId = [Guid]::Empty
+    if (-not [int]::TryParse([string]$Record.package_pid, [ref]$packagePid) -or $packagePid -le 0) { throw 'The protected package process is invalid.' }
+    if (-not [Guid]::TryParse([string]$Record.build_id, [ref]$parsedBuildId)) { throw 'The protected package build identity is invalid.' }
+    $packagePath = [IO.Path]::GetFullPath([string]$Record.package_exe)
+    if (-not (Test-Path -LiteralPath $packagePath -PathType Leaf)) { throw 'The protected package EXE is unavailable.' }
+    $packageProcess = Get-Process -Id $packagePid -ErrorAction Stop
+    try {
+        if ($packageProcess.HasExited) { throw 'The protected package process has ended.' }
+        $runningPath = [IO.Path]::GetFullPath([string]$packageProcess.Path)
+        if (-not [string]::Equals($runningPath, $packagePath, [StringComparison]::OrdinalIgnoreCase)) { throw 'The protected package process does not match this ticket.' }
+    } finally {
+        try { $packageProcess.Dispose() } catch {}
+    }
+    $pathHash = Get-TaC9GuardSha256 $packagePath.ToUpperInvariant()
+    if (-not (Test-TaC9GuardFixedTimeText $pathHash ([string]$Record.package_exe_hash))) { throw 'The protected package path identity is invalid.' }
+    $cipher = [Convert]::FromBase64String([string]$Record.protected_session)
+    $entropy = [Text.Encoding]::UTF8.GetBytes(([string]$Record.build_id + '|TaC9.Runtime.Authorization.v1'))
+    $sessionBytes = [Security.Cryptography.ProtectedData]::Unprotect($cipher, $entropy, [Security.Cryptography.DataProtectionScope]::CurrentUser)
+    try {
+        if ($sessionBytes.Length -ne 32) { throw 'The protected package session is invalid.' }
+        $sessionText = [Convert]::ToBase64String($sessionBytes)
+        if (-not (Test-TaC9GuardFixedTimeText (Get-TaC9GuardSha256 $sessionText) ([string]$Record.runtime_session_hash))) {
+            throw 'The protected package session identity is invalid.'
+        }
+        $derivation = "$sessionText|$packagePid|$($Record.build_id)|TaC9.Runtime.Authorization.v1"
+        $sha = [Security.Cryptography.SHA256]::Create()
+        try { return ,$sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($derivation)) }
+        finally { try { $sha.Dispose() } catch {} }
+    } finally {
+        if ($sessionBytes) { [Array]::Clear($sessionBytes, 0, $sessionBytes.Length) }
+        if ($cipher) { [Array]::Clear($cipher, 0, $cipher.Length) }
+    }
+}
+
+function Test-TaC9StableLauncherAuthorization {
+    param([string]$AppId, [string]$TicketPath)
+    if ([string]::IsNullOrWhiteSpace($TicketPath)) { return $false }
+    $fullTicketPath = ''
+    try {
+        $ticketRoot = [IO.Path]::GetFullPath((Join-Path $env:LOCALAPPDATA 'TaC9\License\LaunchTickets')).TrimEnd('\') + '\'
+        $fullTicketPath = [IO.Path]::GetFullPath($TicketPath)
+        if (-not $fullTicketPath.StartsWith($ticketRoot, [StringComparison]::OrdinalIgnoreCase)) { return $false }
+        if (-not (Test-Path -LiteralPath $fullTicketPath -PathType Leaf)) { return $false }
+        $record = Get-Content -LiteralPath $fullTicketPath -Raw | ConvertFrom-Json
+        if ([string]$record.app_id -ne [string]$AppId) { return $false }
+        $expires = [DateTimeOffset]::Parse([string]$record.expires_at)
+        $now = [DateTimeOffset]::UtcNow
+        if ($now -gt $expires -or $expires -gt $now.AddMinutes(5)) { return $false }
+        $runtimeKey = Get-TaC9GuardRuntimeKey -Record $record
+        try {
+            $canonical = "$AppId|$($record.hwid_hash)|$($record.license_key_hash)|$($record.expires_at)|$($record.nonce)|$($record.runtime_session_hash)|$($record.package_pid)|$($record.build_id)|$($record.package_exe_hash)"
+            $expected = Get-TaC9GuardHmacSha256 -Text $canonical -Key $runtimeKey
+            return (Test-TaC9GuardFixedTimeText $expected ([string]$record.token))
+        } finally {
+            if ($runtimeKey) { [Array]::Clear($runtimeKey, 0, $runtimeKey.Length) }
+        }
+    } catch {
+        return $false
+    } finally {
+        if (-not [string]::IsNullOrWhiteSpace($fullTicketPath)) {
+            try { Remove-Item -LiteralPath $fullTicketPath -Force -ErrorAction SilentlyContinue } catch {}
+        }
+    }
+}
+
+$taC9GuardTicket = Get-TaC9GuardArgument -Values @($args) -Name 'premium-ticket-file'
+if (-not (Test-TaC9StableLauncherAuthorization -AppId '__APP_ID__' -TicketPath $taC9GuardTicket)) {
+    if ([string]::IsNullOrWhiteSpace((Get-TaC9GuardArgument -Values @($args) -Name 'premium-action'))) {
+        try {
+            Add-Type -AssemblyName System.Windows.Forms -ErrorAction SilentlyContinue
+            [System.Windows.Forms.MessageBox]::Show(
+                "Open __APP_NAME__ from the official protected TaC9 suite.",
+                'TaC9 Protected Runtime',
+                [System.Windows.Forms.MessageBoxButtons]::OK,
+                [System.Windows.Forms.MessageBoxIcon]::Error) | Out-Null
+        } catch {}
+    }
+    exit 66
+}
+# TAC9_STABLE_COMPILED_LICENSE_GUARD_END

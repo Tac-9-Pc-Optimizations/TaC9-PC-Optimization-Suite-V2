@@ -1,0 +1,1574 @@
+[
+  {
+    "file": "cod/assets/TaC9_COD_Config_Installer_Wordmark.png",
+    "sha256": "81fe54c69c7019902ad76764a7541c18a0ec04a700f750fe9197d60498a3a484",
+    "bytes": 699081,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "cod/assets/TaC9_Config_Installer.ico",
+    "sha256": "7623676b660d323050d4e7e1ea0df93293bdbe5e827b9df844b5cb735e495b8b",
+    "bytes": 195102,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "cod/assets/TaC9_Emblem.png",
+    "sha256": "2dfbef3b0afef86ac438f2f5edbfa460f57c29b9b52d7c97215083fbf6da2dc5",
+    "bytes": 2243037,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "cod/assets/TaC9_PC_Optimizations_Background.png",
+    "sha256": "85377ab8241afbf67269795a152fcc7b0b2c91220038e6ee4b859d87c6b340d1",
+    "bytes": 3534850,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/gpu-studio.png",
+    "sha256": "9cc2b7ace80ddc67025050aae6a8a7f065c3552cc27287296aa1f975ca2e8ada",
+    "bytes": 1461269,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/honey-caption.png",
+    "sha256": "c47fa73f6db479fd84e9193bffdaefb136a8641361d6aa32d3c890e7c59b6198",
+    "bytes": 1125370,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/previews/section-backgrounds/TaC9_Section_debloat_Concept_01.png",
+    "sha256": "c305b3863a948feb21c56aa0e1c7e72c6c730a88c780bf437e89ca38c1f7307e",
+    "bytes": 2635134,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/previews/section-backgrounds/TaC9_Section_gpu_Concept_01.png",
+    "sha256": "c889aa45d8de49f52890f600818421af54a1bc9fdc5bd7a569aaa596a4d1a4b9",
+    "bytes": 2145745,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/previews/section-backgrounds/TaC9_Section_installer_Concept_01.png",
+    "sha256": "3a417dbda3530236d46960779ea6e072d3f67138992835282473d3cf6f98e9dd",
+    "bytes": 2362076,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/previews/section-backgrounds/TaC9_Section_islc_Concept_01.png",
+    "sha256": "7a7c4bf77c1c03dc6f3c5669b0b0b0d11e305b481c25751f54061239f0c18123",
+    "bytes": 2374774,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/previews/section-backgrounds/TaC9_Section_repair_Concept_01.png",
+    "sha256": "5236e80156f4ecf9b2bc4a8d53f5699d0e770821c910c9fd6c0056a1bcd1c30a",
+    "bytes": 1956235,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/previews/section-backgrounds/TaC9_Section_socials_Concept_01.png",
+    "sha256": "d7dc32d22c0af1ef70290169cd8f4fbef990b8c3d9e14f2786a2b8fffa6a1720",
+    "bytes": 2489197,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/previews/section-backgrounds/TaC9_Section_suite_Concept_01.png",
+    "sha256": "553b22ad3ba4e5ddb3ec73c1c20547df2b9c210c553cfb1ff98b6a6dd012b9a3",
+    "bytes": 1952138,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/previews/TaC9_Sidebar_Background_Concept_01.png",
+    "sha256": "737a4c66ae2abafe10ef7e9b832e01a017c29a7150ace467fad0cdc6edef09b7",
+    "bytes": 1679424,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/previews/TaC9_Sidebar_Background_Concept_02.png",
+    "sha256": "d5df88c211621a51a7147b0fbb581e4f27f228c09345ccaace20271f3248b2a1",
+    "bytes": 2488709,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/socials/discord.png",
+    "sha256": "ca05d08c70172087e9289145a7136d48011037c16f294fea3a698e5f3a35cb8a",
+    "bytes": 94813,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/socials/facebook.png",
+    "sha256": "f3e9990e4fe78e4a13389f42ca97f1f74f4fc0f505a5093102db1ecc1faea596",
+    "bytes": 88431,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/socials/github.png",
+    "sha256": "d9a1dc1219aebde935df452f7450bde3c9bccab19e5ec35182d268127e6c9f97",
+    "bytes": 75510,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/socials/tiktok.png",
+    "sha256": "2d4f8fe971a7fba4e0d1e8d53478d666123427f30692ef2e121c1ba77e866145",
+    "bytes": 75317,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/socials/x.png",
+    "sha256": "c2f739dfc110107c314d440713b57885dabc742b551d11a8f17e5d9be897e9d2",
+    "bytes": 69452,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/socials/youtube.png",
+    "sha256": "ff4d11009c94dd0612a9d88e0ccaba24a5ff7851104ded43fdd5e5ee71802982",
+    "bytes": 92210,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/spheres-runtime/TaC9_Sphere_cod-restore.webp",
+    "sha256": "15504dfaa95795455b36af67fd288482a6ebf4354f00a326a593556a6244b069",
+    "bytes": 382544,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/spheres-runtime/TaC9_Sphere_debloat.webp",
+    "sha256": "a9e4951d6f7ee4cc5642730370ff2ffdd6d80d4538c0e96c2b91e3ba3076fdea",
+    "bytes": 383734,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/spheres-runtime/TaC9_Sphere_dism.webp",
+    "sha256": "253f18709a2ecbe4ce0bac4251b33119f8f89309b4d1ff58ce768d256f61feff",
+    "bytes": 371988,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/spheres-runtime/TaC9_Sphere_gpu-debloat.webp",
+    "sha256": "8dec7fb7be8f41d854d891fd90c7435f0e6a732a4ab7f77e3a63fbe084a9beb1",
+    "bytes": 378774,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/spheres-runtime/TaC9_Sphere_gpu.webp",
+    "sha256": "b3faffd23fdda421d5d5ad418bc3811c575223b304f1da94f49f26443e0bf410",
+    "bytes": 363816,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/spheres-runtime/TaC9_Sphere_installer.webp",
+    "sha256": "b47dba36aa781ab075a33fb2e23708ed61809b10dfadcb3dc46f6ddd0beb4d17",
+    "bytes": 384358,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/spheres-runtime/TaC9_Sphere_islc-16.webp",
+    "sha256": "956a1763b7db58f27be476c8e28b5cdfbd39f4d2531150b180f176d5eda9bbd9",
+    "bytes": 361070,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/spheres-runtime/TaC9_Sphere_islc-32.webp",
+    "sha256": "668697be79c5ae2e553f38b8ea01947e275c0a676f8bd69d4358021c9abe1bfe",
+    "bytes": 362816,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/spheres-runtime/TaC9_Sphere_islc-64.webp",
+    "sha256": "73c895f16e914bde4b19255166559dadba4653f831a4a705833305cfe6b578e2",
+    "bytes": 362152,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/spheres-runtime/TaC9_Sphere_islc-auto.webp",
+    "sha256": "7a072786a6eb6a8df68ce72c72129c9649a62c72f1869aa8db3c65bf147d9894",
+    "bytes": 378386,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/spheres-runtime/TaC9_Sphere_islc-fresh.webp",
+    "sha256": "115083430b80d58b8344d4bffc6931cc16418805d719f24d8df47c4d4d7e1756",
+    "bytes": 371454,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/spheres-runtime/TaC9_Sphere_islc-guide.webp",
+    "sha256": "dca46c87d0b0cba36b951f2f0fe78c374712223c552dd5664c17d184997881ba",
+    "bytes": 361430,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/spheres-runtime/TaC9_Sphere_islc-open.webp",
+    "sha256": "9d2562b5013c1d8e13d403abafb01937ba3a0156d7cc78a3dfcdecaf6c5e0d0b",
+    "bytes": 360634,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/spheres-runtime/TaC9_Sphere_islc-revert.webp",
+    "sha256": "153685ff1d4520511024977ea736e5d7cb3f25cd296bdbfc2b7ad4e18fa98ccd",
+    "bytes": 364260,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/spheres-runtime/TaC9_Sphere_islc.webp",
+    "sha256": "9050ae8f470c92bc6b79f0388a4bc0bdda0cc2208db43e42cf5a9b45125946fb",
+    "bytes": 361528,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/spheres-runtime/TaC9_Sphere_monitor.webp",
+    "sha256": "74d45a19e3b7fc5ea99f9321e7d2fca7a5a4782d627fad9c8753e7626dd90618",
+    "bytes": 365060,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/spheres-runtime/TaC9_Sphere_ncp.webp",
+    "sha256": "7d796609f3bda1e689f8edef602f6bf318ec5348732fc47920d528b39b4f57f7",
+    "bytes": 379478,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/spheres-runtime/TaC9_Sphere_npi-apply.webp",
+    "sha256": "8c4260b88a19a59ac4e47e78c774b2a6f645641097e67c5bd51b217b2aaae896",
+    "bytes": 378020,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/spheres-runtime/TaC9_Sphere_npi-open.webp",
+    "sha256": "4c6c70a8e9bcc5412e67fb0f6e17d42c85e23df02584cda5e351ba100755ea38",
+    "bytes": 376586,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/spheres-runtime/TaC9_Sphere_repair.webp",
+    "sha256": "bfbd1e6602acdb307450e37399e1fbcf5cb8762d668755ed5088f1266cd4d5af",
+    "bytes": 384538,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/spheres-runtime/TaC9_Sphere_sfc.webp",
+    "sha256": "78ab0255a8a723b5735d774212f5a42ca26bceeebcae4288a2ea1e95594f16ce",
+    "bytes": 363394,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/spheres-runtime/TaC9_Sphere_social-discord.webp",
+    "sha256": "333216d1be66b1cb0cd289c82b21ada3602292132ae10a011f113d590399896f",
+    "bytes": 354290,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/spheres-runtime/TaC9_Sphere_social-facebook.webp",
+    "sha256": "a0bff69b8910d3d718b7ef520e1a74df1c4996554fed80ef114ed867496c9fa8",
+    "bytes": 354340,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/spheres-runtime/TaC9_Sphere_social-github.webp",
+    "sha256": "7f4f8a9ebe8beafec621f784c262e014db0517583d9b5ce7a7fa0626e72f53f8",
+    "bytes": 351082,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/spheres-runtime/TaC9_Sphere_social-tiktok.webp",
+    "sha256": "d24ed3bf3c95eaedce7f1b677f3b9090c8faea85d2f17922c137f0fe53a3776c",
+    "bytes": 333686,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/spheres-runtime/TaC9_Sphere_social-x.webp",
+    "sha256": "578d08a8f0a414b04cd509ffa6d73f0b2a594930d3b100e0d395ba406e0fbeb3",
+    "bytes": 334254,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/spheres-runtime/TaC9_Sphere_social-youtube.webp",
+    "sha256": "870355d91f9f5f1029ae327563312c344825b2363474bac637291e2b963add97",
+    "bytes": 341290,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/spheres-runtime/TaC9_Sphere_socials.webp",
+    "sha256": "a72e25d5735905ac5e78497e161b1a5529fdae2c4742b2f463cd0c3f2ff3bdcc",
+    "bytes": 360960,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/spheres-runtime/TaC9_Sphere_suite.webp",
+    "sha256": "8d10b73c55a9dc234fc17ec0ffc46c6aa903f428276df76b689a1e098fe6db0e",
+    "bytes": 374162,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/spheres-runtime/TaC9_Sphere_update.webp",
+    "sha256": "c88b605c197cc0176799cf4a16a62bb7356d7ca317451857e737c9e4adf677e8",
+    "bytes": 371056,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/spheres-runtime/TaC9_Sphere_windows-cards.webp",
+    "sha256": "81132f40e8bd2144ae223e4c876c7d15bdaf6b84053e271561ea4fc10552171d",
+    "bytes": 385872,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/spheres-runtime/TaC9_Sphere_windows-caution.webp",
+    "sha256": "65115b93b046a3933cd5f2befcf3d707eece303557fbad5726834c33084e58fd",
+    "bytes": 383208,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/spheres-runtime/TaC9_Sphere_windows-command.webp",
+    "sha256": "5cfdbcb55183434c5a31e1d32b4e18460039b47b287fee0bae7c913507493359",
+    "bytes": 385184,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/spheres-runtime/TaC9_Sphere_windows-debloat.webp",
+    "sha256": "a9e4951d6f7ee4cc5642730370ff2ffdd6d80d4538c0e96c2b91e3ba3076fdea",
+    "bytes": 383734,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/spheres-runtime/TaC9_Sphere_windows-logs.webp",
+    "sha256": "026c512f93f8f76ec7426d913a32cb69c1d6bd4ec25b38aecfd56864192f973d",
+    "bytes": 380114,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/spheres-runtime/TaC9_Sphere_windows-personal.webp",
+    "sha256": "3b74d3a01729593cf97609cac3f520a3635c0dd680e78413a114033e1a625abd",
+    "bytes": 381220,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/spheres-runtime/TaC9_Sphere_windows-registry.webp",
+    "sha256": "fc5d8c4a03051d973b47b88233a679b4a1aa97cf66a4ffc05ad1af914d34f967",
+    "bytes": 387382,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/spheres-runtime/TaC9_Sphere_windows-services.webp",
+    "sha256": "e9f72ba5041b01136de95c35ad8078254142007c7b74989de6f811fd3675eadd",
+    "bytes": 379658,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/spheres-runtime/TaC9_Sphere_windows-tools.webp",
+    "sha256": "b86ebe113473ad58b29da5d7542e6e0ad0c9045338dad70b6874188836db1d6c",
+    "bytes": 378318,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/tac9-badge.glb",
+    "sha256": "8b82d816e67514f1fe6f9ce68d4beee4c102443badfdfb4571f3516a5dd1156c",
+    "bytes": 2653964,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/tac9-globe.glb",
+    "sha256": "388c5349f55e18eca67b99291d1bc832ffd21916c78a0eb8e6c1aa10117bcba4",
+    "bytes": 2634100,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/TaC9_Emblem.png",
+    "sha256": "307864c94400c4bb90392a429547fbe7e54cebc6ff545588c25cb10fab719a54",
+    "bytes": 1887431,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/TaC9_Emblem_Background.png",
+    "sha256": "d9ff6c967e61750aa5d08fb52f92bc85da25bc61bd6a97e3baaf5cd84e7868a4",
+    "bytes": 1781638,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/TaC9_PC_Optimizations_Background.png",
+    "sha256": "85377ab8241afbf67269795a152fcc7b0b2c91220038e6ee4b859d87c6b340d1",
+    "bytes": 3534850,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/wordmarks/TaC9_App_Updater_Wordmark.png",
+    "sha256": "d0658fdc4aea1059869b5e163668d053404572cb5e21c56bdee89a8577f1b449",
+    "bytes": 91831,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/wordmarks/TaC9_Cleanup_Wordmark.png",
+    "sha256": "889e8a299f4a9bcaf397218637466b4e001d5af52ff2823b93f6228e5df7d09a",
+    "bytes": 69643,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/wordmarks/TaC9_COD_Config_Installer_Wordmark.png",
+    "sha256": "654a9a7e123a7ca3256fe8ca96d9c1ee54655bec34cc467254242d5e9a6f955b",
+    "bytes": 698082,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/wordmarks/TaC9_Debloat_Tool_Wordmark.png",
+    "sha256": "8200cc93de0152f8b167f04a6840266b2fcb91fdc1cad35ba5ea7fe7ad2d7bfd",
+    "bytes": 798033,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/wordmarks/TaC9_GPU_Studio_Wordmark.png",
+    "sha256": "e07403b9be03d4c4adea890dc1064c7888e8276004411a541ccc4720b134781c",
+    "bytes": 859571,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/wordmarks/TaC9_Home_Wordmark.png",
+    "sha256": "12c381588d38eefc5981aa8c78285cba2b9b806e5d3ddc2dce420d9034250b63",
+    "bytes": 43761,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/wordmarks/TaC9_ISLC_Setup_Wordmark.png",
+    "sha256": "94339173b9caee4f98b08bbb7ebac7d94225a41a402e12eeeeba9b71045b0dfd",
+    "bytes": 763749,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/wordmarks/TaC9_Optimization_Suite_Wordmark.png",
+    "sha256": "7b9e54244111c7533a77b3ff8f58aa3bb3d9e0eefc24b8013594904e552c3731",
+    "bytes": 790608,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/wordmarks/TaC9_PC_Health_Center_Wordmark.png",
+    "sha256": "9f95de57311ca70d245ddc67f343479ee8c0e6c2af09504750c70db513820e83",
+    "bytes": 114703,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/wordmarks/TaC9_Socials_Wordmark.png",
+    "sha256": "f65f6177ad6ba06c0b09cdeb3c399b776f170d8ba01971c09ed8bc9ad8ee80ff",
+    "bytes": 1014808,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/wordmarks/TaC9_Windows_Repair_Wordmark.png",
+    "sha256": "ebfd99c6eb8540f9784daceac1ffead3c25c1994f865d35d5c1df60d72eeb1e0",
+    "bytes": 782597,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/wordmarks/TaC9_Windows_Settings_Wordmark.png",
+    "sha256": "1636d4e27c21af5448d162a183f0eb9a9240d8ca86a79a097273f8fc4ce3ea45",
+    "bytes": 133025,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/wordmarks-yellow-outline/TaC9_App_Updater_Wordmark.png",
+    "sha256": "539a578a1ed4c637c5813b304eceb8c17e5eeab6c8244534349df3207c124079",
+    "bytes": 9366,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/wordmarks-yellow-outline/TaC9_App_Updater_Wordmark@2x.png",
+    "sha256": "259e9692790becdc3330842579b4d6ca2b9356bc28695b97285365468c76bbef",
+    "bytes": 28792,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/wordmarks-yellow-outline/TaC9_App_Updater_Wordmark@3x.png",
+    "sha256": "8498dfd8bf13cc1d150e89a2ea9388b4f6d874df891a2d6a3bd296b06076810c",
+    "bytes": 53394,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/wordmarks-yellow-outline/TaC9_Cleanup_Wordmark.png",
+    "sha256": "dc0c071c24754340fd6f4a15b59e9608939c043f5f85af99022351d4de98431c",
+    "bytes": 6401,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/wordmarks-yellow-outline/TaC9_Cleanup_Wordmark@2x.png",
+    "sha256": "fa62c6474319f1fcee6f786d89f63403473a890b13fb97408423a16dbbde33d1",
+    "bytes": 19187,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/wordmarks-yellow-outline/TaC9_Cleanup_Wordmark@3x.png",
+    "sha256": "e6a54fab8cd9e564822ef910ef3184dfddcd360d2259f27bd9a08a566bbeb89a",
+    "bytes": 35634,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/wordmarks-yellow-outline/TaC9_COD_Config_Installer_Wordmark.png",
+    "sha256": "d7876354478f9d75236369df087177fc032aa04c8259e3ff0c7c7115eeb4f39c",
+    "bytes": 14053,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/wordmarks-yellow-outline/TaC9_COD_Config_Installer_Wordmark@2x.png",
+    "sha256": "778c82f958acf096897278bc3e55f9a4ef1d95ab7d088cf0ea858f9d9b1ac9e5",
+    "bytes": 47008,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/wordmarks-yellow-outline/TaC9_COD_Config_Installer_Wordmark@3x.png",
+    "sha256": "c682a94da70de4046b0bd19822629f22037ecdbd114030263d5e1fdb1a2f1845",
+    "bytes": 91422,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/wordmarks-yellow-outline/TaC9_Debloat_Tool_Wordmark.png",
+    "sha256": "2d64bc0d68b2576f3837e7f5d331bb89a0b9985d20f5d9436d77de3f9dcb62f7",
+    "bytes": 12479,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/wordmarks-yellow-outline/TaC9_Debloat_Tool_Wordmark@2x.png",
+    "sha256": "cdb3788ed2b3713c0d59b479c172ea135218bcd79c313d82516726f0c17fc204",
+    "bytes": 39737,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/wordmarks-yellow-outline/TaC9_Debloat_Tool_Wordmark@3x.png",
+    "sha256": "faafb1e199c39d9713e69b6801391e5421f7abc0e64bc77367fe9beb4fe6f274",
+    "bytes": 76727,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/wordmarks-yellow-outline/TaC9_GPU_Studio_Wordmark.png",
+    "sha256": "caa6479a805c801a0b849808ad16f59d5fbbc7052e05d573bd54eaf1cc865cde",
+    "bytes": 10212,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/wordmarks-yellow-outline/TaC9_GPU_Studio_Wordmark@2x.png",
+    "sha256": "41c7a124372b73385e6f8a35bf2da663624959e18114344dd660b7545caf462a",
+    "bytes": 32393,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/wordmarks-yellow-outline/TaC9_GPU_Studio_Wordmark@3x.png",
+    "sha256": "17d5ade56565210f147ae7aad3423692d6559e2d58b9d1e2ec8e7c39f676cb9b",
+    "bytes": 63299,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/wordmarks-yellow-outline/TaC9_Home_Wordmark.png",
+    "sha256": "85af62788d468435e03004f38d91f09b33c97915b780631d601e8687b8c4c551",
+    "bytes": 4164,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/wordmarks-yellow-outline/TaC9_Home_Wordmark@2x.png",
+    "sha256": "e929d0b1ab44aaca964b3208caca2503d2f39149b72b3aba1c63745c6e040b02",
+    "bytes": 12338,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/wordmarks-yellow-outline/TaC9_Home_Wordmark@3x.png",
+    "sha256": "3b9d4ebb081f92900d0ce2872d67d5d1a38f659731498268ad061c758fbc0037",
+    "bytes": 22705,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/wordmarks-yellow-outline/TaC9_ISLC_Setup_Wordmark.png",
+    "sha256": "cfd6d07158b70289abaf0385a7ca24a09a6ec2323587c23e790a22378e1325f4",
+    "bytes": 10658,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/wordmarks-yellow-outline/TaC9_ISLC_Setup_Wordmark@2x.png",
+    "sha256": "63da81baf7919286462d40619d584e9b844fc24b53666c6bfe700a3d0d03a506",
+    "bytes": 33931,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/wordmarks-yellow-outline/TaC9_ISLC_Setup_Wordmark@3x.png",
+    "sha256": "7e06652ed78638b863ae83d8c7c2dd2b78d1ea5d24262c1292eb2abee9f41bf2",
+    "bytes": 65139,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/wordmarks-yellow-outline/TaC9_Optimization_Suite_Wordmark.png",
+    "sha256": "7d5966f0e54e0a5c748abc40beedf63258099f96717fe8afb37f11cefbece42b",
+    "bytes": 16055,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/wordmarks-yellow-outline/TaC9_Optimization_Suite_Wordmark@2x.png",
+    "sha256": "cf4cbe87b224e7adf5131df7e0f276b4f4887414f350c80463515f538b8dad6c",
+    "bytes": 54164,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/wordmarks-yellow-outline/TaC9_Optimization_Suite_Wordmark@3x.png",
+    "sha256": "cfde85743fd886acb7a3b17312a3736ce28e210db6250f005b02f00210e48180",
+    "bytes": 105903,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/wordmarks-yellow-outline/TaC9_PC_Health_Center_Wordmark.png",
+    "sha256": "681ec4e7196890fdb55da5de4d492fcecd9ddc847daa72aae06e342073babcf6",
+    "bytes": 12415,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/wordmarks-yellow-outline/TaC9_PC_Health_Center_Wordmark@2x.png",
+    "sha256": "b2347fbbb903c2f53d8b1c1fcc4e92dbef4032e1cc3cf7a07ab39cdc0c55be7e",
+    "bytes": 38118,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/wordmarks-yellow-outline/TaC9_PC_Health_Center_Wordmark@3x.png",
+    "sha256": "720add9889a73ebd1bc720f95d8e165ae1222839b58e91401a943d8f1a19dbc2",
+    "bytes": 70117,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/wordmarks-yellow-outline/TaC9_Socials_Wordmark.png",
+    "sha256": "3c435f417ad79492eb98658e12c20e0a804b7db15b846cf25b65c862af615104",
+    "bytes": 16191,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/wordmarks-yellow-outline/TaC9_Socials_Wordmark@2x.png",
+    "sha256": "f08404675ab16e80f3fb8d74c7b7264e5fdb1f18af77e6e7aa935e9cde4a2cad",
+    "bytes": 51973,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/wordmarks-yellow-outline/TaC9_Socials_Wordmark@3x.png",
+    "sha256": "a514c01cec6ffa7cc8854043cd4a8bdd9ff4986af6dc4a7dabb3374ab49eef67",
+    "bytes": 100903,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/wordmarks-yellow-outline/TaC9_Windows_Repair_Wordmark.png",
+    "sha256": "07fc81e0e9bd162b06311883f7fd53494d5daf9b1f08da603be4f90b27c5c006",
+    "bytes": 14389,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/wordmarks-yellow-outline/TaC9_Windows_Repair_Wordmark@2x.png",
+    "sha256": "1435bc33728a239be84be3ebe8d9ce458b2a23ff5e87e3b11535ab18a52a3d82",
+    "bytes": 46758,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/wordmarks-yellow-outline/TaC9_Windows_Repair_Wordmark@3x.png",
+    "sha256": "6981bba6bf47296c9a5c7c17f94d5a4559ff3beccc4ef97a9b42968723be24af",
+    "bytes": 90936,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/wordmarks-yellow-outline/TaC9_Windows_Settings_Wordmark.png",
+    "sha256": "2079a8e3ff3fa631e1659145570c4ab989f32719c5b06d60d4f5404f6516c834",
+    "bytes": 13366,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/wordmarks-yellow-outline/TaC9_Windows_Settings_Wordmark@2x.png",
+    "sha256": "093ea10b472d2a754a7bacbb6e1a30dfb6425d26935ab26581a7e964a2f23a81",
+    "bytes": 41905,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/wordmarks-yellow-outline/TaC9_Windows_Settings_Wordmark@3x.png",
+    "sha256": "f969accc13f09875ed6601fd92ea0c3c7c5f1f43db95f6d9c1c15651015a9969",
+    "bytes": 78372,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/honey-splash/backdrop.png",
+    "sha256": "2b3b45de8e9789e2589c5b2a96ad05c50b8291289ae2e99f11d050fb9715fda9",
+    "bytes": 2507740,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/honey-splash/honey-1440.mp4",
+    "sha256": "c98f9d49e25adb7d14aa4737963b9fa5514298c7ed9b09858d55af12b9943a43",
+    "bytes": 30306164,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/honey-splash/honey.mp4",
+    "sha256": "174faa09b8d759f95843dbadd80c9658b2695b509a9670023fe383beb8b31c0d",
+    "bytes": 19126967,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/honey-splash/idle-1440.mp4",
+    "sha256": "178789a06cac62b1fc725fb299361631ab38860de2e269814b7f26cedcf52daf",
+    "bytes": 16924121,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/honey-splash/idle.mp4",
+    "sha256": "382674584fedfa61760d32792d691da07f927471c008bff8d44c6a207a08417a",
+    "bytes": 10346986,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/honey-splash/poster-1440.jpg",
+    "sha256": "6ea8830e56da807b4a2eab08a727712258fdccbd9b4e5e3bbbef4c4e4a656968",
+    "bytes": 1473897,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/honey-splash/poster.jpg",
+    "sha256": "48ce5b50d8188f6d0f98ef85c6be6f34ad977797898bd1dd9b9dbc9280b5c835",
+    "bytes": 952119,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/chamber-poster.png",
+    "sha256": "bcb82fceab90d2519f7d1178de7d46e2cf316f7d4baf07e1c411d2bce98c9bfa",
+    "bytes": 2819152,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/gpu-studio.png",
+    "sha256": "9cc2b7ace80ddc67025050aae6a8a7f065c3552cc27287296aa1f975ca2e8ada",
+    "bytes": 1461269,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/previews/section-backgrounds/TaC9_Section_debloat_Concept_01.png",
+    "sha256": "c305b3863a948feb21c56aa0e1c7e72c6c730a88c780bf437e89ca38c1f7307e",
+    "bytes": 2635134,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/previews/section-backgrounds/TaC9_Section_gpu_Concept_01.png",
+    "sha256": "c889aa45d8de49f52890f600818421af54a1bc9fdc5bd7a569aaa596a4d1a4b9",
+    "bytes": 2145745,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/previews/section-backgrounds/TaC9_Section_installer_Concept_01.png",
+    "sha256": "3a417dbda3530236d46960779ea6e072d3f67138992835282473d3cf6f98e9dd",
+    "bytes": 2362076,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/previews/section-backgrounds/TaC9_Section_islc_Concept_01.png",
+    "sha256": "7a7c4bf77c1c03dc6f3c5669b0b0b0d11e305b481c25751f54061239f0c18123",
+    "bytes": 2374774,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/previews/section-backgrounds/TaC9_Section_repair_Concept_01.png",
+    "sha256": "5236e80156f4ecf9b2bc4a8d53f5699d0e770821c910c9fd6c0056a1bcd1c30a",
+    "bytes": 1956235,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/previews/section-backgrounds/TaC9_Section_socials_Concept_01.png",
+    "sha256": "d7dc32d22c0af1ef70290169cd8f4fbef990b8c3d9e14f2786a2b8fffa6a1720",
+    "bytes": 2489197,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/previews/section-backgrounds/TaC9_Section_suite_Concept_01.png",
+    "sha256": "553b22ad3ba4e5ddb3ec73c1c20547df2b9c210c553cfb1ff98b6a6dd012b9a3",
+    "bytes": 1952138,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/previews/TaC9_Sidebar_Background_Concept_01.png",
+    "sha256": "737a4c66ae2abafe10ef7e9b832e01a017c29a7150ace467fad0cdc6edef09b7",
+    "bytes": 1679424,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/previews/TaC9_Sidebar_Background_Concept_02.png",
+    "sha256": "d5df88c211621a51a7147b0fbb581e4f27f228c09345ccaace20271f3248b2a1",
+    "bytes": 2488709,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/socials/discord.png",
+    "sha256": "ca05d08c70172087e9289145a7136d48011037c16f294fea3a698e5f3a35cb8a",
+    "bytes": 94813,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/socials/facebook.png",
+    "sha256": "f3e9990e4fe78e4a13389f42ca97f1f74f4fc0f505a5093102db1ecc1faea596",
+    "bytes": 88431,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/socials/github.png",
+    "sha256": "d9a1dc1219aebde935df452f7450bde3c9bccab19e5ec35182d268127e6c9f97",
+    "bytes": 75510,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/socials/tiktok.png",
+    "sha256": "2d4f8fe971a7fba4e0d1e8d53478d666123427f30692ef2e121c1ba77e866145",
+    "bytes": 75317,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/socials/x.png",
+    "sha256": "c2f739dfc110107c314d440713b57885dabc742b551d11a8f17e5d9be897e9d2",
+    "bytes": 69452,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/socials/youtube.png",
+    "sha256": "ff4d11009c94dd0612a9d88e0ccaba24a5ff7851104ded43fdd5e5ee71802982",
+    "bytes": 92210,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/spheres-runtime/TaC9_Sphere_cod-restore.webp",
+    "sha256": "15504dfaa95795455b36af67fd288482a6ebf4354f00a326a593556a6244b069",
+    "bytes": 382544,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/spheres-runtime/TaC9_Sphere_debloat.webp",
+    "sha256": "a9e4951d6f7ee4cc5642730370ff2ffdd6d80d4538c0e96c2b91e3ba3076fdea",
+    "bytes": 383734,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/spheres-runtime/TaC9_Sphere_dism.webp",
+    "sha256": "253f18709a2ecbe4ce0bac4251b33119f8f89309b4d1ff58ce768d256f61feff",
+    "bytes": 371988,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/spheres-runtime/TaC9_Sphere_gpu-debloat.webp",
+    "sha256": "8dec7fb7be8f41d854d891fd90c7435f0e6a732a4ab7f77e3a63fbe084a9beb1",
+    "bytes": 378774,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/spheres-runtime/TaC9_Sphere_gpu.webp",
+    "sha256": "b3faffd23fdda421d5d5ad418bc3811c575223b304f1da94f49f26443e0bf410",
+    "bytes": 363816,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/spheres-runtime/TaC9_Sphere_installer.webp",
+    "sha256": "b47dba36aa781ab075a33fb2e23708ed61809b10dfadcb3dc46f6ddd0beb4d17",
+    "bytes": 384358,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/spheres-runtime/TaC9_Sphere_islc-16.webp",
+    "sha256": "956a1763b7db58f27be476c8e28b5cdfbd39f4d2531150b180f176d5eda9bbd9",
+    "bytes": 361070,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/spheres-runtime/TaC9_Sphere_islc-32.webp",
+    "sha256": "668697be79c5ae2e553f38b8ea01947e275c0a676f8bd69d4358021c9abe1bfe",
+    "bytes": 362816,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/spheres-runtime/TaC9_Sphere_islc-64.webp",
+    "sha256": "73c895f16e914bde4b19255166559dadba4653f831a4a705833305cfe6b578e2",
+    "bytes": 362152,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/spheres-runtime/TaC9_Sphere_islc-auto.webp",
+    "sha256": "7a072786a6eb6a8df68ce72c72129c9649a62c72f1869aa8db3c65bf147d9894",
+    "bytes": 378386,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/spheres-runtime/TaC9_Sphere_islc-fresh.webp",
+    "sha256": "115083430b80d58b8344d4bffc6931cc16418805d719f24d8df47c4d4d7e1756",
+    "bytes": 371454,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/spheres-runtime/TaC9_Sphere_islc-guide.webp",
+    "sha256": "dca46c87d0b0cba36b951f2f0fe78c374712223c552dd5664c17d184997881ba",
+    "bytes": 361430,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/spheres-runtime/TaC9_Sphere_islc-open.webp",
+    "sha256": "9d2562b5013c1d8e13d403abafb01937ba3a0156d7cc78a3dfcdecaf6c5e0d0b",
+    "bytes": 360634,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/spheres-runtime/TaC9_Sphere_islc-revert.webp",
+    "sha256": "153685ff1d4520511024977ea736e5d7cb3f25cd296bdbfc2b7ad4e18fa98ccd",
+    "bytes": 364260,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/spheres-runtime/TaC9_Sphere_islc.webp",
+    "sha256": "9050ae8f470c92bc6b79f0388a4bc0bdda0cc2208db43e42cf5a9b45125946fb",
+    "bytes": 361528,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/spheres-runtime/TaC9_Sphere_monitor.webp",
+    "sha256": "74d45a19e3b7fc5ea99f9321e7d2fca7a5a4782d627fad9c8753e7626dd90618",
+    "bytes": 365060,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/spheres-runtime/TaC9_Sphere_ncp.webp",
+    "sha256": "7d796609f3bda1e689f8edef602f6bf318ec5348732fc47920d528b39b4f57f7",
+    "bytes": 379478,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/spheres-runtime/TaC9_Sphere_npi-apply.webp",
+    "sha256": "8c4260b88a19a59ac4e47e78c774b2a6f645641097e67c5bd51b217b2aaae896",
+    "bytes": 378020,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/spheres-runtime/TaC9_Sphere_npi-open.webp",
+    "sha256": "4c6c70a8e9bcc5412e67fb0f6e17d42c85e23df02584cda5e351ba100755ea38",
+    "bytes": 376586,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/spheres-runtime/TaC9_Sphere_repair.webp",
+    "sha256": "bfbd1e6602acdb307450e37399e1fbcf5cb8762d668755ed5088f1266cd4d5af",
+    "bytes": 384538,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/spheres-runtime/TaC9_Sphere_sfc.webp",
+    "sha256": "78ab0255a8a723b5735d774212f5a42ca26bceeebcae4288a2ea1e95594f16ce",
+    "bytes": 363394,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/spheres-runtime/TaC9_Sphere_social-discord.webp",
+    "sha256": "333216d1be66b1cb0cd289c82b21ada3602292132ae10a011f113d590399896f",
+    "bytes": 354290,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/spheres-runtime/TaC9_Sphere_social-facebook.webp",
+    "sha256": "a0bff69b8910d3d718b7ef520e1a74df1c4996554fed80ef114ed867496c9fa8",
+    "bytes": 354340,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/spheres-runtime/TaC9_Sphere_social-github.webp",
+    "sha256": "7f4f8a9ebe8beafec621f784c262e014db0517583d9b5ce7a7fa0626e72f53f8",
+    "bytes": 351082,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/spheres-runtime/TaC9_Sphere_social-tiktok.webp",
+    "sha256": "d24ed3bf3c95eaedce7f1b677f3b9090c8faea85d2f17922c137f0fe53a3776c",
+    "bytes": 333686,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/spheres-runtime/TaC9_Sphere_social-x.webp",
+    "sha256": "578d08a8f0a414b04cd509ffa6d73f0b2a594930d3b100e0d395ba406e0fbeb3",
+    "bytes": 334254,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/spheres-runtime/TaC9_Sphere_social-youtube.webp",
+    "sha256": "870355d91f9f5f1029ae327563312c344825b2363474bac637291e2b963add97",
+    "bytes": 341290,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/spheres-runtime/TaC9_Sphere_socials.webp",
+    "sha256": "a72e25d5735905ac5e78497e161b1a5529fdae2c4742b2f463cd0c3f2ff3bdcc",
+    "bytes": 360960,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/spheres-runtime/TaC9_Sphere_suite.webp",
+    "sha256": "8d10b73c55a9dc234fc17ec0ffc46c6aa903f428276df76b689a1e098fe6db0e",
+    "bytes": 374162,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/spheres-runtime/TaC9_Sphere_update.webp",
+    "sha256": "c88b605c197cc0176799cf4a16a62bb7356d7ca317451857e737c9e4adf677e8",
+    "bytes": 371056,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/spheres-runtime/TaC9_Sphere_windows-cards.webp",
+    "sha256": "81132f40e8bd2144ae223e4c876c7d15bdaf6b84053e271561ea4fc10552171d",
+    "bytes": 385872,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/spheres-runtime/TaC9_Sphere_windows-caution.webp",
+    "sha256": "65115b93b046a3933cd5f2befcf3d707eece303557fbad5726834c33084e58fd",
+    "bytes": 383208,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/spheres-runtime/TaC9_Sphere_windows-command.webp",
+    "sha256": "5cfdbcb55183434c5a31e1d32b4e18460039b47b287fee0bae7c913507493359",
+    "bytes": 385184,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/spheres-runtime/TaC9_Sphere_windows-debloat.webp",
+    "sha256": "a9e4951d6f7ee4cc5642730370ff2ffdd6d80d4538c0e96c2b91e3ba3076fdea",
+    "bytes": 383734,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/spheres-runtime/TaC9_Sphere_windows-logs.webp",
+    "sha256": "026c512f93f8f76ec7426d913a32cb69c1d6bd4ec25b38aecfd56864192f973d",
+    "bytes": 380114,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/spheres-runtime/TaC9_Sphere_windows-personal.webp",
+    "sha256": "3b74d3a01729593cf97609cac3f520a3635c0dd680e78413a114033e1a625abd",
+    "bytes": 381220,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/spheres-runtime/TaC9_Sphere_windows-registry.webp",
+    "sha256": "fc5d8c4a03051d973b47b88233a679b4a1aa97cf66a4ffc05ad1af914d34f967",
+    "bytes": 387382,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/spheres-runtime/TaC9_Sphere_windows-services.webp",
+    "sha256": "e9f72ba5041b01136de95c35ad8078254142007c7b74989de6f811fd3675eadd",
+    "bytes": 379658,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/spheres-runtime/TaC9_Sphere_windows-tools.webp",
+    "sha256": "b86ebe113473ad58b29da5d7542e6e0ad0c9045338dad70b6874188836db1d6c",
+    "bytes": 378318,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/splash-lightning/blue-0.png",
+    "sha256": "8fe7ea53e90ba259e7e8ab4206072c4a862b0a1a6a4f4951107b451e9e735ec6",
+    "bytes": 1245283,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/splash-lightning/blue-1.png",
+    "sha256": "2038ff257fc807e2e89bd6fe8b4540efe564c51b0611031c8de6c2bd9692700c",
+    "bytes": 1258460,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/splash-lightning/blue-2.png",
+    "sha256": "0c484f052b3e2b2bd33cbfc6494177c3b0545a66e0544d3d4ba8dcd751c3313c",
+    "bytes": 1248947,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/splash-lightning/blue-3.png",
+    "sha256": "d3335782216f8167449dcad01825834fc2d4e61da8beb22aefbc43115c0a0526",
+    "bytes": 1246178,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/splash-lightning/emblem-discharge.png",
+    "sha256": "61990f68c2b6737386c2fadced41c872ed26bb0c89e1d68af61dccf82a276575",
+    "bytes": 681790,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/splash-lightning/gold-0.png",
+    "sha256": "1d1fa1da1a854f02d0515146aecd5908a36a68d065e75b38c37847bf5c4c89b8",
+    "bytes": 1246878,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/splash-lightning/gold-1.png",
+    "sha256": "19c841b59a1d982690ae823c63124c88250196702614c2d173d38d6de2e9839b",
+    "bytes": 1264767,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/splash-lightning/gold-2.png",
+    "sha256": "b9a6b7b462068d67c7bed5b67b1db0b0569972428846067a2a0b5d7aceeb13f2",
+    "bytes": 1252534,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/splash-lightning/gold-3.png",
+    "sha256": "96af1aea81e61f1cfbdd3f130496bb0601a05a2804f6662d4349f4d2311b11df",
+    "bytes": 1250115,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/splash-poster.png",
+    "sha256": "69c5578a85ab84fff996e64a8555578245c884405ef6d2659ad45686574d0580",
+    "bytes": 1915389,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/tac9-badge.glb",
+    "sha256": "8b82d816e67514f1fe6f9ce68d4beee4c102443badfdfb4571f3516a5dd1156c",
+    "bytes": 2653964,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/tac9-chamber.glb",
+    "sha256": "1bd6e48d7facc5168901d6f6786f9ccb5a895f95c5c417455a584ec7ba3545d7",
+    "bytes": 2501332,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/tac9-globe.glb",
+    "sha256": "818c1479d8e1c307ffb5c0e73ce78f9d2de4d2822a233dd3b0bcc09bfad0ed8f",
+    "bytes": 6658964,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/TaC9_Emblem.png",
+    "sha256": "2dfbef3b0afef86ac438f2f5edbfa460f57c29b9b52d7c97215083fbf6da2dc5",
+    "bytes": 2243037,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/TaC9_Emblem_Background.png",
+    "sha256": "d9ff6c967e61750aa5d08fb52f92bc85da25bc61bd6a97e3baaf5cd84e7868a4",
+    "bytes": 1781638,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/TaC9_PC_Optimizations_Background.png",
+    "sha256": "85377ab8241afbf67269795a152fcc7b0b2c91220038e6ee4b859d87c6b340d1",
+    "bytes": 3534850,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/wordmarks/TaC9_App_Updater_Wordmark.png",
+    "sha256": "d0658fdc4aea1059869b5e163668d053404572cb5e21c56bdee89a8577f1b449",
+    "bytes": 91831,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/wordmarks/TaC9_Cleanup_Wordmark.png",
+    "sha256": "889e8a299f4a9bcaf397218637466b4e001d5af52ff2823b93f6228e5df7d09a",
+    "bytes": 69643,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/wordmarks/TaC9_COD_Config_Installer_Wordmark.png",
+    "sha256": "654a9a7e123a7ca3256fe8ca96d9c1ee54655bec34cc467254242d5e9a6f955b",
+    "bytes": 698082,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/wordmarks/TaC9_CPU_Monitor_Wordmark.png",
+    "sha256": "980d2f96b71d38837062dedd0f763bd1c39e97ddaca77e2c1e3ccee918900835",
+    "bytes": 760595,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/wordmarks/TaC9_Debloat_Tool_Wordmark.png",
+    "sha256": "8200cc93de0152f8b167f04a6840266b2fcb91fdc1cad35ba5ea7fe7ad2d7bfd",
+    "bytes": 798033,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/wordmarks/TaC9_GPU_Studio_Wordmark.png",
+    "sha256": "e07403b9be03d4c4adea890dc1064c7888e8276004411a541ccc4720b134781c",
+    "bytes": 859571,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/wordmarks/TaC9_Home_Wordmark.png",
+    "sha256": "12c381588d38eefc5981aa8c78285cba2b9b806e5d3ddc2dce420d9034250b63",
+    "bytes": 43761,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/wordmarks/TaC9_ISLC_Setup_Wordmark.png",
+    "sha256": "94339173b9caee4f98b08bbb7ebac7d94225a41a402e12eeeeba9b71045b0dfd",
+    "bytes": 763749,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/wordmarks/TaC9_Optimization_Suite_Wordmark.png",
+    "sha256": "7b9e54244111c7533a77b3ff8f58aa3bb3d9e0eefc24b8013594904e552c3731",
+    "bytes": 790608,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/wordmarks/TaC9_PC_Health_Center_Wordmark.png",
+    "sha256": "9f95de57311ca70d245ddc67f343479ee8c0e6c2af09504750c70db513820e83",
+    "bytes": 114703,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/wordmarks/TaC9_Socials_Wordmark.png",
+    "sha256": "f65f6177ad6ba06c0b09cdeb3c399b776f170d8ba01971c09ed8bc9ad8ee80ff",
+    "bytes": 1014808,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/wordmarks/TaC9_Windows_Repair_Wordmark.png",
+    "sha256": "ebfd99c6eb8540f9784daceac1ffead3c25c1994f865d35d5c1df60d72eeb1e0",
+    "bytes": 782597,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/wordmarks/TaC9_Windows_Settings_Wordmark.png",
+    "sha256": "1636d4e27c21af5448d162a183f0eb9a9240d8ca86a79a097273f8fc4ce3ea45",
+    "bytes": 133025,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/wordmarks-yellow-outline/TaC9_App_Updater_Wordmark.png",
+    "sha256": "539a578a1ed4c637c5813b304eceb8c17e5eeab6c8244534349df3207c124079",
+    "bytes": 9366,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/wordmarks-yellow-outline/TaC9_App_Updater_Wordmark@2x.png",
+    "sha256": "259e9692790becdc3330842579b4d6ca2b9356bc28695b97285365468c76bbef",
+    "bytes": 28792,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/wordmarks-yellow-outline/TaC9_App_Updater_Wordmark@3x.png",
+    "sha256": "8498dfd8bf13cc1d150e89a2ea9388b4f6d874df891a2d6a3bd296b06076810c",
+    "bytes": 53394,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/wordmarks-yellow-outline/TaC9_Cleanup_Wordmark.png",
+    "sha256": "dc0c071c24754340fd6f4a15b59e9608939c043f5f85af99022351d4de98431c",
+    "bytes": 6401,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/wordmarks-yellow-outline/TaC9_Cleanup_Wordmark@2x.png",
+    "sha256": "fa62c6474319f1fcee6f786d89f63403473a890b13fb97408423a16dbbde33d1",
+    "bytes": 19187,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/wordmarks-yellow-outline/TaC9_Cleanup_Wordmark@3x.png",
+    "sha256": "e6a54fab8cd9e564822ef910ef3184dfddcd360d2259f27bd9a08a566bbeb89a",
+    "bytes": 35634,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/wordmarks-yellow-outline/TaC9_COD_Config_Installer_Wordmark.png",
+    "sha256": "d7876354478f9d75236369df087177fc032aa04c8259e3ff0c7c7115eeb4f39c",
+    "bytes": 14053,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/wordmarks-yellow-outline/TaC9_COD_Config_Installer_Wordmark@2x.png",
+    "sha256": "778c82f958acf096897278bc3e55f9a4ef1d95ab7d088cf0ea858f9d9b1ac9e5",
+    "bytes": 47008,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/wordmarks-yellow-outline/TaC9_COD_Config_Installer_Wordmark@3x.png",
+    "sha256": "c682a94da70de4046b0bd19822629f22037ecdbd114030263d5e1fdb1a2f1845",
+    "bytes": 91422,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/wordmarks-yellow-outline/TaC9_Debloat_Tool_Wordmark.png",
+    "sha256": "2d64bc0d68b2576f3837e7f5d331bb89a0b9985d20f5d9436d77de3f9dcb62f7",
+    "bytes": 12479,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/wordmarks-yellow-outline/TaC9_Debloat_Tool_Wordmark@2x.png",
+    "sha256": "cdb3788ed2b3713c0d59b479c172ea135218bcd79c313d82516726f0c17fc204",
+    "bytes": 39737,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/wordmarks-yellow-outline/TaC9_Debloat_Tool_Wordmark@3x.png",
+    "sha256": "faafb1e199c39d9713e69b6801391e5421f7abc0e64bc77367fe9beb4fe6f274",
+    "bytes": 76727,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/wordmarks-yellow-outline/TaC9_GPU_Studio_Wordmark.png",
+    "sha256": "caa6479a805c801a0b849808ad16f59d5fbbc7052e05d573bd54eaf1cc865cde",
+    "bytes": 10212,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/wordmarks-yellow-outline/TaC9_GPU_Studio_Wordmark@2x.png",
+    "sha256": "41c7a124372b73385e6f8a35bf2da663624959e18114344dd660b7545caf462a",
+    "bytes": 32393,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/wordmarks-yellow-outline/TaC9_GPU_Studio_Wordmark@3x.png",
+    "sha256": "17d5ade56565210f147ae7aad3423692d6559e2d58b9d1e2ec8e7c39f676cb9b",
+    "bytes": 63299,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/wordmarks-yellow-outline/TaC9_Home_Wordmark.png",
+    "sha256": "85af62788d468435e03004f38d91f09b33c97915b780631d601e8687b8c4c551",
+    "bytes": 4164,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/wordmarks-yellow-outline/TaC9_Home_Wordmark@2x.png",
+    "sha256": "e929d0b1ab44aaca964b3208caca2503d2f39149b72b3aba1c63745c6e040b02",
+    "bytes": 12338,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/wordmarks-yellow-outline/TaC9_Home_Wordmark@3x.png",
+    "sha256": "3b9d4ebb081f92900d0ce2872d67d5d1a38f659731498268ad061c758fbc0037",
+    "bytes": 22705,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/wordmarks-yellow-outline/TaC9_ISLC_Setup_Wordmark.png",
+    "sha256": "cfd6d07158b70289abaf0385a7ca24a09a6ec2323587c23e790a22378e1325f4",
+    "bytes": 10658,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/wordmarks-yellow-outline/TaC9_ISLC_Setup_Wordmark@2x.png",
+    "sha256": "63da81baf7919286462d40619d584e9b844fc24b53666c6bfe700a3d0d03a506",
+    "bytes": 33931,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/wordmarks-yellow-outline/TaC9_ISLC_Setup_Wordmark@3x.png",
+    "sha256": "7e06652ed78638b863ae83d8c7c2dd2b78d1ea5d24262c1292eb2abee9f41bf2",
+    "bytes": 65139,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/wordmarks-yellow-outline/TaC9_Optimization_Suite_Wordmark.png",
+    "sha256": "7d5966f0e54e0a5c748abc40beedf63258099f96717fe8afb37f11cefbece42b",
+    "bytes": 16055,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/wordmarks-yellow-outline/TaC9_Optimization_Suite_Wordmark@2x.png",
+    "sha256": "cf4cbe87b224e7adf5131df7e0f276b4f4887414f350c80463515f538b8dad6c",
+    "bytes": 54164,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/wordmarks-yellow-outline/TaC9_Optimization_Suite_Wordmark@3x.png",
+    "sha256": "cfde85743fd886acb7a3b17312a3736ce28e210db6250f005b02f00210e48180",
+    "bytes": 105903,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/wordmarks-yellow-outline/TaC9_PC_Health_Center_Wordmark.png",
+    "sha256": "681ec4e7196890fdb55da5de4d492fcecd9ddc847daa72aae06e342073babcf6",
+    "bytes": 12415,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/wordmarks-yellow-outline/TaC9_PC_Health_Center_Wordmark@2x.png",
+    "sha256": "b2347fbbb903c2f53d8b1c1fcc4e92dbef4032e1cc3cf7a07ab39cdc0c55be7e",
+    "bytes": 38118,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/wordmarks-yellow-outline/TaC9_PC_Health_Center_Wordmark@3x.png",
+    "sha256": "720add9889a73ebd1bc720f95d8e165ae1222839b58e91401a943d8f1a19dbc2",
+    "bytes": 70117,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/wordmarks-yellow-outline/TaC9_Socials_Wordmark.png",
+    "sha256": "3c435f417ad79492eb98658e12c20e0a804b7db15b846cf25b65c862af615104",
+    "bytes": 16191,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/wordmarks-yellow-outline/TaC9_Socials_Wordmark@2x.png",
+    "sha256": "f08404675ab16e80f3fb8d74c7b7264e5fdb1f18af77e6e7aa935e9cde4a2cad",
+    "bytes": 51973,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/wordmarks-yellow-outline/TaC9_Socials_Wordmark@3x.png",
+    "sha256": "a514c01cec6ffa7cc8854043cd4a8bdd9ff4986af6dc4a7dabb3374ab49eef67",
+    "bytes": 100903,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/wordmarks-yellow-outline/TaC9_Windows_Repair_Wordmark.png",
+    "sha256": "07fc81e0e9bd162b06311883f7fd53494d5daf9b1f08da603be4f90b27c5c006",
+    "bytes": 14389,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/wordmarks-yellow-outline/TaC9_Windows_Repair_Wordmark@2x.png",
+    "sha256": "1435bc33728a239be84be3ebe8d9ce458b2a23ff5e87e3b11535ab18a52a3d82",
+    "bytes": 46758,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/wordmarks-yellow-outline/TaC9_Windows_Repair_Wordmark@3x.png",
+    "sha256": "6981bba6bf47296c9a5c7c17f94d5a4559ff3beccc4ef97a9b42968723be24af",
+    "bytes": 90936,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/wordmarks-yellow-outline/TaC9_Windows_Settings_Wordmark.png",
+    "sha256": "2079a8e3ff3fa631e1659145570c4ab989f32719c5b06d60d4f5404f6516c834",
+    "bytes": 13366,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/wordmarks-yellow-outline/TaC9_Windows_Settings_Wordmark@2x.png",
+    "sha256": "093ea10b472d2a754a7bacbb6e1a30dfb6425d26935ab26581a7e964a2f23a81",
+    "bytes": 41905,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/wordmarks-yellow-outline/TaC9_Windows_Settings_Wordmark@3x.png",
+    "sha256": "f969accc13f09875ed6601fd92ea0c3c7c5f1f43db95f6d9c1c15651015a9969",
+    "bytes": 78372,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "src/honey-assets/honey-idle-1080p60.mp4",
+    "sha256": "075e6af0bf710a20d7b1c4dd9228cf3ea21b180e0ba849e0dadcafbdba3a078b",
+    "bytes": 3657313,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "src/honey-assets/honey-idle-slow-1080p60.mp4",
+    "sha256": "382674584fedfa61760d32792d691da07f927471c008bff8d44c6a207a08417a",
+    "bytes": 10346986,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "src/honey-assets/honey-idle-slow-1440p60.mp4",
+    "sha256": "178789a06cac62b1fc725fb299361631ab38860de2e269814b7f26cedcf52daf",
+    "bytes": 16924121,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "src/honey-assets/honey-startup-1080p60.mp4",
+    "sha256": "174faa09b8d759f95843dbadd80c9658b2695b509a9670023fe383beb8b31c0d",
+    "bytes": 19126967,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "src/honey-assets/honey-startup-1440p60.mp4",
+    "sha256": "c98f9d49e25adb7d14aa4737963b9fa5514298c7ed9b09858d55af12b9943a43",
+    "bytes": 30306164,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "src/honey-assets/honey-startup-backdrop.png",
+    "sha256": "2b3b45de8e9789e2589c5b2a96ad05c50b8291289ae2e99f11d050fb9715fda9",
+    "bytes": 2507740,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "src/honey-assets/honey-startup-poster-1440.jpg",
+    "sha256": "6ea8830e56da807b4a2eab08a727712258fdccbd9b4e5e3bbbef4c4e4a656968",
+    "bytes": 1473897,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "src/honey-assets/honey-startup-poster.jpg",
+    "sha256": "48ce5b50d8188f6d0f98ef85c6be6f34ad977797898bd1dd9b9dbc9280b5c835",
+    "bytes": 952119,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "src/honey-assets/os-caption-source.png",
+    "sha256": "4ff96f96bb4081e63aaeecded226dc142670929bebc866923f5f63a7dd27adae",
+    "bytes": 852983,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "src/honey-assets/suite-caption-source.png",
+    "sha256": "55a8be7f78a60d21c1a4bfa3d2c7b4296c0212b6f9513f64a3c4bf7f63070e33",
+    "bytes": 926743,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "settings/suite-assets/background.png",
+    "sha256": "85377ab8241afbf67269795a152fcc7b0b2c91220038e6ee4b859d87c6b340d1",
+    "bytes": 3534850,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "settings/suite-assets/Correct_TaC9_Background.png",
+    "sha256": "85377ab8241afbf67269795a152fcc7b0b2c91220038e6ee4b859d87c6b340d1",
+    "bytes": 3534850,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "settings/suite-assets/Customer_Background.png",
+    "sha256": "85377ab8241afbf67269795a152fcc7b0b2c91220038e6ee4b859d87c6b340d1",
+    "bytes": 3534850,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "settings/suite-assets/TaC9_Auto_Wallpaper.jpg",
+    "sha256": "6a2dae0dc92bc7bcd513d24b85e4eaef3a0072800a4eee7c874a0a5fae0df18a",
+    "bytes": 236387,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "settings/suite-assets/TaC9_Background.png",
+    "sha256": "85377ab8241afbf67269795a152fcc7b0b2c91220038e6ee4b859d87c6b340d1",
+    "bytes": 3534850,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "settings/suite-assets/TaC9_Emblem.png",
+    "sha256": "307864c94400c4bb90392a429547fbe7e54cebc6ff545588c25cb10fab719a54",
+    "bytes": 1887431,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "settings/suite-assets/TaC9_Fullscreen_Background.png",
+    "sha256": "85377ab8241afbf67269795a152fcc7b0b2c91220038e6ee4b859d87c6b340d1",
+    "bytes": 3534850,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "settings/suite-assets/TaC9_Launcher_Icon.ico",
+    "sha256": "75eb44a67807243a2500dda39db5c3f2427c587c001f35ff8a0de58893fd4d20",
+    "bytes": 193675,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "settings/suite-assets/TaC9_Opti_App.ico",
+    "sha256": "75eb44a67807243a2500dda39db5c3f2427c587c001f35ff8a0de58893fd4d20",
+    "bytes": 193675,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "settings/suite-assets/TaC9_Opti_App_Transparent.png",
+    "sha256": "307864c94400c4bb90392a429547fbe7e54cebc6ff545588c25cb10fab719a54",
+    "bytes": 1887431,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "settings/suite-assets/TaC9_Title_Header.jpg",
+    "sha256": "6a2dae0dc92bc7bcd513d24b85e4eaef3a0072800a4eee7c874a0a5fae0df18a",
+    "bytes": 236387,
+    "reason": "Compiled design media supplied separately with the Suite"
+  }
+]

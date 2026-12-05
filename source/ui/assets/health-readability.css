@@ -1,0 +1,144 @@
+/* Keep the Health Center's established layout and branding, with readable data at every width. */
+body.integrated-health { --muted:#b8c4d2; --dim:#a6b5c6; font-size:16px; }
+body.integrated-health small {font-size:14px;}
+body.integrated-health :is(.data-table > div,.counter-list span,.counter-list strong,.capacity-copy > span,
+  .storage-facts strong,.memory-usage-head small,.module-list b,.module-list small,.module-list em,
+  .event-row time,.event-row small,.event-row em,.evidence-body dt,.evidence-body dd,
+  .detail-note,.detail-status small,.detail-grid strong,.scan-heading p,.scan-result small,
+  .component-copy > small,.live-reading > small,.finding small,.guidance-item small,
+  .health-summary > small,.view-header p,.source-badge small,.health-badge small,
+  .cooling-list small,.cooling-list span,.cooling-note,.toast span) {
+  font-size:16px; line-height:1.5; color:#bcc8d6;
+}
+body.integrated-health :is(.panel-meta,.chart-legend,.data-table .table-head,.data-table em,.state,
+  .metric-box > span,.metric-box > small,.memory-config-strip span,.reliability-metrics span,
+  .summary-facts span,.summary-facts strong small,.health-summary > span,.monitor-controls label,
+  .monitor-controls select,.drive-button small,.drive-button em,.drive-state,.capacity-ring span,
+  .capacity-copy > small,.storage-facts span,.memory-usage-head span,.module-list .slot,
+  .reliability-source,.event-row time small,.evidence-verdict span,.evidence-verdict small,
+  .detail-grid span,.dialog-head span,.scan-heading span,.scan-stages b,.scan-stages small,
+  .scan-stages em,.view-footer strong,.view-footer small,.view-footer p,.view-footer span) {
+  font-size:14px; line-height:1.45;
+}
+body.integrated-health :is(.data-table .table-head,.metric-box > span,.memory-config-strip span,
+  .reliability-metrics span,.storage-facts span,.memory-usage-head span,.detail-grid span,
+  .panel-meta,.chart-legend,.monitor-controls label,.event-row time small,.view-footer small,
+  .view-footer p,.view-footer span) { color:#aab9cb; }
+body.integrated-health :is(.data-table b,.counter-list strong,.storage-facts strong,.module-list b,
+  .component-copy b,.live-reading b,.finding b,.guidance-item b,.event-row b,
+  .drive-button b,.detail-status b,.detail-grid strong,.scan-result b) { font-size:19px; line-height:1.35; }
+body.integrated-health :is(.metric-box > strong,.memory-config-strip strong,.reliability-metrics strong,
+  .memory-usage-head strong,.summary-facts > div > strong) { font-size:28px; line-height:1.2; }
+body.integrated-health :is(.panel-title,.health-tab,.period-control button) { font-size:17px; }
+body.integrated-health .panel-head { min-height:60px; padding:12px 16px; flex-wrap:wrap; }
+body.integrated-health .data-table { overflow-x:auto; }
+body.integrated-health .data-table > div { min-height:64px; padding:14px 18px; gap:18px; }
+body.integrated-health .data-table .table-head { min-height:52px; }
+body.integrated-health .thermal-table > div { min-width:1050px; grid-template-columns:minmax(210px,1.8fr) repeat(4,minmax(88px,.7fr)) minmax(190px,1.4fr) 90px; }
+body.integrated-health .thermal-table > .health-empty { display:block; min-width:0; }
+body.integrated-health .sensor-device-toolbar { grid-column:1/-1; padding:16px 0; border-block:1px solid var(--line-soft); }
+body.integrated-health .sensor-device-label { display:block; margin-bottom:12px; font-size:14px; font-weight:800; color:#bcc8d6; }
+body.integrated-health .sensor-device-filter { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:8px; }
+body.integrated-health .sensor-device-filter button { min-width:0; height:auto; min-height:48px; padding:10px 12px; font-size:16px; gap:8px; }
+body.integrated-health .sensor-device-filter button.active { border-color:#008dff; background:#041727; box-shadow:inset 0 -2px #008dff; }
+body.integrated-health .sensor-device-filter button:focus-visible { outline:2px solid #ffd000; outline-offset:2px; }
+body.integrated-health .sensor-device-filter svg:not(.tac9-title-svg) { width:18px; height:18px; flex-shrink:0; }
+body.integrated-health .sensor-kind-control { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin-top:16px; font-size:14px; font-weight:800; color:#bcc8d6; }
+body.integrated-health .sensor-kind-control select { min-width:220px; max-width:100%; min-height:48px; padding:10px 36px 10px 12px; font:600 16px "Segoe UI",sans-serif; color:#e5ebf2; background:#030a10; border:1px solid #304254; border-radius:4px; }
+body.integrated-health .sensor-kind-control select:focus-visible { outline:2px solid #ffd000; outline-offset:2px; }
+@media(max-width:1100px) { body.integrated-health .sensor-device-filter { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media(max-width:600px) { body.integrated-health .sensor-device-filter { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+body.integrated-health .memory-table > div { min-width:650px; }
+body.integrated-health .data-table > div > * { min-width:0; overflow-wrap:anywhere; }
+body.integrated-health .component-row { min-height:96px; grid-template-columns:44px minmax(0,1fr) 130px 128px 18px; gap:14px; }
+body.integrated-health .component-copy > small { white-space:normal; overflow-wrap:anywhere; }
+body.integrated-health .state { min-width:0; flex-wrap:wrap; }
+body.integrated-health .finding { min-height:104px; }
+body.integrated-health .metric-box { min-height:110px; }
+body.integrated-health :is(.counter-list > div,.storage-facts div,.memory-config-strip > div,.reliability-metrics > div) { padding:14px 16px; min-height:76px; }
+body.integrated-health .drive-button { min-height:104px; grid-template-columns:44px minmax(0,1fr) 90px; }
+body.integrated-health :is(.drive-button b,.module-list b) { white-space:normal; overflow:visible; overflow-wrap:anywhere; }
+body.integrated-health .module-list > div { min-height:100px; grid-template-columns:44px minmax(0,1fr) 85px; }
+body.integrated-health .module-list .slot { width:40px; height:40px; }
+body.integrated-health .event-row { min-height:118px; grid-template-columns:90px 34px minmax(0,1fr) 90px; }
+body.integrated-health .guidance-item { min-height:128px; }
+body.integrated-health .source-badge,.integrated-health .health-badge { min-width:0; }
+body.integrated-health .view-footer { min-height:64px; padding-block:10px; }
+body.integrated-health .view-footer p { white-space:normal; overflow:visible; }
+body.integrated-health .health-view { grid-template-rows:auto auto minmax(0,1fr) auto; }
+body.integrated-health .chart-wrap { height:190px; }
+body.integrated-health .chart-wrap.large { height:320px; }
+/* Let the trend row fit both the readable header and the complete chart axis. */
+body.integrated-health .overview-grid { grid-template-rows:none; grid-auto-rows:auto; }
+body.integrated-health .trend-panel { min-height:0; display:grid; grid-template-rows:auto auto; align-self:start; }
+body.integrated-health .trend-panel .chart-wrap { height:220px; min-height:220px; }
+body.integrated-health .view-content { padding-bottom:28px; scroll-padding-block:20px 28px; }
+body.integrated-health .tac9-premium-value { text-shadow:0 1px 1px #000; }
+body.integrated-health :is(.panel-title,.component-copy > b,.live-reading > b,.finding b,.state,.period-control button) .tac9-title-svg {
+  height:1.6em!important; max-height:none!important;
+}
+body.integrated-health :is(.scan-stages,.scan-result,.detail-status) { overflow-wrap:anywhere; }
+body.integrated-health .scan-stages { gap:10px; }
+body.integrated-health .scan-stages > div { min-height:140px; }
+body.integrated-health .scan-stages em { position:static; }
+body.integrated-health :is(.eyebrow,.metric-box em,.metric-box strong small,.memory-config-strip small,
+  .reliability-metrics small,.cooling-gauge span,.cooling-gauge small,.compact-metrics span,.drive-button small) {
+  font-size:14px;line-height:1.45;
+}
+body.integrated-health .compact-metrics strong {font-size:20px;line-height:1.4;}
+body.integrated-health .component-dialog { width:min(850px,calc(100% - 28px)); }
+body.integrated-health .detail-grid div { min-height:85px; }
+@media(max-width:1400px) {
+  body.integrated-health :is(.overview-grid,.thermal-grid,.storage-layout,.memory-grid,.reliability-grid) { grid-template-columns:minmax(0,1fr); }
+  body.integrated-health .status-band { grid-template-columns:58px minmax(0,1fr); }
+  body.integrated-health .summary-facts { grid-column:1/-1; }
+}
+@media(max-width:900px),(max-height:720px) {
+  body.integrated-health .health-view { display:block; overflow:auto; }
+  body.integrated-health .view-content { overflow:visible; }
+  body.integrated-health .header-statuses { flex-wrap:wrap; }
+  body.integrated-health .view-footer { display:flex; flex-wrap:wrap; }
+}
+@media(max-width:700px) {
+  body.integrated-health .reliability-toolbar {flex-wrap:wrap;}
+  body.integrated-health .period-control {width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));}
+  body.integrated-health .period-control button {padding:8px;min-height:42px;height:auto;}
+  body.integrated-health :is(.module-list small,.event-row small) {white-space:normal;overflow:visible;overflow-wrap:anywhere;}
+  body.integrated-health .finding b.tac9-title-text > .tac9-title-svg {display:none;}
+  body.integrated-health .finding b.tac9-title-text::before {content:attr(data-tac9-title-value);display:block;font:900 italic 20px/1.35 'TaC9 Display','Segoe UI',sans-serif;color:#ead394;white-space:normal;}
+  body.integrated-health .component-row { grid-template-columns:42px minmax(0,1fr) 20px; }
+  body.integrated-health .component-copy { grid-column:2; }
+  body.integrated-health .live-reading { grid-column:2; text-align:left; }
+  body.integrated-health .component-row .state { grid-column:2; justify-content:flex-start; }
+  body.integrated-health .row-arrow { grid-column:3; grid-row:1; }
+  body.integrated-health :is(.metric-strip,.reliability-metrics,.memory-config-strip,.storage-facts,.summary-facts) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  body.integrated-health :is(.drive-selector,.guidance-list) { grid-template-columns:minmax(0,1fr); }
+  body.integrated-health .event-row { grid-template-columns:76px 28px minmax(0,1fr); gap:8px; }
+  body.integrated-health .event-row em { grid-column:3; text-align:left; }
+  body.integrated-health .scan-stages { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  body.integrated-health .scan-heading { grid-template-columns:60px minmax(0,1fr); }
+  body.integrated-health .scan-heading > strong { grid-column:2; text-align:left; }
+}
+body.integrated-health .cpu-sensor-support {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  margin-bottom: 16px;
+  border-block: 1px solid #8d7939;
+  background: #11120f;
+  color: #e3e8ee;
+}
+body.integrated-health .cpu-sensor-support[hidden] { display: none; }
+body.integrated-health .cpu-sensor-support > svg { flex: 0 0 24px; color: #f0c850; }
+body.integrated-health .cpu-sensor-support > div { min-width: 0; }
+body.integrated-health .cpu-sensor-support strong { font: 700 18px/1.4 Arial, sans-serif; color: #e3e8ee; }
+body.integrated-health .cpu-sensor-support p { margin: 6px 0 0; font: 400 16px/1.5 Arial, sans-serif; color: #c4cdd7; overflow-wrap: anywhere; }
+body.integrated-health .cpu-sensor-support-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+body.integrated-health .cpu-sensor-support-actions .outline-button { min-height: 48px; font-size: 16px; color: #e3e8ee; }
+body.integrated-health .cpu-sensor-support-actions .icon-button { min-width: 48px; min-height: 48px; }
+@media (max-width: 1000px) {
+  body.integrated-health .cpu-sensor-support { flex-wrap: wrap; }
+  body.integrated-health .cpu-sensor-support > div:not(.cpu-sensor-support-actions) { flex: 1 1 240px; }
+  body.integrated-health .cpu-sensor-support-actions { flex-wrap: wrap; }
+}

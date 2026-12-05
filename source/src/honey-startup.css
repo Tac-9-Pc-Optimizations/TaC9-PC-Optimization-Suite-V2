@@ -1,0 +1,27 @@
+.boot-splash.honey-splash { background: transparent; --boot-hud-bottom: max(20px, 3%); }
+body.honey-workspace-ready .app { opacity: 1; transform: none; animation: none !important; transition: none; }
+.boot-splash.honey-splash.honey-crossfade { opacity: 0; transition: opacity 850ms cubic-bezier(.22,.72,.2,1); pointer-events: none; }
+.honey-splash::before, .honey-splash::after { display: none; }
+.honey-splash #bootHoneyFrame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; z-index: 0; background: transparent; }
+.honey-splash .honey-static-fallback { display: none; position: absolute; inset: 0; background: #040506 url('./assets/TaC9_Emblem.png') center 38% / min(45vh, 56vw) auto no-repeat; }
+.honey-splash[data-tac9-startup="fallback"] .honey-static-fallback { display: block; }
+.honey-splash[data-tac9-startup="fallback"] #bootHoneyFrame { visibility: hidden; }
+.honey-splash .boot-center { opacity: 1 !important; bottom: calc(var(--boot-hud-bottom) + 72px); width: min(650px, calc(100% - 40px)); transform: none; gap: 6px; }
+.honey-caption { position: relative; display: block; width: 100%; margin: 0; aspect-ratio: 9 / 1; }
+.honey-caption img { display: block; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 2px 3px #000); }
+.honey-caption svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.honey-caption .honey-trace { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 5 28.333333; animation: honey-caption-trace 1.8s linear infinite; }
+.honey-caption .honey-trace-blue { stroke: #159cff; stroke-width: 1.2; opacity: .58; }
+.honey-caption .honey-trace-gold { stroke: #ffc400; stroke-width: 1.2; opacity: .58; }
+.honey-caption .honey-trace-blue-core { stroke: #d8f6ff; stroke-width: .45; }
+.honey-caption .honey-trace-gold-core { stroke: #fff4a8; stroke-width: .45; }
+.honey-caption .honey-trace-gold, .honey-caption .honey-trace-gold-core { animation-name: honey-caption-gold; }
+.honey-splash .boot-status { min-height: 23px; margin: 0; font-size: 13px; line-height: 1.5; color: #e3e8ed; text-shadow: 0 1px 3px #000, 0 0 8px #000; }
+.honey-splash .boot-progress-hud { width: min(650px, calc(100% - 40px)); border-radius: 3px; padding: 8px 12px; }
+.honey-splash .boot-meta { font-size: 12px; }
+.honey-splash.honey-finishing .boot-center, .honey-splash.honey-finishing .boot-progress-hud { opacity: 0 !important; visibility: hidden; transition: opacity 300ms; }
+.honey-splash[data-tac9-startup="loading"] .boot-center { opacity: 0 !important; }
+@keyframes honey-caption-trace { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -100; } }
+@keyframes honey-caption-gold { from { stroke-dashoffset: -16.666667; } to { stroke-dashoffset: -116.666667; } }
+@media(max-height:650px) { .honey-splash { --boot-hud-bottom: 12px; } .honey-splash .boot-center { width: min(540px, calc(100% - 40px)); } }
+@media(prefers-reduced-motion:reduce) { .honey-caption .honey-trace { animation-duration: 1.8s !important; } }

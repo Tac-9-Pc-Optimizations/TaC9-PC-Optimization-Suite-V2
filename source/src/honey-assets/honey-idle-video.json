@@ -1,0 +1,14 @@
+{
+  "width": 1920,
+  "height": 1080,
+  "fps": 60,
+  "frames": 168,
+  "durationSeconds": 2.8,
+  "codec": "H.264",
+  "singlePlayback": false,
+  "seamlessRotationLoop": true,
+  "waitTime": 5.616666666666666,
+  "productionCamera": true,
+  "sourceErrors": [],
+  "bytes": 3657313
+}

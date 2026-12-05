@@ -1,0 +1,5 @@
+{
+  "dependencies": {
+    "es-module-lexer": "^3.0.1"
+  }
+}

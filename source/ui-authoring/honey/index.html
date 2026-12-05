@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>TaC9 Honey Globe</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="splash.css">
+  <script type="importmap">{"imports":{"three":"./assets/three/build/three.module.js","three/addons/":"./assets/three/jsm/"}}</script>
+  <script src="assets/lucide.js" defer></script>
+  <script type="module" src="splash.js"></script>
+</head>
+<body>
+  <main id="stage" aria-label="TaC9 animated honey and globe splash">
+    <div id="destination" aria-hidden="true"></div>
+    <canvas id="scene" aria-label="TaC9 globe with flowing blue and gold honey"></canvas>
+    <img id="fallback" src="assets/globe-emblem-honey-centered.png" alt="TaC9 OS V2" hidden>
+  </main>
+  <nav id="controls" aria-label="Preview playback">
+    <button id="replay" type="button" aria-label="Replay" title="Replay"><i data-lucide="rotate-ccw"></i></button>
+    <button id="play" type="button" aria-label="Pause" title="Pause"><i data-lucide="pause"></i></button>
+    <input id="timeline" aria-label="Animation position" type="range" min="0" max="9.85" step="0.01" value="0">
+    <button id="fullscreen" type="button" aria-label="Full screen" title="Full screen"><i data-lucide="maximize"></i></button>
+  </nav>
+</body>
+</html>

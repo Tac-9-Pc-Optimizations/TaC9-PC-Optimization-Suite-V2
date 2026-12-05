@@ -1,0 +1,3155 @@
+{
+  "title": "TaC9 Optimization Suite control catalog",
+  "about": "Shipped definitions and target choices. Availability and live values are read independently on each PC. Reversible identifies settings with restore support; restoration requires a valid first-seen backup.",
+  "cards": [
+    {
+      "id": 1,
+      "name": "Gaming Optimizations",
+      "script": "engines/embedded-windows/01_Gaming_Optimizations.ps1",
+      "soloOnly": false,
+      "onDemand": false,
+      "trackedSettingCount": 19,
+      "trackedSettings": [
+        {
+          "id": "GAMING_CAPTURE",
+          "name": "Game DVR app capture",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "GAMING_DVR",
+          "name": "Game DVR recording",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "GAMING_MMCSS",
+          "name": "MMCSS system responsiveness",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "GAMING_NET_THROTTLE",
+          "name": "MMCSS network throttling",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "GAMING_MOUSE_SPEED",
+          "name": "Mouse acceleration",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "GAMING_KEYBOARD_SPEED",
+          "name": "Keyboard repeat speed",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "GAMING_USB_SUSPEND",
+          "name": "USB selective suspend service override",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "GAMING_RESTART_APPS",
+          "name": "Restart Manager auto-restart apps",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "GAMING_HIBERNATION",
+          "name": "Hibernation",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "GAMING_STANDBY_AC",
+          "name": "AC sleep timeout",
+          "type": "PowerSetting",
+          "reversible": true
+        },
+        {
+          "id": "GAMING_HIBERNATE_AC",
+          "name": "AC hibernate timeout",
+          "type": "PowerSetting",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_1_ALLOWTELEMETRY_001",
+          "name": "Allow Telemetry",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_1_DONOTSHOWFEEDBACKNOTIFICATIONS_002",
+          "name": "Do Not Show Feedback Notifications",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_1_SUBSCRIBEDCONTENT_338388ENABLED_003",
+          "name": "Subscribed Content 338388 Enabled",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_1_SUBSCRIBEDCONTENT_338389ENABLED_004",
+          "name": "Subscribed Content 338389 Enabled",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_1_SUBSCRIBEDCONTENT_338391ENABLED_005",
+          "name": "Subscribed Content 338391 Enabled",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_1_MOUSETHRESHOLD1_006",
+          "name": "Mouse Threshold1",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_1_MOUSETHRESHOLD2_007",
+          "name": "Mouse Threshold2",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_1_KEYBOARDDELAY_008",
+          "name": "Keyboard Delay",
+          "type": "Registry",
+          "reversible": true
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Disable Telemetry",
+      "script": "engines/embedded-windows/02_Disable_Telemetry.ps1",
+      "soloOnly": false,
+      "onDemand": false,
+      "trackedSettingCount": 27,
+      "trackedSettings": [
+        {
+          "id": "TELEMETRY_REG_01",
+          "name": "PreventDeviceMetadataFromNetwork",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "TELEMETRY_REG_02",
+          "name": "AllowTelemetry",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "TELEMETRY_REG_03",
+          "name": "RestrictImplicitInkCollection",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "TELEMETRY_REG_04",
+          "name": "RestrictImplicitTextCollection",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "TELEMETRY_REG_05",
+          "name": "SensorPermissionState",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "TELEMETRY_REG_06",
+          "name": "SensorPermissionState",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "TELEMETRY_REG_07",
+          "name": "AllowTelemetry",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "TELEMETRY_REG_08",
+          "name": "DoNotShowFeedbackNotifications",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "TELEMETRY_REG_09",
+          "name": "AllowCommercialDataPipeline",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "TELEMETRY_REG_10",
+          "name": "AllowDeviceNameInTelemetry",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "TELEMETRY_REG_11",
+          "name": "LimitEnhancedDiagnosticDataWindowsAnalytics",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "TELEMETRY_REG_12",
+          "name": "MicrosoftEdgeDataOptIn",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "TELEMETRY_REG_13",
+          "name": "NumberOfSIUFInPeriod",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "TELEMETRY_REG_14",
+          "name": "PeriodInNanoSeconds",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "TELEMETRY_REG_15",
+          "name": "Enabled",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "TELEMETRY_REG_16",
+          "name": "TailoredExperiencesWithDiagnosticDataEnabled",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "TELEMETRY_REG_17",
+          "name": "SubscribedContent-338388Enabled",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "TELEMETRY_REG_18",
+          "name": "SubscribedContent-338389Enabled",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "TELEMETRY_REG_19",
+          "name": "SubscribedContent-338391Enabled",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "TELEMETRY_REG_20",
+          "name": "SubscribedContent-338393Enabled",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "TELEMETRY_REG_21",
+          "name": "SubscribedContent-353694Enabled",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "TELEMETRY_REG_22",
+          "name": "SubscribedContent-353696Enabled",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "TELEMETRY_REG_23",
+          "name": "SystemPaneSuggestionsEnabled",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "TELEMETRY_DIAGTRACK",
+          "name": "Connected User Experiences service",
+          "type": "Service",
+          "reversible": true
+        },
+        {
+          "id": "TELEMETRY_WAP",
+          "name": "WAP push service compatibility mode",
+          "type": "Service",
+          "reversible": true
+        },
+        {
+          "id": "TELEMETRY_DIAGNOSTIC_HUB",
+          "name": "Diagnostic Hub compatibility mode",
+          "type": "Service",
+          "reversible": true
+        },
+        {
+          "id": "TELEMETRY_TASKS",
+          "name": "Telemetry scheduled tasks",
+          "type": "TelemetryTasks",
+          "reversible": true
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "Defender Safe Scan CPU / Idle Only",
+      "script": "engines/embedded-windows/03_Defender_Scan_CPU.ps1",
+      "soloOnly": false,
+      "onDemand": false,
+      "trackedSettingCount": 4,
+      "trackedSettings": [
+        {
+          "id": "DEFENDER_CPU",
+          "name": "Scheduled scan CPU limit",
+          "type": "MpPreference",
+          "reversible": true
+        },
+        {
+          "id": "DEFENDER_IDLE",
+          "name": "Scheduled scans idle-only",
+          "type": "MpPreference",
+          "reversible": true
+        },
+        {
+          "id": "DEFENDER_QUICK_CATCHUP",
+          "name": "Missed quick-scan catch-up",
+          "type": "MpPreference",
+          "reversible": true
+        },
+        {
+          "id": "DEFENDER_FULL_CATCHUP",
+          "name": "Missed full-scan catch-up",
+          "type": "MpPreference",
+          "reversible": true
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "name": "Disable FSO + Latency Registry Edits",
+      "script": "engines/embedded-windows/04_Latency_FSO_MPO_BCD.ps1",
+      "soloOnly": false,
+      "onDemand": false,
+      "trackedSettingCount": 25,
+      "trackedSettings": [
+        {
+          "id": "LATENCY_PRIORITY",
+          "name": "Foreground scheduler priority",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "LATENCY_MPO",
+          "name": "Multiplane overlay path",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "LATENCY_FSO_POLICY",
+          "name": "Device-wide gaming fullscreen experience",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "LATENCY_FSO_MODE",
+          "name": "Fullscreen optimization behavior",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "LATENCY_FSO_BEHAVIOR",
+          "name": "Fullscreen optimization compatibility behavior",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "LATENCY_FSO_HONOR",
+          "name": "Honor user fullscreen optimization override",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "LATENCY_FSO_DXGI_HONOR",
+          "name": "Honor DXGI fullscreen compatibility",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "LATENCY_FSO_EFSE",
+          "name": "Enhanced fullscreen optimization feature flags",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "LATENCY_TDR",
+          "name": "GPU timeout delay",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "LATENCY_BCD_CLOCK",
+          "name": "BCD useplatformclock",
+          "type": "Bcd",
+          "reversible": true
+        },
+        {
+          "id": "LATENCY_BCD_TICK",
+          "name": "BCD useplatformtick",
+          "type": "Bcd",
+          "reversible": true
+        },
+        {
+          "id": "LATENCY_BCD_DYNAMIC",
+          "name": "BCD dynamic tick",
+          "type": "Bcd",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_4_SYSTEMRESPONSIVENESS_009",
+          "name": "System Responsiveness",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_4_NETWORKTHROTTLINGINDEX_010",
+          "name": "Network Throttling Index",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_4_ENABLEPREFETCHER_011",
+          "name": "Enable Prefetcher",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_4_ENABLESUPERFETCH_012",
+          "name": "Enable Superfetch",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_4_APPCAPTUREENABLED_013",
+          "name": "App Capture Enabled",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_4_GAMEDVR_ENABLED_014",
+          "name": "Game DVR Enabled",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_4_AUTORESTARTAPPS_015",
+          "name": "Auto Restart Apps",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_4_MOUSESPEED_016",
+          "name": "Mouse Speed",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_4_MOUSETHRESHOLD1_017",
+          "name": "Mouse Threshold1",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_4_MOUSETHRESHOLD2_018",
+          "name": "Mouse Threshold2",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_4_SUBSCRIBEDCONTENT_338388ENABLED_019",
+          "name": "Subscribed Content 338388 Enabled",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_4_SUBSCRIBEDCONTENT_338389ENABLED_020",
+          "name": "Subscribed Content 338389 Enabled",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_4_SUBSCRIBEDCONTENT_338391ENABLED_021",
+          "name": "Subscribed Content 338391 Enabled",
+          "type": "Registry",
+          "reversible": true
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "name": "Network Tweaks",
+      "script": "engines/embedded-windows/05_Network_Tweaks.ps1",
+      "soloOnly": false,
+      "onDemand": true,
+      "trackedSettingCount": 0,
+      "trackedSettings": []
+    },
+    {
+      "id": 7,
+      "name": "TaC-_-9 Power Plan V2",
+      "script": "engines/embedded-windows/07_Power_Plan_CPU_Responsiveness.ps1",
+      "soloOnly": false,
+      "onDemand": false,
+      "trackedSettingCount": 5,
+      "trackedSettings": [
+        {
+          "id": "POWER_ACTIVE",
+          "name": "Active power plan",
+          "type": "ActivePowerPlan",
+          "reversible": true
+        },
+        {
+          "id": "POWER_CPU_MIN",
+          "name": "Processor minimum state",
+          "type": "PowerSetting",
+          "reversible": true
+        },
+        {
+          "id": "POWER_CPU_MAX",
+          "name": "Processor maximum state",
+          "type": "PowerSetting",
+          "reversible": true
+        },
+        {
+          "id": "POWER_IDLE_PROMOTE",
+          "name": "Processor idle promote threshold (plugged in)",
+          "type": "PowerSetting",
+          "reversible": true
+        },
+        {
+          "id": "POWER_IDLE_DEMOTE",
+          "name": "Processor idle demote threshold (plugged in)",
+          "type": "PowerSetting",
+          "reversible": true
+        }
+      ]
+    },
+    {
+      "id": 38,
+      "name": "TaC-_-9 Power Plan (Original)",
+      "script": "engines/embedded-windows/38_Power_Plan_Original.ps1",
+      "soloOnly": true,
+      "onDemand": false,
+      "trackedSettingCount": 1,
+      "trackedSettings": [
+        {
+          "id": "POWER_ORIGINAL_ACTIVE",
+          "name": "Active power plan",
+          "type": "ActivePowerPlan",
+          "reversible": false
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "name": "Graphics / GPU Scheduling",
+      "script": "engines/embedded-windows/08_Graphics_GPU_Scheduling.ps1",
+      "soloOnly": false,
+      "onDemand": false,
+      "trackedSettingCount": 9,
+      "trackedSettings": [
+        {
+          "id": "GRAPHICS_HAGS",
+          "name": "Hardware-accelerated GPU scheduling",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "GRAPHICS_IOMMU_MAP",
+          "name": "GPU IOMMU contiguous mapping",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "GRAPHICS_TDR",
+          "name": "GPU TDR delay",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "GRAPHICS_TDR_DDI",
+          "name": "GPU TDR DDI delay",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "GRAPHICS_GAME_MODE",
+          "name": "Windows Game Mode",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "GRAPHICS_GAME_MODE_ALLOWED",
+          "name": "Automatic Game Mode allowed",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_8_APPCAPTUREENABLED_022",
+          "name": "App Capture Enabled",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_8_GAMEDVR_ENABLED_023",
+          "name": "Game DVR Enabled",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_8_OVERLAYTESTMODE_024",
+          "name": "Overlay Test Mode",
+          "type": "Registry",
+          "reversible": true
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "name": "Input / USB / Controller Latency",
+      "script": "engines/embedded-windows/09_Input_USB_Controller_Latency.ps1",
+      "soloOnly": false,
+      "onDemand": false,
+      "trackedSettingCount": 10,
+      "trackedSettings": [
+        {
+          "id": "INPUT_MOUSE_SPEED",
+          "name": "Mouse acceleration speed",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "INPUT_MOUSE_T1",
+          "name": "Mouse acceleration threshold 1",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "INPUT_MOUSE_T2",
+          "name": "Mouse acceleration threshold 2",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "INPUT_KEY_SPEED",
+          "name": "Keyboard repeat speed",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "INPUT_KEY_DELAY",
+          "name": "Keyboard repeat delay",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "INPUT_HID_SUSPEND",
+          "name": "HID USB selective suspend",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "INPUT_DEVICE_POWER",
+          "name": "Present USB/HID device power flags",
+          "type": "InputDevicePower",
+          "reversible": true
+        },
+        {
+          "id": "INPUT_USB_POWER_PLAN",
+          "name": "Active-plan USB selective suspend",
+          "type": "PowerSetting",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_9_DISABLESELECTIVESUSPEND_025",
+          "name": "Disable Selective Suspend",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_9_TREATABSOLUTEPOINTERASABSOLUTE_026",
+          "name": "Treat Absolute Pointer As Absolute",
+          "type": "Registry",
+          "reversible": true
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "name": "Storage / NVMe Game Loads",
+      "script": "engines/embedded-windows/10_Storage_NVMe_Game_Loads.ps1",
+      "soloOnly": false,
+      "onDemand": false,
+      "trackedSettingCount": 6,
+      "trackedSettings": [
+        {
+          "id": "STORAGE_TRIM",
+          "name": "SSD/NVMe TRIM",
+          "type": "Trim",
+          "reversible": false
+        },
+        {
+          "id": "STORAGE_LAST_ACCESS",
+          "name": "NTFS last-access updates",
+          "type": "LastAccess",
+          "reversible": false
+        },
+        {
+          "id": "STORAGE_LONG_PATHS",
+          "name": "Long Win32 paths",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "STORAGE_PREFETCH",
+          "name": "Application prefetch",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_10_NTFSDISABLELASTACCESSUPDATE_027",
+          "name": "Ntfs Disable Last Access Update",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_10_ENABLESUPERFETCH_028",
+          "name": "Enable Superfetch",
+          "type": "Registry",
+          "reversible": true
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "name": "Background Noise Reduction",
+      "script": "engines/embedded-windows/12_Visual_Background_Noise_Reduction.ps1",
+      "soloOnly": false,
+      "onDemand": false,
+      "trackedSettingCount": 7,
+      "trackedSettings": [
+        {
+          "id": "VISUAL_SUGGESTIONS",
+          "name": "Windows suggestions",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "VISUAL_SYNC_PROVIDER",
+          "name": "Explorer sync-provider suggestions",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "VISUAL_NEWS",
+          "name": "News and interests",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "VISUAL_CONTENT_338388",
+          "name": "Suggested app content",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_12_SUBSCRIBEDCONTENT_338389ENABLED_029",
+          "name": "Subscribed Content 338389 Enabled",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_12_SUBSCRIBEDCONTENT_338391ENABLED_030",
+          "name": "Subscribed Content 338391 Enabled",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_12_SUBSCRIBEDCONTENT_353694ENABLED_031",
+          "name": "Subscribed Content 353694 Enabled",
+          "type": "Registry",
+          "reversible": true
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "name": "Custom Performance Visual Effects",
+      "script": "engines/embedded-windows/13_Adjust_For_Best_Performance.ps1",
+      "soloOnly": false,
+      "onDemand": false,
+      "trackedSettingCount": 37,
+      "trackedSettings": [
+        {
+          "id": "FX_PROFILE",
+          "name": "Performance Options profile",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "FX_DRAG_WINDOWS",
+          "name": "Show window contents while dragging",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "FX_FONT_SMOOTH",
+          "name": "Smooth screen-font edges",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "FX_ANIMATION",
+          "name": "Window animation",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "FX_TASKBAR",
+          "name": "Taskbar animations",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "FX_CURSOR_SHADOW",
+          "name": "Mouse pointer shadow",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "FX_DEFAULT_ANIMATEMINMAX",
+          "name": "AnimateMinMax custom-state marker",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "FX_DEFAULT_COMBOBOXANIMATION",
+          "name": "ComboBoxAnimation custom-state marker",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "FX_DEFAULT_CONTROLANIMATIONS",
+          "name": "ControlAnimations custom-state marker",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "FX_DEFAULT_CURSORSHADOW",
+          "name": "CursorShadow custom-state marker",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "FX_DEFAULT_DRAGFULLWINDOWS",
+          "name": "DragFullWindows custom-state marker",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "FX_DEFAULT_DROPSHADOW",
+          "name": "DropShadow custom-state marker",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "FX_DEFAULT_DWMAEROPEEKENABLED",
+          "name": "DWMAeroPeekEnabled custom-state marker",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "FX_DEFAULT_DWMENABLED",
+          "name": "DWMEnabled custom-state marker",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "FX_DEFAULT_DWMSAVETHUMBNAILENABLED",
+          "name": "DWMSaveThumbnailEnabled custom-state marker",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "FX_DEFAULT_FONTSMOOTHING",
+          "name": "FontSmoothing custom-state marker",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "FX_DEFAULT_LISTBOXSMOOTHSCROLLING",
+          "name": "ListBoxSmoothScrolling custom-state marker",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "FX_DEFAULT_LISTVIEWALPHASELECT",
+          "name": "ListviewAlphaSelect custom-state marker",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "FX_DEFAULT_LISTVIEWSHADOW",
+          "name": "ListviewShadow custom-state marker",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "FX_DEFAULT_MENUANIMATION",
+          "name": "MenuAnimation custom-state marker",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "FX_DEFAULT_SELECTIONFADE",
+          "name": "SelectionFade custom-state marker",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "FX_DEFAULT_TASKBARANIMATIONS",
+          "name": "TaskbarAnimations custom-state marker",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "FX_DEFAULT_THEMES",
+          "name": "Themes custom-state marker",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "FX_DEFAULT_THUMBNAILSORICON",
+          "name": "ThumbnailsOrIcon custom-state marker",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "FX_DEFAULT_TOOLTIPANIMATION",
+          "name": "TooltipAnimation custom-state marker",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_13_MENUSHOWDELAY_032",
+          "name": "Menu Show Delay",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_13_LISTVIEWALPHASELECT_033",
+          "name": "Listview Alpha Select",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_13_LISTVIEWSHADOW_034",
+          "name": "Listview Shadow",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_13_ICONSONLY_035",
+          "name": "Icons Only",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_13_DISABLEPREVIEWDESKTOP_036",
+          "name": "Disable Preview Desktop",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_13_ENABLEAEROPEEK_037",
+          "name": "Enable Aero Peek",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_13_ALWAYSHIBERNATETHUMBNAILS_038",
+          "name": "Always Hibernate Thumbnails",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_13_ANIMATION_039",
+          "name": "Animation",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_13_ANIMATIONEFFECTS_040",
+          "name": "Animation Effects",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_13_ENABLETRANSPARENCY_041",
+          "name": "Enable Transparency",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_13_FONTSMOOTHINGTYPE_042",
+          "name": "Font Smoothing Type",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_13_FONTSMOOTHINGORIENTATION_043",
+          "name": "Font Smoothing Orientation",
+          "type": "Registry",
+          "reversible": true
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "name": "Disable Notifications",
+      "script": "engines/embedded-windows/14_Disable_Notifications.ps1",
+      "soloOnly": false,
+      "onDemand": false,
+      "trackedSettingCount": 29,
+      "trackedSettings": [
+        {
+          "id": "NOTIFY_TOAST",
+          "name": "Toast notifications",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "NOTIFY_GLOBAL",
+          "name": "Global notification setting",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "NOTIFY_SOUND",
+          "name": "Notification sounds",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "NOTIFY_NOC_GLOBAL_SETTING_BADGE_ENABLED",
+          "name": "NOC_GLOBAL_SETTING_BADGE_ENABLED",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "NOTIFY_NOC_GLOBAL_SETTING_ALLOW_CRITICAL_TOASTS_ABOVE_LOCK",
+          "name": "NOC_GLOBAL_SETTING_ALLOW_CRITICAL_TOASTS_ABOVE_LOCK",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "NOTIFY_NOC_GLOBAL_SETTING_ALLOW_TOASTS_ABOVE_LOCK",
+          "name": "NOC_GLOBAL_SETTING_ALLOW_TOASTS_ABOVE_LOCK",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "NOTIFY_SHOWSYNCPROVIDERNOTIFICATIONS",
+          "name": "ShowSyncProviderNotifications",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "NOTIFY_SCOOBESYSTEMSETTINGENABLED",
+          "name": "ScoobeSystemSettingEnabled",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "NOTIFY_CDM_SUBSCRIBEDCONTENT-338389ENABLED",
+          "name": "SubscribedContent-338389Enabled",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "NOTIFY_CDM_SUBSCRIBEDCONTENT-338393ENABLED",
+          "name": "SubscribedContent-338393Enabled",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "NOTIFY_CDM_SUBSCRIBEDCONTENT-353694ENABLED",
+          "name": "SubscribedContent-353694Enabled",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "NOTIFY_CDM_SUBSCRIBEDCONTENT-353696ENABLED",
+          "name": "SubscribedContent-353696Enabled",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "NOTIFY_CDM_SUBSCRIBEDCONTENT-310093ENABLED",
+          "name": "SubscribedContent-310093Enabled",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "NOTIFY_CDM_SUBSCRIBEDCONTENT-338387ENABLED",
+          "name": "SubscribedContent-338387Enabled",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "NOTIFY_CDM_SUBSCRIBEDCONTENT-338388ENABLED",
+          "name": "SubscribedContent-338388Enabled",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "NOTIFY_CDM_SYSTEMPANESUGGESTIONSENABLED",
+          "name": "SystemPaneSuggestionsEnabled",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "NOTIFY_CDM_SOFTLANDINGENABLED",
+          "name": "SoftLandingEnabled",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "NOTIFY_CDM_ROTATINGLOCKSCREENOVERLAYENABLED",
+          "name": "RotatingLockScreenOverlayEnabled",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "NOTIFY_POLICY_SEtDVTpcU29mdHdhcmVcUG9saWNpZXNcTWljcm9zb2Z0XFdpbmRvd3NcQ3VycmVudFZlcnNpb25cUHVzaE5vdGlmaWNhdGlvbnN8Tm9Ub2FzdEFwcGxpY2F0aW9uTm90aWZpY2F0aW9u",
+          "name": "Policy lock absent: NoToastApplicationNotification",
+          "type": "RegistryAbsent",
+          "reversible": true
+        },
+        {
+          "id": "NOTIFY_POLICY_SEtDVTpcU29mdHdhcmVcUG9saWNpZXNcTWljcm9zb2Z0XFdpbmRvd3NcQ3VycmVudFZlcnNpb25cUHVzaE5vdGlmaWNhdGlvbnN8RGlzYWJsZU5vdGlmaWNhdGlvbkNlbnRlcg",
+          "name": "Policy lock absent: DisableNotificationCenter",
+          "type": "RegistryAbsent",
+          "reversible": true
+        },
+        {
+          "id": "NOTIFY_POLICY_SEtMTTpcU29mdHdhcmVcUG9saWNpZXNcTWljcm9zb2Z0XFdpbmRvd3NcQ3VycmVudFZlcnNpb25cUHVzaE5vdGlmaWNhdGlvbnN8Tm9Ub2FzdEFwcGxpY2F0aW9uTm90aWZpY2F0aW9u",
+          "name": "Policy lock absent: NoToastApplicationNotification",
+          "type": "RegistryAbsent",
+          "reversible": true
+        },
+        {
+          "id": "NOTIFY_POLICY_SEtMTTpcU29mdHdhcmVcUG9saWNpZXNcTWljcm9zb2Z0XFdpbmRvd3NcQ3VycmVudFZlcnNpb25cUHVzaE5vdGlmaWNhdGlvbnN8RGlzYWJsZU5vdGlmaWNhdGlvbkNlbnRlcg",
+          "name": "Policy lock absent: DisableNotificationCenter",
+          "type": "RegistryAbsent",
+          "reversible": true
+        },
+        {
+          "id": "NOTIFY_POLICY_SEtDVTpcU29mdHdhcmVcUG9saWNpZXNcTWljcm9zb2Z0XFdpbmRvd3NcRXhwbG9yZXJ8Tm9Ub2FzdEFwcGxpY2F0aW9uTm90aWZpY2F0aW9u",
+          "name": "Policy lock absent: NoToastApplicationNotification",
+          "type": "RegistryAbsent",
+          "reversible": true
+        },
+        {
+          "id": "NOTIFY_POLICY_SEtDVTpcU29mdHdhcmVcUG9saWNpZXNcTWljcm9zb2Z0XFdpbmRvd3NcRXhwbG9yZXJ8RGlzYWJsZU5vdGlmaWNhdGlvbkNlbnRlcg",
+          "name": "Policy lock absent: DisableNotificationCenter",
+          "type": "RegistryAbsent",
+          "reversible": true
+        },
+        {
+          "id": "NOTIFY_POLICY_SEtMTTpcU29mdHdhcmVcUG9saWNpZXNcTWljcm9zb2Z0XFdpbmRvd3NcRXhwbG9yZXJ8Tm9Ub2FzdEFwcGxpY2F0aW9uTm90aWZpY2F0aW9u",
+          "name": "Policy lock absent: NoToastApplicationNotification",
+          "type": "RegistryAbsent",
+          "reversible": true
+        },
+        {
+          "id": "NOTIFY_POLICY_SEtMTTpcU29mdHdhcmVcUG9saWNpZXNcTWljcm9zb2Z0XFdpbmRvd3NcRXhwbG9yZXJ8RGlzYWJsZU5vdGlmaWNhdGlvbkNlbnRlcg",
+          "name": "Policy lock absent: DisableNotificationCenter",
+          "type": "RegistryAbsent",
+          "reversible": true
+        },
+        {
+          "id": "NOTIFY_SENDERS",
+          "name": "Per-app notification sender settings",
+          "type": "NotificationSenders",
+          "reversible": false
+        },
+        {
+          "id": "NOTIFY_USER_SERVICES",
+          "name": "Per-user push notification services",
+          "type": "WpnUserServices",
+          "reversible": false
+        },
+        {
+          "id": "NOTIFY_SERVICE",
+          "name": "Push-notification service compatibility",
+          "type": "Service",
+          "reversible": true
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "name": "Disable Resume",
+      "script": "engines/embedded-windows/15_Disable_Resume.ps1",
+      "soloOnly": false,
+      "onDemand": false,
+      "trackedSettingCount": 11,
+      "trackedSettings": [
+        {
+          "id": "RESUME_MAIN",
+          "name": "Apps Resume",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "RESUME_ONEDRIVE",
+          "name": "OneDrive Resume",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "RESUME_SPOTIFY",
+          "name": "Spotify Resume",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "RESUME_WHATSAPP",
+          "name": "WhatsApp Resume",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "RESUME_CDP",
+          "name": "Cross-device session authorization",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "RESUME_POLICY",
+          "name": "Managed Resume policy lock",
+          "type": "RegistryAbsent",
+          "reversible": true
+        },
+        {
+          "id": "RESUME_POLICY_MDM_DEVICE",
+          "name": "Managed Resume device-policy lock",
+          "type": "RegistryAbsent",
+          "reversible": true
+        },
+        {
+          "id": "RESUME_POLICY_MDM_USER",
+          "name": "Managed Resume user-policy lock",
+          "type": "RegistryAbsent",
+          "reversible": true
+        },
+        {
+          "id": "RESUME_POLICY_USER",
+          "name": "Managed Resume current-user lock",
+          "type": "RegistryAbsent",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_15_NEARSHARECHANNELUSERAUTHZPOLICY_044",
+          "name": "Near Share Channel User Authz Policy",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_15_ROMESDKCHANNELUSERAUTHZPOLICY_045",
+          "name": "Rome Sdk Channel User Authz Policy",
+          "type": "Registry",
+          "reversible": true
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "name": "Disable Xbox Game Bar",
+      "script": "engines/embedded-windows/16_Disable_Xbox_Game_Bar.ps1",
+      "soloOnly": false,
+      "onDemand": false,
+      "trackedSettingCount": 9,
+      "trackedSettings": [
+        {
+          "id": "GAMEBAR_CAPTURE",
+          "name": "Xbox Game Bar capture",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "GAMEBAR_DVR",
+          "name": "Xbox Game DVR",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "GAMEBAR_NEXUS",
+          "name": "Game Bar overlay hot path",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "GAMEBAR_MODE",
+          "name": "Game Mode kept enabled",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "GAMEBAR_PROTOCOLS",
+          "name": "Missing Game Bar protocol popup handler",
+          "type": "GameBarProtocols",
+          "reversible": false
+        },
+        {
+          "id": "AUTO_16_GAMEDVR_FSEBEHAVIORMODE_046",
+          "name": "Game DVR FSEBehavior Mode",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_16_GAMEDVR_HONORUSERFSEBEHAVIORMODE_047",
+          "name": "Game DVR Honor User FSEBehavior Mode",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_16_SHOWSTARTUPPANEL_048",
+          "name": "Show Startup Panel",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_16_ALLOWAUTOGAMEMODE_049",
+          "name": "Allow Auto Game Mode",
+          "type": "Registry",
+          "reversible": true
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "name": "DISM + SFC Full Repair",
+      "script": "engines/embedded-windows/17_Dism_And_SFC_Full_Repair_SOLO.ps1",
+      "soloOnly": true,
+      "onDemand": true,
+      "trackedSettingCount": 0,
+      "trackedSettings": []
+    },
+    {
+      "id": 18,
+      "name": "DISM RestoreHealth",
+      "script": "engines/embedded-windows/18_Dism_RestoreHealth_SOLO.ps1",
+      "soloOnly": true,
+      "onDemand": true,
+      "trackedSettingCount": 0,
+      "trackedSettings": []
+    },
+    {
+      "id": 19,
+      "name": "SFC Scannow",
+      "script": "engines/embedded-windows/19_SFC_Scannow_SOLO.ps1",
+      "soloOnly": true,
+      "onDemand": true,
+      "trackedSettingCount": 0,
+      "trackedSettings": []
+    },
+    {
+      "id": 31,
+      "name": "Xanatos WuMgr + Windows Update Repair",
+      "script": "engines/embedded-windows/31_Windows_Update_Reset_SOLO.ps1",
+      "soloOnly": true,
+      "onDemand": true,
+      "trackedSettingCount": 0,
+      "trackedSettings": []
+    },
+    {
+      "id": 32,
+      "name": "Microsoft Store Repair",
+      "script": "engines/embedded-windows/32_Microsoft_Store_Repair_SOLO.ps1",
+      "soloOnly": true,
+      "onDemand": true,
+      "trackedSettingCount": 0,
+      "trackedSettings": []
+    },
+    {
+      "id": 33,
+      "name": "Xbox App Repair",
+      "script": "engines/embedded-windows/33_Xbox_App_Repair_SOLO.ps1",
+      "soloOnly": true,
+      "onDemand": true,
+      "trackedSettingCount": 0,
+      "trackedSettings": []
+    },
+    {
+      "id": 34,
+      "name": "Network Repair - Dual-PC / VPN Safe",
+      "script": "engines/embedded-windows/34_Network_DualPC_VPN_Safe_Repair_SOLO.ps1",
+      "soloOnly": true,
+      "onDemand": true,
+      "trackedSettingCount": 0,
+      "trackedSettings": []
+    },
+    {
+      "id": 37,
+      "name": "Network Reset - Full Repair",
+      "script": "engines/embedded-windows/37_Network_Full_Reset_SOLO.ps1",
+      "soloOnly": true,
+      "onDemand": true,
+      "trackedSettingCount": 0,
+      "trackedSettings": []
+    },
+    {
+      "id": 35,
+      "name": "Visual C++ Runtime Installer",
+      "script": "engines/embedded-windows/35_Visual_Cpp_Runtime_Installer_SOLO.ps1",
+      "soloOnly": true,
+      "onDemand": true,
+      "trackedSettingCount": 0,
+      "trackedSettings": []
+    },
+    {
+      "id": 36,
+      "name": "DirectX Runtime Installer",
+      "script": "engines/embedded-windows/36_DirectX_Runtime_Installer_SOLO.ps1",
+      "soloOnly": true,
+      "onDemand": true,
+      "trackedSettingCount": 0,
+      "trackedSettings": []
+    },
+    {
+      "id": 22,
+      "name": "Privacy: Activity / Location / Consumer Features",
+      "script": "engines/embedded-windows/22_Privacy_Activity_Location_ConsumerFeatures.ps1",
+      "soloOnly": false,
+      "onDemand": false,
+      "trackedSettingCount": 28,
+      "trackedSettings": [
+        {
+          "id": "PRIVACY_ACTIVITY",
+          "name": "Activity History feed",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "PRIVACY_UPLOAD",
+          "name": "Activity upload",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "PRIVACY_CONSUMER",
+          "name": "Windows consumer suggestions",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "PRIVACY_LOCATION",
+          "name": "Location consent",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "PRIVACY_LOCATION_SVC",
+          "name": "Geolocation service",
+          "type": "Service",
+          "reversible": true
+        },
+        {
+          "id": "PRIVACY_DIAGTRACK",
+          "name": "Connected User Experiences service",
+          "type": "Service",
+          "reversible": true
+        },
+        {
+          "id": "PRIVACY_WER",
+          "name": "Windows Error Reporting service",
+          "type": "Service",
+          "reversible": true
+        },
+        {
+          "id": "PRIVACY_WERMGR",
+          "name": "Windows Error Reporting manager service",
+          "type": "Service",
+          "reversible": true
+        },
+        {
+          "id": "PRIVACY_DEFENDER_SAMPLES",
+          "name": "Defender automatic sample submission",
+          "type": "MpPreference",
+          "reversible": true
+        },
+        {
+          "id": "PRIVACY_PS_TELEMETRY",
+          "name": "PowerShell telemetry opt-out",
+          "type": "MachineEnvironment",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_22_PUBLISHUSERACTIVITIES_050",
+          "name": "Publish User Activities",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_22_DISABLESEARCHBOXSUGGESTIONS_051",
+          "name": "Disable Search Box Suggestions",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_22_CONNECTEDSEARCHUSEWEB_052",
+          "name": "Connected Search Use Web",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_22_DISABLEWEBSEARCH_053",
+          "name": "Disable Web Search",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_22_ENABLEDYNAMICCONTENTINWSB_054",
+          "name": "Enable Dynamic Content In WSB",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_22_SENSORPERMISSIONSTATE_055",
+          "name": "Sensor Permission State",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_22_AUTOUPDATEENABLED_056",
+          "name": "Auto Update Enabled",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_22_ENABLED_057",
+          "name": "Enabled",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_22_TAILOREDEXPERIENCESWITHDIAGNOSTICDATAENABLED_058",
+          "name": "Tailored Experiences With Diagnostic Data Enabled",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_22_HASACCEPTED_059",
+          "name": "Has Accepted",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_22_ENABLED_060",
+          "name": "Enabled",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_22_RESTRICTIMPLICITINKCOLLECTION_061",
+          "name": "Restrict Implicit Ink Collection",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_22_RESTRICTIMPLICITTEXTCOLLECTION_062",
+          "name": "Restrict Implicit Text Collection",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_22_HARVESTCONTACTS_063",
+          "name": "Harvest Contacts",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_22_ACCEPTEDPRIVACYPOLICY_064",
+          "name": "Accepted Privacy Policy",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_22_ALLOWTELEMETRY_065",
+          "name": "Allow Telemetry",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_22_START_TRACKPROGS_066",
+          "name": "Start Track Progs",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_22_NUMBEROFSIUFINPERIOD_067",
+          "name": "Number Of SIUFIn Period",
+          "type": "Registry",
+          "reversible": true
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "name": "Remove Widgets / Copilot / Windows AI",
+      "script": "engines/embedded-windows/23_Widgets_Copilot_Windows_AI_Remove.ps1",
+      "soloOnly": false,
+      "onDemand": false,
+      "trackedSettingCount": 8,
+      "trackedSettings": [
+        {
+          "id": "AI_PACKAGES",
+          "name": "Removable Widgets, Copilot, and Windows AI packages",
+          "type": "AppxAbsent",
+          "reversible": false
+        },
+        {
+          "id": "AI_COREAI_INFO",
+          "name": "Windows protected CoreAI component",
+          "type": "AppxInformational",
+          "reversible": false
+        },
+        {
+          "id": "AI_SETTINGS_PAGE",
+          "name": "Windows AI settings page hidden",
+          "type": "RegistryToken",
+          "reversible": true
+        },
+        {
+          "id": "AI_NOTEPAD",
+          "name": "Notepad AI features",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AI_COPILOT_USER",
+          "name": "Copilot user policy",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AI_FABRIC",
+          "name": "Windows AI Fabric service",
+          "type": "Service",
+          "reversible": true
+        },
+        {
+          "id": "AI_RECALL",
+          "name": "Recall optional feature",
+          "type": "OptionalFeature",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_23_TURNOFFWINDOWSCOPILOT_068",
+          "name": "Turn Off Windows Copilot",
+          "type": "Registry",
+          "reversible": true
+        }
+      ]
+    },
+    {
+      "id": 24,
+      "name": "Microsoft Edge Debloat",
+      "script": "engines/embedded-windows/24_Microsoft_Edge_Debloat.ps1",
+      "soloOnly": false,
+      "onDemand": false,
+      "trackedSettingCount": 17,
+      "trackedSettings": [
+        {
+          "id": "EDGE_PERSONALIZATIONREPORTINGENABLED",
+          "name": "Edge: PersonalizationReporting",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "EDGE_SHOWRECOMMENDATIONSENABLED",
+          "name": "Edge: ShowRecommendations",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "EDGE_ALTERNATEERRORPAGESENABLED",
+          "name": "Edge: AlternateErrorPages",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "EDGE_EDGECOLLECTIONSENABLED",
+          "name": "Edge: EdgeCollections",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "EDGE_EDGESHOPPINGASSISTANTENABLED",
+          "name": "Edge: EdgeShoppingAssistant",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "EDGE_MICROSOFTEDGEINSIDERPROMOTIONENABLED",
+          "name": "Edge: MicrosoftEdgeInsiderPromotion",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "EDGE_EDGEASSETDELIVERYSERVICEENABLED",
+          "name": "Edge: EdgeAssetDeliveryService",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "EDGE_WALLETDONATIONENABLED",
+          "name": "Edge: WalletDonation",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "EDGE_DEFAULTBROWSERSETTINGSCAMPAIGNENABLED",
+          "name": "Edge: DefaultBrowserSettingsCampaign",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_24_CREATEDESKTOPSHORTCUTDEFAULT_069",
+          "name": "Create Desktop Shortcut Default",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_24_1_070",
+          "name": "1",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_24_HIDEFIRSTRUNEXPERIENCE_071",
+          "name": "Hide First Run Experience",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_24_USERFEEDBACKALLOWED_072",
+          "name": "User Feedback Allowed",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_24_CONFIGUREDONOTTRACK_073",
+          "name": "Configure Do Not Track",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_24_SHOWMICROSOFTREWARDS_074",
+          "name": "Show Microsoft Rewards",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_24_WEBWIDGETALLOWED_075",
+          "name": "Web Widget Allowed",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_24_DIAGNOSTICDATA_076",
+          "name": "Diagnostic Data",
+          "type": "Registry",
+          "reversible": true
+        }
+      ]
+    },
+    {
+      "id": 25,
+      "name": "Explorer Auto Discovery / Home / Gallery Cleanup",
+      "script": "engines/embedded-windows/25_File_Explorer_Performance_Layout.ps1",
+      "soloOnly": false,
+      "onDemand": false,
+      "trackedSettingCount": 3,
+      "trackedSettings": [
+        {
+          "id": "EXPLORER_FOLDER_TYPE",
+          "name": "Automatic folder type discovery",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "EXPLORER_HOME_PIN",
+          "name": "File Explorer Home/Gallery namespace pin",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "EXPLORER_LAUNCH",
+          "name": "File Explorer start page",
+          "type": "Registry",
+          "reversible": true
+        }
+      ]
+    },
+    {
+      "id": 26,
+      "name": "Prefer IPv4 + Disable Teredo",
+      "script": "engines/embedded-windows/26_Network_IPv4_Preferred_Teredo_Disable.ps1",
+      "soloOnly": false,
+      "onDemand": false,
+      "trackedSettingCount": 2,
+      "trackedSettings": [
+        {
+          "id": "IPV4_PREFERRED",
+          "name": "IPv4 preferred over IPv6",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "TEREDO_DISABLED",
+          "name": "Teredo tunneling",
+          "type": "Teredo",
+          "reversible": false
+        }
+      ]
+    },
+    {
+      "id": 27,
+      "name": "FULL Disable IPv6 - Caution",
+      "script": "engines/embedded-windows/27_Network_FULL_Disable_IPv6_CAUTION.ps1",
+      "soloOnly": false,
+      "onDemand": false,
+      "trackedSettingCount": 2,
+      "trackedSettings": [
+        {
+          "id": "IPV6_DISABLED_POLICY",
+          "name": "IPv6 disabled-components policy",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "IPV6_BINDINGS",
+          "name": "IPv6 adapter bindings",
+          "type": "IPv6Bindings",
+          "reversible": true
+        }
+      ]
+    },
+    {
+      "id": 28,
+      "name": "Hibernation / Storage Sense / WPBT",
+      "script": "engines/embedded-windows/28_System_Background_Apps_Hibernation_Storage_WPBT.ps1",
+      "soloOnly": false,
+      "onDemand": false,
+      "trackedSettingCount": 4,
+      "trackedSettings": [
+        {
+          "id": "SYSTEM_HIBERNATE",
+          "name": "Hibernation",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "SYSTEM_HIBERNATE_MENU",
+          "name": "Hibernate menu option",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "SYSTEM_STORAGE_SENSE",
+          "name": "Storage Sense automatic cleanup",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "SYSTEM_WPBT",
+          "name": "WPBT vendor app execution",
+          "type": "Registry",
+          "reversible": true
+        }
+      ]
+    },
+    {
+      "id": 29,
+      "name": "Hard Disable Notification Center",
+      "script": "engines/embedded-windows/29_Hard_Notification_Center_Disable.ps1",
+      "soloOnly": false,
+      "onDemand": false,
+      "trackedSettingCount": 2,
+      "trackedSettings": [
+        {
+          "id": "NOTIFICATION_CENTER",
+          "name": "Notification Center",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "NOTIFICATION_CENTER_TOAST",
+          "name": "Toast notifications",
+          "type": "Registry",
+          "reversible": true
+        }
+      ]
+    },
+    {
+      "id": 30,
+      "name": "Disable RDP Unsigned File Warnings",
+      "script": "engines/embedded-windows/30_RDP_Unsigned_File_Warnings_Disable_CAUTION.ps1",
+      "soloOnly": false,
+      "onDemand": false,
+      "trackedSettingCount": 2,
+      "trackedSettings": [
+        {
+          "id": "RDP_UNSIGNED_WARNING",
+          "name": "Unsigned RDP file warning",
+          "type": "Registry",
+          "reversible": true
+        },
+        {
+          "id": "AUTO_30_RDPLAUNCHCONSENTACCEPTED_077",
+          "name": "Rdp Launch Consent Accepted",
+          "type": "Registry",
+          "reversible": true
+        }
+      ]
+    }
+  ],
+  "services": {
+    "configuredProfileEntries": 172,
+    "eligibleProfileEntries": 168,
+    "modes": [
+      "Enable",
+      "Manual",
+      "Disable",
+      "Profile"
+    ],
+    "entries": [
+      {
+        "name": "amd3dvcacheSvc",
+        "displayName": "AMD 3D V-Cache Performance Optimizer Service",
+        "profileStartup": "Auto",
+        "profileState": "Running"
+      },
+      {
+        "name": "AmdPpkgSvc",
+        "displayName": "AMD Provisioning Packages Service",
+        "profileStartup": "Auto",
+        "profileState": "Running"
+      },
+      {
+        "name": "DispBrokerDesktopSvc",
+        "displayName": "Display Policy Service",
+        "profileStartup": "Auto",
+        "profileState": "Running"
+      },
+      {
+        "name": "edgeupdate",
+        "displayName": "Microsoft Edge Update Service (edgeupdate)",
+        "profileStartup": "Auto",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "GameInputRedistService",
+        "displayName": "GameInput Redist Service",
+        "profileStartup": "Auto",
+        "profileState": "Running"
+      },
+      {
+        "name": "GamingServices",
+        "displayName": "Gaming Services",
+        "profileStartup": "Auto",
+        "profileState": "Running"
+      },
+      {
+        "name": "GamingServicesNet",
+        "displayName": "Gaming Services",
+        "profileStartup": "Auto",
+        "profileState": "Running"
+      },
+      {
+        "name": "InventorySvc",
+        "displayName": "Inventory and Compatibility Appraisal service",
+        "profileStartup": "Disabled",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "logi_lamparray_service",
+        "displayName": "Logitech LampArray Service",
+        "profileStartup": "Auto",
+        "profileState": "Running"
+      },
+      {
+        "name": "MTKBTSVC",
+        "displayName": "MTKBTSVC",
+        "profileStartup": "Auto",
+        "profileState": "Running"
+      },
+      {
+        "name": "NVDisplay.ContainerLocalSystem",
+        "displayName": "NVIDIA Display Container LS",
+        "profileStartup": "Auto",
+        "profileState": "Running"
+      },
+      {
+        "name": "ProcessGovernor",
+        "displayName": "Process Lasso Core (Process Governor)",
+        "profileStartup": "Auto",
+        "profileState": "Running"
+      },
+      {
+        "name": "RtkAudioUniversalService",
+        "displayName": "Realtek Audio Universal Service",
+        "profileStartup": "Auto",
+        "profileState": "Running"
+      },
+      {
+        "name": "sppsvc",
+        "displayName": "Software Protection",
+        "profileStartup": "Auto",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "TextInputManagementService",
+        "displayName": "Text Input Management Service",
+        "profileStartup": "Auto",
+        "profileState": "Running"
+      },
+      {
+        "name": "Themes",
+        "displayName": "Themes",
+        "profileStartup": "Auto",
+        "profileState": "Running"
+      },
+      {
+        "name": "TrkWks",
+        "displayName": "Distributed Link Tracking Client",
+        "profileStartup": "Disabled",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "whesvc",
+        "displayName": "Windows Health and Optimized Experiences",
+        "profileStartup": "Auto",
+        "profileState": "Running"
+      },
+      {
+        "name": "AppVClient",
+        "displayName": "Microsoft App-V Client",
+        "profileStartup": "Disabled",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "AssignedAccessManagerSvc",
+        "displayName": "AssignedAccessManager Service",
+        "profileStartup": "Disabled",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "CscService",
+        "displayName": "Offline Files",
+        "profileStartup": "Disabled",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "DiagTrack",
+        "displayName": "Connected User Experiences and Telemetry",
+        "profileStartup": "Disabled",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "DialogBlockingService",
+        "displayName": "DialogBlockingService",
+        "profileStartup": "Disabled",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "dmwappushservice",
+        "displayName": "Device Management Wireless Application Protocol (WAP) Push message Routing Service",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "DusmSvc",
+        "displayName": "Data Usage",
+        "profileStartup": "Disabled",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "Futuremark SystemInfo Service",
+        "displayName": "Futuremark SystemInfo Service",
+        "profileStartup": "Disabled",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "GraphicsPerfSvc",
+        "displayName": "GraphicsPerfSvc",
+        "profileStartup": "Disabled",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "lfsvc",
+        "displayName": "Geolocation Service",
+        "profileStartup": "Disabled",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "lltdsvc",
+        "displayName": "Link-Layer Topology Discovery Mapper",
+        "profileStartup": "Disabled",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "lmhosts",
+        "displayName": "TCP/IP NetBIOS Helper",
+        "profileStartup": "Disabled",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "MsKeyboardFilter",
+        "displayName": "Microsoft Keyboard Filter",
+        "profileStartup": "Disabled",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "NetTcpPortSharing",
+        "displayName": "Net.Tcp Port Sharing Service",
+        "profileStartup": "Disabled",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "PrintDeviceConfigurationService",
+        "displayName": "Print Device Configuration Service",
+        "profileStartup": "Disabled",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "PrintNotify",
+        "displayName": "Printer Extensions and Notifications",
+        "profileStartup": "Disabled",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "PrintScanBrokerService",
+        "displayName": "PrintScanBrokerService",
+        "profileStartup": "Disabled",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "PrintWorkflowUserSvc_00000",
+        "displayName": "PrintWorkflow_7d7f7",
+        "profileStartup": "Disabled",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "RemoteAccess",
+        "displayName": "Routing and Remote Access",
+        "profileStartup": "Disabled",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "RemoteRegistry",
+        "displayName": "Remote Registry",
+        "profileStartup": "Disabled",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "SensrSvc",
+        "displayName": "Sensor Monitoring Service",
+        "profileStartup": "Disabled",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "shpamsvc",
+        "displayName": "Shared PC Account Manager",
+        "profileStartup": "Disabled",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "Spooler",
+        "displayName": "Print Spooler",
+        "profileStartup": "Disabled",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "ssh-agent",
+        "displayName": "OpenSSH Authentication Agent",
+        "profileStartup": "Disabled",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "SysMain",
+        "displayName": "SysMain",
+        "profileStartup": "Disabled",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "tzautoupdate",
+        "displayName": "Auto Time Zone Updater",
+        "profileStartup": "Disabled",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "UevAgentService",
+        "displayName": "User Experience Virtualization Service",
+        "profileStartup": "Disabled",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "vmicguestinterface",
+        "displayName": "Hyper-V Guest Service Interface",
+        "profileStartup": "Disabled",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "vmicheartbeat",
+        "displayName": "Hyper-V Heartbeat Service",
+        "profileStartup": "Disabled",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "vmickvpexchange",
+        "displayName": "Hyper-V Data Exchange Service",
+        "profileStartup": "Disabled",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "vmicrdv",
+        "displayName": "Hyper-V Remote Desktop Virtualization Service",
+        "profileStartup": "Disabled",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "vmicshutdown",
+        "displayName": "Hyper-V Guest Shutdown Service",
+        "profileStartup": "Disabled",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "vmictimesync",
+        "displayName": "Hyper-V Time Synchronization Service",
+        "profileStartup": "Disabled",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "vmicvmsession",
+        "displayName": "Hyper-V PowerShell Direct Service",
+        "profileStartup": "Disabled",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "vmicvss",
+        "displayName": "Hyper-V Volume Shadow Copy Requestor",
+        "profileStartup": "Disabled",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "wercplsupport",
+        "displayName": "Problem Reports Control Panel Support",
+        "profileStartup": "Disabled",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "WerSvc",
+        "displayName": "Windows Error Reporting Service",
+        "profileStartup": "Disabled",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "WSAIFabricSvc",
+        "displayName": "WSAIFabricSvc",
+        "profileStartup": "Disabled",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "WSearch",
+        "displayName": "Windows Search",
+        "profileStartup": "Disabled",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "AarSvc_00000",
+        "displayName": "Agent Activation Runtime_7d7f7",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "ADPSvc",
+        "displayName": "Aggregated Data Platform Service",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "ALG",
+        "displayName": "Application Layer Gateway Service",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "AppIDSvc",
+        "displayName": "Application Identity",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "AppMgmt",
+        "displayName": "Application Management",
+        "profileStartup": "Manual",
+        "profileState": "Running"
+      },
+      {
+        "name": "ApxSvc",
+        "displayName": "Windows Virtual Audio Device Proxy Service",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "autotimesvc",
+        "displayName": "Cellular Time",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "AxInstSV",
+        "displayName": "ActiveX Installer (AxInstSV)",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "BcastDVRUserService_00000",
+        "displayName": "GameDVR and Broadcast User Service_7d7f7",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "BEService",
+        "displayName": "BattlEye Service",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "BluetoothUserService_00000",
+        "displayName": "Bluetooth User Support Service_7d7f7",
+        "profileStartup": "Manual",
+        "profileState": "Running"
+      },
+      {
+        "name": "BTAGService",
+        "displayName": "Bluetooth Audio Gateway Service",
+        "profileStartup": "Manual",
+        "profileState": "Running"
+      },
+      {
+        "name": "BthAvctpSvc",
+        "displayName": "AVCTP service",
+        "profileStartup": "Manual",
+        "profileState": "Running"
+      },
+      {
+        "name": "bthserv",
+        "displayName": "Bluetooth Support Service",
+        "profileStartup": "Manual",
+        "profileState": "Running"
+      },
+      {
+        "name": "CaptureService_00000",
+        "displayName": "CaptureService_7d7f7",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "CloudBackupRestoreSvc_00000",
+        "displayName": "Cloud Backup and Restore Service_7d7f7",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "COD.Broker.Service",
+        "displayName": "COD Broker Service",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "COMSysApp",
+        "displayName": "COM+ System Application",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "ConsentUxUserSvc_00000",
+        "displayName": "ConsentUX User Service_7d7f7",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "dcsvc",
+        "displayName": "Declared Configuration(DC) service",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "defragsvc",
+        "displayName": "Optimize drives",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "DeviceAssociationBrokerSvc_00000",
+        "displayName": "DeviceAssociationBroker_7d7f7",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "DeviceAssociationService",
+        "displayName": "Device Association Service",
+        "profileStartup": "Manual",
+        "profileState": "Running"
+      },
+      {
+        "name": "DeviceInstall",
+        "displayName": "Device Install Service",
+        "profileStartup": "Manual",
+        "profileState": "Running"
+      },
+      {
+        "name": "DevicePickerUserSvc_00000",
+        "displayName": "DevicePicker_7d7f7",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "DevicesFlowUserSvc_00000",
+        "displayName": "DevicesFlow_7d7f7",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "DevQueryBroker",
+        "displayName": "DevQuery Background Discovery Broker",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "diagsvc",
+        "displayName": "Diagnostic Execution Service",
+        "profileStartup": "Disabled",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "DisplayEnhancementService",
+        "displayName": "Display Enhancement Service",
+        "profileStartup": "Manual",
+        "profileState": "Running"
+      },
+      {
+        "name": "DmEnrollmentSvc",
+        "displayName": "Device Management Enrollment Service",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "dot3svc",
+        "displayName": "Wired AutoConfig",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "DsmSvc",
+        "displayName": "Device Setup Manager",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "DsSvc",
+        "displayName": "Data Sharing Service",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "EAAntiCheatService",
+        "displayName": "EAAntiCheatService",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "edgeupdatem",
+        "displayName": "Microsoft Edge Update Service (edgeupdatem)",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "EFS",
+        "displayName": "Encrypting File System (EFS)",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "embeddedmode",
+        "displayName": "Embedded Mode",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "EntAppSvc",
+        "displayName": "Enterprise App Management Service",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "fhsvc",
+        "displayName": "File History Service",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "FrameServer",
+        "displayName": "Windows Camera Frame Server",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "FrameServerMonitor",
+        "displayName": "Windows Camera Frame Server Monitor",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "GameInputSvc",
+        "displayName": "GameInput Service",
+        "profileStartup": "Manual",
+        "profileState": "Running"
+      },
+      {
+        "name": "hidserv",
+        "displayName": "Human Interface Device Service",
+        "profileStartup": "Manual",
+        "profileState": "Running"
+      },
+      {
+        "name": "hpatchmon",
+        "displayName": "Hotpatch Monitoring Service",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "HvHost",
+        "displayName": "HV Host Service",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "icssvc",
+        "displayName": "Windows Mobile Hotspot Service",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "IKEEXT",
+        "displayName": "IKE and AuthIP IPsec Keying Modules",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "IpxlatCfgSvc",
+        "displayName": "IP Translation Configuration Service",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "LocalKdc",
+        "displayName": "Kerberos Local Key Distribution Center",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "LxpSvc",
+        "displayName": "Language Experience Service",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "MapsBroker",
+        "displayName": "Downloaded Maps Manager",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "McmSvc",
+        "displayName": "Mobile Connectivity Management Service",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "McpManagementService",
+        "displayName": "McpManagementService",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "midisrv",
+        "displayName": "Windows MIDI Service",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "MSiSCSI",
+        "displayName": "Microsoft iSCSI Initiator Service",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "NcaSvc",
+        "displayName": "Network Connectivity Assistant",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "Netlogon",
+        "displayName": "Netlogon",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "NetSetupSvc",
+        "displayName": "Network Setup Service",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "NPSMSvc_00000",
+        "displayName": "Now Playing Session Manager Service_7d7f7",
+        "profileStartup": "Manual",
+        "profileState": "Running"
+      },
+      {
+        "name": "P9RdrService_00000",
+        "displayName": "P9RdrService_7d7f7",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "PeerDistSvc",
+        "displayName": "BranchCache",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "PenService_00000",
+        "displayName": "PenService_7d7f7",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "perceptionsimulation",
+        "displayName": "Windows Perception Simulation Service",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "PerfHost",
+        "displayName": "Performance Counter DLL Host",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "pla",
+        "displayName": "Performance Logs & Alerts",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "PolicyAgent",
+        "displayName": "IPsec Policy Agent",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "PushToInstall",
+        "displayName": "Windows PushToInstall Service",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "QWAVE",
+        "displayName": "Quality Windows Audio Video Experience",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "RasAuto",
+        "displayName": "Remote Access Auto Connection Manager",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "RasMan",
+        "displayName": "Remote Access Connection Manager",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "refsdedupsvc",
+        "displayName": "ReFS Dedup Service",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "RetailDemo",
+        "displayName": "Retail Demo Service",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "RmSvc",
+        "displayName": "Radio Management Service",
+        "profileStartup": "Manual",
+        "profileState": "Running"
+      },
+      {
+        "name": "RpcLocator",
+        "displayName": "Remote Procedure Call (RPC) Locator",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "SDRSVC",
+        "displayName": "Windows Backup",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "SEMgrSvc",
+        "displayName": "Payments and NFC/SE Manager",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "SensorDataService",
+        "displayName": "Sensor Data Service",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "SensorService",
+        "displayName": "Sensor Service",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "SharedAccess",
+        "displayName": "Internet Connection Sharing (ICS)",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "smphost",
+        "displayName": "Microsoft Storage Spaces SMP",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "SmsRouter",
+        "displayName": "Microsoft Windows SMS Router Service.",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "SNMPTrap",
+        "displayName": "SNMP Trap",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "SstpSvc",
+        "displayName": "Secure Socket Tunneling Protocol Service",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "Steam Client Service",
+        "displayName": "Steam Client Service",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "StorSvc",
+        "displayName": "Storage Service",
+        "profileStartup": "Manual",
+        "profileState": "Running"
+      },
+      {
+        "name": "svsvc",
+        "displayName": "Spot Verifier",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "swprv",
+        "displayName": "Microsoft Software Shadow Copy Provider",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "TapiSrv",
+        "displayName": "Telephony",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "TieringEngineService",
+        "displayName": "Storage Tiers Management",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "TroubleshootingSvc",
+        "displayName": "Recommended Troubleshooting Service",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "UdkUserSvc_00000",
+        "displayName": "Udk User Service_7d7f7",
+        "profileStartup": "Manual",
+        "profileState": "Running"
+      },
+      {
+        "name": "UpcElevationService",
+        "displayName": "Ubisoft UPC Elevation Service",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "vds",
+        "displayName": "Virtual Disk",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "VSS",
+        "displayName": "Volume Shadow Copy",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "WalletService",
+        "displayName": "WalletService",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "WarpJITSvc",
+        "displayName": "Warp JIT Service",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "wbengine",
+        "displayName": "Block Level Backup Engine Service",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "wcncsvc",
+        "displayName": "Windows Connect Now - Config Registrar",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "WEPHOSTSVC",
+        "displayName": "Windows Encryption Provider Host Service",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "wisvc",
+        "displayName": "Windows Insider Service",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "wlpasvc",
+        "displayName": "Local Profile Assistant Service",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "WManSvc",
+        "displayName": "Windows Management Service",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "wmiApSrv",
+        "displayName": "WMI Performance Adapter",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "WpcMonSvc",
+        "displayName": "Parental Controls",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "wuqisvc",
+        "displayName": "Microsoft Usage and Quality Insights",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "WwanSvc",
+        "displayName": "WWAN AutoConfig",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "XblAuthManager",
+        "displayName": "Xbox Live Auth Manager",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "XblGameSave",
+        "displayName": "Xbox Live Game Save",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "XboxGipSvc",
+        "displayName": "Xbox Accessory Management Service",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "XboxNetApiSvc",
+        "displayName": "Xbox Live Networking Service",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      },
+      {
+        "name": "ZTHELPER",
+        "displayName": "ZTDNS Helper service",
+        "profileStartup": "Manual",
+        "profileState": "Stopped"
+      }
+    ]
+  },
+  "advancedControls": [
+    {
+      "id": "CSRSS_PRIORITY",
+      "name": "CSRSS Priority",
+      "restartRequired": true,
+      "choices": [
+        {
+          "label": "Default / Remove setting",
+          "value": "DEFAULT"
+        },
+        {
+          "label": "RealTime",
+          "value": "4"
+        },
+        {
+          "label": "High",
+          "value": "3"
+        },
+        {
+          "label": "AboveNormal",
+          "value": "6"
+        },
+        {
+          "label": "Normal",
+          "value": "2"
+        },
+        {
+          "label": "BelowNormal",
+          "value": "5"
+        }
+      ]
+    },
+    {
+      "id": "TSC_SYNC_POLICY",
+      "name": "TSC Sync Policy",
+      "restartRequired": true,
+      "choices": [
+        {
+          "label": "Enhanced (Default)",
+          "value": "Enhanced"
+        },
+        {
+          "label": "Legacy",
+          "value": "Legacy"
+        },
+        {
+          "label": "Default / Delete setting",
+          "value": "DEFAULT"
+        }
+      ]
+    },
+    {
+      "id": "DISABLE_INTERRUPT_STEERING",
+      "name": "Disable Interrupt Steering",
+      "restartRequired": true,
+      "choices": [
+        {
+          "label": "Default / Delete setting",
+          "value": "DEFAULT"
+        },
+        {
+          "label": "Enabled (Disable Interrupt Steering)",
+          "value": "1"
+        },
+        {
+          "label": "Disabled (Allow Windows Steering)",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "id": "THREADED_DPC",
+      "name": "Threaded DPC",
+      "restartRequired": true,
+      "choices": [
+        {
+          "label": "Default / Delete setting",
+          "value": "DEFAULT"
+        },
+        {
+          "label": "Enabled",
+          "value": "1"
+        },
+        {
+          "label": "Disabled",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "id": "IO_LATENCY_CAP",
+      "name": "IoLatencyCap",
+      "restartRequired": true,
+      "choices": [
+        {
+          "label": "Default / Delete value",
+          "value": "DEFAULT"
+        },
+        {
+          "label": "Disable (0)",
+          "value": "0"
+        },
+        {
+          "label": "20",
+          "value": "20"
+        },
+        {
+          "label": "25",
+          "value": "25"
+        },
+        {
+          "label": "50",
+          "value": "50"
+        },
+        {
+          "label": "500",
+          "value": "500"
+        }
+      ]
+    },
+    {
+      "id": "IO_PAGE_LOCK_LIMIT",
+      "name": "IOPageLockLimit",
+      "restartRequired": true,
+      "choices": [
+        {
+          "label": "Default / Delete value",
+          "value": "DEFAULT"
+        },
+        {
+          "label": "10 MB (0x00A00000)",
+          "value": "10485760"
+        },
+        {
+          "label": "25 MB (0x01900000)",
+          "value": "26214400"
+        },
+        {
+          "label": "50 MB (0x03200000)",
+          "value": "52428800"
+        },
+        {
+          "label": "75 MB (0x04B00000)",
+          "value": "78643200"
+        },
+        {
+          "label": "100 MB (0x06400000)",
+          "value": "104857600"
+        }
+      ]
+    },
+    {
+      "id": "QUEUED_PRESENT_LIMIT",
+      "name": "Queued Present Limit",
+      "restartRequired": true,
+      "choices": [
+        {
+          "label": "Default / Delete setting",
+          "value": "DEFAULT"
+        },
+        {
+          "label": "1",
+          "value": "1"
+        },
+        {
+          "label": "2",
+          "value": "2"
+        },
+        {
+          "label": "3",
+          "value": "3"
+        },
+        {
+          "label": "4",
+          "value": "4"
+        }
+      ]
+    },
+    {
+      "id": "CORE_ISOLATION_MEMORY_INTEGRITY",
+      "name": "Core Isolation / Memory Integrity + Driver Blocklist",
+      "restartRequired": true,
+      "choices": [
+        {
+          "label": "OFF for Performance (Reversible / No Lock)",
+          "value": "OFF"
+        },
+        {
+          "label": "ON / Enable Prereq (No Defender Touch)",
+          "value": "ON"
+        },
+        {
+          "label": "Default / Remove Locks Only",
+          "value": "DEFAULT"
+        }
+      ]
+    }
+  ]
+}

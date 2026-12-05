@@ -1,0 +1,242 @@
+[
+  {
+    "authoring": "assets/app-updater-languages.js",
+    "file": "ui/assets/app-updater-languages.js"
+  },
+  {
+    "authoring": "assets/cleanup-languages.js",
+    "file": "ui/assets/cleanup-languages.js"
+  },
+  {
+    "authoring": "assets/fonts/BarlowCondensed-BlackItalic.ttf",
+    "file": "ui/assets/fonts/BarlowCondensed-BlackItalic.ttf"
+  },
+  {
+    "authoring": "assets/fonts/NotoSansArabic-OFL.txt",
+    "file": "ui/assets/fonts/NotoSansArabic-OFL.txt"
+  },
+  {
+    "authoring": "assets/fonts/NotoSansArabic-Variable.ttf",
+    "file": "ui/assets/fonts/NotoSansArabic-Variable.ttf"
+  },
+  {
+    "authoring": "assets/fonts/OFL-BarlowCondensed.txt",
+    "file": "ui/assets/fonts/OFL-BarlowCondensed.txt"
+  },
+  {
+    "authoring": "assets/health-center.css",
+    "file": "ui/assets/health-center.css"
+  },
+  {
+    "authoring": "assets/health-center.js",
+    "file": "ui/assets/health-center.js"
+  },
+  {
+    "authoring": "assets/health-readability.css",
+    "file": "ui/assets/health-readability.css"
+  },
+  {
+    "authoring": "assets/lucide.js",
+    "file": "ui/assets/lucide.js"
+  },
+  {
+    "authoring": "assets/personal-tweak-languages.js",
+    "file": "ui/assets/personal-tweak-languages.js"
+  },
+  {
+    "authoring": "assets/premium-app-updater.css",
+    "file": "ui/assets/premium-app-updater.css"
+  },
+  {
+    "authoring": "assets/premium-app-updater.js",
+    "file": "ui/assets/premium-app-updater.js"
+  },
+  {
+    "authoring": "assets/premium-cleanup.css",
+    "file": "ui/assets/premium-cleanup.css"
+  },
+  {
+    "authoring": "assets/premium-cleanup.js",
+    "file": "ui/assets/premium-cleanup.js"
+  },
+  {
+    "authoring": "assets/premium-dashboard.css",
+    "file": "ui/assets/premium-dashboard.css"
+  },
+  {
+    "authoring": "assets/premium-dashboard.js",
+    "file": "ui/assets/premium-dashboard.js"
+  },
+  {
+    "authoring": "assets/premium-startup-manager.css",
+    "file": "ui/assets/premium-startup-manager.css"
+  },
+  {
+    "authoring": "assets/premium-startup-manager.js",
+    "file": "ui/assets/premium-startup-manager.js"
+  },
+  {
+    "authoring": "assets/premium-windows-preferences.js",
+    "file": "ui/assets/premium-windows-preferences.js"
+  },
+  {
+    "authoring": "assets/premium-workspaces.js",
+    "file": "ui/assets/premium-workspaces.js"
+  },
+  {
+    "authoring": "assets/quality-pass.css",
+    "file": "ui/assets/quality-pass.css"
+  },
+  {
+    "authoring": "assets/socials/discord.svg",
+    "file": "ui/assets/socials/discord.svg"
+  },
+  {
+    "authoring": "assets/socials/facebook.svg",
+    "file": "ui/assets/socials/facebook.svg"
+  },
+  {
+    "authoring": "assets/socials/github.svg",
+    "file": "ui/assets/socials/github.svg"
+  },
+  {
+    "authoring": "assets/socials/tiktok.svg",
+    "file": "ui/assets/socials/tiktok.svg"
+  },
+  {
+    "authoring": "assets/socials/x.svg",
+    "file": "ui/assets/socials/x.svg"
+  },
+  {
+    "authoring": "assets/socials/youtube.svg",
+    "file": "ui/assets/socials/youtube.svg"
+  },
+  {
+    "authoring": "assets/suite-i18n.css",
+    "file": "ui/assets/suite-i18n.css"
+  },
+  {
+    "authoring": "assets/suite-i18n.js",
+    "file": "ui/assets/suite-i18n.js"
+  },
+  {
+    "authoring": "assets/suite-languages.js",
+    "file": "ui/assets/suite-languages.js"
+  },
+  {
+    "authoring": "assets/suite-theme.css",
+    "file": "ui/assets/suite-theme.css"
+  },
+  {
+    "authoring": "assets/surface-trim-trace.css",
+    "file": "ui/assets/surface-trim-trace.css"
+  },
+  {
+    "authoring": "assets/surface-trim-trace.js",
+    "file": "ui/assets/surface-trim-trace.js"
+  },
+  {
+    "authoring": "assets/tac9-sphere.bundle.js",
+    "file": "ui/assets/tac9-sphere.bundle.js"
+  },
+  {
+    "authoring": "assets/tac9-sphere.js",
+    "file": "ui/assets/tac9-sphere.js"
+  },
+  {
+    "authoring": "assets/tac9-title-text.css",
+    "file": "ui/assets/tac9-title-text.css"
+  },
+  {
+    "authoring": "assets/tac9-title-text.js",
+    "file": "ui/assets/tac9-title-text.js"
+  },
+  {
+    "authoring": "assets/vendor/three/build/three.core.js",
+    "file": "ui/assets/vendor/three/build/three.core.js"
+  },
+  {
+    "authoring": "assets/vendor/three/build/three.module.js",
+    "file": "ui/assets/vendor/three/build/three.module.js"
+  },
+  {
+    "authoring": "assets/vendor/three/jsm/environments/RoomEnvironment.js",
+    "file": "ui/assets/vendor/three/jsm/environments/RoomEnvironment.js"
+  },
+  {
+    "authoring": "assets/vendor/three/jsm/loaders/GLTFLoader.js",
+    "file": "ui/assets/vendor/three/jsm/loaders/GLTFLoader.js"
+  },
+  {
+    "authoring": "assets/vendor/three/jsm/postprocessing/EffectComposer.js",
+    "file": "ui/assets/vendor/three/jsm/postprocessing/EffectComposer.js"
+  },
+  {
+    "authoring": "assets/vendor/three/jsm/postprocessing/MaskPass.js",
+    "file": "ui/assets/vendor/three/jsm/postprocessing/MaskPass.js"
+  },
+  {
+    "authoring": "assets/vendor/three/jsm/postprocessing/OutputPass.js",
+    "file": "ui/assets/vendor/three/jsm/postprocessing/OutputPass.js"
+  },
+  {
+    "authoring": "assets/vendor/three/jsm/postprocessing/Pass.js",
+    "file": "ui/assets/vendor/three/jsm/postprocessing/Pass.js"
+  },
+  {
+    "authoring": "assets/vendor/three/jsm/postprocessing/RenderPass.js",
+    "file": "ui/assets/vendor/three/jsm/postprocessing/RenderPass.js"
+  },
+  {
+    "authoring": "assets/vendor/three/jsm/postprocessing/ShaderPass.js",
+    "file": "ui/assets/vendor/three/jsm/postprocessing/ShaderPass.js"
+  },
+  {
+    "authoring": "assets/vendor/three/jsm/postprocessing/SMAAPass.js",
+    "file": "ui/assets/vendor/three/jsm/postprocessing/SMAAPass.js"
+  },
+  {
+    "authoring": "assets/vendor/three/jsm/postprocessing/UnrealBloomPass.js",
+    "file": "ui/assets/vendor/three/jsm/postprocessing/UnrealBloomPass.js"
+  },
+  {
+    "authoring": "assets/vendor/three/jsm/shaders/CopyShader.js",
+    "file": "ui/assets/vendor/three/jsm/shaders/CopyShader.js"
+  },
+  {
+    "authoring": "assets/vendor/three/jsm/shaders/LuminosityHighPassShader.js",
+    "file": "ui/assets/vendor/three/jsm/shaders/LuminosityHighPassShader.js"
+  },
+  {
+    "authoring": "assets/vendor/three/jsm/shaders/OutputShader.js",
+    "file": "ui/assets/vendor/three/jsm/shaders/OutputShader.js"
+  },
+  {
+    "authoring": "assets/vendor/three/jsm/shaders/SMAAShader.js",
+    "file": "ui/assets/vendor/three/jsm/shaders/SMAAShader.js"
+  },
+  {
+    "authoring": "assets/vendor/three/jsm/utils/BufferGeometryUtils.js",
+    "file": "ui/assets/vendor/three/jsm/utils/BufferGeometryUtils.js"
+  },
+  {
+    "authoring": "assets/vendor/three/jsm/utils/SkeletonUtils.js",
+    "file": "ui/assets/vendor/three/jsm/utils/SkeletonUtils.js"
+  },
+  {
+    "authoring": "assets/vendor/three/LICENSE",
+    "file": "ui/assets/vendor/three/LICENSE"
+  },
+  {
+    "authoring": "assets/windows-management-languages.js",
+    "file": "ui/assets/windows-management-languages.js"
+  },
+  {
+    "authoring": "assets/wordmark-traces.json",
+    "file": "ui/assets/wordmark-traces.json"
+  },
+  {
+    "authoring": "suite-readability.css",
+    "file": "ui/suite-readability.css"
+  }
+]

@@ -1,0 +1,535 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <title>TaC9 PC Health Center Preview</title>
+  <link rel="icon" type="image/png" href="./TaC9_Emblem.png">
+  <link rel="preload" as="image" href="./TaC9_Emblem.png">
+  <link rel="preload" as="image" href="./previews/section-backgrounds/TaC9_Section_suite_Concept_01.png">
+  <link rel="preload" as="font" type="font/ttf" href="./fonts/BarlowCondensed-BlackItalic.ttf" crossorigin>
+  <link rel="stylesheet" href="./health-center.css?v=122120">
+  <link rel="stylesheet" href="./surface-trim-trace.css?v=122120">
+  <link rel="stylesheet" href="./tac9-title-text.css?v=122120">
+  <link rel="stylesheet" href="../visual-polish.css">
+  <link rel="stylesheet" href="./health-readability.css">
+  <link rel="stylesheet" href="../suite-readability.css">
+  <link rel="stylesheet" href="./suite-i18n.css">
+  <link rel="stylesheet" href="./suite-theme.css">
+</head>
+<body class="integrated-health">
+  <section class="app-shell" aria-label="TaC9 PC Health Center interactive preview">
+    <header class="titlebar">
+      <div class="title-brand">
+        <img class="title-emblem" src="./TaC9_Emblem.png" alt="TaC9 emblem">
+        <div class="title-brand-copy">
+          <img src="./wordmarks/TaC9_Optimization_Suite_Wordmark.png" alt="TaC9 Optimization Suite">
+          <small>PC OPTIMIZATIONS</small>
+        </div>
+      </div>
+
+      <div class="title-center">
+        <span>PC HEALTH</span>
+        <strong>CENTER</strong>
+      </div>
+
+      <div class="title-actions">
+        <div class="preview-badge"><span class="status-dot"></span> INTERACTIVE PREVIEW</div>
+        <button class="outline-button" id="exportButton" type="button"><i data-lucide="file-down"></i> EXPORT REPORT</button>
+        <button class="primary-button" id="scanButton" type="button"><i data-lucide="scan-line"></i> RUN HEALTH SCAN</button>
+      </div>
+    </header>
+
+    <div class="app-body">
+      <aside class="sidebar">
+        <div class="identity">
+          <img src="./wordmarks/TaC9_Optimization_Suite_Wordmark.png" alt="TaC9 Optimization Suite">
+          <span>PC Optimization Suite</span>
+        </div>
+
+        <nav class="suite-nav" aria-label="Suite sections">
+          <button class="suite-nav-item" type="button" data-suite-view="suite">
+            <i data-lucide="layout-dashboard"></i>
+            <img src="./wordmarks-yellow-outline/TaC9_Optimization_Suite_Wordmark@2x.png" alt="Optimization Suite">
+            <small>01</small>
+          </button>
+          <button class="suite-nav-item active" type="button" aria-current="page">
+            <i data-lucide="heart-pulse"></i>
+            <span class="health-nav-wordmark"><b>PC HEALTH</b><em>CENTER</em></span>
+            <small>02</small>
+          </button>
+          <button class="suite-nav-item" type="button" data-suite-view="repair">
+            <i data-lucide="activity"></i>
+            <img src="./wordmarks-yellow-outline/TaC9_Windows_Repair_Wordmark@2x.png" alt="Windows Repair">
+            <small>03</small>
+          </button>
+          <button class="suite-nav-item" type="button" data-suite-view="tester">
+            <i data-lucide="cpu"></i>
+            <img src="./wordmarks-yellow-outline/TaC9_X3D_Core_Tester_Wordmark@2x.png" alt="X3D Core Tester">
+            <small>04</small>
+          </button>
+          <button class="suite-nav-item" type="button" data-suite-view="gpu">
+            <i data-lucide="monitor-cog"></i>
+            <img src="./wordmarks-yellow-outline/TaC9_GPU_Studio_Wordmark@2x.png" alt="GPU Studio">
+            <small>05</small>
+          </button>
+          <button class="suite-nav-item" type="button" data-suite-view="installer">
+            <i data-lucide="gamepad-2"></i>
+            <img src="./wordmarks-yellow-outline/TaC9_COD_Config_Installer_Wordmark@2x.png" alt="COD Config Installer">
+            <small>06</small>
+          </button>
+          <button class="suite-nav-item" type="button" data-suite-view="debloat">
+            <i data-lucide="package-minus"></i>
+            <img src="./wordmarks-yellow-outline/TaC9_Debloat_Tool_Wordmark@2x.png" alt="Debloat Tool">
+            <small>07</small>
+          </button>
+          <button class="suite-nav-item" type="button" data-suite-view="islc">
+            <i data-lucide="memory-stick"></i>
+            <img src="./wordmarks-yellow-outline/TaC9_ISLC_Setup_Wordmark@2x.png" alt="ISLC Setup">
+            <small>08</small>
+          </button>
+          <button class="suite-nav-item" type="button" data-suite-view="socials">
+            <i data-lucide="share-2"></i>
+            <img src="./wordmarks-yellow-outline/TaC9_Socials_Wordmark@2x.png" alt="TaC9 Socials">
+            <small>09</small>
+          </button>
+        </nav>
+
+        <section class="system-card" aria-label="Preview system">
+          <div class="system-card-head"><span>PREVIEW SYSTEM</span><i data-lucide="monitor-dot"></i></div>
+          <dl>
+            <div><dt>CPU</dt><dd>Waiting for inventory</dd></div>
+            <div><dt>GPU</dt><dd>Waiting for inventory</dd></div>
+            <div><dt>RAM</dt><dd>Waiting for inventory</dd></div>
+            <div><dt>OS</dt><dd>Waiting for inventory</dd></div>
+          </dl>
+          <div class="system-ready"><span class="status-dot"></span> SENSOR FEED ACTIVE</div>
+        </section>
+      </aside>
+
+      <main>
+        <section class="health-view">
+          <header class="view-header">
+            <div>
+              <div class="eyebrow">SYSTEM HEALTH &amp; RELIABILITY</div>
+              <h1 class="health-page-wordmark">PC Health Center</h1>
+              <p>Evidence-based component health, live sensors, and reliability history.</p>
+            </div>
+            <div class="header-statuses">
+              <div class="source-badge" id="healthSourceBadge"><i data-lucide="database-zap"></i><span><b id="healthSourceTitle">READING SOURCES</b><small id="healthSourceDetail">Waiting for the native runtime</small></span></div>
+              <div class="health-badge" id="healthVerdictBadge"><span class="status-dot"></span><span><b id="healthVerdictTitle">CHECKING SYSTEM</b><small id="healthVerdictDetail">No result has been inferred</small></span></div>
+            </div>
+          </header>
+
+          <div class="command-bar">
+            <div class="health-tabs" role="tablist" aria-label="PC health sections">
+              <button class="health-tab active" type="button" role="tab" aria-selected="true" data-tab="overview"><i data-lucide="gauge"></i> OVERVIEW</button>
+              <button class="health-tab" type="button" role="tab" aria-selected="false" data-tab="thermals"><i data-lucide="activity"></i> SENSORS</button>
+              <button class="health-tab" type="button" role="tab" aria-selected="false" data-tab="storage"><i data-lucide="hard-drive"></i> STORAGE</button>
+              <button class="health-tab" type="button" role="tab" aria-selected="false" data-tab="memory"><i data-lucide="memory-stick"></i> MEMORY</button>
+              <button class="health-tab" type="button" role="tab" aria-selected="false" data-tab="reliability"><i data-lucide="shield-check"></i> RELIABILITY</button>
+            </div>
+            <div class="monitor-controls">
+              <label for="sensorInterval">SENSOR REFRESH</label>
+              <span class="sensor-select-shell">
+                <select id="sensorInterval" aria-label="Sensor refresh interval">
+                  <option value="250">250 ms</option>
+                  <option value="500" selected>500 ms</option>
+                  <option value="1000">1 second</option>
+                  <option value="2000">2 seconds</option>
+                  <option value="5000">5 seconds</option>
+                </select>
+              </span>
+              <button class="icon-button" id="monitorToggle" type="button" aria-label="Pause monitoring" title="Pause monitoring"><i data-lucide="pause"></i></button>
+            </div>
+          </div>
+
+          <div class="view-content">
+            <aside id="cpuSensorSupport" class="cpu-sensor-support" hidden aria-label="CPU sensor support">
+              <i data-lucide="cpu" aria-hidden="true"></i>
+              <div><strong id="cpuSensorSupportTitle"></strong><p id="cpuSensorSupportDetail"></p><p id="cpuSensorSetupResult" role="status" aria-live="polite" hidden></p></div>
+              <div class="cpu-sensor-support-actions">
+                <button id="cpuSensorSetup" class="outline-button" type="button" hidden><i data-lucide="download"></i> SET UP CPU SENSORS</button>
+                <button id="cpuSensorCheck" class="icon-button" type="button" title="Check sensor support again" aria-label="Check sensor support again"><i data-lucide="refresh-cw"></i></button>
+              </div>
+            </aside>
+            <section class="tab-panel active" data-panel="overview" role="tabpanel">
+              <div class="status-band panel gold-edge">
+                <div class="health-seal"><i data-lucide="shield-check"></i></div>
+                <div class="health-summary">
+                  <span>CURRENT RESULT</span>
+                  <strong id="healthSummaryResult">CHECKING</strong>
+                  <small id="healthSummaryDetail">Reading available Windows and device health providers.</small>
+                </div>
+                <div class="summary-facts">
+                  <div><span>CHECKS PASSED</span><strong id="healthChecksPassed">-- <small>/ --</small></strong></div>
+                  <div><span>REVIEW ITEMS</span><strong class="warning" id="healthChecksReview">--</strong></div>
+                  <div><span>CRITICAL</span><strong class="good" id="healthChecksCritical">--</strong></div>
+                  <div><span>LAST SCAN</span><strong id="lastScanTime">NOT RUN</strong></div>
+                </div>
+              </div>
+
+              <div class="overview-grid">
+                <section class="panel component-panel">
+                  <div class="panel-head">
+                    <div class="panel-title"><i data-lucide="scan-heart"></i> COMPONENT HEALTH</div>
+                    <div class="panel-meta">Click a component for evidence</div>
+                  </div>
+                  <div class="component-list">
+                    <button class="component-row" type="button" data-component="processor">
+                      <span class="component-icon blue"><i data-lucide="cpu"></i></span>
+                      <span class="component-copy"><b>Processor</b><small>Waiting for verified provider data</small></span>
+                      <span class="live-reading"><b id="overviewCpuTemp">54.2 °C</b><small id="overviewCpuPower">79.2 W</small></span>
+                      <span class="state good"><i data-lucide="check"></i> HEALTHY</span>
+                      <i class="row-arrow" data-lucide="chevron-right"></i>
+                    </button>
+                    <button class="component-row" type="button" data-component="graphics">
+                      <span class="component-icon gold"><i data-lucide="monitor-cog"></i></span>
+                      <span class="component-copy"><b>Graphics</b><small>Waiting for verified provider data</small></span>
+                      <span class="live-reading"><b id="overviewGpuTemp">47.1 °C</b><small id="overviewGpuPower">45.8 W</small></span>
+                      <span class="state good"><i data-lucide="check"></i> HEALTHY</span>
+                      <i class="row-arrow" data-lucide="chevron-right"></i>
+                    </button>
+                    <button class="component-row" type="button" data-component="memory">
+                      <span class="component-icon blue"><i data-lucide="memory-stick"></i></span>
+                      <span class="component-copy"><b>Memory</b><small>Waiting for verified provider data</small></span>
+                      <span class="live-reading"><b id="overviewRamUse">38%</b><small>12.2 / 31.7 GB</small></span>
+                      <span class="state good"><i data-lucide="check"></i> HEALTHY</span>
+                      <i class="row-arrow" data-lucide="chevron-right"></i>
+                    </button>
+                    <button class="component-row" type="button" data-component="storage">
+                      <span class="component-icon gold"><i data-lucide="hard-drive"></i></span>
+                      <span class="component-copy"><b>Storage</b><small>2 NVMe drives · reliability counters available</small></span>
+                      <span class="live-reading"><b id="overviewDriveTemp">43 °C</b><small>19.4 TB written</small></span>
+                      <span class="state attention"><i data-lucide="triangle-alert"></i> REVIEW</span>
+                      <i class="row-arrow" data-lucide="chevron-right"></i>
+                    </button>
+                    <button class="component-row" type="button" data-component="cooling">
+                      <span class="component-icon blue"><i data-lucide="fan"></i></span>
+                      <span class="component-copy"><b>Cooling</b><small>5 fan channels · no active thermal throttling</small></span>
+                      <span class="live-reading"><b id="overviewFanRpm">1,046 RPM</b><small>CPU fan</small></span>
+                      <span class="state good"><i data-lucide="check"></i> HEALTHY</span>
+                      <i class="row-arrow" data-lucide="chevron-right"></i>
+                    </button>
+                    <button class="component-row" type="button" data-component="windows">
+                      <span class="component-icon gold"><i data-lucide="panels-top-left"></i></span>
+                      <span class="component-copy"><b>Windows Reliability</b><small>1 application crash · no unexpected shutdowns</small></span>
+                      <span class="live-reading"><b>99.7%</b><small>7-day uptime</small></span>
+                      <span class="state attention"><i data-lucide="triangle-alert"></i> REVIEW</span>
+                      <i class="row-arrow" data-lucide="chevron-right"></i>
+                    </button>
+                  </div>
+                </section>
+
+                <aside class="panel findings-panel blue-edge">
+                  <div class="panel-head">
+                    <div class="panel-title"><i data-lucide="list-checks"></i> FINDINGS</div>
+                    <div class="panel-meta">2 need review</div>
+                  </div>
+                  <div class="finding-list" id="healthFindingList">
+                    <button type="button" class="finding warning" data-tab-link="storage">
+                      <i data-lucide="database"></i>
+                      <span><b>System drive is 81% full</b><small>174 GB remains. Review large files before game updates.</small></span>
+                      <i data-lucide="arrow-up-right"></i>
+                    </button>
+                    <button type="button" class="finding warning" data-tab-link="reliability">
+                      <i data-lucide="gamepad-2"></i>
+                      <span><b>One game crash recorded</b><small>Application fault observed 2 days ago. No hardware error accompanied it.</small></span>
+                      <i data-lucide="arrow-up-right"></i>
+                    </button>
+                    <div class="finding good">
+                      <i data-lucide="shield-check"></i>
+                      <span><b>No WHEA hardware errors</b><small>Zero corrected or fatal hardware events in the selected period.</small></span>
+                    </div>
+                    <div class="finding good">
+                      <i data-lucide="thermometer-sun"></i>
+                      <span><b>No throttling detected</b><small>CPU and GPU remain below their current thermal limits.</small></span>
+                    </div>
+                  </div>
+                </aside>
+
+                <section class="panel trend-panel">
+                  <div class="panel-head">
+                    <div class="panel-title"><i data-lucide="chart-no-axes-combined"></i> LIVE HEALTH TREND</div>
+                    <div class="chart-legend"><span class="cpu"></span> CPU TEMP <span class="gpu"></span> GPU TEMP</div>
+                  </div>
+                  <div class="chart-wrap"><canvas id="overviewChart" aria-label="Live CPU and GPU temperature chart"></canvas></div>
+                </section>
+              </div>
+            </section>
+
+            <section class="tab-panel" data-panel="thermals" role="tabpanel" hidden>
+              <div class="metric-strip">
+                <div class="metric-box"><span>CPU PACKAGE</span><strong id="thermalCpuTemp">--<small> °C</small></strong><em id="thermalCpuState" class="unsupported">NOT EXPOSED</em></div>
+                <div class="metric-box"><span>GPU CORE</span><strong id="thermalGpuTemp">--<small> °C</small></strong><em id="thermalGpuState" class="unsupported">NOT EXPOSED</em></div>
+                <div class="metric-box"><span>GPU HOTSPOT</span><strong id="thermalHotspot">59.8<small> °C</small></strong><em class="good" id="thermalHotspotState">12.7 °C DELTA</em></div>
+                <div class="metric-box"><span>HOTTEST NVME</span><strong id="thermalNvmeTemp">--<small> °C</small></strong><em id="thermalNvmeState" class="unsupported">NOT EXPOSED</em></div>
+                <div class="metric-box"><span>THROTTLING</span><strong class="unsupported">Not exposed</strong><em>CPU + GPU STATUS</em></div>
+              </div>
+
+              <div class="thermal-grid">
+                <section class="panel thermal-chart-panel gold-edge">
+                  <div class="panel-head"><div class="panel-title"><i data-lucide="activity"></i> TEMPERATURE HISTORY</div><div class="chart-legend"><span class="cpu"></span> CPU <span class="gpu"></span> GPU <span class="drive"></span> NVME</div></div>
+                  <div class="chart-wrap large"><canvas id="thermalChart" aria-label="Live thermal history"></canvas></div>
+                </section>
+                <aside class="panel cooling-panel blue-edge">
+                  <div class="panel-head"><div class="panel-title"><i data-lucide="fan"></i> COOLING STATE</div><div class="panel-meta">Live</div></div>
+                  <div class="cooling-gauge"><div class="fan-visual"><i data-lucide="fan"></i></div><div><span>CPU FAN</span><strong id="thermalFanRpm">Not exposed</strong><small id="thermalFanDuty">Duty not exposed</small></div></div>
+                  <div class="compact-metrics">
+                    <div><span>CPU PACKAGE POWER</span><strong id="thermalCpuPower">79.2 W</strong></div>
+                    <div><span>GPU BOARD POWER</span><strong id="thermalGpuPower">45.8 W</strong></div>
+                    <div><span>CPU THERMAL LIMIT</span><strong>Not exposed</strong></div>
+                    <div><span>GPU THERMAL LIMIT</span><strong>Not exposed</strong></div>
+                  </div>
+                </aside>
+                <div class="sensor-device-toolbar">
+                  <span class="sensor-device-label">SENSOR DEVICE</span>
+                  <div class="sensor-device-filter" role="group" aria-label="Sensor device">
+                    <button class="outline-button active" type="button" data-sensor-device="all" aria-pressed="true"><i data-lucide="layers"></i> ALL</button>
+                    <button class="outline-button" type="button" data-sensor-device="cpu" aria-pressed="false"><i data-lucide="cpu"></i> CPU</button>
+                    <button class="outline-button" type="button" data-sensor-device="gpu" aria-pressed="false"><i data-lucide="monitor"></i> GPU</button>
+                    <button class="outline-button" type="button" data-sensor-device="memory" aria-pressed="false"><i data-lucide="memory-stick"></i> RAM</button>
+                    <button class="outline-button" type="button" data-sensor-device="motherboard" aria-pressed="false"><i data-lucide="circuit-board"></i> MOTHERBOARD</button>
+                    <button class="outline-button" type="button" data-sensor-device="storage" aria-pressed="false"><i data-lucide="hard-drive"></i> STORAGE</button>
+                  </div>
+                  <label class="sensor-kind-control" for="sensorKind">READING TYPE
+                    <select id="sensorKind">
+                      <option value="all">All readings</option>
+                      <option value="clocks">Clocks</option>
+                      <option value="utilization">Utilization</option>
+                      <option value="temperatures">Temperatures</option>
+                      <option value="voltages">Voltages</option>
+                      <option value="power">Power / wattage</option>
+                      <option value="cooling">Fans / pumps</option>
+                      <option value="current">Electrical current</option>
+                      <option value="data-rates">Transfer rates</option>
+                      <option value="memory">Memory usage</option>
+                    </select>
+                  </label>
+                </div>
+                <section class="panel sensor-table-panel blue-edge" id="healthMemoryActivityPanel">
+                  <div class="panel-head"><div class="panel-title"><i data-lucide="memory-stick"></i> LIVE MEMORY ACTIVITY</div><div class="panel-meta" id="healthMemoryActivityCount">0 readings</div></div>
+                  <div class="data-table thermal-table" id="healthMemoryActivityTable"></div>
+                </section>
+                <section class="panel sensor-table-panel blue-edge">
+                  <div class="panel-head"><div class="panel-title"><i data-lucide="gauge"></i> CLOCK SPEEDS</div><div class="panel-meta" id="healthClockCount">0 readings</div></div>
+                  <div class="data-table thermal-table" id="healthClockTable"></div>
+                </section>
+                <section class="panel sensor-table-panel blue-edge">
+                  <div class="panel-head"><div class="panel-title"><i data-lucide="activity"></i> UTILIZATION</div><div class="panel-meta" id="healthLoadCount">0 readings</div></div>
+                  <div class="data-table thermal-table" id="healthLoadTable"></div>
+                </section>
+                <section class="panel sensor-table-panel">
+                  <div class="panel-head"><div class="panel-title"><i data-lucide="radio-tower"></i> DETECTED THERMAL SENSORS</div><div class="panel-meta" id="healthThermalCount">0 readings</div></div>
+                  <div class="data-table thermal-table" id="healthSensorTable">
+                    <div class="table-head"><span>SENSOR</span><span>CURRENT</span><span>MIN</span><span>MAX</span><span>AVERAGE</span><span>SOURCE</span><span>STATE</span></div>
+                  </div>
+                </section>
+                <section class="panel sensor-table-panel blue-edge">
+                  <div class="panel-head"><div class="panel-title"><i data-lucide="zap"></i> DETECTED VOLTAGES</div><div class="panel-meta" id="healthVoltageCount">0 readings</div></div>
+                  <div class="data-table thermal-table" id="healthVoltageTable"></div>
+                </section>
+                <section class="panel sensor-table-panel blue-edge">
+                  <div class="panel-head"><div class="panel-title"><i data-lucide="gauge"></i> DETECTED POWER / WATTAGE</div><div class="panel-meta" id="healthPowerCount">0 readings</div></div>
+                  <div class="data-table thermal-table" id="healthPowerTable"></div>
+                </section>
+                <section class="panel sensor-table-panel blue-edge">
+                  <div class="panel-head"><div class="panel-title"><i data-lucide="fan"></i> FANS / PUMPS</div><div class="panel-meta" id="healthCoolingCount">0 readings</div></div>
+                  <div class="data-table thermal-table" id="healthCoolingTable"></div>
+                </section>
+                <section class="panel sensor-table-panel blue-edge">
+                  <div class="panel-head"><div class="panel-title"><i data-lucide="zap"></i> ELECTRICAL CURRENT</div><div class="panel-meta" id="healthCurrentCount">0 readings</div></div>
+                  <div class="data-table thermal-table" id="healthCurrentTable"></div>
+                </section>
+                <section class="panel sensor-table-panel blue-edge">
+                  <div class="panel-head"><div class="panel-title"><i data-lucide="arrow-right-left"></i> TRANSFER RATES</div><div class="panel-meta" id="healthDataRateCount">0 readings</div></div>
+                  <div class="data-table thermal-table" id="healthDataRateTable"></div>
+                </section>
+                <section class="panel sensor-table-panel blue-edge">
+                  <div class="panel-head"><div class="panel-title"><i data-lucide="memory-stick"></i> GPU MEMORY USAGE</div><div class="panel-meta" id="healthGpuMemoryCount">0 readings</div></div>
+                  <div class="data-table thermal-table" id="healthGpuMemoryTable"></div>
+                </section>
+              </div>
+            </section>
+
+            <section class="tab-panel" data-panel="storage" role="tabpanel" hidden>
+              <div class="storage-layout">
+                <div class="drive-selector" id="driveSelector" role="tablist" aria-label="Detected volumes">
+                  <button class="drive-button active" type="button" data-drive="system">
+                    <span class="drive-icon"><i data-lucide="hard-drive"></i></span>
+                    <span><small>SYSTEM DRIVE · C:</small><b>Samsung 990 PRO 2TB</b><em>1.82 TB · NVMe · PCIe 4.0 x4</em></span>
+                    <span class="drive-state attention">REVIEW</span>
+                  </button>
+                  <button class="drive-button" type="button" data-drive="games">
+                    <span class="drive-icon"><i data-lucide="gamepad-2"></i></span>
+                    <span><small>GAME LIBRARY · D:</small><b>WD_BLACK SN850X 4TB</b><em>3.64 TB · NVMe · PCIe 4.0 x4</em></span>
+                    <span class="drive-state good">HEALTHY</span>
+                  </button>
+                </div>
+
+                <section class="panel drive-health-panel gold-edge">
+                  <div class="panel-head"><div class="panel-title"><i data-lucide="database"></i> <span id="drivePanelTitle">SAMSUNG 990 PRO 2TB</span></div><div class="panel-meta" id="drivePanelMeta">Firmware 5B2QJXD7</div></div>
+                  <div class="drive-overview">
+                    <div class="capacity-ring" id="capacityRing"><div><strong id="capacityPercent">81%</strong><span>USED</span></div></div>
+                    <div class="capacity-copy"><span id="capacityLine">1.47 TB used of 1.82 TB</span><strong id="capacityAvailable">174 GB AVAILABLE</strong><div class="capacity-bar"><span id="capacityFill" style="width:81%"></span></div><small>Health status is based on reliability counters, not free-space percentage.</small></div>
+                  </div>
+                  <div class="storage-facts">
+                    <div><span>VOLUME STATE</span><strong class="good" id="driveHealth">ONLINE</strong></div>
+                    <div><span>PHYSICAL TEMPERATURE</span><strong id="driveTemperature">NOT MAPPED</strong></div>
+                    <div><span>PHYSICAL WEAR</span><strong id="driveWear">NOT MAPPED</strong></div>
+                    <div><span>AVAILABLE SPACE</span><strong id="driveSpare">174 GB</strong></div>
+                    <div><span>FILE SYSTEM</span><strong id="driveHours">NTFS</strong></div>
+                    <div><span>DRIVE TYPE</span><strong id="driveShutdowns">FIXED</strong></div>
+                  </div>
+                </section>
+
+                <section class="panel storage-counter-panel blue-edge">
+                  <div class="panel-head"><div class="panel-title"><i data-lucide="binary"></i> PHYSICAL DEVICE RELIABILITY</div><div class="panel-meta">Provider reported</div></div>
+                  <div class="counter-list" id="physicalDiskList">
+                    <div><span>Media and data integrity errors</span><strong class="good" id="driveMediaErrors">0</strong></div>
+                    <div><span>Error information log entries</span><strong id="driveLogEntries">2</strong></div>
+                    <div><span>Total host reads</span><strong id="driveReads">27.8 TB</strong></div>
+                    <div><span>Total host writes</span><strong id="driveWrites">19.4 TB</strong></div>
+                    <div><span>Critical warning flags</span><strong class="good" id="driveWarnings">NONE</strong></div>
+                    <div><span>TRIM state</span><strong class="good">ENABLED</strong></div>
+                  </div>
+                </section>
+
+                <section class="panel storage-guidance-panel">
+                  <div class="panel-head"><div class="panel-title"><i data-lucide="list-checks"></i> STORAGE GUIDANCE</div><div class="panel-meta">Evidence-based</div></div>
+                  <div class="guidance-list" id="storageGuidance">
+                    <div class="guidance-item warning"><i data-lucide="triangle-alert"></i><span><b>Free-space review recommended</b><small>Large game updates may need temporary working space beyond the final install size.</small></span></div>
+                    <div class="guidance-item good"><i data-lucide="check-circle-2"></i><span><b>No device failure indicators</b><small>Critical warnings and media errors are currently zero.</small></span></div>
+                    <div class="guidance-item good"><i data-lucide="check-circle-2"></i><span><b>Temperature is within range</b><small>The current drive temperature is below its recorded maximum.</small></span></div>
+                  </div>
+                </section>
+              </div>
+            </section>
+
+            <section class="tab-panel" data-panel="memory" role="tabpanel" hidden>
+              <div class="memory-config-strip">
+                <div><span>INSTALLED</span><strong>--</strong><small>Waiting for inventory</small></div>
+                <div><span>CONFIGURED SPEED</span><strong>--</strong><small>Waiting for inventory</small></div>
+                <div><span>MEMORY ERRORS</span><strong class="good">0</strong><small>Detected events</small></div>
+              </div>
+
+              <div class="memory-grid">
+                <section class="panel memory-usage-panel gold-edge">
+                  <div class="panel-head"><div class="panel-title"><i data-lucide="chart-spline"></i> MEMORY PRESSURE</div><div class="panel-meta">Last 60 readings</div></div>
+                  <div class="memory-usage-head"><div><span>IN USE</span><strong id="memoryUsed">12.2 GB</strong><small id="memoryAvailable">19.5 GB available</small></div><div><span>COMMITTED</span><strong id="memoryCommitted">14.8 / 47.7 GB</strong><small>31% commit charge</small></div><div><span>HARD FAULTS</span><strong id="memoryFaults">0.3 / sec</strong><small>Normal activity</small></div></div>
+                  <div class="chart-wrap memory-chart"><canvas id="memoryChart" aria-label="Live memory utilization chart"></canvas></div>
+                </section>
+
+                <aside class="panel module-panel blue-edge">
+                  <div class="panel-head"><div class="panel-title"><i data-lucide="memory-stick"></i> INSTALLED MODULES</div><div class="panel-meta">SPD inventory</div></div>
+                  <div class="module-list" id="memoryModuleList">
+                    <div><span class="slot">--</span><span><b>Waiting for module inventory</b><small>Windows memory provider</small></span><em>READING</em></div>
+                  </div>
+                </aside>
+
+                <section class="panel memory-detail-panel">
+                  <div class="panel-head"><div class="panel-title"><i data-lucide="sliders-horizontal"></i> ACTIVE MEMORY CONFIGURATION</div><div class="panel-meta">Read-only health view</div></div>
+                  <div class="data-table memory-table" id="memoryConfigurationTable">
+                    <div class="table-head"><span>SETTING</span><span>CURRENT</span><span>SOURCE</span><span>STATE</span></div>
+                    <div><span>Configured memory speed</span><b>--</b><span>Windows inventory</span><em>READING</em></div>
+                    <div><span>Installed modules</span><b>--</b><span>Windows inventory</span><em>READING</em></div>
+                  </div>
+                </section>
+              </div>
+            </section>
+
+            <section class="tab-panel" data-panel="reliability" role="tabpanel" hidden>
+              <div class="reliability-toolbar">
+                <div class="period-control" role="group" aria-label="Reliability period">
+                  <button type="button" data-period="day">24 HOURS</button>
+                  <button class="active" type="button" data-period="week">7 DAYS</button>
+                  <button type="button" data-period="month">30 DAYS</button>
+                </div>
+                <div class="reliability-source"><i data-lucide="database-zap"></i> WINDOWS EVENT LOG + WHEA + APPLICATION FAULTS</div>
+              </div>
+
+              <div class="reliability-metrics">
+                <div><span>WHEA ERRORS</span><strong class="good" id="wheaCount">0</strong><small>Corrected + fatal</small></div>
+                <div><span>GPU RESETS</span><strong class="good" id="gpuResetCount">0</strong><small>LiveKernelEvent 117 / 141</small></div>
+                <div><span>APP CRASHES / HANGS</span><strong class="warning" id="gameCrashCount">1</strong><small>Application event log</small></div>
+                <div><span>UNEXPECTED SHUTDOWNS</span><strong class="good" id="shutdownCount">0</strong><small>Kernel-Power events</small></div>
+                <div><span>CURRENT UPTIME</span><strong id="uptimePercent">4d 11h</strong><small>Since last Windows boot</small></div>
+              </div>
+
+              <div class="reliability-grid">
+                <section class="panel event-panel gold-edge">
+                  <div class="panel-head"><div class="panel-title"><i data-lucide="history"></i> RELIABILITY TIMELINE</div><div class="panel-meta" id="eventCount">4 relevant events</div></div>
+                  <div class="event-timeline" id="eventTimeline">
+                    <div class="event-row attention"><time>2 DAYS AGO<br><small>11:42 PM</small></time><span class="event-marker"><i data-lucide="gamepad-2"></i></span><span><b>Game application stopped responding</b><small>cod.exe · Application Hang · no WHEA or GPU reset within 10 minutes</small></span><em>REVIEW</em></div>
+                    <div class="event-row info"><time>RECENT<br><small>--:--</small></time><span class="event-marker"><i data-lucide="download"></i></span><span><b>Display driver event</b><small>Waiting for Windows reliability history</small></span><em>INFO</em></div>
+                    <div class="event-row info"><time>5 DAYS AGO<br><small>4:06 PM</small></time><span class="event-marker"><i data-lucide="rotate-ccw"></i></span><span><b>Windows restarted after update</b><small>Planned restart · no unexpected shutdown signature</small></span><em>INFO</em></div>
+                    <div class="event-row good"><time>7 DAYS<br><small>PERIOD</small></time><span class="event-marker"><i data-lucide="shield-check"></i></span><span><b>No hardware fault pattern detected</b><small>Zero WHEA records, display resets, and memory-related hardware events</small></span><em>HEALTHY</em></div>
+                  </div>
+                </section>
+
+                <aside class="panel evidence-panel blue-edge">
+                  <div class="panel-head"><div class="panel-title"><i data-lucide="microscope"></i> CRASH EVIDENCE</div><div class="panel-meta">Most recent</div></div>
+                  <div class="evidence-body" id="reliabilityEvidence">
+                    <div class="evidence-verdict"><span>OBSERVED RESULT</span><strong>APPLICATION HANG</strong><small>Evidence does not identify a hardware failure.</small></div>
+                    <dl>
+                      <div><dt>Process</dt><dd>cod.exe</dd></div>
+                      <div><dt>Windows event</dt><dd>Application Hang · 1002</dd></div>
+                      <div><dt>WHEA nearby</dt><dd class="good">None</dd></div>
+                      <div><dt>GPU reset nearby</dt><dd class="good">None</dd></div>
+                      <div><dt>Confidence</dt><dd class="warning">Limited evidence</dd></div>
+                    </dl>
+                    <button class="outline-button wide" id="openEvidenceButton" type="button"><i data-lucide="file-search"></i> VIEW EVIDENCE DETAILS</button>
+                  </div>
+                </aside>
+              </div>
+            </section>
+          </div>
+
+          <footer class="view-footer">
+            <div><span class="status-dot"></span><strong id="monitorStatus">MONITORING</strong><small id="monitorDetail">500 ms live preview readings</small></div>
+            <p>Monitoring exists only while this page is active. Unsupported sensors are labeled instead of estimated.</p>
+            <div><span>SCAN COVERAGE</span><strong id="healthScanCoverage">-- / --</strong></div>
+          </footer>
+        </section>
+      </main>
+    </div>
+  </section>
+
+  <dialog class="component-dialog" id="componentDialog">
+    <div class="dialog-head">
+      <div><span id="dialogEyebrow">COMPONENT EVIDENCE</span><h2 id="dialogTitle">Processor health</h2></div>
+      <button class="icon-button" id="dialogClose" type="button" aria-label="Close details"><i data-lucide="x"></i></button>
+    </div>
+    <div class="dialog-content" id="dialogContent"></div>
+    <div class="dialog-actions"><button class="outline-button" id="dialogDone" type="button"><i data-lucide="check"></i> DONE</button></div>
+  </dialog>
+
+  <dialog class="scan-dialog" id="scanDialog">
+    <div class="scan-heading">
+      <div class="scan-emblem"><img src="./TaC9_Emblem.png" alt="TaC9 emblem"></div>
+      <div><span>PC HEALTH CENTER</span><h2 id="scanTitle">Running complete health scan</h2><p id="scanSubtitle">Reading available Windows and hardware health sources.</p></div>
+      <strong id="scanPercent">0%</strong>
+    </div>
+    <div class="scan-progress"><span id="scanProgressFill"></span></div>
+    <div class="scan-stages" id="scanStages">
+      <div data-stage="0"><i data-lucide="cpu"></i><span><b>Hardware inventory</b><small>Waiting</small></span><em>01</em></div>
+      <div data-stage="1"><i data-lucide="thermometer"></i><span><b>Thermals and throttling</b><small>Waiting</small></span><em>02</em></div>
+      <div data-stage="2"><i data-lucide="hard-drive"></i><span><b>Storage reliability</b><small>Waiting</small></span><em>03</em></div>
+      <div data-stage="3"><i data-lucide="memory-stick"></i><span><b>Memory configuration</b><small>Waiting</small></span><em>04</em></div>
+      <div data-stage="4"><i data-lucide="shield-check"></i><span><b>Windows reliability</b><small>Waiting</small></span><em>05</em></div>
+    </div>
+    <div class="scan-result" id="scanResult" hidden><i data-lucide="shield-check"></i><span><b>Health scan complete</b><small>18 checks passed · 2 review items · 0 critical findings</small></span></div>
+    <div class="dialog-actions"><button class="outline-button" id="scanClose" type="button" disabled><i data-lucide="check"></i> VIEW RESULTS</button></div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"><i data-lucide="info"></i><span>Preview notification</span></div>
+
+  <script src="./suite-languages.js"></script>
+  <script src="./suite-i18n.js"></script>
+  <script src="./lucide.js"></script>
+  <script src="./surface-trim-trace.js?v=122120"></script>
+  <script src="./tac9-title-text.js?v=122120"></script>
+  <script src="./health-center.js?v=122120"></script>
+</body>
+</html>

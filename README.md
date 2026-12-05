@@ -4,7 +4,9 @@
 
 TaC9 brings the everyday work of setting up and maintaining a gaming PC into one coordinated Windows interface. Review system information, choose Windows settings, perform a clean NVIDIA driver setup, install the TaC9 Call of Duty configuration, remove unwanted apps, review supported app updates, clean selected caches and temporary files, configure ISLC, and investigate hardware or Windows reliability issues without searching through separate tool folders.
 
-**Apply NVIDIA Profile Inspector Profile, COD Config Installer, and Socials do not require a license key. Paid keys are required for protected Suite tools.** Get access through a ticket in the official TaC9 Discord. This repository provides official downloads, documentation, screenshots, and release notes. Protected application source and private access data are not published here.
+**Apply NVIDIA Profile Inspector Profile, COD Config Installer, and Socials do not require a license key. Paid keys are required for protected Suite tools.** Get access through a ticket in the official TaC9 Discord.
+
+**Inspect the source.** Browse the Windows settings and registry changes, follow the actions behind each Suite screen, or look up the third-party tools used by the app. The source guide identifies the development build it covers. [Suite source](source/README.md) · [Optimization controls and scripts](source/OPTIMIZATION.md)
 
 [Download](#download) | [Included Apps](#included-apps) | [Getting Started](#getting-started) | [Support](#support) | [Release Notes](docs/RELEASE-NOTES.md)
 

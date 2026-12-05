@@ -1,0 +1,112 @@
+@font-face {
+  font-family: "TaC9 Arabic";
+  src: url("./fonts/NotoSansArabic-Variable.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+/* Window controls retain the Windows position in every language. */
+.app .titlebar {
+  direction: ltr;
+  grid-template-columns: minmax(230px, 1.1fr) minmax(80px, 1fr) auto auto auto auto;
+  column-gap: 8px;
+}
+.app .titlebar > .title-brand { grid-column: 1; }
+.app .titlebar > .window-title { grid-column: 2; }
+.app .titlebar > .suite-language-control { grid-column: 3; }
+.app .titlebar #licenseButton { grid-column: 4; }
+.app .titlebar #globalUpdateButton { grid-column: 5; }
+.app .titlebar > .window-actions { grid-column: 6; }
+.suite-language-control {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #86c8ff;
+  min-width: 0;
+  -webkit-app-region: no-drag;
+}
+.suite-language-control > svg { width: 19px; height: 19px; flex: 0 0 19px; }
+.suite-language-control select {
+  width: 126px;
+  max-width: 100%;
+  height: 36px;
+  padding: 5px 8px;
+  border: 1px solid #596c87;
+  border-radius: 4px;
+  background: #06090e;
+  color: #f0e1b4;
+  font: 600 13px "Segoe UI", "TaC9 Arabic", sans-serif;
+  cursor: pointer;
+  direction: ltr;
+}
+.suite-language-control select:focus-visible { outline: 2px solid #159cff; outline-offset: 3px; }
+.suite-language-control select option { background: #080c12; color: #f3f6ff; }
+.suite-localized-wordmark { display: none; min-width: 0; max-width: 100%; }
+html:not([lang="en"]) .suite-wordmark-host > img,
+html:not([lang="en"]) .suite-wordmark-host > .brand-trim-trace,
+html:not([lang="en"]) .suite-wordmark-host > .nav-trim-trace { display: none !important; }
+html:not([lang="en"]) .suite-localized-wordmark { display: block; }
+.nav-label .suite-localized-wordmark { font-size: 17px; }
+.nav-button .suite-localized-wordmark > .tac9-title-svg { width: auto; height: 29px; max-width: 100%; }
+.nav-label .suite-localized-wordmark .tac9-title-trace-gold-trail,
+.nav-label .suite-localized-wordmark .tac9-title-trace-gold-core { display: none; }
+.nav-button:hover .suite-localized-wordmark .tac9-title-trace,
+.nav-button.is-pressing .suite-localized-wordmark .tac9-title-trace,
+.nav-button.click-release .suite-localized-wordmark .tac9-title-trace { opacity: .65; animation-play-state: running; }
+.nav-button.is-pressing .suite-localized-wordmark .tac9-title-trace,
+.nav-button.click-release .suite-localized-wordmark .tac9-title-trace { animation-duration: .9s; }
+.wordmark-trace-host:has(.app-wordmark) .suite-localized-wordmark { font-size: 29px; }
+.wordmark-trace-host:has(.window-wordmark) .suite-localized-wordmark { font-size: 19px; }
+.wordmark-trace-host:has(.title-wordmark) .suite-localized-wordmark,
+.wordmark-trace-host:has(.identity-wordmark) .suite-localized-wordmark { font-size: 23px; }
+html:not([lang="en"]) .titlebar .title-update { max-width: 170px; min-width: 36px; }
+html:not([lang="en"]) .titlebar .title-update > .tac9-title-text { min-width: 0; }
+html:not([lang="en"]) .form-grid label,
+html:not([lang="en"]) .action-copy > span { overflow-wrap: anywhere; }
+/* Allow translated copy to grow inside the existing dashboard columns. */
+.app [data-screen="suite"] > .content { grid-template-rows: max-content max-content !important; }
+.app [data-screen="suite"] .content > .grid.two { grid-template-rows: max-content !important; grid-auto-rows: max-content; }
+.app [data-screen="suite"] .content > .grid.two > .grid { grid-template-rows: max-content max-content !important; }
+
+html[lang="ar"] body,
+html[lang="ar"] button,
+html[lang="ar"] input,
+html[lang="ar"] select,
+html[lang="ar"] .tac9-premium-copy,
+html[lang="ar"] .tac9-premium-value { font-family: "TaC9 Arabic", "Segoe UI", sans-serif; }
+/* Reading direction belongs to the text, not the Suite's layout. Keep the
+   familiar left navigation, column order, action positions and window chrome. */
+html[lang="ar"] body { direction: ltr; }
+html[lang="ar"] .tac9-title-svg text { font-family: "TaC9 Arabic", sans-serif; font-style: normal; font-weight: 800; }
+html[lang="ar"] .tac9-title-text > .tac9-title-svg { margin-inline-end: auto; }
+html[lang="ar"] .tac9-title-text[data-tac9-title-align="center"] > .tac9-title-svg { margin-inline: auto; }
+html[lang="ar"] :is(p,.action-copy,.control-copy,.subtitle,.eyebrow,.workspace-note,.confirm-warning,.confirm-choice > strong,.confirm-dialog > h2,.confirm-dialog > p,.component-copy,.finding small) { direction: rtl; text-align: start; unicode-bidi: plaintext; }
+html[lang="ar"] :is(.nav-button,.view-header,.sidebar,.title-brand-copy) { direction: ltr; }
+html[lang="ar"] .operation-log,
+html[lang="ar"] .console,
+html[lang="ar"] code,
+html[lang="ar"] pre,
+html[lang="ar"] [data-i18n-skip] { direction: ltr; text-align: left; unicode-bidi: isolate; }
+html[lang="ar"] .form-grid select { text-align: start; }
+@media (max-width: 1250px) {
+  .app .titlebar { grid-template-columns: minmax(200px,1fr) minmax(40px,.6fr) auto auto auto auto; gap: 5px; }
+  .suite-language-control { gap: 4px; }
+  .suite-language-control select { width: 112px; }
+}
+@media (max-width: 950px) {
+  .app .titlebar { grid-template-columns: minmax(120px,1fr) 0 auto auto auto auto; }
+  .titlebar > .window-title { visibility: hidden; width: 0; overflow: hidden; }
+  .suite-language-control > svg { display: none; }
+}
+
+/* Running build beside the edition label, with stable digits in all languages. */
+.app .title-brand-meta { display:flex; align-items:center; flex-wrap:wrap; gap:2px 8px; min-width:0; }
+.app .title-brand-meta small { font-size:10px; line-height:1.25; }
+.app .title-brand-meta .title-build-version { color:#a9c5df; font:700 11px/1.25 "Segoe UI",sans-serif; font-variant-numeric:tabular-nums; white-space:nowrap; direction:ltr; unicode-bidi:isolate; }
+.app .title-build-version[hidden] { display:none; }
+@media (max-width:950px) {
+  .app .titlebar .brand-emblem-stage { display:none; }
+  .app .titlebar .title-brand-copy { display:grid; }
+  .app .titlebar .title-brand { padding-inline:10px; }
+}

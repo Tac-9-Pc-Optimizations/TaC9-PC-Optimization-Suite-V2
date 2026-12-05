@@ -1,0 +1,139 @@
+/* Readability pass for the separate visual test. Original page and navigation structure stays intact. */
+body { --muted:#b5c0cf; --dim:#a0aec0; }
+.app :is(.subtitle,.action-copy > span,.action-state > span,.score-copy > span,.metric label,.metric strong,
+  .event time,.event span,.event strong,.repair-stage span,.progress-copy p,.summary-label,.summary-stat label,
+  .repair-note,.sensor label,.sensor span,.path-input,.step-copy span,.step-copy code,.installer-footer p,
+  .search-box input,.table-row:not(.header),.table-empty,.list-footer span,.selection-summary span,
+  .safety-item span,.warning,.gpu-hero p,.profile-row span,.driver-info span,.gpu-audit-row span,
+  .gpu-audit-row strong,.gpu-action span,.gpu-action > small,.profile-footer span,.workspace-footer,
+  .workspace-status,.workspace-note,.workspace-subtitle,.empty-state,.identity-sub) {
+  font-size:15px; line-height:1.5;
+}
+.app :is(.action-copy > span,.score-copy > span,.repair-note,.step-copy span,.gpu-action span,
+  .safety-item span,.gpu-hero p,.subtitle,.event span,.installer-footer p,.profile-row span) { color:#bac6d5; }
+.app :is(.eyebrow,.panel-meta,.system-cell label,.config-field label,.installer-field label,.driver-info label,
+  .table-row.header,.risk,.step-status,.action-state strong,.summary-stat strong,.inline-state,
+  .status-pill,.nav-button small,.title-brand-copy small,.statusbar,.statusbar span,
+  .system-mini-row > span,.sidebar-system .ready,.search-box span,.workspace-counter,
+  .segment button,.telemetry-cell label,.telemetry-cell strong small,.social-handle) { font-size:14px;line-height:1.4; }
+.app :is(.safety-item strong,.action-copy strong,.profile-row strong,.driver-info strong,.config-field strong,
+  .system-cell strong,.gpu-action strong,.step-copy strong,.repair-stage strong,.preset-row > strong,
+  .preset-row > b) { font-size:20px;line-height:1.3; }
+.app :is(.panel-title,.preset-row > span,.system-mini-row > strong) { font-size:18px;line-height:1.4; }
+.app .panel-head { min-height:62px;padding-block:12px;gap:12px;flex-wrap:wrap; }
+.app :is(.panel-meta,.system-cell label,.config-field label,.table-row.header,.driver-info label) { color:#a9b8cc; }
+.app :is(.action-copy,.gpu-action > div,.step-copy,.safety-item > div,.system-cell,.config-field) { min-width:0;overflow-wrap:anywhere; }
+.app :is(.system-cell strong,.config-field strong,.step-copy code) { white-space:normal;overflow:visible;text-overflow:clip; }
+.app :is(.action-row,.gpu-action,.islc-action) { min-height:100px; }
+.app .system-mini-row { grid-template-columns:50px minmax(0,1fr);gap:12px; }
+.app .table-row { min-height:62px;padding-block:12px; }
+.app :is(.statusbar,.profile-footer,.list-footer) { min-height:44px;height:auto;gap:12px;flex-wrap:wrap; }
+.app .tac9-premium-value,.operation-overlay .tac9-premium-value { text-shadow:0 1px 1px #000; }
+.operation-overlay :is(.operation-kicker,.operation-total-time span,.operation-total-time strong,.operation-stage strong,
+  .operation-stage span,.operation-foot p,.operation-log,.operation-log time) { font-size:15px;line-height:1.5; }
+.operation-overlay .operation-head p { font-size:16px;line-height:1.5;color:#c1ccda; }
+.operation-overlay .operation-stage { min-height:82px; }
+.operation-overlay .operation-log { white-space:pre-wrap;overflow-wrap:anywhere; }
+.operation-overlay .operation-foot { flex-wrap:wrap;gap:12px; }
+.operation-overlay .operation-foot p { flex:1 1 350px;min-width:0; }
+.app :is(.panel-meta,.status-pill,.system-cell label,.config-field label,.inline-state,.step-status,.driver-info label,
+  .action-state,.preset-row,.workspace-status) .tac9-title-svg,
+.operation-overlay :is(.operation-stage,.operation-total-time) .tac9-title-svg { height:30px;max-height:none; }
+.app :is(.primary-button,.secondary-button,.title-update) { min-height:48px; }
+.app :is(.primary-button,.secondary-button,.title-update) .tac9-title-svg { min-height:28px; }
+/* Thin opposing-color edging preserves the approved treatment without filling letter counters. */
+.tac9-title-face tspan { stroke-width:1.15px; }
+.tac9-title-depth { stroke-width:5px; }
+.tac9-title-trace { filter:none; }
+.visual-preview-boot-controls > span { font-size:14px; }
+.app :is(.stage-num,.console,.console .ok,.summary-value small) { font-size:14px;line-height:1.5; }
+.app .islc-action span { font-size:15px;line-height:1.5;color:#bac6d5; }
+.app :is(.control-copy span,.control-copy small,.control-state,.workspace-heading p,.workspace-footer p,
+  .form-field p,.form-field label,.native-select,.loading-state) {font-size:15px;line-height:1.5;color:#bcc9d8;}
+.app :is(.control-copy strong,.binary-choice strong,.control-state strong) {font-size:19px;line-height:1.35;}
+.app .native-select {min-height:44px;height:auto;max-width:100%;padding-block:8px;}
+.app .workspace-toolbar,.app .workspace-footer {flex-wrap:wrap;}
+.app .workspace-header {min-height:90px;}
+.app .control-row {min-height:100px;}
+.app .control-copy {overflow-wrap:anywhere;}
+/* Readable dashboard panels must grow before the outer page scrolls. */
+.app [data-screen="suite"] > .content { overflow-y:auto; grid-template-rows:auto auto!important; align-content:start; padding-bottom:20px; scrollbar-width:thin; scrollbar-color:#46505d #030303; }
+.app [data-screen="suite"] .content > .grid.two { height:auto; min-height:0!important; align-items:start; }
+.app [data-screen="suite"] .content > .grid.two > .grid { height:auto; min-height:0!important; grid-template-rows:auto auto!important; overflow:visible; }
+.app [data-screen="suite"] .command-panel { display:block; min-height:0!important; }
+.app [data-screen="suite"] .command-catalog { overflow:visible; }
+.app [data-screen="suite"] .content > .grid.two > .grid > .panel { min-height:min-content; }
+.app [data-screen="suite"] .score-copy { min-width:0; overflow-wrap:anywhere; }
+.operation-overlay :is(.license-status,.license-key-input,.confirm-dialog p,.confirm-choice > span,
+  .confirm-warning,.confirm-warning span,.operation-safety-warning),.result-toast span {font-size:16px;line-height:1.5;color:#c4cfdd;}
+.operation-overlay :is(.confirm-choice > strong,.confirm-warning strong),.result-toast strong {font-size:19px;line-height:1.35;}
+.operation-overlay .license-actions {flex-wrap:wrap;}
+.operation-overlay .danger-button {font-size:16px;min-height:48px;}
+@media(max-width:1450px) { .app .stage-track{grid-template-columns:1fr;} }
+@media(max-width:1000px){
+  .app .view-header { flex-wrap:wrap;gap:16px; }
+  .app .header-actions { flex-wrap:wrap; }
+  .app .system-strip,.app .config-strip { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:860px){.app .window-title{display:none!important;}}
+@media(max-width:650px){
+  .app :is(.system-strip,.config-strip) { grid-template-columns:minmax(0,1fr); }
+  .app .panel-head { align-items:flex-start; }
+  .app :is(.gpu-action,.islc-action) { padding:16px; }
+  .operation-overlay .operation-stage-list { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .app .titlebar {grid-template-columns:72px minmax(0,1fr) 42px 42px auto;}
+  .app #licenseButton,.app #globalUpdateButton {width:40px;min-width:40px;}
+  .app #licenseButton{grid-column:3;}.app #globalUpdateButton{grid-column:4;}.app .window-actions{grid-column:5;}
+  .app #licenseButton > .tac9-title-text,.app #globalUpdateButton > .tac9-title-text {display:none;}
+  .app .title-brand-copy {display:none!important;}
+  .app :is(.action-row,.gpu-action) {grid-template-columns:32px minmax(0,1fr);gap:10px;padding:14px;}
+  .app .action-row .action-icon {width:30px;height:40px;}
+  .app .action-row .action-state,.app .gpu-action > small {grid-column:2;text-align:left;}
+  .app .islc-actions,.app .social-grid {grid-template-columns:minmax(0,1fr);}
+  .app .islc-action {grid-template-columns:28px minmax(0,1fr);gap:10px;padding:14px;}
+  .app .progress-hero {grid-template-columns:64px minmax(0,1fr);gap:12px;}
+  .app .progress-hero .progress-emblem {width:60px;height:60px;}
+  .app .progress-number {grid-column:2;text-align:left;}
+  .app .score {align-items:flex-start;flex-direction:column;}
+  .app .workspace-header {flex-wrap:wrap;gap:8px;padding:12px;}
+  .app .workspace-toolbar,.app .workspace-body,.app .workspace-footer {padding:12px;}
+  .app .workspace-layer .control-row {grid-template-columns:24px minmax(0,1fr);}
+  .app .workspace-layer .control-row > .button-row {grid-column:2;flex-wrap:wrap;}
+  .operation-overlay .operation-head {grid-template-columns:64px minmax(0,1fr);}
+  .operation-overlay .operation-metrics {grid-column:2;}
+  .operation-overlay .license-key-row {flex-direction:column;align-items:stretch;}
+  .operation-overlay .license-key-input {width:100%;min-width:0;}
+  .app .view :is(.action-copy > strong,.gpu-action strong,.islc-action strong,.progress-copy h2,
+    .system-cell strong,.score-copy strong,.control-copy strong).tac9-title-text > .tac9-title-svg {display:none;}
+  .app .view :is(.action-copy > strong,.gpu-action strong,.islc-action strong,.progress-copy h2,
+    .system-cell strong,.score-copy strong,.control-copy strong).tac9-title-text::before {
+    content:attr(data-tac9-title-value);display:block;font:900 italic 20px/1.35 'TaC9 Display','Segoe UI',sans-serif;
+    color:#ead394;white-space:normal;overflow-wrap:anywhere;text-shadow:none;
+  }
+}
+/* Content-driven tracks keep enlarged text reachable at 1080p and Windows scaling. */
+.app :is(.repair-layout,.gpu-layout,.socials-layout) {
+  height: auto;
+  overflow-y: auto;
+  align-items: start;
+  align-content: start;
+  grid-auto-rows: auto;
+  padding-bottom: 20px;
+}
+.app :is(.repair-main,.gpu-main,.repair-side,.gpu-side) {
+  height: auto;
+  min-height: 0;
+  grid-template-rows: auto auto;
+  align-content: start;
+  overflow: visible;
+}
+.app :is(.repair-side,.gpu-side) > .panel,
+.app .socials-layout > .panel { min-height: min-content; }
+.app .gpu-layout { grid-auto-rows: max-content; }
+.app .repair-main > .progress-panel { grid-template-rows: auto auto minmax(240px,1fr); }
+.app .repair-main .console { min-height: 240px; overflow: auto; }
+@media (min-width: 1101px) {
+  .app .sidebar { display: block; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #46505d #030303; }
+  .app .sidebar .nav { overflow: visible; }
+  .app .sidebar .sidebar-system { min-height: 0; max-height: none; height: auto; overflow: visible; }
+}

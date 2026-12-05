@@ -1,0 +1,3269 @@
+{
+  "version": "13.0.29.2",
+  "packagedBuildId": "48e3f195-5809-453b-bac7-3a4cbfe08e14",
+  "buildKind": "local test candidate",
+  "sourceEntries": 450,
+  "files": [
+    {
+      "file": "engines/embedded-windows/00_APPLY_ALL_IN_ORDER.ps1",
+      "input": "suite/build/v3/prepared/TaC9 V3 Windows.ps1#zip/00_APPLY_ALL_IN_ORDER.ps1",
+      "originalSha256": "d2071348a74492fa597eeb9d2cb5b269bc3070e9402588819ae951c603b8e23e",
+      "sha256": "6e9a1f7e8ee36ebe2984adfdb8083cb3031a4ab3e0ac4b312ee57d5af07559bd",
+      "bytes": 12365,
+      "transformation": "expanded Windows script with credential redactions"
+    },
+    {
+      "file": "engines/embedded-windows/01_Gaming_Optimizations.ps1",
+      "input": "suite/build/v3/prepared/TaC9 V3 Windows.ps1#zip/01_Gaming_Optimizations.ps1",
+      "originalSha256": "93b5149cd424864b4b503678e7bad1b063cf7fbcef5b73a04dd11631c154629a",
+      "sha256": "93b5149cd424864b4b503678e7bad1b063cf7fbcef5b73a04dd11631c154629a",
+      "bytes": 4127,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "engines/embedded-windows/02_Disable_Telemetry.ps1",
+      "input": "suite/build/v3/prepared/TaC9 V3 Windows.ps1#zip/02_Disable_Telemetry.ps1",
+      "originalSha256": "a3f661e13c4958ff47a7ee564a7cdb08382f570a88bf607f6dc0f499fc02d0c4",
+      "sha256": "a3f661e13c4958ff47a7ee564a7cdb08382f570a88bf607f6dc0f499fc02d0c4",
+      "bytes": 8909,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "engines/embedded-windows/03_Defender_Scan_CPU.ps1",
+      "input": "suite/build/v3/prepared/TaC9 V3 Windows.ps1#zip/03_Defender_Scan_CPU.ps1",
+      "originalSha256": "348dd0202af87d72dc7f6dab0c167abd87efa95fb0125ab519c7095134a00739",
+      "sha256": "348dd0202af87d72dc7f6dab0c167abd87efa95fb0125ab519c7095134a00739",
+      "bytes": 2320,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "engines/embedded-windows/04_Latency_FSO_MPO_BCD.ps1",
+      "input": "suite/build/v3/prepared/TaC9 V3 Windows.ps1#zip/04_Latency_FSO_MPO_BCD.ps1",
+      "originalSha256": "c92fc83739e91c4c99c209040f77d3be4cce1c02846774a7ca186a796d94d637",
+      "sha256": "c92fc83739e91c4c99c209040f77d3be4cce1c02846774a7ca186a796d94d637",
+      "bytes": 5346,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "engines/embedded-windows/05_Network_Tweaks.ps1",
+      "input": "suite/build/v3/prepared/TaC9 V3 Windows.ps1#zip/05_Network_Tweaks.ps1",
+      "originalSha256": "45725b0e1a316ef2c79c623ea55bce08e2d2a2fc67f2ccdc248b1c3a652583aa",
+      "sha256": "45725b0e1a316ef2c79c623ea55bce08e2d2a2fc67f2ccdc248b1c3a652583aa",
+      "bytes": 953,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "engines/embedded-windows/06_Full_System_Cleanup.ps1",
+      "input": "suite/build/v3/prepared/TaC9 V3 Windows.ps1#zip/06_Full_System_Cleanup.ps1",
+      "originalSha256": "780faf3377cb2709ee974cdb044ba03ff3cec13519d4ed3a17c14bdc08ff71c2",
+      "sha256": "780faf3377cb2709ee974cdb044ba03ff3cec13519d4ed3a17c14bdc08ff71c2",
+      "bytes": 7638,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "engines/embedded-windows/07_Power_Plan_CPU_Responsiveness.ps1",
+      "input": "suite/build/v3/prepared/TaC9 V3 Windows.ps1#zip/07_Power_Plan_CPU_Responsiveness.ps1",
+      "originalSha256": "94236313d5e1eb9a4909f27f46c57380f0264d32e3eafac1f766f227dc18722a",
+      "sha256": "94236313d5e1eb9a4909f27f46c57380f0264d32e3eafac1f766f227dc18722a",
+      "bytes": 8030,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "engines/embedded-windows/08_Graphics_GPU_Scheduling.ps1",
+      "input": "suite/build/v3/prepared/TaC9 V3 Windows.ps1#zip/08_Graphics_GPU_Scheduling.ps1",
+      "originalSha256": "f3404b98ba04cf97d1f7d752abefcaeee3f9539f747ca7b398cc2ad4aaef76b2",
+      "sha256": "f3404b98ba04cf97d1f7d752abefcaeee3f9539f747ca7b398cc2ad4aaef76b2",
+      "bytes": 1907,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "engines/embedded-windows/09_Input_USB_Controller_Latency.ps1",
+      "input": "suite/build/v3/prepared/TaC9 V3 Windows.ps1#zip/09_Input_USB_Controller_Latency.ps1",
+      "originalSha256": "6fa44bfd0feb1cc9fb42d276aa96927bb9b4b5c7545452be1c156e61c9987c17",
+      "sha256": "6fa44bfd0feb1cc9fb42d276aa96927bb9b4b5c7545452be1c156e61c9987c17",
+      "bytes": 4083,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "engines/embedded-windows/10_Storage_NVMe_Game_Loads.ps1",
+      "input": "suite/build/v3/prepared/TaC9 V3 Windows.ps1#zip/10_Storage_NVMe_Game_Loads.ps1",
+      "originalSha256": "f31141c3a86a6b1b2b107a0fce98744829f033ce92618fd2c94e906e4266bb93",
+      "sha256": "f31141c3a86a6b1b2b107a0fce98744829f033ce92618fd2c94e906e4266bb93",
+      "bytes": 2065,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "engines/embedded-windows/11_Xbox_Store_Game_Services_Repair.ps1",
+      "input": "suite/build/v3/prepared/TaC9 V3 Windows.ps1#zip/11_Xbox_Store_Game_Services_Repair.ps1",
+      "originalSha256": "04e85b858b8100fd4be34d1fa8159ebfa986e58040a20839d97649027d18caea",
+      "sha256": "04e85b858b8100fd4be34d1fa8159ebfa986e58040a20839d97649027d18caea",
+      "bytes": 1993,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "engines/embedded-windows/12_Visual_Background_Noise_Reduction.ps1",
+      "input": "suite/build/v3/prepared/TaC9 V3 Windows.ps1#zip/12_Visual_Background_Noise_Reduction.ps1",
+      "originalSha256": "92505524eac5c61a37a56b66360333bdfc55c6b58da7da67d273a42b5df31981",
+      "sha256": "92505524eac5c61a37a56b66360333bdfc55c6b58da7da67d273a42b5df31981",
+      "bytes": 1553,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "engines/embedded-windows/13_Adjust_For_Best_Performance.ps1",
+      "input": "suite/build/v3/prepared/TaC9 V3 Windows.ps1#zip/13_Adjust_For_Best_Performance.ps1",
+      "originalSha256": "113d87c2a613a712ad254bd1a2c76572c2bc55489df1aedcb663bd9cc3e00715",
+      "sha256": "113d87c2a613a712ad254bd1a2c76572c2bc55489df1aedcb663bd9cc3e00715",
+      "bytes": 9629,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "engines/embedded-windows/14_Disable_Notifications.ps1",
+      "input": "suite/build/v3/prepared/TaC9 V3 Windows.ps1#zip/14_Disable_Notifications.ps1",
+      "originalSha256": "ed65cadbda3ff1bd5cd4dd3187c2e4539cd7f0f2da9181ee8700dea2cbcd1656",
+      "sha256": "ed65cadbda3ff1bd5cd4dd3187c2e4539cd7f0f2da9181ee8700dea2cbcd1656",
+      "bytes": 6176,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "engines/embedded-windows/15_Disable_Resume.ps1",
+      "input": "suite/build/v3/prepared/TaC9 V3 Windows.ps1#zip/15_Disable_Resume.ps1",
+      "originalSha256": "95281fb129310a832a6ea6abbeb13ede6d634010a1ebb4a93025b1c8bd7f121f",
+      "sha256": "95281fb129310a832a6ea6abbeb13ede6d634010a1ebb4a93025b1c8bd7f121f",
+      "bytes": 3665,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "engines/embedded-windows/16_Disable_Xbox_Game_Bar.ps1",
+      "input": "suite/build/v3/prepared/TaC9 V3 Windows.ps1#zip/16_Disable_Xbox_Game_Bar.ps1",
+      "originalSha256": "44d8fdf5206594251dbadb985f50c4383d03fd81c9ba203ae8e5bcae6d70394c",
+      "sha256": "44d8fdf5206594251dbadb985f50c4383d03fd81c9ba203ae8e5bcae6d70394c",
+      "bytes": 6103,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "engines/embedded-windows/17_Disable_All_Startup_Apps.ps1",
+      "input": "suite/build/v3/prepared/TaC9 V3 Windows.ps1#zip/17_Disable_All_Startup_Apps.ps1",
+      "originalSha256": "66ec15e282bcd234a320843f9c8537a2758317f4790befe7822539f8cba9d242",
+      "sha256": "66ec15e282bcd234a320843f9c8537a2758317f4790befe7822539f8cba9d242",
+      "bytes": 14203,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "engines/embedded-windows/17_Dism_And_SFC_Full_Repair_SOLO.ps1",
+      "input": "suite/build/v3/prepared/TaC9 V3 Windows.ps1#zip/17_Dism_And_SFC_Full_Repair_SOLO.ps1",
+      "originalSha256": "01b98599439e6e756d573d95bf465ee93b09ca0b70e7e7a259b9bdd697d31c74",
+      "sha256": "01b98599439e6e756d573d95bf465ee93b09ca0b70e7e7a259b9bdd697d31c74",
+      "bytes": 1048,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "engines/embedded-windows/20_Advanced_Registry_Settings.ps1",
+      "input": "suite/build/v3/prepared/TaC9 V3 Windows.ps1#zip/20_Advanced_Registry_Settings.ps1",
+      "originalSha256": "a003c04451ce72077642b40e0b7abeb95b4ad5cee760f4957887c54f13959a8a",
+      "sha256": "a003c04451ce72077642b40e0b7abeb95b4ad5cee760f4957887c54f13959a8a",
+      "bytes": 11903,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "engines/embedded-windows/21_TaC9_Personal_Settings_Apply_All.ps1",
+      "input": "suite/build/v3/prepared/TaC9 V3 Windows.ps1#zip/21_TaC9_Personal_Settings_Apply_All.ps1",
+      "originalSha256": "44b3a3322ae5652566ee48c655d37d15d8bcb20cf1aac8b6892b14f289a835d0",
+      "sha256": "44b3a3322ae5652566ee48c655d37d15d8bcb20cf1aac8b6892b14f289a835d0",
+      "bytes": 3384,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "engines/embedded-windows/22_Privacy_Activity_Location_ConsumerFeatures.ps1",
+      "input": "suite/build/v3/prepared/TaC9 V3 Windows.ps1#zip/22_Privacy_Activity_Location_ConsumerFeatures.ps1",
+      "originalSha256": "6c350f88ac067b7a4485bd10d02e8b35f6fa5d845d79d3b2521071a92f65482c",
+      "sha256": "6c350f88ac067b7a4485bd10d02e8b35f6fa5d845d79d3b2521071a92f65482c",
+      "bytes": 5253,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "engines/embedded-windows/23_Widgets_Copilot_Windows_AI_Remove.ps1",
+      "input": "suite/build/v3/prepared/TaC9 V3 Windows.ps1#zip/23_Widgets_Copilot_Windows_AI_Remove.ps1",
+      "originalSha256": "645498e265784a609515c0f7a4d62c37754b8d5da929874f4ce2eafe36fe13ae",
+      "sha256": "645498e265784a609515c0f7a4d62c37754b8d5da929874f4ce2eafe36fe13ae",
+      "bytes": 8293,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "engines/embedded-windows/24_Microsoft_Edge_Debloat.ps1",
+      "input": "suite/build/v3/prepared/TaC9 V3 Windows.ps1#zip/24_Microsoft_Edge_Debloat.ps1",
+      "originalSha256": "a4969aa710ab97d3370ce0ff858315b06306909a80d78ac5616c629d83d582ea",
+      "sha256": "a4969aa710ab97d3370ce0ff858315b06306909a80d78ac5616c629d83d582ea",
+      "bytes": 2407,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "engines/embedded-windows/25_File_Explorer_Performance_Layout.ps1",
+      "input": "suite/build/v3/prepared/TaC9 V3 Windows.ps1#zip/25_File_Explorer_Performance_Layout.ps1",
+      "originalSha256": "50e5fcf8be980f514545df97328f4836f913d099a449e9ea1516553d32739d3f",
+      "sha256": "50e5fcf8be980f514545df97328f4836f913d099a449e9ea1516553d32739d3f",
+      "bytes": 2719,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "engines/embedded-windows/26_Network_IPv4_Preferred_Teredo_Disable.ps1",
+      "input": "suite/build/v3/prepared/TaC9 V3 Windows.ps1#zip/26_Network_IPv4_Preferred_Teredo_Disable.ps1",
+      "originalSha256": "b79a295490405cb5306b9342f58cf8f7118192cde55d676b2f77c1e698e4f63b",
+      "sha256": "b79a295490405cb5306b9342f58cf8f7118192cde55d676b2f77c1e698e4f63b",
+      "bytes": 1068,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "engines/embedded-windows/27_Network_FULL_Disable_IPv6_CAUTION.ps1",
+      "input": "suite/build/v3/prepared/TaC9 V3 Windows.ps1#zip/27_Network_FULL_Disable_IPv6_CAUTION.ps1",
+      "originalSha256": "67c85d5dc9c6f1eb5016f0b6f357575af6741641fe9814b16dcb962efc9e1a0f",
+      "sha256": "67c85d5dc9c6f1eb5016f0b6f357575af6741641fe9814b16dcb962efc9e1a0f",
+      "bytes": 1136,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "engines/embedded-windows/28_System_Background_Apps_Hibernation_Storage_WPBT.ps1",
+      "input": "suite/build/v3/prepared/TaC9 V3 Windows.ps1#zip/28_System_Background_Apps_Hibernation_Storage_WPBT.ps1",
+      "originalSha256": "41b7a0ca1e9381a7ca666bd5a26a7176c239c3d969d731ecee0f4f4493a68dd5",
+      "sha256": "41b7a0ca1e9381a7ca666bd5a26a7176c239c3d969d731ecee0f4f4493a68dd5",
+      "bytes": 1892,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "engines/embedded-windows/29_Hard_Notification_Center_Disable.ps1",
+      "input": "suite/build/v3/prepared/TaC9 V3 Windows.ps1#zip/29_Hard_Notification_Center_Disable.ps1",
+      "originalSha256": "6971814541643c913ca214edbec9973bee0072935c103c34ef9c3706e830539b",
+      "sha256": "6971814541643c913ca214edbec9973bee0072935c103c34ef9c3706e830539b",
+      "bytes": 972,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "engines/embedded-windows/30_RDP_Unsigned_File_Warnings_Disable_CAUTION.ps1",
+      "input": "suite/build/v3/prepared/TaC9 V3 Windows.ps1#zip/30_RDP_Unsigned_File_Warnings_Disable_CAUTION.ps1",
+      "originalSha256": "2ea65f511a52d2d590110b936fac6ec18ad5990034fb673039d757395f9ab939",
+      "sha256": "2ea65f511a52d2d590110b936fac6ec18ad5990034fb673039d757395f9ab939",
+      "bytes": 867,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "engines/embedded-windows/31_Windows_Update_Reset_SOLO.ps1",
+      "input": "suite/build/v3/prepared/TaC9 V3 Windows.ps1#zip/31_Windows_Update_Reset_SOLO.ps1",
+      "originalSha256": "800964f6d6bfce909dcd4561dcd0754165b4c526167b4eede787744583292ddf",
+      "sha256": "800964f6d6bfce909dcd4561dcd0754165b4c526167b4eede787744583292ddf",
+      "bytes": 7758,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "engines/embedded-windows/32_Microsoft_Store_Repair_SOLO.ps1",
+      "input": "suite/build/v3/prepared/TaC9 V3 Windows.ps1#zip/32_Microsoft_Store_Repair_SOLO.ps1",
+      "originalSha256": "964945a91c3a8ea1ea276aac0ec77e391a107f306107f08789d66068c379df6d",
+      "sha256": "964945a91c3a8ea1ea276aac0ec77e391a107f306107f08789d66068c379df6d",
+      "bytes": 2936,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "engines/embedded-windows/33_Xbox_App_Repair_SOLO.ps1",
+      "input": "suite/build/v3/prepared/TaC9 V3 Windows.ps1#zip/33_Xbox_App_Repair_SOLO.ps1",
+      "originalSha256": "a52be3b8d8aa8c54c771bd8bded96094e79d589c1ba4985c8ba8cc11d851df44",
+      "sha256": "a52be3b8d8aa8c54c771bd8bded96094e79d589c1ba4985c8ba8cc11d851df44",
+      "bytes": 4278,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "engines/embedded-windows/34_Network_DualPC_VPN_Safe_Repair_SOLO.ps1",
+      "input": "suite/build/v3/prepared/TaC9 V3 Windows.ps1#zip/34_Network_DualPC_VPN_Safe_Repair_SOLO.ps1",
+      "originalSha256": "f649b29826c5d87d994d3c67e2665a12249d818763be67ad946d871993cce3ab",
+      "sha256": "f649b29826c5d87d994d3c67e2665a12249d818763be67ad946d871993cce3ab",
+      "bytes": 2337,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "engines/embedded-windows/35_Visual_Cpp_Runtime_Installer_SOLO.ps1",
+      "input": "suite/build/v3/prepared/TaC9 V3 Windows.ps1#zip/35_Visual_Cpp_Runtime_Installer_SOLO.ps1",
+      "originalSha256": "24a755e7fcd8d1211cd67ecf8212dfbca3bcdc0a921843323b059651e627a809",
+      "sha256": "24a755e7fcd8d1211cd67ecf8212dfbca3bcdc0a921843323b059651e627a809",
+      "bytes": 3188,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "engines/embedded-windows/36_DirectX_Runtime_Installer_SOLO.ps1",
+      "input": "suite/build/v3/prepared/TaC9 V3 Windows.ps1#zip/36_DirectX_Runtime_Installer_SOLO.ps1",
+      "originalSha256": "af3eb82ec512f76e4bbf2e7c4eb5017bfd0e5f23f98088bdde069ae78996d7f3",
+      "sha256": "af3eb82ec512f76e4bbf2e7c4eb5017bfd0e5f23f98088bdde069ae78996d7f3",
+      "bytes": 2654,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "engines/embedded-windows/37_Network_Full_Reset_SOLO.ps1",
+      "input": "suite/build/v3/prepared/TaC9 V3 Windows.ps1#zip/37_Network_Full_Reset_SOLO.ps1",
+      "originalSha256": "f38eea5b4e10e017879852b52450ff512a082098cdac4630db509cdc791ebbc8",
+      "sha256": "f38eea5b4e10e017879852b52450ff512a082098cdac4630db509cdc791ebbc8",
+      "bytes": 3040,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "engines/embedded-windows/38_Cleanmgr_VeryLowDisk_LAST.ps1",
+      "input": "suite/build/v3/prepared/TaC9 V3 Windows.ps1#zip/38_Cleanmgr_VeryLowDisk_LAST.ps1",
+      "originalSha256": "bc9c1ffdebc0a03fc7ac26f3359f7e4da029f798964e33989d733e168f77e8e2",
+      "sha256": "bc9c1ffdebc0a03fc7ac26f3359f7e4da029f798964e33989d733e168f77e8e2",
+      "bytes": 2819,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "engines/embedded-windows/38_Power_Plan_Original.ps1",
+      "input": "suite/build/v3/prepared/TaC9 V3 Windows.ps1#zip/38_Power_Plan_Original.ps1",
+      "originalSha256": "055f7a176d16cfe5c2a034a842fad55191fd2ef4caa8ebb054d4a043c404d737",
+      "sha256": "055f7a176d16cfe5c2a034a842fad55191fd2ef4caa8ebb054d4a043c404d737",
+      "bytes": 7304,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "engines/embedded-windows/39_TaC9_Lean_Compatibility_Services.ps1",
+      "input": "suite/build/v3/prepared/TaC9 V3 Windows.ps1#zip/39_TaC9_Lean_Compatibility_Services.ps1",
+      "originalSha256": "c82e09e037bf8d5a5ad7d0b9bb1e20979a50638bb7858b2148e4a33a3c659975",
+      "sha256": "c82e09e037bf8d5a5ad7d0b9bb1e20979a50638bb7858b2148e4a33a3c659975",
+      "bytes": 14044,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "engines/embedded-windows/40_TaC9_Personal_Settings_Snapshot.ps1",
+      "input": "suite/build/v3/prepared/TaC9 V3 Windows.ps1#zip/40_TaC9_Personal_Settings_Snapshot.ps1",
+      "originalSha256": "e6e78381551d98a7c644decf01b92772147a2f7139af2fd27f26f57d3c09090f",
+      "sha256": "e6e78381551d98a7c644decf01b92772147a2f7139af2fd27f26f57d3c09090f",
+      "bytes": 65551,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "engines/embedded-windows/41_TaC9_MSIX_Framework_Repair.ps1",
+      "input": "suite/build/v3/prepared/TaC9 V3 Windows.ps1#zip/41_TaC9_MSIX_Framework_Repair.ps1",
+      "originalSha256": "fb6e1aa525b8ef0c27507a6d6c7a9d8fe8d1f51e2b1e3ee661ff9265b7203153",
+      "sha256": "fb6e1aa525b8ef0c27507a6d6c7a9d8fe8d1f51e2b1e3ee661ff9265b7203153",
+      "bytes": 13613,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "engines/embedded-windows/42_TaC9_Adobe_Content_Compatibility.ps1",
+      "input": "suite/build/v3/prepared/TaC9 V3 Windows.ps1#zip/42_TaC9_Adobe_Content_Compatibility.ps1",
+      "originalSha256": "012bfc692177c74a0aeb4e447ac800113d5e5037d225eaca571d2464efe32407",
+      "sha256": "012bfc692177c74a0aeb4e447ac800113d5e5037d225eaca571d2464efe32407",
+      "bytes": 21199,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "engines/embedded-windows/44_TaC9_Start_Search_Suggestion_Protection.ps1",
+      "input": "suite/build/v3/prepared/TaC9 V3 Windows.ps1#zip/44_TaC9_Start_Search_Suggestion_Protection.ps1",
+      "originalSha256": "51c02bb53169f89737b548ee24785b53976c6afd052ee0e216864a9fb43e7898",
+      "sha256": "51c02bb53169f89737b548ee24785b53976c6afd052ee0e216864a9fb43e7898",
+      "bytes": 5734,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "engines/embedded-windows/96_Restore_Defender_Remove_Organization_Lock.ps1",
+      "input": "suite/build/v3/prepared/TaC9 V3 Windows.ps1#zip/96_Restore_Defender_Remove_Organization_Lock.ps1",
+      "originalSha256": "adbef182fea147adccf17226804054fc8f9a313f47264c75e985cd92493ae1f2",
+      "sha256": "adbef182fea147adccf17226804054fc8f9a313f47264c75e985cd92493ae1f2",
+      "bytes": 6801,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "engines/embedded-windows/97_Core_Isolation_Memory_Integrity_Full_Unlock.ps1",
+      "input": "suite/build/v3/prepared/TaC9 V3 Windows.ps1#zip/97_Core_Isolation_Memory_Integrity_Full_Unlock.ps1",
+      "originalSha256": "5cc604c719646ca6f4c825a804ba862729175644580a13f1beca0552f3d59616",
+      "sha256": "5cc604c719646ca6f4c825a804ba862729175644580a13f1beca0552f3d59616",
+      "bytes": 5699,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "engines/embedded-windows/98_Windows_Security_Feature_Safety.ps1",
+      "input": "suite/build/v3/prepared/TaC9 V3 Windows.ps1#zip/98_Windows_Security_Feature_Safety.ps1",
+      "originalSha256": "dcd6cd30819e47e4d3125196f0acf799c825f4bce7288fc7b48364829969d679",
+      "sha256": "dcd6cd30819e47e4d3125196f0acf799c825f4bce7288fc7b48364829969d679",
+      "bytes": 5462,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "engines/embedded-windows/99_Final_Mouse_USB_HID_Safety_Restore.ps1",
+      "input": "suite/build/v3/prepared/TaC9 V3 Windows.ps1#zip/99_Final_Mouse_USB_HID_Safety_Restore.ps1",
+      "originalSha256": "8bdc99c3076ce2c271d0733379149abb7c6fe5764be9e3581c704717ad2937c7",
+      "sha256": "823f86036573e24e92503e167602f81770e2784ac910acf726afaac61b511e67",
+      "bytes": 11910,
+      "transformation": "expanded Windows script with credential redactions"
+    },
+    {
+      "file": "engines/embedded-windows/_Common.ps1",
+      "input": "suite/build/v3/prepared/TaC9 V3 Windows.ps1#zip/_Common.ps1",
+      "originalSha256": "c96c7562fcd6d21c5abc7deb49a2ae97c0c5bc272aed788f9910fbf82922eafc",
+      "sha256": "f7e7c9910d4808cc0a0d2475d1168d954198648603b9b07a7e5bec71d718c2a6",
+      "bytes": 17318,
+      "transformation": "expanded Windows script with credential redactions"
+    },
+    {
+      "file": "engines/embedded-windows/18_Dism_RestoreHealth_SOLO.ps1",
+      "input": "suite/build/v3/prepared/TaC9 V3 Windows.ps1#zip/18_Dism_RestoreHealth_SOLO.ps1",
+      "originalSha256": "dc535ed80220ddea86a0c40c4ec25504db5ed76ebebc6605845ce7d809709df4",
+      "sha256": "dc535ed80220ddea86a0c40c4ec25504db5ed76ebebc6605845ce7d809709df4",
+      "bytes": 8197,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "engines/embedded-windows/19_SFC_Scannow_SOLO.ps1",
+      "input": "suite/build/v3/prepared/TaC9 V3 Windows.ps1#zip/19_SFC_Scannow_SOLO.ps1",
+      "originalSha256": "6e8e3935beb6e6d0421182ff4a8b6e1bfd35e36e4cee264b5b5317432bd83697",
+      "sha256": "6e8e3935beb6e6d0421182ff4a8b6e1bfd35e36e4cee264b5b5317432bd83697",
+      "bytes": 6922,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "settings/service-profile.json",
+      "input": "suite/build/v3/prepared/TaC9 V3 Windows.ps1#TaC9ServiceProfileB64",
+      "originalSha256": "0fe6f6f29c3350c7684c34521cc6a6549a03a4592dc4af3d4300d5bc65198ec6",
+      "sha256": "2ec4ddd4cbc291737548ecb05a559254ad896052828af9b37fe9fc8e7dbeccac",
+      "bytes": 29518,
+      "transformation": "decoded original service profile before protected-service filter"
+    },
+    {
+      "file": "engines/TaC9 V3 Windows.ps1",
+      "input": "suite/build/v3/prepared/TaC9 V3 Windows.ps1",
+      "originalSha256": "34c6f0f31cc93e2e2c683f4c6826283b1cd129c882cdd3dda75c7a07ced07406",
+      "sha256": "5ad00e0e3525215e035e4235a38ab6d8726cb8d4b7fc48f93a9a5367e7664614",
+      "bytes": 997888,
+      "transformation": "reads the expanded and sanitized Windows sources and service catalog"
+    },
+    {
+      "file": "build-tools/retained-inputs/embedded-windows/00_APPLY_ALL_IN_ORDER.ps1",
+      "input": "suite/build/release/prepared-sources/TaC9 Windows Premium.ps1#zip/00_APPLY_ALL_IN_ORDER.ps1",
+      "originalSha256": "d2071348a74492fa597eeb9d2cb5b269bc3070e9402588819ae951c603b8e23e",
+      "sha256": "6e9a1f7e8ee36ebe2984adfdb8083cb3031a4ab3e0ac4b312ee57d5af07559bd",
+      "bytes": 12365,
+      "transformation": "expanded Windows script with credential redactions"
+    },
+    {
+      "file": "build-tools/retained-inputs/embedded-windows/01_Gaming_Optimizations.ps1",
+      "input": "suite/build/release/prepared-sources/TaC9 Windows Premium.ps1#zip/01_Gaming_Optimizations.ps1",
+      "originalSha256": "93b5149cd424864b4b503678e7bad1b063cf7fbcef5b73a04dd11631c154629a",
+      "sha256": "93b5149cd424864b4b503678e7bad1b063cf7fbcef5b73a04dd11631c154629a",
+      "bytes": 4127,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "build-tools/retained-inputs/embedded-windows/02_Disable_Telemetry.ps1",
+      "input": "suite/build/release/prepared-sources/TaC9 Windows Premium.ps1#zip/02_Disable_Telemetry.ps1",
+      "originalSha256": "a3f661e13c4958ff47a7ee564a7cdb08382f570a88bf607f6dc0f499fc02d0c4",
+      "sha256": "a3f661e13c4958ff47a7ee564a7cdb08382f570a88bf607f6dc0f499fc02d0c4",
+      "bytes": 8909,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "build-tools/retained-inputs/embedded-windows/03_Defender_Scan_CPU.ps1",
+      "input": "suite/build/release/prepared-sources/TaC9 Windows Premium.ps1#zip/03_Defender_Scan_CPU.ps1",
+      "originalSha256": "348dd0202af87d72dc7f6dab0c167abd87efa95fb0125ab519c7095134a00739",
+      "sha256": "348dd0202af87d72dc7f6dab0c167abd87efa95fb0125ab519c7095134a00739",
+      "bytes": 2320,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "build-tools/retained-inputs/embedded-windows/04_Latency_FSO_MPO_BCD.ps1",
+      "input": "suite/build/release/prepared-sources/TaC9 Windows Premium.ps1#zip/04_Latency_FSO_MPO_BCD.ps1",
+      "originalSha256": "c92fc83739e91c4c99c209040f77d3be4cce1c02846774a7ca186a796d94d637",
+      "sha256": "c92fc83739e91c4c99c209040f77d3be4cce1c02846774a7ca186a796d94d637",
+      "bytes": 5346,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "build-tools/retained-inputs/embedded-windows/05_Network_Tweaks.ps1",
+      "input": "suite/build/release/prepared-sources/TaC9 Windows Premium.ps1#zip/05_Network_Tweaks.ps1",
+      "originalSha256": "45725b0e1a316ef2c79c623ea55bce08e2d2a2fc67f2ccdc248b1c3a652583aa",
+      "sha256": "45725b0e1a316ef2c79c623ea55bce08e2d2a2fc67f2ccdc248b1c3a652583aa",
+      "bytes": 953,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "build-tools/retained-inputs/embedded-windows/06_Full_System_Cleanup.ps1",
+      "input": "suite/build/release/prepared-sources/TaC9 Windows Premium.ps1#zip/06_Full_System_Cleanup.ps1",
+      "originalSha256": "780faf3377cb2709ee974cdb044ba03ff3cec13519d4ed3a17c14bdc08ff71c2",
+      "sha256": "780faf3377cb2709ee974cdb044ba03ff3cec13519d4ed3a17c14bdc08ff71c2",
+      "bytes": 7638,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "build-tools/retained-inputs/embedded-windows/07_Power_Plan_CPU_Responsiveness.ps1",
+      "input": "suite/build/release/prepared-sources/TaC9 Windows Premium.ps1#zip/07_Power_Plan_CPU_Responsiveness.ps1",
+      "originalSha256": "94236313d5e1eb9a4909f27f46c57380f0264d32e3eafac1f766f227dc18722a",
+      "sha256": "94236313d5e1eb9a4909f27f46c57380f0264d32e3eafac1f766f227dc18722a",
+      "bytes": 8030,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "build-tools/retained-inputs/embedded-windows/08_Graphics_GPU_Scheduling.ps1",
+      "input": "suite/build/release/prepared-sources/TaC9 Windows Premium.ps1#zip/08_Graphics_GPU_Scheduling.ps1",
+      "originalSha256": "f3404b98ba04cf97d1f7d752abefcaeee3f9539f747ca7b398cc2ad4aaef76b2",
+      "sha256": "f3404b98ba04cf97d1f7d752abefcaeee3f9539f747ca7b398cc2ad4aaef76b2",
+      "bytes": 1907,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "build-tools/retained-inputs/embedded-windows/09_Input_USB_Controller_Latency.ps1",
+      "input": "suite/build/release/prepared-sources/TaC9 Windows Premium.ps1#zip/09_Input_USB_Controller_Latency.ps1",
+      "originalSha256": "6fa44bfd0feb1cc9fb42d276aa96927bb9b4b5c7545452be1c156e61c9987c17",
+      "sha256": "6fa44bfd0feb1cc9fb42d276aa96927bb9b4b5c7545452be1c156e61c9987c17",
+      "bytes": 4083,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "build-tools/retained-inputs/embedded-windows/10_Storage_NVMe_Game_Loads.ps1",
+      "input": "suite/build/release/prepared-sources/TaC9 Windows Premium.ps1#zip/10_Storage_NVMe_Game_Loads.ps1",
+      "originalSha256": "f31141c3a86a6b1b2b107a0fce98744829f033ce92618fd2c94e906e4266bb93",
+      "sha256": "f31141c3a86a6b1b2b107a0fce98744829f033ce92618fd2c94e906e4266bb93",
+      "bytes": 2065,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "build-tools/retained-inputs/embedded-windows/11_Xbox_Store_Game_Services_Repair.ps1",
+      "input": "suite/build/release/prepared-sources/TaC9 Windows Premium.ps1#zip/11_Xbox_Store_Game_Services_Repair.ps1",
+      "originalSha256": "04e85b858b8100fd4be34d1fa8159ebfa986e58040a20839d97649027d18caea",
+      "sha256": "04e85b858b8100fd4be34d1fa8159ebfa986e58040a20839d97649027d18caea",
+      "bytes": 1993,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "build-tools/retained-inputs/embedded-windows/12_Visual_Background_Noise_Reduction.ps1",
+      "input": "suite/build/release/prepared-sources/TaC9 Windows Premium.ps1#zip/12_Visual_Background_Noise_Reduction.ps1",
+      "originalSha256": "92505524eac5c61a37a56b66360333bdfc55c6b58da7da67d273a42b5df31981",
+      "sha256": "92505524eac5c61a37a56b66360333bdfc55c6b58da7da67d273a42b5df31981",
+      "bytes": 1553,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "build-tools/retained-inputs/embedded-windows/13_Adjust_For_Best_Performance.ps1",
+      "input": "suite/build/release/prepared-sources/TaC9 Windows Premium.ps1#zip/13_Adjust_For_Best_Performance.ps1",
+      "originalSha256": "113d87c2a613a712ad254bd1a2c76572c2bc55489df1aedcb663bd9cc3e00715",
+      "sha256": "113d87c2a613a712ad254bd1a2c76572c2bc55489df1aedcb663bd9cc3e00715",
+      "bytes": 9629,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "build-tools/retained-inputs/embedded-windows/14_Disable_Notifications.ps1",
+      "input": "suite/build/release/prepared-sources/TaC9 Windows Premium.ps1#zip/14_Disable_Notifications.ps1",
+      "originalSha256": "ed65cadbda3ff1bd5cd4dd3187c2e4539cd7f0f2da9181ee8700dea2cbcd1656",
+      "sha256": "ed65cadbda3ff1bd5cd4dd3187c2e4539cd7f0f2da9181ee8700dea2cbcd1656",
+      "bytes": 6176,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "build-tools/retained-inputs/embedded-windows/15_Disable_Resume.ps1",
+      "input": "suite/build/release/prepared-sources/TaC9 Windows Premium.ps1#zip/15_Disable_Resume.ps1",
+      "originalSha256": "95281fb129310a832a6ea6abbeb13ede6d634010a1ebb4a93025b1c8bd7f121f",
+      "sha256": "95281fb129310a832a6ea6abbeb13ede6d634010a1ebb4a93025b1c8bd7f121f",
+      "bytes": 3665,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "build-tools/retained-inputs/embedded-windows/16_Disable_Xbox_Game_Bar.ps1",
+      "input": "suite/build/release/prepared-sources/TaC9 Windows Premium.ps1#zip/16_Disable_Xbox_Game_Bar.ps1",
+      "originalSha256": "44d8fdf5206594251dbadb985f50c4383d03fd81c9ba203ae8e5bcae6d70394c",
+      "sha256": "44d8fdf5206594251dbadb985f50c4383d03fd81c9ba203ae8e5bcae6d70394c",
+      "bytes": 6103,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "build-tools/retained-inputs/embedded-windows/17_Disable_All_Startup_Apps.ps1",
+      "input": "suite/build/release/prepared-sources/TaC9 Windows Premium.ps1#zip/17_Disable_All_Startup_Apps.ps1",
+      "originalSha256": "66ec15e282bcd234a320843f9c8537a2758317f4790befe7822539f8cba9d242",
+      "sha256": "66ec15e282bcd234a320843f9c8537a2758317f4790befe7822539f8cba9d242",
+      "bytes": 14203,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "build-tools/retained-inputs/embedded-windows/17_Dism_And_SFC_Full_Repair_SOLO.ps1",
+      "input": "suite/build/release/prepared-sources/TaC9 Windows Premium.ps1#zip/17_Dism_And_SFC_Full_Repair_SOLO.ps1",
+      "originalSha256": "01b98599439e6e756d573d95bf465ee93b09ca0b70e7e7a259b9bdd697d31c74",
+      "sha256": "01b98599439e6e756d573d95bf465ee93b09ca0b70e7e7a259b9bdd697d31c74",
+      "bytes": 1048,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "build-tools/retained-inputs/embedded-windows/18_Dism_RestoreHealth_SOLO.ps1",
+      "input": "suite/build/release/prepared-sources/TaC9 Windows Premium.ps1#zip/18_Dism_RestoreHealth_SOLO.ps1",
+      "originalSha256": "41ebe1d1c9bcc91c8f18f32e4418973e2044e301c191f2c5f1c254ab5e1a6be1",
+      "sha256": "41ebe1d1c9bcc91c8f18f32e4418973e2044e301c191f2c5f1c254ab5e1a6be1",
+      "bytes": 4799,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "build-tools/retained-inputs/embedded-windows/19_SFC_Scannow_SOLO.ps1",
+      "input": "suite/build/release/prepared-sources/TaC9 Windows Premium.ps1#zip/19_SFC_Scannow_SOLO.ps1",
+      "originalSha256": "0baa37ea492469ce1ca54c535f76babcdd016a69003104ac03a9d14de32de8ab",
+      "sha256": "0baa37ea492469ce1ca54c535f76babcdd016a69003104ac03a9d14de32de8ab",
+      "bytes": 3401,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "build-tools/retained-inputs/embedded-windows/20_Advanced_Registry_Settings.ps1",
+      "input": "suite/build/release/prepared-sources/TaC9 Windows Premium.ps1#zip/20_Advanced_Registry_Settings.ps1",
+      "originalSha256": "a003c04451ce72077642b40e0b7abeb95b4ad5cee760f4957887c54f13959a8a",
+      "sha256": "a003c04451ce72077642b40e0b7abeb95b4ad5cee760f4957887c54f13959a8a",
+      "bytes": 11903,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "build-tools/retained-inputs/embedded-windows/21_TaC9_Personal_Settings_Apply_All.ps1",
+      "input": "suite/build/release/prepared-sources/TaC9 Windows Premium.ps1#zip/21_TaC9_Personal_Settings_Apply_All.ps1",
+      "originalSha256": "44b3a3322ae5652566ee48c655d37d15d8bcb20cf1aac8b6892b14f289a835d0",
+      "sha256": "44b3a3322ae5652566ee48c655d37d15d8bcb20cf1aac8b6892b14f289a835d0",
+      "bytes": 3384,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "build-tools/retained-inputs/embedded-windows/22_Privacy_Activity_Location_ConsumerFeatures.ps1",
+      "input": "suite/build/release/prepared-sources/TaC9 Windows Premium.ps1#zip/22_Privacy_Activity_Location_ConsumerFeatures.ps1",
+      "originalSha256": "6c350f88ac067b7a4485bd10d02e8b35f6fa5d845d79d3b2521071a92f65482c",
+      "sha256": "6c350f88ac067b7a4485bd10d02e8b35f6fa5d845d79d3b2521071a92f65482c",
+      "bytes": 5253,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "build-tools/retained-inputs/embedded-windows/23_Widgets_Copilot_Windows_AI_Remove.ps1",
+      "input": "suite/build/release/prepared-sources/TaC9 Windows Premium.ps1#zip/23_Widgets_Copilot_Windows_AI_Remove.ps1",
+      "originalSha256": "645498e265784a609515c0f7a4d62c37754b8d5da929874f4ce2eafe36fe13ae",
+      "sha256": "645498e265784a609515c0f7a4d62c37754b8d5da929874f4ce2eafe36fe13ae",
+      "bytes": 8293,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "build-tools/retained-inputs/embedded-windows/24_Microsoft_Edge_Debloat.ps1",
+      "input": "suite/build/release/prepared-sources/TaC9 Windows Premium.ps1#zip/24_Microsoft_Edge_Debloat.ps1",
+      "originalSha256": "a4969aa710ab97d3370ce0ff858315b06306909a80d78ac5616c629d83d582ea",
+      "sha256": "a4969aa710ab97d3370ce0ff858315b06306909a80d78ac5616c629d83d582ea",
+      "bytes": 2407,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "build-tools/retained-inputs/embedded-windows/25_File_Explorer_Performance_Layout.ps1",
+      "input": "suite/build/release/prepared-sources/TaC9 Windows Premium.ps1#zip/25_File_Explorer_Performance_Layout.ps1",
+      "originalSha256": "50e5fcf8be980f514545df97328f4836f913d099a449e9ea1516553d32739d3f",
+      "sha256": "50e5fcf8be980f514545df97328f4836f913d099a449e9ea1516553d32739d3f",
+      "bytes": 2719,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "build-tools/retained-inputs/embedded-windows/26_Network_IPv4_Preferred_Teredo_Disable.ps1",
+      "input": "suite/build/release/prepared-sources/TaC9 Windows Premium.ps1#zip/26_Network_IPv4_Preferred_Teredo_Disable.ps1",
+      "originalSha256": "b79a295490405cb5306b9342f58cf8f7118192cde55d676b2f77c1e698e4f63b",
+      "sha256": "b79a295490405cb5306b9342f58cf8f7118192cde55d676b2f77c1e698e4f63b",
+      "bytes": 1068,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "build-tools/retained-inputs/embedded-windows/27_Network_FULL_Disable_IPv6_CAUTION.ps1",
+      "input": "suite/build/release/prepared-sources/TaC9 Windows Premium.ps1#zip/27_Network_FULL_Disable_IPv6_CAUTION.ps1",
+      "originalSha256": "67c85d5dc9c6f1eb5016f0b6f357575af6741641fe9814b16dcb962efc9e1a0f",
+      "sha256": "67c85d5dc9c6f1eb5016f0b6f357575af6741641fe9814b16dcb962efc9e1a0f",
+      "bytes": 1136,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "build-tools/retained-inputs/embedded-windows/28_System_Background_Apps_Hibernation_Storage_WPBT.ps1",
+      "input": "suite/build/release/prepared-sources/TaC9 Windows Premium.ps1#zip/28_System_Background_Apps_Hibernation_Storage_WPBT.ps1",
+      "originalSha256": "41b7a0ca1e9381a7ca666bd5a26a7176c239c3d969d731ecee0f4f4493a68dd5",
+      "sha256": "41b7a0ca1e9381a7ca666bd5a26a7176c239c3d969d731ecee0f4f4493a68dd5",
+      "bytes": 1892,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "build-tools/retained-inputs/embedded-windows/29_Hard_Notification_Center_Disable.ps1",
+      "input": "suite/build/release/prepared-sources/TaC9 Windows Premium.ps1#zip/29_Hard_Notification_Center_Disable.ps1",
+      "originalSha256": "6971814541643c913ca214edbec9973bee0072935c103c34ef9c3706e830539b",
+      "sha256": "6971814541643c913ca214edbec9973bee0072935c103c34ef9c3706e830539b",
+      "bytes": 972,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "build-tools/retained-inputs/embedded-windows/30_RDP_Unsigned_File_Warnings_Disable_CAUTION.ps1",
+      "input": "suite/build/release/prepared-sources/TaC9 Windows Premium.ps1#zip/30_RDP_Unsigned_File_Warnings_Disable_CAUTION.ps1",
+      "originalSha256": "2ea65f511a52d2d590110b936fac6ec18ad5990034fb673039d757395f9ab939",
+      "sha256": "2ea65f511a52d2d590110b936fac6ec18ad5990034fb673039d757395f9ab939",
+      "bytes": 867,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "build-tools/retained-inputs/embedded-windows/31_Windows_Update_Reset_SOLO.ps1",
+      "input": "suite/build/release/prepared-sources/TaC9 Windows Premium.ps1#zip/31_Windows_Update_Reset_SOLO.ps1",
+      "originalSha256": "800964f6d6bfce909dcd4561dcd0754165b4c526167b4eede787744583292ddf",
+      "sha256": "800964f6d6bfce909dcd4561dcd0754165b4c526167b4eede787744583292ddf",
+      "bytes": 7758,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "build-tools/retained-inputs/embedded-windows/32_Microsoft_Store_Repair_SOLO.ps1",
+      "input": "suite/build/release/prepared-sources/TaC9 Windows Premium.ps1#zip/32_Microsoft_Store_Repair_SOLO.ps1",
+      "originalSha256": "964945a91c3a8ea1ea276aac0ec77e391a107f306107f08789d66068c379df6d",
+      "sha256": "964945a91c3a8ea1ea276aac0ec77e391a107f306107f08789d66068c379df6d",
+      "bytes": 2936,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "build-tools/retained-inputs/embedded-windows/33_Xbox_App_Repair_SOLO.ps1",
+      "input": "suite/build/release/prepared-sources/TaC9 Windows Premium.ps1#zip/33_Xbox_App_Repair_SOLO.ps1",
+      "originalSha256": "a52be3b8d8aa8c54c771bd8bded96094e79d589c1ba4985c8ba8cc11d851df44",
+      "sha256": "a52be3b8d8aa8c54c771bd8bded96094e79d589c1ba4985c8ba8cc11d851df44",
+      "bytes": 4278,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "build-tools/retained-inputs/embedded-windows/34_Network_DualPC_VPN_Safe_Repair_SOLO.ps1",
+      "input": "suite/build/release/prepared-sources/TaC9 Windows Premium.ps1#zip/34_Network_DualPC_VPN_Safe_Repair_SOLO.ps1",
+      "originalSha256": "f649b29826c5d87d994d3c67e2665a12249d818763be67ad946d871993cce3ab",
+      "sha256": "f649b29826c5d87d994d3c67e2665a12249d818763be67ad946d871993cce3ab",
+      "bytes": 2337,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "build-tools/retained-inputs/embedded-windows/35_Visual_Cpp_Runtime_Installer_SOLO.ps1",
+      "input": "suite/build/release/prepared-sources/TaC9 Windows Premium.ps1#zip/35_Visual_Cpp_Runtime_Installer_SOLO.ps1",
+      "originalSha256": "24a755e7fcd8d1211cd67ecf8212dfbca3bcdc0a921843323b059651e627a809",
+      "sha256": "24a755e7fcd8d1211cd67ecf8212dfbca3bcdc0a921843323b059651e627a809",
+      "bytes": 3188,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "build-tools/retained-inputs/embedded-windows/36_DirectX_Runtime_Installer_SOLO.ps1",
+      "input": "suite/build/release/prepared-sources/TaC9 Windows Premium.ps1#zip/36_DirectX_Runtime_Installer_SOLO.ps1",
+      "originalSha256": "af3eb82ec512f76e4bbf2e7c4eb5017bfd0e5f23f98088bdde069ae78996d7f3",
+      "sha256": "af3eb82ec512f76e4bbf2e7c4eb5017bfd0e5f23f98088bdde069ae78996d7f3",
+      "bytes": 2654,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "build-tools/retained-inputs/embedded-windows/37_Network_Full_Reset_SOLO.ps1",
+      "input": "suite/build/release/prepared-sources/TaC9 Windows Premium.ps1#zip/37_Network_Full_Reset_SOLO.ps1",
+      "originalSha256": "f38eea5b4e10e017879852b52450ff512a082098cdac4630db509cdc791ebbc8",
+      "sha256": "f38eea5b4e10e017879852b52450ff512a082098cdac4630db509cdc791ebbc8",
+      "bytes": 3040,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "build-tools/retained-inputs/embedded-windows/38_Cleanmgr_VeryLowDisk_LAST.ps1",
+      "input": "suite/build/release/prepared-sources/TaC9 Windows Premium.ps1#zip/38_Cleanmgr_VeryLowDisk_LAST.ps1",
+      "originalSha256": "bc9c1ffdebc0a03fc7ac26f3359f7e4da029f798964e33989d733e168f77e8e2",
+      "sha256": "bc9c1ffdebc0a03fc7ac26f3359f7e4da029f798964e33989d733e168f77e8e2",
+      "bytes": 2819,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "build-tools/retained-inputs/embedded-windows/38_Power_Plan_Original.ps1",
+      "input": "suite/build/release/prepared-sources/TaC9 Windows Premium.ps1#zip/38_Power_Plan_Original.ps1",
+      "originalSha256": "055f7a176d16cfe5c2a034a842fad55191fd2ef4caa8ebb054d4a043c404d737",
+      "sha256": "055f7a176d16cfe5c2a034a842fad55191fd2ef4caa8ebb054d4a043c404d737",
+      "bytes": 7304,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "build-tools/retained-inputs/embedded-windows/39_TaC9_Lean_Compatibility_Services.ps1",
+      "input": "suite/build/release/prepared-sources/TaC9 Windows Premium.ps1#zip/39_TaC9_Lean_Compatibility_Services.ps1",
+      "originalSha256": "c82e09e037bf8d5a5ad7d0b9bb1e20979a50638bb7858b2148e4a33a3c659975",
+      "sha256": "c82e09e037bf8d5a5ad7d0b9bb1e20979a50638bb7858b2148e4a33a3c659975",
+      "bytes": 14044,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "build-tools/retained-inputs/embedded-windows/40_TaC9_Personal_Settings_Snapshot.ps1",
+      "input": "suite/build/release/prepared-sources/TaC9 Windows Premium.ps1#zip/40_TaC9_Personal_Settings_Snapshot.ps1",
+      "originalSha256": "e6e78381551d98a7c644decf01b92772147a2f7139af2fd27f26f57d3c09090f",
+      "sha256": "e6e78381551d98a7c644decf01b92772147a2f7139af2fd27f26f57d3c09090f",
+      "bytes": 65551,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "build-tools/retained-inputs/embedded-windows/41_TaC9_MSIX_Framework_Repair.ps1",
+      "input": "suite/build/release/prepared-sources/TaC9 Windows Premium.ps1#zip/41_TaC9_MSIX_Framework_Repair.ps1",
+      "originalSha256": "fb6e1aa525b8ef0c27507a6d6c7a9d8fe8d1f51e2b1e3ee661ff9265b7203153",
+      "sha256": "fb6e1aa525b8ef0c27507a6d6c7a9d8fe8d1f51e2b1e3ee661ff9265b7203153",
+      "bytes": 13613,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "build-tools/retained-inputs/embedded-windows/42_TaC9_Adobe_Content_Compatibility.ps1",
+      "input": "suite/build/release/prepared-sources/TaC9 Windows Premium.ps1#zip/42_TaC9_Adobe_Content_Compatibility.ps1",
+      "originalSha256": "012bfc692177c74a0aeb4e447ac800113d5e5037d225eaca571d2464efe32407",
+      "sha256": "012bfc692177c74a0aeb4e447ac800113d5e5037d225eaca571d2464efe32407",
+      "bytes": 21199,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "build-tools/retained-inputs/embedded-windows/44_TaC9_Start_Search_Suggestion_Protection.ps1",
+      "input": "suite/build/release/prepared-sources/TaC9 Windows Premium.ps1#zip/44_TaC9_Start_Search_Suggestion_Protection.ps1",
+      "originalSha256": "51c02bb53169f89737b548ee24785b53976c6afd052ee0e216864a9fb43e7898",
+      "sha256": "51c02bb53169f89737b548ee24785b53976c6afd052ee0e216864a9fb43e7898",
+      "bytes": 5734,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "build-tools/retained-inputs/embedded-windows/96_Restore_Defender_Remove_Organization_Lock.ps1",
+      "input": "suite/build/release/prepared-sources/TaC9 Windows Premium.ps1#zip/96_Restore_Defender_Remove_Organization_Lock.ps1",
+      "originalSha256": "adbef182fea147adccf17226804054fc8f9a313f47264c75e985cd92493ae1f2",
+      "sha256": "adbef182fea147adccf17226804054fc8f9a313f47264c75e985cd92493ae1f2",
+      "bytes": 6801,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "build-tools/retained-inputs/embedded-windows/97_Core_Isolation_Memory_Integrity_Full_Unlock.ps1",
+      "input": "suite/build/release/prepared-sources/TaC9 Windows Premium.ps1#zip/97_Core_Isolation_Memory_Integrity_Full_Unlock.ps1",
+      "originalSha256": "5cc604c719646ca6f4c825a804ba862729175644580a13f1beca0552f3d59616",
+      "sha256": "5cc604c719646ca6f4c825a804ba862729175644580a13f1beca0552f3d59616",
+      "bytes": 5699,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "build-tools/retained-inputs/embedded-windows/98_Windows_Security_Feature_Safety.ps1",
+      "input": "suite/build/release/prepared-sources/TaC9 Windows Premium.ps1#zip/98_Windows_Security_Feature_Safety.ps1",
+      "originalSha256": "dcd6cd30819e47e4d3125196f0acf799c825f4bce7288fc7b48364829969d679",
+      "sha256": "dcd6cd30819e47e4d3125196f0acf799c825f4bce7288fc7b48364829969d679",
+      "bytes": 5462,
+      "transformation": "expanded Windows script"
+    },
+    {
+      "file": "build-tools/retained-inputs/embedded-windows/99_Final_Mouse_USB_HID_Safety_Restore.ps1",
+      "input": "suite/build/release/prepared-sources/TaC9 Windows Premium.ps1#zip/99_Final_Mouse_USB_HID_Safety_Restore.ps1",
+      "originalSha256": "8bdc99c3076ce2c271d0733379149abb7c6fe5764be9e3581c704717ad2937c7",
+      "sha256": "823f86036573e24e92503e167602f81770e2784ac910acf726afaac61b511e67",
+      "bytes": 11910,
+      "transformation": "expanded Windows script with credential redactions"
+    },
+    {
+      "file": "build-tools/retained-inputs/embedded-windows/_Common.ps1",
+      "input": "suite/build/release/prepared-sources/TaC9 Windows Premium.ps1#zip/_Common.ps1",
+      "originalSha256": "c96c7562fcd6d21c5abc7deb49a2ae97c0c5bc272aed788f9910fbf82922eafc",
+      "sha256": "f7e7c9910d4808cc0a0d2475d1168d954198648603b9b07a7e5bec71d718c2a6",
+      "bytes": 17318,
+      "transformation": "expanded Windows script with credential redactions"
+    },
+    {
+      "file": "build-tools/retained-inputs/service-profile.json",
+      "input": "suite/build/release/prepared-sources/TaC9 Windows Premium.ps1#TaC9ServiceProfileB64",
+      "originalSha256": "0fe6f6f29c3350c7684c34521cc6a6549a03a4592dc4af3d4300d5bc65198ec6",
+      "sha256": "2ec4ddd4cbc291737548ecb05a559254ad896052828af9b37fe9fc8e7dbeccac",
+      "bytes": 29518,
+      "transformation": "decoded original service profile before protected-service filter"
+    },
+    {
+      "file": "build-tools/retained-inputs/TaC9 Windows Premium.ps1",
+      "input": "suite/build/release/prepared-sources/TaC9 Windows Premium.ps1",
+      "originalSha256": "fb01ebef783a600a782933de59958264f70bc2f93abf6aaed54f4bdb3ea6f3af",
+      "sha256": "e4d3c4e12b4b02892a25c08c927cac1b58bd75725c9e3357e6da8d56aa0383ba",
+      "bytes": 573367,
+      "transformation": "reads the expanded and sanitized Windows sources and service catalog"
+    },
+    {
+      "file": "engines/TaC9 V3 App Updater.ps1",
+      "input": "suite/build/v3/prepared/TaC9 V3 App Updater.ps1",
+      "originalSha256": "f8495b231daac37176b2947957c7e55dd70a26ab90e2f38415f150a4e78a5b73",
+      "sha256": "f8495b231daac37176b2947957c7e55dd70a26ab90e2f38415f150a4e78a5b73",
+      "bytes": 96804
+    },
+    {
+      "file": "engines/TaC9 V3 Debloat.ps1",
+      "input": "suite/build/v3/prepared/TaC9 V3 Debloat.ps1",
+      "originalSha256": "7853c4ae0b88c49d79caf7c65f0c331f23fc94d180ef0a4b6b8beb83dc7d5b5b",
+      "sha256": "7853c4ae0b88c49d79caf7c65f0c331f23fc94d180ef0a4b6b8beb83dc7d5b5b",
+      "bytes": 221301
+    },
+    {
+      "file": "engines/TaC9 V3 Gateway.ps1",
+      "input": "suite/build/v3/prepared/TaC9 V3 Gateway.ps1",
+      "originalSha256": "0889d5da7f855fd6ab70f8fd3d8b0fd040d5347d6f0357d0528d36d33a18864b",
+      "sha256": "4ac772711cacd3131bc25766b9012855e0a35471cb4ff35e083fedd1fda1bdf6",
+      "bytes": 193206,
+      "transformation": "public source redactions"
+    },
+    {
+      "file": "engines/TaC9 V3 GPU.ps1",
+      "input": "suite/build/v3/prepared/TaC9 V3 GPU.ps1",
+      "originalSha256": "2cc91c99384a71fcfe7f3730636beb32cf32bc046a507226a18c145f883c719b",
+      "sha256": "2cc91c99384a71fcfe7f3730636beb32cf32bc046a507226a18c145f883c719b",
+      "bytes": 976210
+    },
+    {
+      "file": "engines/TaC9 V3 Update Helper.ps1",
+      "input": "suite/build/v3/prepared/TaC9 V3 Update Helper.ps1",
+      "originalSha256": "6dc20ed8d7b84f5dc4460608654a403cb3cf730b7e164714fadf2918c74be9d3",
+      "sha256": "6dc20ed8d7b84f5dc4460608654a403cb3cf730b7e164714fadf2918c74be9d3",
+      "bytes": 12489
+    },
+    {
+      "file": "engines/TaC9 ISLC Premium.ps1",
+      "input": "suite/build/release/prepared-sources/TaC9 ISLC Premium.ps1",
+      "originalSha256": "2f64b82619fe2119c3bb11a0ebfa7e6d651633bfd3d7dc54804e76a06c70596f",
+      "sha256": "2f64b82619fe2119c3bb11a0ebfa7e6d651633bfd3d7dc54804e76a06c70596f",
+      "bytes": 139134
+    },
+    {
+      "file": "build-tools/retained-inputs/TaC9 GPU Premium.ps1",
+      "input": "suite/build/release/prepared-sources/TaC9 GPU Premium.ps1",
+      "originalSha256": "b2c789e4d2f694246891a7a3f2871621073924fc7ad6fc69ff647309d615b54b",
+      "sha256": "b2c789e4d2f694246891a7a3f2871621073924fc7ad6fc69ff647309d615b54b",
+      "bytes": 523174
+    },
+    {
+      "file": "build-tools/retained-inputs/TaC9 Premium Gateway.ps1",
+      "input": "suite/build/release/prepared-sources/TaC9 Premium Gateway.ps1",
+      "originalSha256": "eba945ffe892f6363de7f7cf957591c335bbbc8b93839207c9b2a274412b3144",
+      "sha256": "4c01beeadf9a78b1c8fedd25be7f458dec9eb2ee1182220fda41a8ffc19fb7cf",
+      "bytes": 163292,
+      "transformation": "public source redactions"
+    },
+    {
+      "file": "build-tools/retained-inputs/TaC9 Debloat Premium.ps1",
+      "input": "suite/build/release/prepared-sources/TaC9 Debloat Premium.ps1",
+      "originalSha256": "23d544997f792bda185d5253f7345d83af196c08f6ecb99c3d0b0af87b900c36",
+      "sha256": "23d544997f792bda185d5253f7345d83af196c08f6ecb99c3d0b0af87b900c36",
+      "bytes": 208116
+    },
+    {
+      "file": "engines/TaC9 NVIDIA Control Panel Installer.ps1",
+      "input": "workspace/build/tac9-ltsc25h2-8457-fat32-repair-2026-08/app-build/prepared-sources/TaC9 NVIDIA Control Panel Installer.ps1",
+      "originalSha256": "80cf2714040442fc8533a9fc305c7ef028aa3650e4532a97723d32b68be0f0fe",
+      "sha256": "80cf2714040442fc8533a9fc305c7ef028aa3650e4532a97723d32b68be0f0fe",
+      "bytes": 6848
+    },
+    {
+      "file": "engines/TaC9 Socials.ps1",
+      "input": "workspace/build/tac9-ltsc25h2-8457-fat32-repair-2026-08/app-build/prepared-sources/TaC9 Socials.ps1",
+      "originalSha256": "645d68bda7f09a773d5d2ee881ef7539e3d2c7ae584bf14e01ea41ae225fb3e4",
+      "sha256": "645d68bda7f09a773d5d2ee881ef7539e3d2c7ae584bf14e01ea41ae225fb3e4",
+      "bytes": 6686
+    },
+    {
+      "file": "engines/TaC9 Wallpaper.ps1",
+      "input": "workspace/build/tac9-ltsc25h2-8457-fat32-repair-2026-08/app-build/prepared-sources/TaC9 Wallpaper.ps1",
+      "originalSha256": "9d5183a7a78df070427ae266af06f3e61165acf8054086b79c27889308dcc83a",
+      "sha256": "9d5183a7a78df070427ae266af06f3e61165acf8054086b79c27889308dcc83a",
+      "bytes": 2294
+    },
+    {
+      "file": "launcher/ProtectedLauncher.template.cs",
+      "input": "workspace/build/tac9-ltsc25h2-8457-fat32-repair-2026-08/app-build/prepared-sources/ProtectedLauncher.cs",
+      "originalSha256": "c8eb16f32a7518f04021873c1ad11801e29039d89ec4dd8a48f3921b5792fcde",
+      "sha256": "c8eb16f32a7518f04021873c1ad11801e29039d89ec4dd8a48f3921b5792fcde",
+      "bytes": 42353
+    },
+    {
+      "file": "launcher/ProtectedLauncher-V3.template.cs",
+      "input": "suite/build/v3/prepared/ProtectedLauncher-V3.cs",
+      "originalSha256": "3c43505557a3afa923544f58363cf35436ad70ab63d5ff6aaf9323f970a0df94",
+      "sha256": "83a230e3c568a6a9b430b731bc93d4a95be48dc89c0ce508ef6fe3310c81a91b",
+      "bytes": 43177,
+      "transformation": "per-build accessor identifiers replaced by the original generation placeholders"
+    },
+    {
+      "file": "src/channel-v2.json",
+      "input": "suite/src/channel-v2.json",
+      "originalSha256": "7a47c0409f7d25ba672893256a3484bc73a5874e3efbf3cae9781e703201a5f7",
+      "sha256": "7a47c0409f7d25ba672893256a3484bc73a5874e3efbf3cae9781e703201a5f7",
+      "bytes": 180
+    },
+    {
+      "file": "src/CpuSensorAccess.cs",
+      "input": "suite/src/CpuSensorAccess.cs",
+      "originalSha256": "bd11820ae4bb09c21e8a50628b0fab773489de25cd0c5fb7b71a97f436a5e45c",
+      "sha256": "bd11820ae4bb09c21e8a50628b0fab773489de25cd0c5fb7b71a97f436a5e45c",
+      "bytes": 7838
+    },
+    {
+      "file": "src/HardwareMonitorService.cs",
+      "input": "suite/src/HardwareMonitorService.cs",
+      "originalSha256": "9d3cecaaed95f777c12751ea2b6276541814b5675830a7e808d23148e37ae5ca",
+      "sha256": "9d3cecaaed95f777c12751ea2b6276541814b5675830a7e808d23148e37ae5ca",
+      "bytes": 20241
+    },
+    {
+      "file": "src/HealthSensorMonitor.cs",
+      "input": "suite/src/HealthSensorMonitor.cs",
+      "originalSha256": "e857d7d2236894a9d12e11d7c91732b94158b0f4eb4aa9003004bf83798a1d8c",
+      "sha256": "e857d7d2236894a9d12e11d7c91732b94158b0f4eb4aa9003004bf83798a1d8c",
+      "bytes": 9482
+    },
+    {
+      "file": "src/HealthSensorSupport.cs",
+      "input": "suite/src/HealthSensorSupport.cs",
+      "originalSha256": "77393743d74274aa918f24c6c2a8d55a01e99b2b4270f29404b5e9e61d484fe7",
+      "sha256": "77393743d74274aa918f24c6c2a8d55a01e99b2b4270f29404b5e9e61d484fe7",
+      "bytes": 16734
+    },
+    {
+      "file": "src/HealthSnapshotCollector.cs",
+      "input": "suite/src/HealthSnapshotCollector.cs",
+      "originalSha256": "599fa368d85743a231ef4e7b50b9461f3d308936464565e7654b8b94c8d802f7",
+      "sha256": "599fa368d85743a231ef4e7b50b9461f3d308936464565e7654b8b94c8d802f7",
+      "bytes": 36372
+    },
+    {
+      "file": "src/honey-startup.css",
+      "input": "suite/src/honey-startup.css",
+      "originalSha256": "388a9479cbb479dcbd57f9e07dee7171aff3d0c6327be331161911dc562c1a4d",
+      "sha256": "388a9479cbb479dcbd57f9e07dee7171aff3d0c6327be331161911dc562c1a4d",
+      "bytes": 3043
+    },
+    {
+      "file": "src/honey-startup.js",
+      "input": "suite/src/honey-startup.js",
+      "originalSha256": "8ec292b2e5ca9131aa87e18f492be4f35c6e282a64a7ec6b37018e925535a904",
+      "sha256": "8ec292b2e5ca9131aa87e18f492be4f35c6e282a64a7ec6b37018e925535a904",
+      "bytes": 5264
+    },
+    {
+      "file": "src/honey-video/index.html",
+      "input": "suite/src/honey-video/index.html",
+      "originalSha256": "8e77d0034f4fa59bec323e876b7b139a903ed38dd1a1dd1bc3d37cb7984ce08f",
+      "sha256": "8e77d0034f4fa59bec323e876b7b139a903ed38dd1a1dd1bc3d37cb7984ce08f",
+      "bytes": 884
+    },
+    {
+      "file": "src/honey-video/player.js",
+      "input": "suite/src/honey-video/player.js",
+      "originalSha256": "ea1ac903706f3d6a8f621b3fa29e77ccdcda61df430aa0b0f12db72402ef1eb0",
+      "sha256": "ea1ac903706f3d6a8f621b3fa29e77ccdcda61df430aa0b0f12db72402ef1eb0",
+      "bytes": 10047
+    },
+    {
+      "file": "src/PremiumAppUpdater.ps1",
+      "input": "suite/src/PremiumAppUpdater.ps1",
+      "originalSha256": "4c2b22663cd6288184616b7e8b4175721c41f1a3efd18f1f4820a06cd13b26a9",
+      "sha256": "4c2b22663cd6288184616b7e8b4175721c41f1a3efd18f1f4820a06cd13b26a9",
+      "bytes": 51052
+    },
+    {
+      "file": "src/PremiumAppUpdaterEntry.ps1",
+      "input": "suite/src/PremiumAppUpdaterEntry.ps1",
+      "originalSha256": "a4bc5f0db0a8eb2975cd0f0b08a8492b47ddf63b1428629a4b4d4108dbf4b0cb",
+      "sha256": "a4bc5f0db0a8eb2975cd0f0b08a8492b47ddf63b1428629a4b4d4108dbf4b0cb",
+      "bytes": 2403
+    },
+    {
+      "file": "src/PremiumAppUpdaterForeground.cs",
+      "input": "suite/src/PremiumAppUpdaterForeground.cs",
+      "originalSha256": "c09e2de4ada264a221f064fe9a648c29a98fe795086969c8b5eb4ed7668005ea",
+      "sha256": "c09e2de4ada264a221f064fe9a648c29a98fe795086969c8b5eb4ed7668005ea",
+      "bytes": 19095
+    },
+    {
+      "file": "src/PremiumAppUpdaterWorker.ps1",
+      "input": "suite/src/PremiumAppUpdaterWorker.ps1",
+      "originalSha256": "6ee851511afe3b89e54d520590df9ad13542c8aba2ff9bdde084e67e631096ed",
+      "sha256": "6ee851511afe3b89e54d520590df9ad13542c8aba2ff9bdde084e67e631096ed",
+      "bytes": 4456
+    },
+    {
+      "file": "src/PremiumAssemblyInfo.cs",
+      "input": "suite/src/PremiumAssemblyInfo.cs",
+      "originalSha256": "d0c49d02b155e5f7efd5de25e9cf5a8515cddbb4c29ada3b4d44371d559988cb",
+      "sha256": "d0c49d02b155e5f7efd5de25e9cf5a8515cddbb4c29ada3b4d44371d559988cb",
+      "bytes": 621
+    },
+    {
+      "file": "src/PremiumCacheCleanup.ps1",
+      "input": "suite/src/PremiumCacheCleanup.ps1",
+      "originalSha256": "ded7754089f11f484c55c28946f65a9f272e81bb19ea6063449cb94a7abeddb0",
+      "sha256": "ded7754089f11f484c55c28946f65a9f272e81bb19ea6063449cb94a7abeddb0",
+      "bytes": 30713
+    },
+    {
+      "file": "src/PremiumChildRuntimeGuard.ps1.txt",
+      "input": "suite/src/PremiumChildRuntimeGuard.ps1.txt",
+      "originalSha256": "cb9a3274fb8358d07f61c545dc9639b5aaf5b051fe1e678aac272fb5bcfd0c8d",
+      "sha256": "cb9a3274fb8358d07f61c545dc9639b5aaf5b051fe1e678aac272fb5bcfd0c8d",
+      "bytes": 10422
+    },
+    {
+      "file": "src/PremiumCleanupWorkspace.ps1",
+      "input": "suite/src/PremiumCleanupWorkspace.ps1",
+      "originalSha256": "8ef2fbb2af4a0f45f82c2827263e239acfd50e4a2f5df39f14652353aee11c0d",
+      "sha256": "8ef2fbb2af4a0f45f82c2827263e239acfd50e4a2f5df39f14652353aee11c0d",
+      "bytes": 83995
+    },
+    {
+      "file": "src/PremiumDashboardSnapshot.cs",
+      "input": "suite/src/PremiumDashboardSnapshot.cs",
+      "originalSha256": "3d730b8001b2ac3c3d057695194c6cd7fa53e6de0e9f5700bfb084964bebe48a",
+      "sha256": "3d730b8001b2ac3c3d057695194c6cd7fa53e6de0e9f5700bfb084964bebe48a",
+      "bytes": 16866
+    },
+    {
+      "file": "src/PremiumDebloatAction.ps1",
+      "input": "suite/src/PremiumDebloatAction.ps1",
+      "originalSha256": "f88b9475b5de2e272d24597d5e67b8c23014df5ca226772c8234ebe8b0864bcb",
+      "sha256": "f88b9475b5de2e272d24597d5e67b8c23014df5ca226772c8234ebe8b0864bcb",
+      "bytes": 34356
+    },
+    {
+      "file": "src/PremiumGatewayCli.ps1",
+      "input": "suite/src/PremiumGatewayCli.ps1",
+      "originalSha256": "a7d22df914b0e9f0728e9337c59672581d50cc787707a966a06651eb3b60e57b",
+      "sha256": "a7d22df914b0e9f0728e9337c59672581d50cc787707a966a06651eb3b60e57b",
+      "bytes": 75230
+    },
+    {
+      "file": "src/PremiumGpuAccessGuard.ps1",
+      "input": "suite/src/PremiumGpuAccessGuard.ps1",
+      "originalSha256": "486f11ebb918cfeb0ee890b2aa51007ceeee31372df8ebb10e10a7ee3d87b626",
+      "sha256": "486f11ebb918cfeb0ee890b2aa51007ceeee31372df8ebb10e10a7ee3d87b626",
+      "bytes": 1110
+    },
+    {
+      "file": "src/PremiumGpuAction.ps1",
+      "input": "suite/src/PremiumGpuAction.ps1",
+      "originalSha256": "e4d22d923d9e4eb2f761f3a75b05ae14530e249e192ff3a801c8f77e176c5e42",
+      "sha256": "e4d22d923d9e4eb2f761f3a75b05ae14530e249e192ff3a801c8f77e176c5e42",
+      "bytes": 21089
+    },
+    {
+      "file": "src/PremiumGpuAdvancedPreview.ps1",
+      "input": "suite/src/PremiumGpuAdvancedPreview.ps1",
+      "originalSha256": "ff22abd50d56d9393db1ac1f7d2242c2c07c937d41ce85b3c1a0db8e6c86ca55",
+      "sha256": "ff22abd50d56d9393db1ac1f7d2242c2c07c937d41ce85b3c1a0db8e6c86ca55",
+      "bytes": 4748
+    },
+    {
+      "file": "src/PremiumGpuApplicationRestore.ps1",
+      "input": "suite/src/PremiumGpuApplicationRestore.ps1",
+      "originalSha256": "67d6878eaa3d4f2da4e230e9515caf7fe93ea1995c80b802db1b70d531745f74",
+      "sha256": "67d6878eaa3d4f2da4e230e9515caf7fe93ea1995c80b802db1b70d531745f74",
+      "bytes": 15245
+    },
+    {
+      "file": "src/PremiumGpuBackgroundInit.ps1",
+      "input": "suite/src/PremiumGpuBackgroundInit.ps1",
+      "originalSha256": "74a2915b468224d3d8824e11a998ce5889bf8e690c152b3ab0b22e9258e9f174",
+      "sha256": "74a2915b468224d3d8824e11a998ce5889bf8e690c152b3ab0b22e9258e9f174",
+      "bytes": 70175
+    },
+    {
+      "file": "src/PremiumGpuBackup.ps1",
+      "input": "suite/src/PremiumGpuBackup.ps1",
+      "originalSha256": "4cdd4fa34752f55843471782aefc5c4e24346b33154f6d1deede5a9d733285cc",
+      "sha256": "4cdd4fa34752f55843471782aefc5c4e24346b33154f6d1deede5a9d733285cc",
+      "bytes": 47657
+    },
+    {
+      "file": "src/PremiumGpuBackupWorker.ps1",
+      "input": "suite/src/PremiumGpuBackupWorker.ps1",
+      "originalSha256": "96570827dac1f81ed6137f5c3d75081246eaa28ad1dec67dd38bd96f1a2ccf92",
+      "sha256": "96570827dac1f81ed6137f5c3d75081246eaa28ad1dec67dd38bd96f1a2ccf92",
+      "bytes": 5680
+    },
+    {
+      "file": "src/PremiumGpuBo7Verification.ps1",
+      "input": "suite/src/PremiumGpuBo7Verification.ps1",
+      "originalSha256": "b99b3bb1636086c778070e39f5e4bb16d6ec66f2aa977b34f9ff95a1d7fefc6e",
+      "sha256": "b99b3bb1636086c778070e39f5e4bb16d6ec66f2aa977b34f9ff95a1d7fefc6e",
+      "bytes": 23088
+    },
+    {
+      "file": "src/PremiumGpuCompanionRestore.ps1",
+      "input": "suite/src/PremiumGpuCompanionRestore.ps1",
+      "originalSha256": "680b2267dba366cdf4422c96d5371e928002c69b8e25f343ac404ed78f108243",
+      "sha256": "680b2267dba366cdf4422c96d5371e928002c69b8e25f343ac404ed78f108243",
+      "bytes": 5152
+    },
+    {
+      "file": "src/PremiumGpuDduSettings.ps1",
+      "input": "suite/src/PremiumGpuDduSettings.ps1",
+      "originalSha256": "6eb00847db4b80ce601cb3f6004275a7f6170203e7e2ebae8c72891d75817206",
+      "sha256": "6eb00847db4b80ce601cb3f6004275a7f6170203e7e2ebae8c72891d75817206",
+      "bytes": 8070
+    },
+    {
+      "file": "src/PremiumGpuDisplayCapture.cs",
+      "input": "suite/src/PremiumGpuDisplayCapture.cs",
+      "originalSha256": "00f445ff69b56a0d693a13e943e942372b4a0501a3fee3b21d9abeca39512abf",
+      "sha256": "00f445ff69b56a0d693a13e943e942372b4a0501a3fee3b21d9abeca39512abf",
+      "bytes": 20318
+    },
+    {
+      "file": "src/PremiumGpuDisplayRestore.ps1",
+      "input": "suite/src/PremiumGpuDisplayRestore.ps1",
+      "originalSha256": "48f1f8dad919284268763cca0b90f04c9743aa0a2719bee838d4fb71afa9ddf2",
+      "sha256": "48f1f8dad919284268763cca0b90f04c9743aa0a2719bee838d4fb71afa9ddf2",
+      "bytes": 5472
+    },
+    {
+      "file": "src/PremiumGpuDriverChoice.ps1",
+      "input": "suite/src/PremiumGpuDriverChoice.ps1",
+      "originalSha256": "9ecc3cbe7061f5e4e65ea666699dbe3e08bb957f9994ec8c0a8dfdf1f7ea2ad4",
+      "sha256": "9ecc3cbe7061f5e4e65ea666699dbe3e08bb957f9994ec8c0a8dfdf1f7ea2ad4",
+      "bytes": 13080
+    },
+    {
+      "file": "src/PremiumGpuDriverRestore.ps1",
+      "input": "suite/src/PremiumGpuDriverRestore.ps1",
+      "originalSha256": "16d23e9eaec78b03aede1b201c9305130a5c5425824ec404a4ac630c1014bbe9",
+      "sha256": "16d23e9eaec78b03aede1b201c9305130a5c5425824ec404a4ac630c1014bbe9",
+      "bytes": 6526
+    },
+    {
+      "file": "src/PremiumGpuInstallDisplayModes.cs",
+      "input": "suite/src/PremiumGpuInstallDisplayModes.cs",
+      "originalSha256": "528c132e32762970598e91e0b04dc0b85e9bc8e443ed4870998079fa35fd88d0",
+      "sha256": "528c132e32762970598e91e0b04dc0b85e9bc8e443ed4870998079fa35fd88d0",
+      "bytes": 69002
+    },
+    {
+      "file": "src/PremiumGpuInstallDisplayModes.ps1",
+      "input": "suite/src/PremiumGpuInstallDisplayModes.ps1",
+      "originalSha256": "e02c7263d5d1673194106d9beac4d3cb5ba0a5f3ae44dca70e064f05e2d1140b",
+      "sha256": "e02c7263d5d1673194106d9beac4d3cb5ba0a5f3ae44dca70e064f05e2d1140b",
+      "bytes": 11203
+    },
+    {
+      "file": "src/PremiumGpuLogCleanup.ps1",
+      "input": "suite/src/PremiumGpuLogCleanup.ps1",
+      "originalSha256": "d17a604c510a1edd73d3fed83f10afcab217e6de16de020aeb6f5db739722f70",
+      "sha256": "d17a604c510a1edd73d3fed83f10afcab217e6de16de020aeb6f5db739722f70",
+      "bytes": 13707
+    },
+    {
+      "file": "src/PremiumGpuNpiPackage.ps1",
+      "input": "suite/src/PremiumGpuNpiPackage.ps1",
+      "originalSha256": "fda6b3c2ea2f4b1b1e894a369369220117875463d648e3787a083c3996c6ca40",
+      "sha256": "fda6b3c2ea2f4b1b1e894a369369220117875463d648e3787a083c3996c6ca40",
+      "bytes": 5272
+    },
+    {
+      "file": "src/PremiumGpuProfileImport.ps1",
+      "input": "suite/src/PremiumGpuProfileImport.ps1",
+      "originalSha256": "a1048c1307e6429657bf7d98effa651372a9691a89786affaa791dc379fad890",
+      "sha256": "a1048c1307e6429657bf7d98effa651372a9691a89786affaa791dc379fad890",
+      "bytes": 8164
+    },
+    {
+      "file": "src/PremiumGpuProfileRecovery.ps1",
+      "input": "suite/src/PremiumGpuProfileRecovery.ps1",
+      "originalSha256": "630d7ae3808bec14d1865b2a5920df485e0e341c99ee98080d9ba31ba6d662f7",
+      "sha256": "630d7ae3808bec14d1865b2a5920df485e0e341c99ee98080d9ba31ba6d662f7",
+      "bytes": 5909
+    },
+    {
+      "file": "src/PremiumGpuProfileRestore.ps1",
+      "input": "suite/src/PremiumGpuProfileRestore.ps1",
+      "originalSha256": "73e66ed2aac85c45bae3687ac7285dd5be518f0f8df9447e4486451128b6e49c",
+      "sha256": "73e66ed2aac85c45bae3687ac7285dd5be518f0f8df9447e4486451128b6e49c",
+      "bytes": 5216
+    },
+    {
+      "file": "src/PremiumGpuProfileVerification.ps1",
+      "input": "suite/src/PremiumGpuProfileVerification.ps1",
+      "originalSha256": "80424e13ede17d9ada60ee509b259ed08222d151dcc768cc68ec429bffd5a002",
+      "sha256": "80424e13ede17d9ada60ee509b259ed08222d151dcc768cc68ec429bffd5a002",
+      "bytes": 6373
+    },
+    {
+      "file": "src/PremiumGpuRecoveryCoordinator.ps1",
+      "input": "suite/src/PremiumGpuRecoveryCoordinator.ps1",
+      "originalSha256": "ac49362d2afb17c9f65ca89ca74a6c2a5035a1864d1a163f209e2c76efbb1ac3",
+      "sha256": "ac49362d2afb17c9f65ca89ca74a6c2a5035a1864d1a163f209e2c76efbb1ac3",
+      "bytes": 9853
+    },
+    {
+      "file": "src/PremiumGpuRecoveryJournal.ps1",
+      "input": "suite/src/PremiumGpuRecoveryJournal.ps1",
+      "originalSha256": "8f94a827919523b005be2ea664799ee8848e75e6021eb580edba18aa42a2f9ab",
+      "sha256": "8f94a827919523b005be2ea664799ee8848e75e6021eb580edba18aa42a2f9ab",
+      "bytes": 6353
+    },
+    {
+      "file": "src/PremiumGpuRecoveryResources.ps1",
+      "input": "suite/src/PremiumGpuRecoveryResources.ps1",
+      "originalSha256": "30d2a395a0429198e78436fbae18b6ee0abead2808197eab3774ad088056cd7c",
+      "sha256": "30d2a395a0429198e78436fbae18b6ee0abead2808197eab3774ad088056cd7c",
+      "bytes": 8339
+    },
+    {
+      "file": "src/PremiumGpuRegistryRestore.ps1",
+      "input": "suite/src/PremiumGpuRegistryRestore.ps1",
+      "originalSha256": "07b00e7fdee4101bb2ea135766e1c168a7053c6f9b17bb1b11396d85fe3ea670",
+      "sha256": "07b00e7fdee4101bb2ea135766e1c168a7053c6f9b17bb1b11396d85fe3ea670",
+      "bytes": 12760
+    },
+    {
+      "file": "src/PremiumGpuRollback.ps1",
+      "input": "suite/src/PremiumGpuRollback.ps1",
+      "originalSha256": "bbd0e370a67794306cb3f978d960165ee0eb5496dc1cbdef6f15d51a44a75954",
+      "sha256": "bbd0e370a67794306cb3f978d960165ee0eb5496dc1cbdef6f15d51a44a75954",
+      "bytes": 26721
+    },
+    {
+      "file": "src/PremiumGpuScalingOverride.cs",
+      "input": "suite/src/PremiumGpuScalingOverride.cs",
+      "originalSha256": "80b69052a193735e572c5dd56dc7534393d637b1fcff928b54caa8304dde5383",
+      "sha256": "80b69052a193735e572c5dd56dc7534393d637b1fcff928b54caa8304dde5383",
+      "bytes": 24916
+    },
+    {
+      "file": "src/PremiumGpuServices.ps1",
+      "input": "suite/src/PremiumGpuServices.ps1",
+      "originalSha256": "a0a9496f3c1b784a42e0ee12e1b416c0ba525278e5e75be6c21fd8712a87667c",
+      "sha256": "a0a9496f3c1b784a42e0ee12e1b416c0ba525278e5e75be6c21fd8712a87667c",
+      "bytes": 7886
+    },
+    {
+      "file": "src/PremiumGpuStandaloneProfile.ps1",
+      "input": "suite/src/PremiumGpuStandaloneProfile.ps1",
+      "originalSha256": "6c2f9d035fa42c2cb63afa04d5a7116b0060cbdc4e4766ac382f5a7df206eb1a",
+      "sha256": "6c2f9d035fa42c2cb63afa04d5a7116b0060cbdc4e4766ac382f5a7df206eb1a",
+      "bytes": 1058
+    },
+    {
+      "file": "src/PremiumGpuStateCapture.ps1",
+      "input": "suite/src/PremiumGpuStateCapture.ps1",
+      "originalSha256": "9028ade4fea8cb527ba9b537fcb6e7b222c92df30d41016e633771191845c591",
+      "sha256": "9028ade4fea8cb527ba9b537fcb6e7b222c92df30d41016e633771191845c591",
+      "bytes": 9367
+    },
+    {
+      "file": "src/PremiumGpuUpdatePause.ps1",
+      "input": "suite/src/PremiumGpuUpdatePause.ps1",
+      "originalSha256": "de2ec92ba2fe3e488b203bd1ddc16c5e493179b656bec99fd35c05fc96adb094",
+      "sha256": "de2ec92ba2fe3e488b203bd1ddc16c5e493179b656bec99fd35c05fc96adb094",
+      "bytes": 5362
+    },
+    {
+      "file": "src/PremiumHeadlessCommon.ps1",
+      "input": "suite/src/PremiumHeadlessCommon.ps1",
+      "originalSha256": "959bcc48f8a330309428c4bbbf38e6701b5530e5d96f0a94f5f9b0ce6a3aca07",
+      "sha256": "959bcc48f8a330309428c4bbbf38e6701b5530e5d96f0a94f5f9b0ce6a3aca07",
+      "bytes": 32925
+    },
+    {
+      "file": "src/PremiumIslcAction.ps1",
+      "input": "suite/src/PremiumIslcAction.ps1",
+      "originalSha256": "97686c6f5bf492ce9a716e9ead183cd04d0ea3e4b17e7d58b7f1893574a496d3",
+      "sha256": "97686c6f5bf492ce9a716e9ead183cd04d0ea3e4b17e7d58b7f1893574a496d3",
+      "bytes": 16386
+    },
+    {
+      "file": "src/PremiumNvProgress.ps1",
+      "input": "suite/src/PremiumNvProgress.ps1",
+      "originalSha256": "83a53e6c7cc4539bf64aa98fd2c553a859a9ac7805d5f399ebe6d33b6bb67ee8",
+      "sha256": "83a53e6c7cc4539bf64aa98fd2c553a859a9ac7805d5f399ebe6d33b6bb67ee8",
+      "bytes": 9633
+    },
+    {
+      "file": "src/PremiumPackageIntegrity.cs",
+      "input": "suite/src/PremiumPackageIntegrity.cs",
+      "originalSha256": "6cb6f09a23286b665e8ee5e708fc6297386ed5964f9753a876ff3f1c111ff3fa",
+      "sha256": "6cb6f09a23286b665e8ee5e708fc6297386ed5964f9753a876ff3f1c111ff3fa",
+      "bytes": 23662
+    },
+    {
+      "file": "src/PremiumPersonalGroups.ps1",
+      "input": "suite/src/PremiumPersonalGroups.ps1",
+      "originalSha256": "565238c9929f7e575b4989e06d159c802e12e67144206013d046649712f2765d",
+      "sha256": "565238c9929f7e575b4989e06d159c802e12e67144206013d046649712f2765d",
+      "bytes": 17672
+    },
+    {
+      "file": "src/PremiumPersonalIpv6.ps1",
+      "input": "suite/src/PremiumPersonalIpv6.ps1",
+      "originalSha256": "73cd45b2df78140494b7ea1a5e40c589f973aab2ea80b1a892a9cab527e17bf4",
+      "sha256": "73cd45b2df78140494b7ea1a5e40c589f973aab2ea80b1a892a9cab527e17bf4",
+      "bytes": 5167
+    },
+    {
+      "file": "src/PremiumPersonalPreferences.ps1",
+      "input": "suite/src/PremiumPersonalPreferences.ps1",
+      "originalSha256": "45df91332fb01da4b19aa801957012d782aa4ade884cf9bcd4a2370793415e75",
+      "sha256": "45df91332fb01da4b19aa801957012d782aa4ade884cf9bcd4a2370793415e75",
+      "bytes": 6042
+    },
+    {
+      "file": "src/PremiumPersonalSettingsV2.ps1",
+      "input": "suite/src/PremiumPersonalSettingsV2.ps1",
+      "originalSha256": "b4ff5e8dfbe3789798389ffda4596e7de46d73203476beca64225ad72a1344ae",
+      "sha256": "b4ff5e8dfbe3789798389ffda4596e7de46d73203476beca64225ad72a1344ae",
+      "bytes": 115648
+    },
+    {
+      "file": "src/PremiumRepairVerdicts.ps1",
+      "input": "suite/src/PremiumRepairVerdicts.ps1",
+      "originalSha256": "2706cea8cd00420b0644378c4177f978b3e24ae3524c29a0c5fb221345c3c823",
+      "sha256": "2706cea8cd00420b0644378c4177f978b3e24ae3524c29a0c5fb221345c3c823",
+      "bytes": 4713
+    },
+    {
+      "file": "src/PremiumScheduledTasks.ps1",
+      "input": "suite/src/PremiumScheduledTasks.ps1",
+      "originalSha256": "7250f79904b01ec42f13e618fcb3d1be18ef776f641a014f7ea38b3837ece625",
+      "sha256": "7250f79904b01ec42f13e618fcb3d1be18ef776f641a014f7ea38b3837ece625",
+      "bytes": 5854
+    },
+    {
+      "file": "src/PremiumShell.cs",
+      "input": "suite/src/PremiumShell.cs",
+      "originalSha256": "6579d28c5dce9d145adbebed2d0ad3102c49ffe22622c9d9c5d94b77ddce84d0",
+      "sha256": "6579d28c5dce9d145adbebed2d0ad3102c49ffe22622c9d9c5d94b77ddce84d0",
+      "bytes": 157299
+    },
+    {
+      "file": "src/PremiumStartupApps.ps1",
+      "input": "suite/src/PremiumStartupApps.ps1",
+      "originalSha256": "2fa73328914d26617d4cf12918079c1cc447f435211ae4c22eb1706595ad93d0",
+      "sha256": "2fa73328914d26617d4cf12918079c1cc447f435211ae4c22eb1706595ad93d0",
+      "bytes": 6674
+    },
+    {
+      "file": "src/PremiumUpdateHash.ps1",
+      "input": "suite/src/PremiumUpdateHash.ps1",
+      "originalSha256": "5a17bf9e2ab004adb50d4112c0eb68bc5c1765eb1356a3d7cbcf47597094bfd2",
+      "sha256": "5a17bf9e2ab004adb50d4112c0eb68bc5c1765eb1356a3d7cbcf47597094bfd2",
+      "bytes": 1638
+    },
+    {
+      "file": "src/PremiumUpdateHelper.ps1",
+      "input": "suite/src/PremiumUpdateHelper.ps1",
+      "originalSha256": "6dc20ed8d7b84f5dc4460608654a403cb3cf730b7e164714fadf2918c74be9d3",
+      "sha256": "6dc20ed8d7b84f5dc4460608654a403cb3cf730b7e164714fadf2918c74be9d3",
+      "bytes": 12489
+    },
+    {
+      "file": "src/PremiumV3Startup.cs",
+      "input": "suite/src/PremiumV3Startup.cs",
+      "originalSha256": "95e8a39ef254b90de11626945c80b155d8d7527377b1fe92352a933cf2bf10b7",
+      "sha256": "95e8a39ef254b90de11626945c80b155d8d7527377b1fe92352a933cf2bf10b7",
+      "bytes": 82292
+    },
+    {
+      "file": "src/PremiumValorantChecker.ps1",
+      "input": "suite/src/PremiumValorantChecker.ps1",
+      "originalSha256": "f35ab09b0f1fb80a6c56c78152299ce8e4290e3003ab7f17ac3e59ea1793bab3",
+      "sha256": "f35ab09b0f1fb80a6c56c78152299ce8e4290e3003ab7f17ac3e59ea1793bab3",
+      "bytes": 73846
+    },
+    {
+      "file": "src/PremiumValorantCompatibility.ps1",
+      "input": "suite/src/PremiumValorantCompatibility.ps1",
+      "originalSha256": "c08e0b13378971a68924ecc086252bf030d5742fd3588efb14ea9b39393899c8",
+      "sha256": "c08e0b13378971a68924ecc086252bf030d5742fd3588efb14ea9b39393899c8",
+      "bytes": 19292
+    },
+    {
+      "file": "src/PremiumVirtualizationControl.ps1",
+      "input": "suite/src/PremiumVirtualizationControl.ps1",
+      "originalSha256": "9b424559b3124ca9218d407af3ddfcfe8df7f48ec5aeae38226c5498b3e8e03a",
+      "sha256": "9b424559b3124ca9218d407af3ddfcfe8df7f48ec5aeae38226c5498b3e8e03a",
+      "bytes": 23090
+    },
+    {
+      "file": "src/PremiumWindowsAction.ps1",
+      "input": "suite/src/PremiumWindowsAction.ps1",
+      "originalSha256": "9b8699ff7b18f0e9b13d1a21324ac8682eb5d8b4d291511229937469b7c75648",
+      "sha256": "9b8699ff7b18f0e9b13d1a21324ac8682eb5d8b4d291511229937469b7c75648",
+      "bytes": 52590
+    },
+    {
+      "file": "src/PremiumWindowsFreeActions.ps1",
+      "input": "suite/src/PremiumWindowsFreeActions.ps1",
+      "originalSha256": "2b6a6d1b6481aa54cba203a4ef765264ff5cb458a5c0e8c8492a8f028325b76a",
+      "sha256": "2b6a6d1b6481aa54cba203a4ef765264ff5cb458a5c0e8c8492a8f028325b76a",
+      "bytes": 510
+    },
+    {
+      "file": "src/PremiumWindowsPreferences.ps1",
+      "input": "suite/src/PremiumWindowsPreferences.ps1",
+      "originalSha256": "9414418c04f759f4772efe567f18336ddc40b7de409ed78c7bf4efbcc42abe60",
+      "sha256": "9414418c04f759f4772efe567f18336ddc40b7de409ed78c7bf4efbcc42abe60",
+      "bytes": 39527
+    },
+    {
+      "file": "src/repair-scripts/18_Dism_RestoreHealth_SOLO.ps1",
+      "input": "suite/src/repair-scripts/18_Dism_RestoreHealth_SOLO.ps1",
+      "originalSha256": "f0bd65c79ccf2850621e747b0e431c352d87018fad3665cb74097fe675da8b59",
+      "sha256": "f0bd65c79ccf2850621e747b0e431c352d87018fad3665cb74097fe675da8b59",
+      "bytes": 3513
+    },
+    {
+      "file": "src/repair-scripts/19_SFC_Scannow_SOLO.ps1",
+      "input": "suite/src/repair-scripts/19_SFC_Scannow_SOLO.ps1",
+      "originalSha256": "aa4c152923de6a521312f32ab9f0876eb2c757f823f70812200bd3a48de9693d",
+      "sha256": "aa4c152923de6a521312f32ab9f0876eb2c757f823f70812200bd3a48de9693d",
+      "bytes": 2238
+    },
+    {
+      "file": "src/hardware/SessionModels.cs",
+      "input": "workspace/projects/TaC9-X3D-Core-Tester/src/SessionModels.cs",
+      "originalSha256": "f0350f42ee5bf7ffe46d973633015d754ef847bf8ac4e394a9d661815271141b",
+      "sha256": "f0350f42ee5bf7ffe46d973633015d754ef847bf8ac4e394a9d661815271141b",
+      "bytes": 3265
+    },
+    {
+      "file": "src/hardware/CpuSensorPolicy.cs",
+      "input": "workspace/projects/TaC9-X3D-Core-Tester/src/CpuSensorPolicy.cs",
+      "originalSha256": "c62628841cb740ea6f659c5e938dba90f888b359ce5cf804d65c5e5321f763f1",
+      "sha256": "c62628841cb740ea6f659c5e938dba90f888b359ce5cf804d65c5e5321f763f1",
+      "bytes": 9728
+    },
+    {
+      "file": "cod/src/app.manifest",
+      "input": "suite/cod-source/src/app.manifest",
+      "originalSha256": "0c6b628e17adcd323389380578df4072d91b2142e14d73c0f1ab2067652700bd",
+      "sha256": "0c6b628e17adcd323389380578df4072d91b2142e14d73c0f1ab2067652700bd",
+      "bytes": 1047
+    },
+    {
+      "file": "cod/src/AssemblyInfo.cs",
+      "input": "suite/cod-source/src/AssemblyInfo.cs",
+      "originalSha256": "c20e33fb16ca574ffdb34873868650bee3ce875f82cd4218d3047d9204c5f04f",
+      "sha256": "c20e33fb16ca574ffdb34873868650bee3ce875f82cd4218d3047d9204c5f04f",
+      "bytes": 554
+    },
+    {
+      "file": "cod/src/ConfigEngine.cs",
+      "input": "suite/cod-source/src/ConfigEngine.cs",
+      "originalSha256": "2870eb005dfb5497bf0f3b3807334b1b38ab88add51ad1ceb02f82e89b19dfef",
+      "sha256": "2870eb005dfb5497bf0f3b3807334b1b38ab88add51ad1ceb02f82e89b19dfef",
+      "bytes": 33821
+    },
+    {
+      "file": "cod/src/CpuWorkerPolicy.cs",
+      "input": "suite/cod-source/src/CpuWorkerPolicy.cs",
+      "originalSha256": "2b5048ecf4cd981f995bc4574847ea644cd135ba8121a2ec49102e71372b3804",
+      "sha256": "2b5048ecf4cd981f995bc4574847ea644cd135ba8121a2ec49102e71372b3804",
+      "bytes": 22137
+    },
+    {
+      "file": "cod/src/MainForm.cs",
+      "input": "suite/cod-source/src/MainForm.cs",
+      "originalSha256": "b96e134975ed536addadfd2c7ce92393527db7cc770def7dd6fb57e81f228f42",
+      "sha256": "b96e134975ed536addadfd2c7ce92393527db7cc770def7dd6fb57e81f228f42",
+      "bytes": 38903
+    },
+    {
+      "file": "cod/src/PathDiscovery.cs",
+      "input": "suite/cod-source/src/PathDiscovery.cs",
+      "originalSha256": "7e465f8ca9d9a06aafa821cb8fb708e0bc5d756d46f023fd2c63521d5546e696",
+      "sha256": "7e465f8ca9d9a06aafa821cb8fb708e0bc5d756d46f023fd2c63521d5546e696",
+      "bytes": 29352
+    },
+    {
+      "file": "cod/src/PayloadProvider.cs",
+      "input": "suite/cod-source/src/PayloadProvider.cs",
+      "originalSha256": "9fac8799c33f393705decf13fb590f4c9989bec6dcfb05695b3818f39837dc14",
+      "sha256": "9fac8799c33f393705decf13fb590f4c9989bec6dcfb05695b3818f39837dc14",
+      "bytes": 11373
+    },
+    {
+      "file": "cod/src/PremiumCommand.cs",
+      "input": "suite/cod-source/src/PremiumCommand.cs",
+      "originalSha256": "41c6cceb853b8ec6c654bd419a948794bf8ef37c24b850cce682ad112949faaa",
+      "sha256": "41c6cceb853b8ec6c654bd419a948794bf8ef37c24b850cce682ad112949faaa",
+      "bytes": 18871
+    },
+    {
+      "file": "cod/src/ProductInfo.cs",
+      "input": "suite/cod-source/src/ProductInfo.cs",
+      "originalSha256": "8480680760bec683038ed138d0e3f61a86b19adfde11e84a50435c7d0fb4412f",
+      "sha256": "8480680760bec683038ed138d0e3f61a86b19adfde11e84a50435c7d0fb4412f",
+      "bytes": 3423
+    },
+    {
+      "file": "cod/src/Program.cs",
+      "input": "suite/cod-source/src/Program.cs",
+      "originalSha256": "3ea44a1f865892ef4d6639edd7e82ee95ef9eeea6ce73eaef8c96f6b335fafa3",
+      "sha256": "3ea44a1f865892ef4d6639edd7e82ee95ef9eeea6ce73eaef8c96f6b335fafa3",
+      "bytes": 3292
+    },
+    {
+      "file": "cod/tests/CpuWorkerPolicyTests.cs",
+      "input": "suite/cod-source/tests/CpuWorkerPolicyTests.cs",
+      "originalSha256": "b1860ceed5d11c87dd9cd24f85962113305f1205722e56acbbf72a4ef504e114",
+      "sha256": "b1860ceed5d11c87dd9cd24f85962113305f1205722e56acbbf72a4ef504e114",
+      "bytes": 23540
+    },
+    {
+      "file": "cod/tests/Mw4RetailTests.cs",
+      "input": "suite/cod-source/tests/Mw4RetailTests.cs",
+      "originalSha256": "83c87735fa67e9b22bf59ebd67e435b591b2b6e68bec2573553614e11d4ef453",
+      "sha256": "83c87735fa67e9b22bf59ebd67e435b591b2b6e68bec2573553614e11d4ef453",
+      "bytes": 51060
+    },
+    {
+      "file": "cod/tests/ShaderCachePathTests.cs",
+      "input": "suite/cod-source/tests/ShaderCachePathTests.cs",
+      "originalSha256": "4528f7be3d57ef171653a8c7cc4182e29dc1f1c721568771c1cc78bb6fc01e21",
+      "sha256": "4528f7be3d57ef171653a8c7cc4182e29dc1f1c721568771c1cc78bb6fc01e21",
+      "bytes": 20129
+    },
+    {
+      "file": "cod/tests/TestHarness.cs",
+      "input": "suite/cod-source/tests/TestHarness.cs",
+      "originalSha256": "e5034c6f9874d8bc967fd122828cc3e6c56c433ecd760e3c92295a05e5f5f378",
+      "sha256": "e5034c6f9874d8bc967fd122828cc3e6c56c433ecd760e3c92295a05e5f5f378",
+      "bytes": 52281
+    },
+    {
+      "file": "cod/payload/s.1.1.bt.cod26.txt",
+      "input": "suite/cod-source/payload/s.1.1.bt.cod26.txt",
+      "originalSha256": "3b9893e68e5e479404f898935f76594c7b117dd7c7c786ed924375439513b4cd",
+      "sha256": "3b9893e68e5e479404f898935f76594c7b117dd7c7c786ed924375439513b4cd",
+      "bytes": 17753
+    },
+    {
+      "file": "cod/payload/s.1.0.cod26.txt",
+      "input": "suite/cod-source/payload/s.1.0.cod26.txt",
+      "originalSha256": "10240c6c7a6a50e7b305122df7db199cd086085ed8655a8104e6a93091d74c8c",
+      "sha256": "10240c6c7a6a50e7b305122df7db199cd086085ed8655a8104e6a93091d74c8c",
+      "bytes": 18276
+    },
+    {
+      "file": "cod/payload/s.1.0.cod25.txt0",
+      "input": "suite/cod-source/payload/s.1.0.cod25.txt0",
+      "originalSha256": "b9ae9d4327795bfec13b2ec1771dace9bc5f6da49fdcd85ac633e8d8d798fbe2",
+      "sha256": "b9ae9d4327795bfec13b2ec1771dace9bc5f6da49fdcd85ac633e8d8d798fbe2",
+      "bytes": 16143
+    },
+    {
+      "file": "cod/payload/s.1.0.cod25.txt1",
+      "input": "suite/cod-source/payload/s.1.0.cod25.txt1",
+      "originalSha256": "b9ae9d4327795bfec13b2ec1771dace9bc5f6da49fdcd85ac633e8d8d798fbe2",
+      "sha256": "b9ae9d4327795bfec13b2ec1771dace9bc5f6da49fdcd85ac633e8d8d798fbe2",
+      "bytes": 16143
+    },
+    {
+      "file": "cod/build.ps1",
+      "input": "suite/cod-source/build.ps1",
+      "originalSha256": "24aa691d538a36e41d07f3da71ffd63d40f7889fa440b1b334711063e3472613",
+      "sha256": "24aa691d538a36e41d07f3da71ffd63d40f7889fa440b1b334711063e3472613",
+      "bytes": 6102
+    },
+    {
+      "file": "src/app.manifest",
+      "input": "suite/app.manifest",
+      "originalSha256": "641374d195b5c67d07c1b5b899927a4310da70504b845d153b4b4d0e4bdb70f4",
+      "sha256": "641374d195b5c67d07c1b5b899927a4310da70504b845d153b4b4d0e4bdb70f4",
+      "bytes": 1122
+    },
+    {
+      "file": "build-tools/build-v3.ps1",
+      "input": "suite/build-v3.ps1",
+      "originalSha256": "550990d554952edb2eaaf2428382a715c159d3cf59aea827b91d5532865d2ee3",
+      "sha256": "550990d554952edb2eaaf2428382a715c159d3cf59aea827b91d5532865d2ee3",
+      "bytes": 27613
+    },
+    {
+      "file": "build-tools/build-premium-release.ps1",
+      "input": "suite/build-premium-release.ps1",
+      "originalSha256": "9c000414cbfd82642d699f68f04b1d28d0931a4e6a9da89038ae8d40a14c0ac1",
+      "sha256": "9c000414cbfd82642d699f68f04b1d28d0931a4e6a9da89038ae8d40a14c0ac1",
+      "bytes": 33735
+    },
+    {
+      "file": "build-tools/Stage-AdvancedRegistry.ps1",
+      "input": "suite/tools/Stage-AdvancedRegistry.ps1",
+      "originalSha256": "0c9ed90beaf8c97b83666fbd66b9dcbc50fae0ed47ccca8cc5165790a093817e",
+      "sha256": "0c9ed90beaf8c97b83666fbd66b9dcbc50fae0ed47ccca8cc5165790a093817e",
+      "bytes": 6153
+    },
+    {
+      "file": "build-tools/Stage-V3-AppUpdater.ps1",
+      "input": "suite/tools/Stage-V3-AppUpdater.ps1",
+      "originalSha256": "0de99333726028fa84d9a9e32b487d682454a0b5fc4bffac2c3eb78d95bee6cc",
+      "sha256": "0de99333726028fa84d9a9e32b487d682454a0b5fc4bffac2c3eb78d95bee6cc",
+      "bytes": 2901
+    },
+    {
+      "file": "build-tools/Stage-V3-Gpu.ps1",
+      "input": "suite/tools/Stage-V3-Gpu.ps1",
+      "originalSha256": "228026eaa513c4af2086eaa2c4a6d90990cc6b9e28aa5e9ec79650276978a0fd",
+      "sha256": "228026eaa513c4af2086eaa2c4a6d90990cc6b9e28aa5e9ec79650276978a0fd",
+      "bytes": 16660
+    },
+    {
+      "file": "build-tools/Stage-V3-Windows.ps1",
+      "input": "suite/tools/Stage-V3-Windows.ps1",
+      "originalSha256": "0e867f2e9de435deceb2d86006db0115d97a9d73f64f1a7f73872af86d36bc5e",
+      "sha256": "0e867f2e9de435deceb2d86006db0115d97a9d73f64f1a7f73872af86d36bc5e",
+      "bytes": 10677
+    },
+    {
+      "file": "build-tools/Stage-ValorantPersonal.ps1",
+      "input": "suite/tools/Stage-ValorantPersonal.ps1",
+      "originalSha256": "ea23785e94873f821fc9375b582258ea108be470fad6d25ccea610a857008d07",
+      "sha256": "ea23785e94873f821fc9375b582258ea108be470fad6d25ccea610a857008d07",
+      "bytes": 11620
+    },
+    {
+      "file": "build-tools/Stage-WindowsRepair.ps1",
+      "input": "suite/tools/Stage-WindowsRepair.ps1",
+      "originalSha256": "59e6c9fc7261472e0b6fb398d3c318853cc835838723a6e533224704c99956d8",
+      "sha256": "59e6c9fc7261472e0b6fb398d3c318853cc835838723a6e533224704c99956d8",
+      "bytes": 6537
+    },
+    {
+      "file": "build-tools/Stage-V3-Honey-Video.cjs",
+      "input": "suite/tools/Stage-V3-Honey-Video.cjs",
+      "originalSha256": "410950f7ff0ee7ebe28c6a0ca7731059b7f0dba3d2999c48129b4843fd86e9a2",
+      "sha256": "410950f7ff0ee7ebe28c6a0ca7731059b7f0dba3d2999c48129b4843fd86e9a2",
+      "bytes": 4471
+    },
+    {
+      "file": "build-tools/Stage-V3-Honey.cjs",
+      "input": "suite/tools/Stage-V3-Honey.cjs",
+      "originalSha256": "6eddf14282b91ec5941750bfa88ae98f3ef29e758ad68eb1d4a65b8d36db7065",
+      "sha256": "94b6e5a1bc4c03b58ae10209b3537f1ed1d4d6d002565a9705e613ba7ddd07d3",
+      "bytes": 21050,
+      "transformation": "public source redactions"
+    },
+    {
+      "file": "build-tools/Stage-V3-Three.cjs",
+      "input": "suite/tools/Stage-V3-Three.cjs",
+      "originalSha256": "0a25a1736903e6dadf879698630ef3567c285e19eb942b7713cc378000609193",
+      "sha256": "0a25a1736903e6dadf879698630ef3567c285e19eb942b7713cc378000609193",
+      "bytes": 2142
+    },
+    {
+      "file": "build-tools/New-TaC9ProtectedPackage.ps1",
+      "input": "suite/tools/New-TaC9ProtectedPackage.ps1",
+      "originalSha256": "309d264b9230e3ed9eca63b069033da5523c03ad02d9260aeed535a6d917b2f1",
+      "sha256": "309d264b9230e3ed9eca63b069033da5523c03ad02d9260aeed535a6d917b2f1",
+      "bytes": 8737
+    },
+    {
+      "file": "build-tools/Protect-TaC9Package.ps1",
+      "input": "suite/tools/Protect-TaC9Package.ps1",
+      "originalSha256": "4656ae836ff6f26279c1e3e430833927284321e87e33761381fae8f8d8d45feb",
+      "sha256": "4656ae836ff6f26279c1e3e430833927284321e87e33761381fae8f8d8d45feb",
+      "bytes": 7377
+    },
+    {
+      "file": "build-tools/Test-TaC9CustomerPackageSecrets.ps1",
+      "input": "suite/tools/Test-TaC9CustomerPackageSecrets.ps1",
+      "originalSha256": "c3ff14223ce9260b592a49620bd222b60c06e11f55560f4e1b3565b7d6bdd8f6",
+      "sha256": "c3ff14223ce9260b592a49620bd222b60c06e11f55560f4e1b3565b7d6bdd8f6",
+      "bytes": 4603
+    },
+    {
+      "file": "build-tools/Remove-TaC9TesterPayload.ps1",
+      "input": "suite/tools/Remove-TaC9TesterPayload.ps1",
+      "originalSha256": "9398501d7efc0f6dc650834e39acb885acec161d26d79cddb6d3524616130946",
+      "sha256": "9398501d7efc0f6dc650834e39acb885acec161d26d79cddb6d3524616130946",
+      "bytes": 1488
+    },
+    {
+      "file": "build-tools/Use-PremiumDebloatRemovalInventory.ps1",
+      "input": "suite/tools/Use-PremiumDebloatRemovalInventory.ps1",
+      "originalSha256": "d83894d14a74f399f9f0a3576d9161ccd47a6652ac0d7a1d1b39d1378c8752fb",
+      "sha256": "d83894d14a74f399f9f0a3576d9161ccd47a6652ac0d7a1d1b39d1378c8752fb",
+      "bytes": 927
+    },
+    {
+      "file": "build-tools/Add-TaC9PublicationNotices.ps1",
+      "input": "suite/tools/Add-TaC9PublicationNotices.ps1",
+      "originalSha256": "dc5486be30a136b06938e3ee1635da099b9ffd12db6b195228961ba05bb64bce",
+      "sha256": "dc5486be30a136b06938e3ee1635da099b9ffd12db6b195228961ba05bb64bce",
+      "bytes": 3221
+    },
+    {
+      "file": "build-tools/WindowsRepairExtraction.template.ps1",
+      "input": "suite/tools/WindowsRepairExtraction.template.ps1",
+      "originalSha256": "6fe8f0fa09bb361929ccbe8199a61e59198ab6d25d90056fcb2264481eaad6aa",
+      "sha256": "6fe8f0fa09bb361929ccbe8199a61e59198ab6d25d90056fcb2264481eaad6aa",
+      "bytes": 4025
+    },
+    {
+      "file": "build-tools/Update-EmbeddedWindowsScripts.ps1",
+      "input": "suite/tools/Update-EmbeddedWindowsScripts.ps1",
+      "originalSha256": "356467da7d1467bdb0d395ef0bc443aa37b4dcc8265c9b151cd2f3813534d108",
+      "sha256": "356467da7d1467bdb0d395ef0bc443aa37b4dcc8265c9b151cd2f3813534d108",
+      "bytes": 2246
+    },
+    {
+      "file": "build-tools/build-health-wordmark.py",
+      "input": "suite/tools/build-health-wordmark.py",
+      "originalSha256": "6a33c4b865180c5d666e04b4266b764b8c4047d867d82696b30c9846783d336d",
+      "sha256": "6a33c4b865180c5d666e04b4266b764b8c4047d867d82696b30c9846783d336d",
+      "bytes": 5507
+    },
+    {
+      "file": "build-tools/Build-SuiteLanguageCatalogs.cjs",
+      "input": "suite/tools/Build-SuiteLanguageCatalogs.cjs",
+      "originalSha256": "4684ead79b4165a4c15aa927f9fa5e9f69146c512400e67d7694552fb5151d40",
+      "sha256": "4684ead79b4165a4c15aa927f9fa5e9f69146c512400e67d7694552fb5151d40",
+      "bytes": 2104
+    },
+    {
+      "file": "build-tools/Extract-SuiteLanguageCatalog.cjs",
+      "input": "suite/tools/Extract-SuiteLanguageCatalog.cjs",
+      "originalSha256": "93bcdaa5f16ed0bb273b927e28f6bd435bb498e8be2298821fe82b0e1384c1f5",
+      "sha256": "93bcdaa5f16ed0bb273b927e28f6bd435bb498e8be2298821fe82b0e1384c1f5",
+      "bytes": 3653
+    },
+    {
+      "file": "build-tools/suite-language-templates.json",
+      "input": "suite/tools/suite-language-templates.json",
+      "originalSha256": "30d060babcb795e754a317d81700cbafeb98313cdfe86b2087b4b8d13d980165",
+      "sha256": "30d060babcb795e754a317d81700cbafeb98313cdfe86b2087b4b8d13d980165",
+      "bytes": 5785
+    },
+    {
+      "file": "build-tools/localization-deps/package.json",
+      "input": "suite/tools/localization-deps/package.json",
+      "originalSha256": "ea6b536bc467a932ef1af18cf7aba60f42b6013f22ca7d0ce5ddd60724dfe70d",
+      "sha256": "ea6b536bc467a932ef1af18cf7aba60f42b6013f22ca7d0ce5ddd60724dfe70d",
+      "bytes": 75
+    },
+    {
+      "file": "build-tools/localization-deps/package-lock.json",
+      "input": "suite/tools/localization-deps/package-lock.json",
+      "originalSha256": "1afdb3ca2611e9a1d211ac9df3977e4f9a396933ec1a6b252cb6c006b5783e7a",
+      "sha256": "1afdb3ca2611e9a1d211ac9df3977e4f9a396933ec1a6b252cb6c006b5783e7a",
+      "bytes": 1447
+    },
+    {
+      "file": "build-tools/honey-branding/package.json",
+      "input": "suite/tools/honey-branding/package.json",
+      "originalSha256": "e882a135cdca44b34403d7fdfd9c917bbc7f0e5fa7f7e60f2d27d691213e1325",
+      "sha256": "e882a135cdca44b34403d7fdfd9c917bbc7f0e5fa7f7e60f2d27d691213e1325",
+      "bytes": 155
+    },
+    {
+      "file": "build-tools/honey-branding/package-lock.json",
+      "input": "suite/tools/honey-branding/package-lock.json",
+      "originalSha256": "9ef8b2eaffe7b4c1a35f8998dda749c22ff9b5f1582a1b1fe362e120d30cc632",
+      "sha256": "9ef8b2eaffe7b4c1a35f8998dda749c22ff9b5f1582a1b1fe362e120d30cc632",
+      "bytes": 1546
+    },
+    {
+      "file": "build-tools/ui-build-dependencies/package.json",
+      "input": "workspace/tools/tac9-v3-build/package.json",
+      "originalSha256": "9ffc5c92fb0b9e1871b3f863f32dde3314416ee3b4447298c4e2be5ed8119cab",
+      "sha256": "9ffc5c92fb0b9e1871b3f863f32dde3314416ee3b4447298c4e2be5ed8119cab",
+      "bytes": 60
+    },
+    {
+      "file": "build-tools/ui-build-dependencies/package-lock.json",
+      "input": "workspace/tools/tac9-v3-build/package-lock.json",
+      "originalSha256": "165754aef09154d8005c49f67694586d88764ab1d44c014d51054a1b4b561403",
+      "sha256": "165754aef09154d8005c49f67694586d88764ab1d44c014d51054a1b4b561403",
+      "bytes": 483
+    },
+    {
+      "file": "build-tools/build_trim_traces.py",
+      "input": "reviewed-dependency/build_trim_traces.py",
+      "originalSha256": "0476fe5a5bb96e0a4b5713e8437c581ab70e0d3661e920f631f4412e2c805262",
+      "sha256": "0476fe5a5bb96e0a4b5713e8437c581ab70e0d3661e920f631f4412e2c805262",
+      "bytes": 5709
+    },
+    {
+      "file": "third-party/ps2exe/ps2exe-noextract.ps1",
+      "input": "workspace/build/tac9-ltsc25h2-8457-fat32-repair-2026-08/src/ps2exe-noextract.ps1",
+      "originalSha256": "d385be16107fd8b6a36e970cc9acceaca401f73aeed5a24d8c0690b0c998e099",
+      "sha256": "d385be16107fd8b6a36e970cc9acceaca401f73aeed5a24d8c0690b0c998e099",
+      "bytes": 103158
+    },
+    {
+      "file": "third-party/ps2exe/LICENSE.txt",
+      "input": "reviewed-dependency/PS2EXE-LICENSE.txt",
+      "originalSha256": "c37f4a8a1c826cb41b2e993b173daf4a2b82afd2efe5f33a444c3e5678266abb",
+      "sha256": "c37f4a8a1c826cb41b2e993b173daf4a2b82afd2efe5f33a444c3e5678266abb",
+      "bytes": 3283
+    },
+    {
+      "file": "ui/assets/app-updater-languages.js",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/app-updater-languages.js",
+      "originalSha256": "f15870d4a3cfc180fc8ef99b1d07a42759a1cc00068963c8795af5763752ffdd",
+      "sha256": "f15870d4a3cfc180fc8ef99b1d07a42759a1cc00068963c8795af5763752ffdd",
+      "bytes": 23407
+    },
+    {
+      "file": "ui/assets/cleanup-languages.js",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/cleanup-languages.js",
+      "originalSha256": "39221ea74f2a4e5a4f9d0820a1c4042184c4d22f3cdf2c44d92a0fca0ba70bd3",
+      "sha256": "39221ea74f2a4e5a4f9d0820a1c4042184c4d22f3cdf2c44d92a0fca0ba70bd3",
+      "bytes": 4621
+    },
+    {
+      "file": "ui/assets/fonts/BarlowCondensed-BlackItalic.ttf",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/fonts/BarlowCondensed-BlackItalic.ttf",
+      "originalSha256": "e1ed5d7e50c6a4498454d40509ce2362384a2c7870df3418fdbd010f81dffad3",
+      "sha256": "e1ed5d7e50c6a4498454d40509ce2362384a2c7870df3418fdbd010f81dffad3",
+      "bytes": 112592
+    },
+    {
+      "file": "ui/assets/fonts/NotoSansArabic-OFL.txt",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/fonts/NotoSansArabic-OFL.txt",
+      "originalSha256": "07fc70bfeb985cc1a87a8587d0a0c80bab11c86c9dc3fd95b6f0cb332f983e96",
+      "sha256": "07fc70bfeb985cc1a87a8587d0a0c80bab11c86c9dc3fd95b6f0cb332f983e96",
+      "bytes": 4382
+    },
+    {
+      "file": "ui/assets/fonts/NotoSansArabic-Variable.ttf",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/fonts/NotoSansArabic-Variable.ttf",
+      "originalSha256": "63111b5b2e074dd48cc67692e0a2726d86ee94c1c37fe8598257b7b4e87e869e",
+      "sha256": "63111b5b2e074dd48cc67692e0a2726d86ee94c1c37fe8598257b7b4e87e869e",
+      "bytes": 844676
+    },
+    {
+      "file": "ui/assets/fonts/OFL-BarlowCondensed.txt",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/fonts/OFL-BarlowCondensed.txt",
+      "originalSha256": "186d750eb496a4c17a76385f82be6aea2ac1cf2de074a811d63786cf374ea73f",
+      "sha256": "186d750eb496a4c17a76385f82be6aea2ac1cf2de074a811d63786cf374ea73f",
+      "bytes": 4377
+    },
+    {
+      "file": "ui/assets/health-center.css",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/health-center.css",
+      "originalSha256": "e3a0166dfa1168aba9b1325ef340e501f5e2375912899ac8865fae814b80c5a0",
+      "sha256": "e3a0166dfa1168aba9b1325ef340e501f5e2375912899ac8865fae814b80c5a0",
+      "bytes": 55424
+    },
+    {
+      "file": "ui/assets/health-center.html",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/health-center.html",
+      "originalSha256": "2c9966777c61a3621eebc38f3682e394383f6d45e3365ca22343761f30ff909b",
+      "sha256": "2c9966777c61a3621eebc38f3682e394383f6d45e3365ca22343761f30ff909b",
+      "bytes": 39631
+    },
+    {
+      "file": "ui/assets/health-center.js",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/health-center.js",
+      "originalSha256": "dd7fc64601acb6d66c08fe8c4703e1990ae0faa0cf8cfb3c27d1ead35a0b46ba",
+      "sha256": "dd7fc64601acb6d66c08fe8c4703e1990ae0faa0cf8cfb3c27d1ead35a0b46ba",
+      "bytes": 77103
+    },
+    {
+      "file": "ui/assets/health-readability.css",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/health-readability.css",
+      "originalSha256": "d679c2216e769812d6aff729d211f61232ae2fc9ec986c35a4527a7adce70ebe",
+      "sha256": "d679c2216e769812d6aff729d211f61232ae2fc9ec986c35a4527a7adce70ebe",
+      "bytes": 11808
+    },
+    {
+      "file": "ui/assets/lucide.js",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/lucide.js",
+      "originalSha256": "857bd2f08ac818c3c03099a46891e7ef0664e6c1c25503818539099776c45644",
+      "sha256": "857bd2f08ac818c3c03099a46891e7ef0664e6c1c25503818539099776c45644",
+      "bytes": 601990
+    },
+    {
+      "file": "ui/assets/personal-tweak-languages.js",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/personal-tweak-languages.js",
+      "originalSha256": "2c6defe12b5a75722cf39adf1e4f59ec7607b29d345d95d66ffac927078bf930",
+      "sha256": "2c6defe12b5a75722cf39adf1e4f59ec7607b29d345d95d66ffac927078bf930",
+      "bytes": 29020
+    },
+    {
+      "file": "ui/assets/premium-app-updater.css",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/premium-app-updater.css",
+      "originalSha256": "d281335729c2382affefe453ab8e2278e036475e75ab3d97c30c97ffc5cff494",
+      "sha256": "d281335729c2382affefe453ab8e2278e036475e75ab3d97c30c97ffc5cff494",
+      "bytes": 6139
+    },
+    {
+      "file": "ui/assets/premium-app-updater.js",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/premium-app-updater.js",
+      "originalSha256": "e47ba2b3ef4178c039dc0b9f13d8275592328a39477c60811378cc4b5c45b17c",
+      "sha256": "e47ba2b3ef4178c039dc0b9f13d8275592328a39477c60811378cc4b5c45b17c",
+      "bytes": 21956
+    },
+    {
+      "file": "ui/assets/premium-cleanup.css",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/premium-cleanup.css",
+      "originalSha256": "0844406860fe96f674e5dea5ea074070daa9381c6d015ce620df61db38183a15",
+      "sha256": "0844406860fe96f674e5dea5ea074070daa9381c6d015ce620df61db38183a15",
+      "bytes": 9027
+    },
+    {
+      "file": "ui/assets/premium-cleanup.js",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/premium-cleanup.js",
+      "originalSha256": "5300de1950441ff4b552eb484bf553d762084bfdd0cdf6473baccaa69a74552d",
+      "sha256": "5300de1950441ff4b552eb484bf553d762084bfdd0cdf6473baccaa69a74552d",
+      "bytes": 23004
+    },
+    {
+      "file": "ui/assets/premium-dashboard.css",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/premium-dashboard.css",
+      "originalSha256": "1087f1f8baa462c9c3fd8b2dfe768a5a5dd46f0587348b37f824f3582eb34e36",
+      "sha256": "1087f1f8baa462c9c3fd8b2dfe768a5a5dd46f0587348b37f824f3582eb34e36",
+      "bytes": 3664
+    },
+    {
+      "file": "ui/assets/premium-dashboard.js",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/premium-dashboard.js",
+      "originalSha256": "55b8934a7307a2ea155f7585d403c49a6830887e7c5b8d16ce898088d3db24ef",
+      "sha256": "55b8934a7307a2ea155f7585d403c49a6830887e7c5b8d16ce898088d3db24ef",
+      "bytes": 7370
+    },
+    {
+      "file": "ui/assets/premium-startup-manager.css",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/premium-startup-manager.css",
+      "originalSha256": "9c0869a697da89b5589437e5696185a405f294cb93d3a89bcb18b69c136b4e59",
+      "sha256": "9c0869a697da89b5589437e5696185a405f294cb93d3a89bcb18b69c136b4e59",
+      "bytes": 4430
+    },
+    {
+      "file": "ui/assets/premium-startup-manager.js",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/premium-startup-manager.js",
+      "originalSha256": "4344df432a5a02045b84505ba2923a6b5beb1aa399fb55731f85b1ef238e6721",
+      "sha256": "4344df432a5a02045b84505ba2923a6b5beb1aa399fb55731f85b1ef238e6721",
+      "bytes": 11946
+    },
+    {
+      "file": "ui/assets/premium-windows-preferences.js",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/premium-windows-preferences.js",
+      "originalSha256": "8c303e3cb82d29dde44e0d9370d901db32cc30cdbc75be5e4dfcdc7319317b4e",
+      "sha256": "8c303e3cb82d29dde44e0d9370d901db32cc30cdbc75be5e4dfcdc7319317b4e",
+      "bytes": 13253
+    },
+    {
+      "file": "ui/assets/premium-workspaces.js",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/premium-workspaces.js",
+      "originalSha256": "706bc6143d1fc788e01a400ae8281e4cfcc8dbe571378e6dc34ef6c359c6c35d",
+      "sha256": "706bc6143d1fc788e01a400ae8281e4cfcc8dbe571378e6dc34ef6c359c6c35d",
+      "bytes": 144892
+    },
+    {
+      "file": "ui/assets/quality-pass.css",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/quality-pass.css",
+      "originalSha256": "1280e763505e994f4479f19011c388c7685ea6a13e972b331047308956b039c7",
+      "sha256": "1280e763505e994f4479f19011c388c7685ea6a13e972b331047308956b039c7",
+      "bytes": 28738
+    },
+    {
+      "file": "ui/assets/socials/discord.svg",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/socials/discord.svg",
+      "originalSha256": "d258d77d952a0705104d78de01f897e6861ae9917d59f25c85042e5553a95268",
+      "sha256": "d258d77d952a0705104d78de01f897e6861ae9917d59f25c85042e5553a95268",
+      "bytes": 1641
+    },
+    {
+      "file": "ui/assets/socials/facebook.svg",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/socials/facebook.svg",
+      "originalSha256": "954d183910286e4b0bed46ac14984fe53ca8f23258dc399d1c65d2bab62c6c33",
+      "sha256": "954d183910286e4b0bed46ac14984fe53ca8f23258dc399d1c65d2bab62c6c33",
+      "bytes": 809
+    },
+    {
+      "file": "ui/assets/socials/github.svg",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/socials/github.svg",
+      "originalSha256": "12e68aaf6a401974752ddec729890e1c3629145e0c2a4a3d6ef9ad19157f297f",
+      "sha256": "12e68aaf6a401974752ddec729890e1c3629145e0c2a4a3d6ef9ad19157f297f",
+      "bytes": 1089
+    },
+    {
+      "file": "ui/assets/socials/tiktok.svg",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/socials/tiktok.svg",
+      "originalSha256": "8ac8efda0f5887f6de1ef44c38467d8b9df36ee0e54c63b43fce9e433d03597d",
+      "sha256": "8ac8efda0f5887f6de1ef44c38467d8b9df36ee0e54c63b43fce9e433d03597d",
+      "bytes": 974
+    },
+    {
+      "file": "ui/assets/socials/x.svg",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/socials/x.svg",
+      "originalSha256": "995e545221a784d53e9edde861fb1c40c8d2fe250b00280a45bba5cc4a70b472",
+      "sha256": "995e545221a784d53e9edde861fb1c40c8d2fe250b00280a45bba5cc4a70b472",
+      "bytes": 566
+    },
+    {
+      "file": "ui/assets/socials/youtube.svg",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/socials/youtube.svg",
+      "originalSha256": "144bc6b89803a5c1b1529be7a35f9e77f10bc0b340d0a13196b6a6eae6a6de59",
+      "sha256": "144bc6b89803a5c1b1529be7a35f9e77f10bc0b340d0a13196b6a6eae6a6de59",
+      "bytes": 726
+    },
+    {
+      "file": "ui/assets/suite-i18n.css",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/suite-i18n.css",
+      "originalSha256": "4aaf45421248ae380bb7519d00d06dd6f12d28d6494dda57b215ca6a13540a1d",
+      "sha256": "4aaf45421248ae380bb7519d00d06dd6f12d28d6494dda57b215ca6a13540a1d",
+      "bytes": 6025
+    },
+    {
+      "file": "ui/assets/suite-i18n.js",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/suite-i18n.js",
+      "originalSha256": "06b10b883e01983d776ddf93b6b9a287f086b7d1f47bda9eeace94efad2d7f67",
+      "sha256": "06b10b883e01983d776ddf93b6b9a287f086b7d1f47bda9eeace94efad2d7f67",
+      "bytes": 30989
+    },
+    {
+      "file": "ui/assets/suite-languages.js",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/suite-languages.js",
+      "originalSha256": "6f25196d7b1195960cf4c1ba28f6182e3a91fb80bd50b6607c705c180f05a7f6",
+      "sha256": "6f25196d7b1195960cf4c1ba28f6182e3a91fb80bd50b6607c705c180f05a7f6",
+      "bytes": 770413
+    },
+    {
+      "file": "ui/assets/suite-theme.css",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/suite-theme.css",
+      "originalSha256": "474c6908120bb32933614871264056fa4b9214e49db521bb1cef596f1b05b7a7",
+      "sha256": "474c6908120bb32933614871264056fa4b9214e49db521bb1cef596f1b05b7a7",
+      "bytes": 3098
+    },
+    {
+      "file": "ui/assets/surface-trim-trace.css",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/surface-trim-trace.css",
+      "originalSha256": "520cd71a4599607e0fc22b663fd4b9006f661bfd1348290402e0d0f305a40a5e",
+      "sha256": "520cd71a4599607e0fc22b663fd4b9006f661bfd1348290402e0d0f305a40a5e",
+      "bytes": 5245
+    },
+    {
+      "file": "ui/assets/surface-trim-trace.js",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/surface-trim-trace.js",
+      "originalSha256": "58ddcea1b0e0bbfb714f5e0ab6e8cf9e210b662e26d013b8b81c7a600f33eba2",
+      "sha256": "58ddcea1b0e0bbfb714f5e0ab6e8cf9e210b662e26d013b8b81c7a600f33eba2",
+      "bytes": 8062
+    },
+    {
+      "file": "ui/assets/tac9-sphere.bundle.js",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/tac9-sphere.bundle.js",
+      "originalSha256": "c20befa2e0b0b38407e3e5795e1d25ca3fb5e1442a15ff3b2f4a97ed9e1aef7e",
+      "sha256": "c20befa2e0b0b38407e3e5795e1d25ca3fb5e1442a15ff3b2f4a97ed9e1aef7e",
+      "bytes": 574949
+    },
+    {
+      "file": "ui/assets/tac9-sphere.js",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/tac9-sphere.js",
+      "originalSha256": "e6bdefd86f9a43c6fe9a894a9ec9312774171905f90166fb483efa29bd9526d5",
+      "sha256": "e6bdefd86f9a43c6fe9a894a9ec9312774171905f90166fb483efa29bd9526d5",
+      "bytes": 14142
+    },
+    {
+      "file": "ui/assets/tac9-title-text.css",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/tac9-title-text.css",
+      "originalSha256": "7961cb8d1116143d27ec1cfc19e9dff854c19c70fc9dcd0dd8b15af637692644",
+      "sha256": "7961cb8d1116143d27ec1cfc19e9dff854c19c70fc9dcd0dd8b15af637692644",
+      "bytes": 5008
+    },
+    {
+      "file": "ui/assets/tac9-title-text.js",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/tac9-title-text.js",
+      "originalSha256": "826562778057abf41da15c8d4f84ef7c34cace79343f2b3c873c9b5eba99d064",
+      "sha256": "826562778057abf41da15c8d4f84ef7c34cace79343f2b3c873c9b5eba99d064",
+      "bytes": 21061
+    },
+    {
+      "file": "ui/assets/vendor/three/build/three.core.js",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/vendor/three/build/three.core.js",
+      "originalSha256": "3718df126d69c125362a03340913204470d8c50238605150e57f808840fb7759",
+      "sha256": "3718df126d69c125362a03340913204470d8c50238605150e57f808840fb7759",
+      "bytes": 1443056
+    },
+    {
+      "file": "ui/assets/vendor/three/build/three.module.js",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/vendor/three/build/three.module.js",
+      "originalSha256": "bbf5ed13fe4373f5bd38b14ea8e62e9f157327da5638edc6d3863e08b167c9c7",
+      "sha256": "bbf5ed13fe4373f5bd38b14ea8e62e9f157327da5638edc6d3863e08b167c9c7",
+      "bytes": 650153
+    },
+    {
+      "file": "ui/assets/vendor/three/jsm/environments/RoomEnvironment.js",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/vendor/three/jsm/environments/RoomEnvironment.js",
+      "originalSha256": "55f466192cc84298755a424c5e040345006b2ee1455589b3b54126c2ea4123f4",
+      "sha256": "55f466192cc84298755a424c5e040345006b2ee1455589b3b54126c2ea4123f4",
+      "bytes": 4960
+    },
+    {
+      "file": "ui/assets/vendor/three/jsm/loaders/GLTFLoader.js",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/vendor/three/jsm/loaders/GLTFLoader.js",
+      "originalSha256": "97642d720f16cc9a0c9844934198e4d0c023bea8e89576d0f7545d03b2d103d2",
+      "sha256": "97642d720f16cc9a0c9844934198e4d0c023bea8e89576d0f7545d03b2d103d2",
+      "bytes": 114959
+    },
+    {
+      "file": "ui/assets/vendor/three/jsm/postprocessing/EffectComposer.js",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/vendor/three/jsm/postprocessing/EffectComposer.js",
+      "originalSha256": "4e079a5886152d7e529a59aef644e968ab4d32c6a33ce016b36bf29b2eac26f7",
+      "sha256": "4e079a5886152d7e529a59aef644e968ab4d32c6a33ce016b36bf29b2eac26f7",
+      "bytes": 8501
+    },
+    {
+      "file": "ui/assets/vendor/three/jsm/postprocessing/MaskPass.js",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/vendor/three/jsm/postprocessing/MaskPass.js",
+      "originalSha256": "7cd08eee9d5d6f5578beaddbdcbe9c384f6873810af27f22ab7db3ceeb127aa3",
+      "sha256": "7cd08eee9d5d6f5578beaddbdcbe9c384f6873810af27f22ab7db3ceeb127aa3",
+      "bytes": 4694
+    },
+    {
+      "file": "ui/assets/vendor/three/jsm/postprocessing/OutputPass.js",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/vendor/three/jsm/postprocessing/OutputPass.js",
+      "originalSha256": "02e4a261af34de71338185e9e87f0cbe5cba9115608d984363e1269dec1d2272",
+      "sha256": "02e4a261af34de71338185e9e87f0cbe5cba9115608d984363e1269dec1d2272",
+      "bytes": 4184
+    },
+    {
+      "file": "ui/assets/vendor/three/jsm/postprocessing/Pass.js",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/vendor/three/jsm/postprocessing/Pass.js",
+      "originalSha256": "444b409c235ead986893c472e720da1b779a56985c7d10b279c7944b52bd61c5",
+      "sha256": "444b409c235ead986893c472e720da1b779a56985c7d10b279c7944b52bd61c5",
+      "bytes": 4218
+    },
+    {
+      "file": "ui/assets/vendor/three/jsm/postprocessing/RenderPass.js",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/vendor/three/jsm/postprocessing/RenderPass.js",
+      "originalSha256": "817f6c3cdcd0fd41515d112359ea0532568eefb5aabd3b33903957ebca1b8a6a",
+      "sha256": "817f6c3cdcd0fd41515d112359ea0532568eefb5aabd3b33903957ebca1b8a6a",
+      "bytes": 4280
+    },
+    {
+      "file": "ui/assets/vendor/three/jsm/postprocessing/ShaderPass.js",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/vendor/three/jsm/postprocessing/ShaderPass.js",
+      "originalSha256": "e2500a5913b26bbf5148ceaae644c6edcff06a18b01494ee37bf856353d2ab9d",
+      "sha256": "e2500a5913b26bbf5148ceaae644c6edcff06a18b01494ee37bf856353d2ab9d",
+      "bytes": 3228
+    },
+    {
+      "file": "ui/assets/vendor/three/jsm/postprocessing/SMAAPass.js",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/vendor/three/jsm/postprocessing/SMAAPass.js",
+      "originalSha256": "1a96804b8cb33ba76a67f9a8e77f2d5e2bf47b1a5c9a8476901aa75e24acb85c",
+      "sha256": "1a96804b8cb33ba76a67f9a8e77f2d5e2bf47b1a5c9a8476901aa75e24acb85c",
+      "bytes": 50379
+    },
+    {
+      "file": "ui/assets/vendor/three/jsm/postprocessing/UnrealBloomPass.js",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/vendor/three/jsm/postprocessing/UnrealBloomPass.js",
+      "originalSha256": "1158bb02f6467889aba19c1a788b9107054d7f6a558498b5e2152db5873bb859",
+      "sha256": "1158bb02f6467889aba19c1a788b9107054d7f6a558498b5e2152db5873bb859",
+      "bytes": 14921
+    },
+    {
+      "file": "ui/assets/vendor/three/jsm/shaders/CopyShader.js",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/vendor/three/jsm/shaders/CopyShader.js",
+      "originalSha256": "a33057d5ac91c43304c186ac0e8816e62bb2ed471d3a00ff3018dfd5c0389718",
+      "sha256": "a33057d5ac91c43304c186ac0e8816e62bb2ed471d3a00ff3018dfd5c0389718",
+      "bytes": 729
+    },
+    {
+      "file": "ui/assets/vendor/three/jsm/shaders/LuminosityHighPassShader.js",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/vendor/three/jsm/shaders/LuminosityHighPassShader.js",
+      "originalSha256": "5044f780b6e6cf863947f64c36fe1587132f7fbe395ada863cd1e5f0388dcf1e",
+      "sha256": "5044f780b6e6cf863947f64c36fe1587132f7fbe395ada863cd1e5f0388dcf1e",
+      "bytes": 1291
+    },
+    {
+      "file": "ui/assets/vendor/three/jsm/shaders/OutputShader.js",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/vendor/three/jsm/shaders/OutputShader.js",
+      "originalSha256": "353479f77a8d7e2629d49ccac9fc2f5dbfdda5442e0adf867b00377a2fcb0cb2",
+      "sha256": "353479f77a8d7e2629d49ccac9fc2f5dbfdda5442e0adf867b00377a2fcb0cb2",
+      "bytes": 1876
+    },
+    {
+      "file": "ui/assets/vendor/three/jsm/shaders/SMAAShader.js",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/vendor/three/jsm/shaders/SMAAShader.js",
+      "originalSha256": "48ce320a6bf5c33806c4fa13ade7e3ab199f7856838d36b05ae82204db8a1c15",
+      "sha256": "48ce320a6bf5c33806c4fa13ade7e3ab199f7856838d36b05ae82204db8a1c15",
+      "bytes": 15002
+    },
+    {
+      "file": "ui/assets/vendor/three/jsm/utils/BufferGeometryUtils.js",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/vendor/three/jsm/utils/BufferGeometryUtils.js",
+      "originalSha256": "5c552223a9309883743b80538d6e9cdb45e3227f30d3ec56fb2c39b46e78d595",
+      "sha256": "5c552223a9309883743b80538d6e9cdb45e3227f30d3ec56fb2c39b46e78d595",
+      "bytes": 37621
+    },
+    {
+      "file": "ui/assets/vendor/three/jsm/utils/SkeletonUtils.js",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/vendor/three/jsm/utils/SkeletonUtils.js",
+      "originalSha256": "b1632a703206c3d830de9fcbe515696770d04b71a15ee6b50afa6d2c3298c86f",
+      "sha256": "b1632a703206c3d830de9fcbe515696770d04b71a15ee6b50afa6d2c3298c86f",
+      "bytes": 11535
+    },
+    {
+      "file": "ui/assets/vendor/three/LICENSE",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/vendor/three/LICENSE",
+      "originalSha256": "8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc",
+      "sha256": "8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc",
+      "bytes": 1081
+    },
+    {
+      "file": "ui/assets/windows-management-languages.js",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/windows-management-languages.js",
+      "originalSha256": "99c664ad6410378094f1bd133997bdfa7035ccd9b2c5a6f08a16d33c78e7a76a",
+      "sha256": "99c664ad6410378094f1bd133997bdfa7035ccd9b2c5a6f08a16d33c78e7a76a",
+      "bytes": 18301
+    },
+    {
+      "file": "ui/assets/wordmark-traces.json",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/wordmark-traces.json",
+      "originalSha256": "1e53a3cc2648ca455e343ad8b6db43e556c504f3b777442b3c5735526fc4440b",
+      "sha256": "1e53a3cc2648ca455e343ad8b6db43e556c504f3b777442b3c5735526fc4440b",
+      "bytes": 10392
+    },
+    {
+      "file": "ui/honey-splash/index.html",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/honey-splash/index.html",
+      "originalSha256": "8e77d0034f4fa59bec323e876b7b139a903ed38dd1a1dd1bc3d37cb7984ce08f",
+      "sha256": "8e77d0034f4fa59bec323e876b7b139a903ed38dd1a1dd1bc3d37cb7984ce08f",
+      "bytes": 884
+    },
+    {
+      "file": "ui/honey-splash/player.js",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/honey-splash/player.js",
+      "originalSha256": "ea1ac903706f3d6a8f621b3fa29e77ccdcda61df430aa0b0f12db72402ef1eb0",
+      "sha256": "ea1ac903706f3d6a8f621b3fa29e77ccdcda61df430aa0b0f12db72402ef1eb0",
+      "bytes": 10047
+    },
+    {
+      "file": "ui/honey-splash/timing.js",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/honey-splash/timing.js",
+      "originalSha256": "7a669fceaa6378c933d52f7902c08ebc9e0867c4cac6ecc28d2fb3a17ae37374",
+      "sha256": "7a669fceaa6378c933d52f7902c08ebc9e0867c4cac6ecc28d2fb3a17ae37374",
+      "bytes": 568
+    },
+    {
+      "file": "ui/honey-startup.css",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/honey-startup.css",
+      "originalSha256": "388a9479cbb479dcbd57f9e07dee7171aff3d0c6327be331161911dc562c1a4d",
+      "sha256": "388a9479cbb479dcbd57f9e07dee7171aff3d0c6327be331161911dc562c1a4d",
+      "bytes": 3043
+    },
+    {
+      "file": "ui/index.html",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/index.html",
+      "originalSha256": "0413a025498545babe421a33deeb53aa5e5dbfa41fcbfe2daf369a0d97999e19",
+      "sha256": "0413a025498545babe421a33deeb53aa5e5dbfa41fcbfe2daf369a0d97999e19",
+      "bytes": 330272
+    },
+    {
+      "file": "ui/splash-startup.js",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/splash-startup.js",
+      "originalSha256": "8ec292b2e5ca9131aa87e18f492be4f35c6e282a64a7ec6b37018e925535a904",
+      "sha256": "8ec292b2e5ca9131aa87e18f492be4f35c6e282a64a7ec6b37018e925535a904",
+      "bytes": 5264
+    },
+    {
+      "file": "ui/suite-readability.css",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/suite-readability.css",
+      "originalSha256": "672fc7bb78dffaf63ba9e0fff5dc104e781d9d2d7fa02236e814c26e8d393db9",
+      "sha256": "672fc7bb78dffaf63ba9e0fff5dc104e781d9d2d7fa02236e814c26e8d393db9",
+      "bytes": 10298
+    },
+    {
+      "file": "ui/visual-polish.css",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/visual-polish.css",
+      "originalSha256": "dc00dcf5d618009d1493de89877fc771e3ef886dd27ad428e5ea4f3dfaa83f9b",
+      "sha256": "dc00dcf5d618009d1493de89877fc771e3ef886dd27ad428e5ea4f3dfaa83f9b",
+      "bytes": 5469
+    },
+    {
+      "file": "ui/visual-upgrades.js",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/visual-upgrades.js",
+      "originalSha256": "bdf62de6c445f5ad6218b0cfecd1895b81a491a70f242e8ae10cc54f90952d4b",
+      "sha256": "bdf62de6c445f5ad6218b0cfecd1895b81a491a70f242e8ae10cc54f90952d4b",
+      "bytes": 13453
+    },
+    {
+      "file": "ui-authoring/app.js",
+      "input": "workspace/design-mockups/tac9-blender-ui-test/app.js",
+      "originalSha256": "f3b03b70e81b9a244eaf55021738e44b93932343790e8c599ad0cc2015d77ef4",
+      "sha256": "f3b03b70e81b9a244eaf55021738e44b93932343790e8c599ad0cc2015d77ef4",
+      "bytes": 14116
+    },
+    {
+      "file": "ui-authoring/assets/health-center.html",
+      "input": "workspace/design-mockups/tac9-blender-ui-test/assets/health-center.html",
+      "originalSha256": "4a9cbdeecdee295d0adaf58e8e5a5f40f715373c51687026b989a6852efcd344",
+      "sha256": "4a9cbdeecdee295d0adaf58e8e5a5f40f715373c51687026b989a6852efcd344",
+      "bytes": 39899
+    },
+    {
+      "file": "ui-authoring/assets/splash-lightning/manifest.json",
+      "input": "workspace/design-mockups/tac9-blender-ui-test/assets/splash-lightning/manifest.json",
+      "originalSha256": "f21c08b7b2924f3bd5ffd08509b2a7856dff2466493dcf7c26602ec24c8ac2b6",
+      "sha256": "f21c08b7b2924f3bd5ffd08509b2a7856dff2466493dcf7c26602ec24c8ac2b6",
+      "bytes": 399
+    },
+    {
+      "file": "ui-authoring/blender/build_assets.py",
+      "input": "workspace/design-mockups/tac9-blender-ui-test/blender/build_assets.py",
+      "originalSha256": "51ea693afac7fd48c5157dbfb4c7ef351b1d3e0fc550027cad4700986a5d26f3",
+      "sha256": "51ea693afac7fd48c5157dbfb4c7ef351b1d3e0fc550027cad4700986a5d26f3",
+      "bytes": 18281
+    },
+    {
+      "file": "ui-authoring/blender/build_chamber.py",
+      "input": "workspace/design-mockups/tac9-blender-ui-test/blender/build_chamber.py",
+      "originalSha256": "a14c63b7a6ee6415cdb8995c60e5f8cb2d49936c261480ce70c7521727c0731e",
+      "sha256": "a14c63b7a6ee6415cdb8995c60e5f8cb2d49936c261480ce70c7521727c0731e",
+      "bytes": 9724
+    },
+    {
+      "file": "ui-authoring/blender/build_splash_lightning.py",
+      "input": "workspace/design-mockups/tac9-blender-ui-test/blender/build_splash_lightning.py",
+      "originalSha256": "53c17c78d8c26220b4c24aee534dd3d3f712404d15ad464e25860d57d5d42328",
+      "sha256": "53c17c78d8c26220b4c24aee534dd3d3f712404d15ad464e25860d57d5d42328",
+      "bytes": 8136
+    },
+    {
+      "file": "ui-authoring/blender/live_preview.py",
+      "input": "workspace/design-mockups/tac9-blender-ui-test/blender/live_preview.py",
+      "originalSha256": "414b603253a45867959e02f9a75d2dafb6fc0fe54e77104c187ae92b42155a79",
+      "sha256": "414b603253a45867959e02f9a75d2dafb6fc0fe54e77104c187ae92b42155a79",
+      "bytes": 2237
+    },
+    {
+      "file": "ui-authoring/index.html",
+      "input": "workspace/design-mockups/tac9-blender-ui-test/index.html",
+      "originalSha256": "eae97f97f35cd5aebb189636159b8dc3f12ab079a8f03ec9deb8c0ea3170a36f",
+      "sha256": "eae97f97f35cd5aebb189636159b8dc3f12ab079a8f03ec9deb8c0ea3170a36f",
+      "bytes": 271461
+    },
+    {
+      "file": "ui-authoring/README.md",
+      "input": "workspace/design-mockups/tac9-blender-ui-test/README.md",
+      "originalSha256": "bb97b28035115e22a4d24ab31473df496178d259e43b47c36139a56a98bc7808",
+      "sha256": "bb97b28035115e22a4d24ab31473df496178d259e43b47c36139a56a98bc7808",
+      "bytes": 5713
+    },
+    {
+      "file": "ui-authoring/server.mjs",
+      "input": "workspace/design-mockups/tac9-blender-ui-test/server.mjs",
+      "originalSha256": "877b0930c052d3619c1f2c31f56ece26f3637f18922ef71fb6fdb1ed0125a5da",
+      "sha256": "877b0930c052d3619c1f2c31f56ece26f3637f18922ef71fb6fdb1ed0125a5da",
+      "bytes": 3047
+    },
+    {
+      "file": "ui-authoring/splash-chamber.js",
+      "input": "workspace/design-mockups/tac9-blender-ui-test/splash-chamber.js",
+      "originalSha256": "d13b5cb081ba3844c95983bc29ada85a987a84ea4a36bd5e0b3681ddf606f35a",
+      "sha256": "d13b5cb081ba3844c95983bc29ada85a987a84ea4a36bd5e0b3681ddf606f35a",
+      "bytes": 7055
+    },
+    {
+      "file": "ui-authoring/splash-startup.js",
+      "input": "workspace/design-mockups/tac9-blender-ui-test/splash-startup.js",
+      "originalSha256": "59e3c75417ce83f451d7c2297a2e066be36301a5d364c82ad0cd4cf5e8aa3b81",
+      "sha256": "59e3c75417ce83f451d7c2297a2e066be36301a5d364c82ad0cd4cf5e8aa3b81",
+      "bytes": 2229
+    },
+    {
+      "file": "ui-authoring/style.css",
+      "input": "workspace/design-mockups/tac9-blender-ui-test/style.css",
+      "originalSha256": "fcf2f17a21fe77b33758595f2c4fcc175a1cc7b64dc2a27fbdd080c89c7111f1",
+      "sha256": "fcf2f17a21fe77b33758595f2c4fcc175a1cc7b64dc2a27fbdd080c89c7111f1",
+      "bytes": 21804
+    },
+    {
+      "file": "ui-authoring/TEST-NOTES.md",
+      "input": "workspace/design-mockups/tac9-blender-ui-test/TEST-NOTES.md",
+      "originalSha256": "bbdcdb3936e075b674f23de4a002c3cdc43f33f3995ee8378c7f11df4636fad2",
+      "sha256": "bbdcdb3936e075b674f23de4a002c3cdc43f33f3995ee8378c7f11df4636fad2",
+      "bytes": 4434
+    },
+    {
+      "file": "ui-authoring/visual-lightning.js",
+      "input": "workspace/design-mockups/tac9-blender-ui-test/visual-lightning.js",
+      "originalSha256": "68553ad682c8a9699d3dde368ef208a91ed6e8968cbe91ab3316474b3f5c4bf0",
+      "sha256": "68553ad682c8a9699d3dde368ef208a91ed6e8968cbe91ab3316474b3f5c4bf0",
+      "bytes": 10249
+    },
+    {
+      "file": "ui-authoring/visual-polish.css",
+      "input": "workspace/design-mockups/tac9-blender-ui-test/visual-polish.css",
+      "originalSha256": "b1f25deb3258acb84faf451e2694332916799d2db8881fd83f760ac7732958d5",
+      "sha256": "b1f25deb3258acb84faf451e2694332916799d2db8881fd83f760ac7732958d5",
+      "bytes": 5610
+    },
+    {
+      "file": "ui-authoring/visual-preview.css",
+      "input": "workspace/design-mockups/tac9-blender-ui-test/visual-preview.css",
+      "originalSha256": "e6a481313d4dd624d60bbf79b0d61941db3cd262fea89139de57ec5225dd129c",
+      "sha256": "e6a481313d4dd624d60bbf79b0d61941db3cd262fea89139de57ec5225dd129c",
+      "bytes": 762
+    },
+    {
+      "file": "ui-authoring/visual-preview.js",
+      "input": "workspace/design-mockups/tac9-blender-ui-test/visual-preview.js",
+      "originalSha256": "676ab5669a80bc34830497015208ab8468895644841a2b2cd523db70816e01d9",
+      "sha256": "676ab5669a80bc34830497015208ab8468895644841a2b2cd523db70816e01d9",
+      "bytes": 4754
+    },
+    {
+      "file": "ui-authoring/visual-upgrades.js",
+      "input": "workspace/design-mockups/tac9-blender-ui-test/visual-upgrades.js",
+      "originalSha256": "6274e2d85da6bfe4dc52ca50da1a2000f2eff448fd745d1181f075c7e5b90088",
+      "sha256": "6274e2d85da6bfe4dc52ca50da1a2000f2eff448fd745d1181f075c7e5b90088",
+      "bytes": 13609
+    },
+    {
+      "file": "ui-authoring/honey/channel-honey.js",
+      "input": "workspace/design-mockups/tac9-honey-globe-splash/channel-honey.js",
+      "originalSha256": "c7166b6483ef2877915474a00bae74724860b84aefd636327a8fb06faaad461d",
+      "sha256": "c7166b6483ef2877915474a00bae74724860b84aefd636327a8fb06faaad461d",
+      "bytes": 5690
+    },
+    {
+      "file": "ui-authoring/honey/globe-honey.js",
+      "input": "workspace/design-mockups/tac9-honey-globe-splash/globe-honey.js",
+      "originalSha256": "8f226880524180932d32f1b90263e6ca558f6028ccc37994e5113e6b017d5af7",
+      "sha256": "8f226880524180932d32f1b90263e6ca558f6028ccc37994e5113e6b017d5af7",
+      "bytes": 4936
+    },
+    {
+      "file": "ui-authoring/honey/honey-liquid.js",
+      "input": "workspace/design-mockups/tac9-honey-globe-splash/honey-liquid.js",
+      "originalSha256": "cf35b57dfbf4cdf520c282e81758e0942bfe69fcd9ed473244843943dc0013e2",
+      "sha256": "cf35b57dfbf4cdf520c282e81758e0942bfe69fcd9ed473244843943dc0013e2",
+      "bytes": 12519
+    },
+    {
+      "file": "ui-authoring/honey/index.html",
+      "input": "workspace/design-mockups/tac9-honey-globe-splash/index.html",
+      "originalSha256": "17e88be3a3a8f499693360f997fa509bca0c8f67a180ce626d623536a73eba3d",
+      "sha256": "17e88be3a3a8f499693360f997fa509bca0c8f67a180ce626d623536a73eba3d",
+      "bytes": 1392
+    },
+    {
+      "file": "ui-authoring/honey/source-masks.js",
+      "input": "workspace/design-mockups/tac9-honey-globe-splash/source-masks.js",
+      "originalSha256": "0380eb1569ec11dc5be60eac36b24eb68e4300f9f9c1fe64edb128cd36c8ccef",
+      "sha256": "0380eb1569ec11dc5be60eac36b24eb68e4300f9f9c1fe64edb128cd36c8ccef",
+      "bytes": 1201
+    },
+    {
+      "file": "ui-authoring/honey/splash.css",
+      "input": "workspace/design-mockups/tac9-honey-globe-splash/splash.css",
+      "originalSha256": "2c52b2ab435281541bd6f0be976969e213c1cc69fa1b720ff7b6f87a3ed24ad6",
+      "sha256": "2c52b2ab435281541bd6f0be976969e213c1cc69fa1b720ff7b6f87a3ed24ad6",
+      "bytes": 1891
+    },
+    {
+      "file": "ui-authoring/honey/splash.js",
+      "input": "workspace/design-mockups/tac9-honey-globe-splash/splash.js",
+      "originalSha256": "547d46082826bf8b8f013b065e158830b1ceb0ff62f195cb028903ebbe437cae",
+      "sha256": "547d46082826bf8b8f013b065e158830b1ceb0ff62f195cb028903ebbe437cae",
+      "bytes": 22657
+    },
+    {
+      "file": "ui-authoring/honey/timing.js",
+      "input": "workspace/design-mockups/tac9-honey-globe-splash/timing.js",
+      "originalSha256": "7a669fceaa6378c933d52f7902c08ebc9e0867c4cac6ecc28d2fb3a17ae37374",
+      "sha256": "7a669fceaa6378c933d52f7902c08ebc9e0867c4cac6ecc28d2fb3a17ae37374",
+      "bytes": 568
+    },
+    {
+      "file": "ui-authoring/honey/viscous-streams.js",
+      "input": "workspace/design-mockups/tac9-honey-globe-splash/viscous-streams.js",
+      "originalSha256": "88eab9311d08cdc3277fea7c45959929f96ef23a1ccfcc2d61480fc8dd1f4eb3",
+      "sha256": "88eab9311d08cdc3277fea7c45959929f96ef23a1ccfcc2d61480fc8dd1f4eb3",
+      "bytes": 7317
+    },
+    {
+      "file": "ui-authoring/honey/assets/design.json",
+      "input": "workspace/design-mockups/tac9-honey-globe-splash/assets/design.json",
+      "originalSha256": "25922675f79014a4dfb727915e681d9f78765047efd764fdcf480be66127c010",
+      "sha256": "25922675f79014a4dfb727915e681d9f78765047efd764fdcf480be66127c010",
+      "bytes": 649
+    },
+    {
+      "file": "ui-authoring/honey/assets/globe-honey-regions.json",
+      "input": "workspace/design-mockups/tac9-honey-globe-splash/assets/globe-honey-regions.json",
+      "originalSha256": "df170b5891b0056aaad2e20ab34fbe309026c07b2f6c2d795eba67df9389c8e9",
+      "sha256": "df170b5891b0056aaad2e20ab34fbe309026c07b2f6c2d795eba67df9389c8e9",
+      "bytes": 28109
+    },
+    {
+      "file": "ui-authoring/honey/assets/honey-premium-cells.json",
+      "input": "workspace/design-mockups/tac9-honey-globe-splash/assets/honey-premium-cells.json",
+      "originalSha256": "c6645942b7c04a47de2cca47646b9d7e095c1c340a5c88617bd7a461d6b3cc9c",
+      "sha256": "c6645942b7c04a47de2cca47646b9d7e095c1c340a5c88617bd7a461d6b3cc9c",
+      "bytes": 919200
+    },
+    {
+      "file": "ui-authoring/honey/assets/honeycomb-cells.json",
+      "input": "workspace/design-mockups/tac9-honey-globe-splash/assets/honeycomb-cells.json",
+      "originalSha256": "9f2222139282e3dfd8afc0a1b61960e1a6fb038baa9cf6a7e788bdc6be0acf80",
+      "sha256": "9f2222139282e3dfd8afc0a1b61960e1a6fb038baa9cf6a7e788bdc6be0acf80",
+      "bytes": 237639
+    },
+    {
+      "file": "ui-authoring/honey/assets/lucide.js",
+      "input": "workspace/design-mockups/tac9-honey-globe-splash/assets/lucide.js",
+      "originalSha256": "acff7dfcc1f088880b173211c94e5c73b2d6e15538dbb0d1f6588b96acd7016f",
+      "sha256": "acff7dfcc1f088880b173211c94e5c73b2d6e15538dbb0d1f6588b96acd7016f",
+      "bytes": 594649
+    },
+    {
+      "file": "src/honey-assets/honey-idle-slow-1440p-video.json",
+      "input": "suite/src/honey-assets/honey-idle-slow-1440p-video.json",
+      "originalSha256": "5257c8fb37721cca75316744748c11419f1a765ab772de441feb20ee650a0d37",
+      "sha256": "5257c8fb37721cca75316744748c11419f1a765ab772de441feb20ee650a0d37",
+      "bytes": 1212
+    },
+    {
+      "file": "src/honey-assets/honey-idle-slow-video.json",
+      "input": "suite/src/honey-assets/honey-idle-slow-video.json",
+      "originalSha256": "a7d52ab4d7c6c47889be39b78bb82190f2d68ad645a12b7a9b8545dd119add09",
+      "sha256": "a7d52ab4d7c6c47889be39b78bb82190f2d68ad645a12b7a9b8545dd119add09",
+      "bytes": 1212
+    },
+    {
+      "file": "src/honey-assets/honey-idle-video.json",
+      "input": "suite/src/honey-assets/honey-idle-video.json",
+      "originalSha256": "aafa51482c9ad5f3c49035821c226612652e2ef3d39fde07343fd474b1400c49",
+      "sha256": "aafa51482c9ad5f3c49035821c226612652e2ef3d39fde07343fd474b1400c49",
+      "bytes": 275
+    },
+    {
+      "file": "src/honey-assets/honey-startup-1440p-video.json",
+      "input": "suite/src/honey-assets/honey-startup-1440p-video.json",
+      "originalSha256": "386e6ec7f35aaa08950a4a34b4ea991e3801ac82cf76bdae71dcdcbd5d5772f5",
+      "sha256": "386e6ec7f35aaa08950a4a34b4ea991e3801ac82cf76bdae71dcdcbd5d5772f5",
+      "bytes": 1217
+    },
+    {
+      "file": "src/honey-assets/honey-startup-video.json",
+      "input": "suite/src/honey-assets/honey-startup-video.json",
+      "originalSha256": "b32c7dcd04e0587806cb83224851996ecc4a6a593c5f04d69cfc897beb60c206",
+      "sha256": "b32c7dcd04e0587806cb83224851996ecc4a6a593c5f04d69cfc897beb60c206",
+      "bytes": 1217
+    },
+    {
+      "file": "settings/nvidia/621.24.txt",
+      "input": "suite/build/v3/payload/TaC9/Apps/GPU/Included Files/NVIDIA Profile Inspector/621.24.txt",
+      "originalSha256": "865da97c8ef232d6424cc69ba166f75d0bf0d047acb6ec37a2d8b2674365434e",
+      "sha256": "865da97c8ef232d6424cc69ba166f75d0bf0d047acb6ec37a2d8b2674365434e",
+      "bytes": 4928734
+    },
+    {
+      "file": "settings/debloat-app-list.json",
+      "input": "suite/build/v3/payload/TaC9/Apps/Debloat/AppList.json",
+      "originalSha256": "0174cded506419874e73ac5c6ac18fb48afa7b42b7bf2374c5f70e907ed34886",
+      "sha256": "0174cded506419874e73ac5c6ac18fb48afa7b42b7bf2374c5f70e907ed34886",
+      "bytes": 12884
+    },
+    {
+      "file": "settings/power-plans/TaC-_-9s_PowerPlan.pow",
+      "input": "suite/build/v3/payload/TaC9/Apps/Windows/Included Files/PowerPlan/TaC-_-9s_PowerPlan.pow",
+      "originalSha256": "187a476f56240a0c28144b85760c51cb59859d27fdc59eaf832dc94feebbeec4",
+      "sha256": "187a476f56240a0c28144b85760c51cb59859d27fdc59eaf832dc94feebbeec4",
+      "bytes": 12288
+    },
+    {
+      "file": "settings/power-plans/TaC-_-9s_PowerPlan_Original.pow",
+      "input": "suite/build/v3/payload/TaC9/Apps/Windows/Included Files/PowerPlan/TaC-_-9s_PowerPlan_Original.pow",
+      "originalSha256": "0b393caa6b4759c089a66eb1f62960cb48c9b50f301480c2abe27597b809ffd1",
+      "sha256": "0b393caa6b4759c089a66eb1f62960cb48c9b50f301480c2abe27597b809ffd1",
+      "bytes": 12288
+    },
+    {
+      "file": "settings/ddu/AMD/classroot.cfg",
+      "input": "suite/build/v3/payload/TaC9/Apps/GPU/Included Files/02_DDU/settings/AMD/classroot.cfg",
+      "originalSha256": "2192b61a950ae88041b6b40e754d74f7e41348b9264c9777eb401bb001f983e5",
+      "sha256": "2192b61a950ae88041b6b40e754d74f7e41348b9264c9777eb401bb001f983e5",
+      "bytes": 65
+    },
+    {
+      "file": "settings/ddu/AMD/clsidleftover.cfg",
+      "input": "suite/build/v3/payload/TaC9/Apps/GPU/Included Files/02_DDU/settings/AMD/clsidleftover.cfg",
+      "originalSha256": "9f42506cd8f8a260bd01a41e99c9d49e924bfc565d099ddcf163e88c2d95b249",
+      "sha256": "9f42506cd8f8a260bd01a41e99c9d49e924bfc565d099ddcf163e88c2d95b249",
+      "bytes": 397
+    },
+    {
+      "file": "settings/ddu/AMD/driverfiles.cfg",
+      "input": "suite/build/v3/payload/TaC9/Apps/GPU/Included Files/02_DDU/settings/AMD/driverfiles.cfg",
+      "originalSha256": "15bb1ea4a3e0e5a80b110d3904418bbe39d5d1916e8ddab0bbe04d96c17834a6",
+      "sha256": "15bb1ea4a3e0e5a80b110d3904418bbe39d5d1916e8ddab0bbe04d96c17834a6",
+      "bytes": 5108
+    },
+    {
+      "file": "settings/ddu/AMD/driverfilesKMAFD.cfg",
+      "input": "suite/build/v3/payload/TaC9/Apps/GPU/Included Files/02_DDU/settings/AMD/driverfilesKMAFD.cfg",
+      "originalSha256": "361dc0f70d29b09ca5c245c7f4631aa6146d646df973a4c9e88e84d2cfb61898",
+      "sha256": "361dc0f70d29b09ca5c245c7f4631aa6146d646df973a4c9e88e84d2cfb61898",
+      "bytes": 73
+    },
+    {
+      "file": "settings/ddu/AMD/driverfilesKMPFD.cfg",
+      "input": "suite/build/v3/payload/TaC9/Apps/GPU/Included Files/02_DDU/settings/AMD/driverfilesKMPFD.cfg",
+      "originalSha256": "9291812eb2703a405ba933b7f96b7908c1c3ab83f58b1497c2bbaabdca856b96",
+      "sha256": "9291812eb2703a405ba933b7f96b7908c1c3ab83f58b1497c2bbaabdca856b96",
+      "bytes": 148
+    },
+    {
+      "file": "settings/ddu/AMD/interface.cfg",
+      "input": "suite/build/v3/payload/TaC9/Apps/GPU/Included Files/02_DDU/settings/AMD/interface.cfg",
+      "originalSha256": "6db0065fb28c9d16c90033127e9b2466db66051500dac74b7c9ccc9f8ee36836",
+      "sha256": "6db0065fb28c9d16c90033127e9b2466db66051500dac74b7c9ccc9f8ee36836",
+      "bytes": 189
+    },
+    {
+      "file": "settings/ddu/AMD/packages.cfg",
+      "input": "suite/build/v3/payload/TaC9/Apps/GPU/Included Files/02_DDU/settings/AMD/packages.cfg",
+      "originalSha256": "3b585f3b654fa8751a5c9512358aecb3fa8b41dc2b3dbea6807e2522c6f1d018",
+      "sha256": "3b585f3b654fa8751a5c9512358aecb3fa8b41dc2b3dbea6807e2522c6f1d018",
+      "bytes": 582
+    },
+    {
+      "file": "settings/ddu/AMD/services.cfg",
+      "input": "suite/build/v3/payload/TaC9/Apps/GPU/Included Files/02_DDU/settings/AMD/services.cfg",
+      "originalSha256": "39b920b51ba90f2bb7f16bbfb2cc82e7aa29cb3f8e6517ba580d646c1d9599a7",
+      "sha256": "39b920b51ba90f2bb7f16bbfb2cc82e7aa29cb3f8e6517ba580d646c1d9599a7",
+      "bytes": 467
+    },
+    {
+      "file": "settings/ddu/AMD/servicesaudio.cfg",
+      "input": "suite/build/v3/payload/TaC9/Apps/GPU/Included Files/02_DDU/settings/AMD/servicesaudio.cfg",
+      "originalSha256": "50f71f8068d69d82383d18e2a62664d7b4ecb535e7cf4db1092f12ab261f603f",
+      "sha256": "50f71f8068d69d82383d18e2a62664d7b4ecb535e7cf4db1092f12ab261f603f",
+      "bytes": 17
+    },
+    {
+      "file": "settings/ddu/INTEL/classroot.cfg",
+      "input": "suite/build/v3/payload/TaC9/Apps/GPU/Included Files/02_DDU/settings/INTEL/classroot.cfg",
+      "originalSha256": "911eeb1bce9591f09a17cf30e2bd9ee68bd6bc4a145ebfb58cb24f1bdeb7c60b",
+      "sha256": "911eeb1bce9591f09a17cf30e2bd9ee68bd6bc4a145ebfb58cb24f1bdeb7c60b",
+      "bytes": 261
+    },
+    {
+      "file": "settings/ddu/INTEL/clsidleftover.cfg",
+      "input": "suite/build/v3/payload/TaC9/Apps/GPU/Included Files/02_DDU/settings/INTEL/clsidleftover.cfg",
+      "originalSha256": "e532659f599755e63482a042367e7c2369f40cce5ec9ef54373bf48ad322c690",
+      "sha256": "e532659f599755e63482a042367e7c2369f40cce5ec9ef54373bf48ad322c690",
+      "bytes": 631
+    },
+    {
+      "file": "settings/ddu/INTEL/clsidleftoverigs.cfg",
+      "input": "suite/build/v3/payload/TaC9/Apps/GPU/Included Files/02_DDU/settings/INTEL/clsidleftoverigs.cfg",
+      "originalSha256": "cb9c3b54d7e3f3d8d854d314a6e77b8bd5ce4a9e3bccc6b68f525645e6344f64",
+      "sha256": "cb9c3b54d7e3f3d8d854d314a6e77b8bd5ce4a9e3bccc6b68f525645e6344f64",
+      "bytes": 25
+    },
+    {
+      "file": "settings/ddu/INTEL/driverfiles.cfg",
+      "input": "suite/build/v3/payload/TaC9/Apps/GPU/Included Files/02_DDU/settings/INTEL/driverfiles.cfg",
+      "originalSha256": "588ddcf911eb3e223cc1e54eb6bbe34e604b70b1be2afadf29d88eda0b0a3148",
+      "sha256": "588ddcf911eb3e223cc1e54eb6bbe34e604b70b1be2afadf29d88eda0b0a3148",
+      "bytes": 4284
+    },
+    {
+      "file": "settings/ddu/INTEL/interface.cfg",
+      "input": "suite/build/v3/payload/TaC9/Apps/GPU/Included Files/02_DDU/settings/INTEL/interface.cfg",
+      "originalSha256": "eb5441ec9448fdf0d0268b6b0fdb17467f1f51a06562f8935039c926ec56fdb7",
+      "sha256": "eb5441ec9448fdf0d0268b6b0fdb17467f1f51a06562f8935039c926ec56fdb7",
+      "bytes": 192
+    },
+    {
+      "file": "settings/ddu/INTEL/packages.cfg",
+      "input": "suite/build/v3/payload/TaC9/Apps/GPU/Included Files/02_DDU/settings/INTEL/packages.cfg",
+      "originalSha256": "8e8f4c2dce43954d74e4d92c53124a3c5d123e8933bc7e61fca6bfe4fa45128c",
+      "sha256": "8e8f4c2dce43954d74e4d92c53124a3c5d123e8933bc7e61fca6bfe4fa45128c",
+      "bytes": 160
+    },
+    {
+      "file": "settings/ddu/INTEL/packagesendurance.cfg",
+      "input": "suite/build/v3/payload/TaC9/Apps/GPU/Included Files/02_DDU/settings/INTEL/packagesendurance.cfg",
+      "originalSha256": "0e9ee3b6a81902741427fa35f50ee06dbb8888109b8dcd69eeaa13592ac041fa",
+      "sha256": "0e9ee3b6a81902741427fa35f50ee06dbb8888109b8dcd69eeaa13592ac041fa",
+      "bytes": 22
+    },
+    {
+      "file": "settings/ddu/INTEL/packagesigs.cfg",
+      "input": "suite/build/v3/payload/TaC9/Apps/GPU/Included Files/02_DDU/settings/INTEL/packagesigs.cfg",
+      "originalSha256": "5b6ae98a96e929300b9f0b175426984f2c37fd929a85df3ff6cb41752e9dc2bc",
+      "sha256": "5b6ae98a96e929300b9f0b175426984f2c37fd929a85df3ff6cb41752e9dc2bc",
+      "bytes": 49
+    },
+    {
+      "file": "settings/ddu/INTEL/packagesnpu.cfg",
+      "input": "suite/build/v3/payload/TaC9/Apps/GPU/Included Files/02_DDU/settings/INTEL/packagesnpu.cfg",
+      "originalSha256": "e20986c064e2f5d456ed6691af836956e547a6ce435cebb49321a78eb5e82b3e",
+      "sha256": "e20986c064e2f5d456ed6691af836956e547a6ce435cebb49321a78eb5e82b3e",
+      "bytes": 31
+    },
+    {
+      "file": "settings/ddu/INTEL/packagesoneapi.cfg",
+      "input": "suite/build/v3/payload/TaC9/Apps/GPU/Included Files/02_DDU/settings/INTEL/packagesoneapi.cfg",
+      "originalSha256": "8b57ef291bf68ee928caa4c8085f99ffc508fe9b540912e6dc725363c0f56f82",
+      "sha256": "8b57ef291bf68ee928caa4c8085f99ffc508fe9b540912e6dc725363c0f56f82",
+      "bytes": 17
+    },
+    {
+      "file": "settings/ddu/INTEL/services.cfg",
+      "input": "suite/build/v3/payload/TaC9/Apps/GPU/Included Files/02_DDU/settings/INTEL/services.cfg",
+      "originalSha256": "1a22856b3538ef8a97cf9a6d24ff6d74c96ef2eb9f4df347a73bff930cbc7017",
+      "sha256": "1a22856b3538ef8a97cf9a6d24ff6d74c96ef2eb9f4df347a73bff930cbc7017",
+      "bytes": 319
+    },
+    {
+      "file": "settings/ddu/INTEL/servicesaudio.cfg",
+      "input": "suite/build/v3/payload/TaC9/Apps/GPU/Included Files/02_DDU/settings/INTEL/servicesaudio.cfg",
+      "originalSha256": "9ca765a8394b420127b76d91c25042ef15e7e503d24a069df9af77d2e815e1ec",
+      "sha256": "9ca765a8394b420127b76d91c25042ef15e7e503d24a069df9af77d2e815e1ec",
+      "bytes": 20
+    },
+    {
+      "file": "settings/ddu/INTEL/servicesigs.cfg",
+      "input": "suite/build/v3/payload/TaC9/Apps/GPU/Included Files/02_DDU/settings/INTEL/servicesigs.cfg",
+      "originalSha256": "e7d9c005803a770cb8830869f5e82911f2371dbb60481e73718005892dc1c501",
+      "sha256": "e7d9c005803a770cb8830869f5e82911f2371dbb60481e73718005892dc1c501",
+      "bytes": 52
+    },
+    {
+      "file": "settings/ddu/INTEL/shareddriverfiles.cfg",
+      "input": "suite/build/v3/payload/TaC9/Apps/GPU/Included Files/02_DDU/settings/INTEL/shareddriverfiles.cfg",
+      "originalSha256": "bfb37ecbf7d5231599c219bb05e4fa746d1833cb23ef83746d62ab9d396e8179",
+      "sha256": "bfb37ecbf7d5231599c219bb05e4fa746d1833cb23ef83746d62ab9d396e8179",
+      "bytes": 60
+    },
+    {
+      "file": "settings/ddu/LISUAN/classroot.cfg",
+      "input": "suite/build/v3/payload/TaC9/Apps/GPU/Included Files/02_DDU/settings/LISUAN/classroot.cfg",
+      "originalSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "file": "settings/ddu/LISUAN/clsidleftover.cfg",
+      "input": "suite/build/v3/payload/TaC9/Apps/GPU/Included Files/02_DDU/settings/LISUAN/clsidleftover.cfg",
+      "originalSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "file": "settings/ddu/LISUAN/driverfiles.cfg",
+      "input": "suite/build/v3/payload/TaC9/Apps/GPU/Included Files/02_DDU/settings/LISUAN/driverfiles.cfg",
+      "originalSha256": "59d4408131d35770bb4230dacfa6a280c42b312656afb096270f0cd879cac3bc",
+      "sha256": "59d4408131d35770bb4230dacfa6a280c42b312656afb096270f0cd879cac3bc",
+      "bytes": 500
+    },
+    {
+      "file": "settings/ddu/LISUAN/services.cfg",
+      "input": "suite/build/v3/payload/TaC9/Apps/GPU/Included Files/02_DDU/settings/LISUAN/services.cfg",
+      "originalSha256": "e8d88a20dfdd05faafb209b0aaf8f2a79289abd166a834a1dc646febcc03c38b",
+      "sha256": "e8d88a20dfdd05faafb209b0aaf8f2a79289abd166a834a1dc646febcc03c38b",
+      "bytes": 6
+    },
+    {
+      "file": "settings/ddu/LISUAN/servicesaudio.cfg",
+      "input": "suite/build/v3/payload/TaC9/Apps/GPU/Included Files/02_DDU/settings/LISUAN/servicesaudio.cfg",
+      "originalSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "file": "settings/ddu/NVIDIA/classroot.cfg",
+      "input": "suite/build/v3/payload/TaC9/Apps/GPU/Included Files/02_DDU/settings/NVIDIA/classroot.cfg",
+      "originalSha256": "8ef01efed4dc8566edf023d11f06fa101e5f19ef022cb136d565c47185be3934",
+      "sha256": "8ef01efed4dc8566edf023d11f06fa101e5f19ef022cb136d565c47185be3934",
+      "bytes": 423
+    },
+    {
+      "file": "settings/ddu/NVIDIA/classrootgfe.cfg",
+      "input": "suite/build/v3/payload/TaC9/Apps/GPU/Included Files/02_DDU/settings/NVIDIA/classrootgfe.cfg",
+      "originalSha256": "1b9f3a71857e34bc15dd4f9897276c5ac11be06ec4b7ab02dcd51afebb9eaa68",
+      "sha256": "1b9f3a71857e34bc15dd4f9897276c5ac11be06ec4b7ab02dcd51afebb9eaa68",
+      "bytes": 164
+    },
+    {
+      "file": "settings/ddu/NVIDIA/clsidleftover.cfg",
+      "input": "suite/build/v3/payload/TaC9/Apps/GPU/Included Files/02_DDU/settings/NVIDIA/clsidleftover.cfg",
+      "originalSha256": "166905241433962b4c59936fdb90091de6d831d42a99b0141aff2a1ac3553bf2",
+      "sha256": "166905241433962b4c59936fdb90091de6d831d42a99b0141aff2a1ac3553bf2",
+      "bytes": 346
+    },
+    {
+      "file": "settings/ddu/NVIDIA/clsidleftoverGFE.cfg",
+      "input": "suite/build/v3/payload/TaC9/Apps/GPU/Included Files/02_DDU/settings/NVIDIA/clsidleftoverGFE.cfg",
+      "originalSha256": "74c4a1b5aa8d2d09e348f134279b522b7450da621b9224c7f6d9f453278b6d62",
+      "sha256": "74c4a1b5aa8d2d09e348f134279b522b7450da621b9224c7f6d9f453278b6d62",
+      "bytes": 381
+    },
+    {
+      "file": "settings/ddu/NVIDIA/clsidleftoverNVB.cfg",
+      "input": "suite/build/v3/payload/TaC9/Apps/GPU/Included Files/02_DDU/settings/NVIDIA/clsidleftoverNVB.cfg",
+      "originalSha256": "5c02631e199ef082d2323416eec12a631cb81ad65c35f088438d0f67167cb7c5",
+      "sha256": "5c02631e199ef082d2323416eec12a631cb81ad65c35f088438d0f67167cb7c5",
+      "bytes": 21
+    },
+    {
+      "file": "settings/ddu/NVIDIA/driverfiles.cfg",
+      "input": "suite/build/v3/payload/TaC9/Apps/GPU/Included Files/02_DDU/settings/NVIDIA/driverfiles.cfg",
+      "originalSha256": "c9a8a3bd2210987b50d34fd65b771c751f27c25b3f5ca97786edc437507f8fc5",
+      "sha256": "c9a8a3bd2210987b50d34fd65b771c751f27c25b3f5ca97786edc437507f8fc5",
+      "bytes": 4853
+    },
+    {
+      "file": "settings/ddu/NVIDIA/gfedriverfiles.cfg",
+      "input": "suite/build/v3/payload/TaC9/Apps/GPU/Included Files/02_DDU/settings/NVIDIA/gfedriverfiles.cfg",
+      "originalSha256": "4ac6f55c59c1f0c089f1a57566c41fe1ce20481d4c50bef097c8f9e1bf3496d8",
+      "sha256": "4ac6f55c59c1f0c089f1a57566c41fe1ce20481d4c50bef097c8f9e1bf3496d8",
+      "bytes": 911
+    },
+    {
+      "file": "settings/ddu/NVIDIA/gfeservice.cfg",
+      "input": "suite/build/v3/payload/TaC9/Apps/GPU/Included Files/02_DDU/settings/NVIDIA/gfeservice.cfg",
+      "originalSha256": "608a359db1033089831eea897b83a3d2cb7777a39c4fb50219af5cc63d43ff63",
+      "sha256": "608a359db1033089831eea897b83a3d2cb7777a39c4fb50219af5cc63d43ff63",
+      "bytes": 287
+    },
+    {
+      "file": "settings/ddu/NVIDIA/interface.cfg",
+      "input": "suite/build/v3/payload/TaC9/Apps/GPU/Included Files/02_DDU/settings/NVIDIA/interface.cfg",
+      "originalSha256": "87ab3e2a6f014da1546781f2aec92757a236a1fed7f52faaf54539501e8c2c6a",
+      "sha256": "87ab3e2a6f014da1546781f2aec92757a236a1fed7f52faaf54539501e8c2c6a",
+      "bytes": 2240
+    },
+    {
+      "file": "settings/ddu/NVIDIA/interfaceGFE.cfg",
+      "input": "suite/build/v3/payload/TaC9/Apps/GPU/Included Files/02_DDU/settings/NVIDIA/interfaceGFE.cfg",
+      "originalSha256": "7301566e4b8f9cb13a95d26c0a0fcba41b9a83cc04dd2fe7515f3be6aaef8646",
+      "sha256": "7301566e4b8f9cb13a95d26c0a0fcba41b9a83cc04dd2fe7515f3be6aaef8646",
+      "bytes": 2292
+    },
+    {
+      "file": "settings/ddu/NVIDIA/nvbdriverfiles.cfg",
+      "input": "suite/build/v3/payload/TaC9/Apps/GPU/Included Files/02_DDU/settings/NVIDIA/nvbdriverfiles.cfg",
+      "originalSha256": "8960e4ca338c8c1d724fe50c97d25ac5eabb38e849a7b7075f29b8e08d5ad507",
+      "sha256": "8960e4ca338c8c1d724fe50c97d25ac5eabb38e849a7b7075f29b8e08d5ad507",
+      "bytes": 24
+    },
+    {
+      "file": "settings/ddu/NVIDIA/nvbservice.cfg",
+      "input": "suite/build/v3/payload/TaC9/Apps/GPU/Included Files/02_DDU/settings/NVIDIA/nvbservice.cfg",
+      "originalSha256": "10a40ff9af227466bdb2476ab0d39ec5fcc8dc28437777fbeaf57c2178152bed",
+      "sha256": "10a40ff9af227466bdb2476ab0d39ec5fcc8dc28437777fbeaf57c2178152bed",
+      "bytes": 57
+    },
+    {
+      "file": "settings/ddu/NVIDIA/packages.cfg",
+      "input": "suite/build/v3/payload/TaC9/Apps/GPU/Included Files/02_DDU/settings/NVIDIA/packages.cfg",
+      "originalSha256": "57880fdca7110d5f4a950a46cf4052260d8c30d1733ac28cee90b0d5665ae2f4",
+      "sha256": "57880fdca7110d5f4a950a46cf4052260d8c30d1733ac28cee90b0d5665ae2f4",
+      "bytes": 32
+    },
+    {
+      "file": "settings/ddu/NVIDIA/rtxaud.cfg",
+      "input": "suite/build/v3/payload/TaC9/Apps/GPU/Included Files/02_DDU/settings/NVIDIA/rtxaud.cfg",
+      "originalSha256": "d0c217c563b0c9948ffb0f07b8715f65a2f9efbc104eeb76de69918dc81a1468",
+      "sha256": "d0c217c563b0c9948ffb0f07b8715f65a2f9efbc104eeb76de69918dc81a1468",
+      "bytes": 40
+    },
+    {
+      "file": "settings/ddu/NVIDIA/services.cfg",
+      "input": "suite/build/v3/payload/TaC9/Apps/GPU/Included Files/02_DDU/settings/NVIDIA/services.cfg",
+      "originalSha256": "c668302ace5b3eb3ebcad51e44a00f6a8cd4c896cc778ba1632f11dd3cd56240",
+      "sha256": "c668302ace5b3eb3ebcad51e44a00f6a8cd4c896cc778ba1632f11dd3cd56240",
+      "bytes": 106
+    },
+    {
+      "file": "settings/ddu/NVIDIA/servicesaudio.cfg",
+      "input": "suite/build/v3/payload/TaC9/Apps/GPU/Included Files/02_DDU/settings/NVIDIA/servicesaudio.cfg",
+      "originalSha256": "a776ebc979206367c3d572ae7d8693f768fa08cbeef503db814cb0762d3fb885",
+      "sha256": "a776ebc979206367c3d572ae7d8693f768fa08cbeef503db814cb0762d3fb885",
+      "bytes": 5
+    },
+    {
+      "file": "settings/ddu/REALTEK/classroot.cfg",
+      "input": "suite/build/v3/payload/TaC9/Apps/GPU/Included Files/02_DDU/settings/REALTEK/classroot.cfg",
+      "originalSha256": "34faa560d86a68f48be68fc4045d0c09f47c09fd6ac01ca5e341c6ca0b2de73e",
+      "sha256": "34faa560d86a68f48be68fc4045d0c09f47c09fd6ac01ca5e341c6ca0b2de73e",
+      "bytes": 362
+    },
+    {
+      "file": "settings/ddu/REALTEK/clsidleftover.cfg",
+      "input": "suite/build/v3/payload/TaC9/Apps/GPU/Included Files/02_DDU/settings/REALTEK/clsidleftover.cfg",
+      "originalSha256": "4e6110617af8554f0a3c0a24cd4763e4160988fd4325315973ff9a5fa076f8e8",
+      "sha256": "4e6110617af8554f0a3c0a24cd4763e4160988fd4325315973ff9a5fa076f8e8",
+      "bytes": 30
+    },
+    {
+      "file": "settings/ddu/REALTEK/driverfiles.cfg",
+      "input": "suite/build/v3/payload/TaC9/Apps/GPU/Included Files/02_DDU/settings/REALTEK/driverfiles.cfg",
+      "originalSha256": "44acbe0c2db23d2a8048e35512ee6f5b09a9d3ebbd91e8d2128279eaf199bae6",
+      "sha256": "44acbe0c2db23d2a8048e35512ee6f5b09a9d3ebbd91e8d2128279eaf199bae6",
+      "bytes": 3196
+    },
+    {
+      "file": "settings/ddu/REALTEK/packages.cfg",
+      "input": "suite/build/v3/payload/TaC9/Apps/GPU/Included Files/02_DDU/settings/REALTEK/packages.cfg",
+      "originalSha256": "2f3c097c6a7b621cd4e67e9c6b9f9754a7e6ce7f32a0f90a63e9fc34b4d2d797",
+      "sha256": "2f3c097c6a7b621cd4e67e9c6b9f9754a7e6ce7f32a0f90a63e9fc34b4d2d797",
+      "bytes": 58
+    },
+    {
+      "file": "settings/ddu/REALTEK/services.cfg",
+      "input": "suite/build/v3/payload/TaC9/Apps/GPU/Included Files/02_DDU/settings/REALTEK/services.cfg",
+      "originalSha256": "c91b5664df4e3daf6413b079653beae8775ab4521a3c978c3902df2270c80729",
+      "sha256": "c91b5664df4e3daf6413b079653beae8775ab4521a3c978c3902df2270c80729",
+      "bytes": 62
+    },
+    {
+      "file": "settings/ddu/Settings.xml",
+      "input": "suite/build/v3/payload/TaC9/Apps/GPU/Included Files/02_DDU/settings/Settings.xml",
+      "originalSha256": "2d88ecc6cab6ba71cdb91c098b936af6231b6c5a9f076c838108abceb688fa1e",
+      "sha256": "2d88ecc6cab6ba71cdb91c098b936af6231b6c5a9f076c838108abceb688fa1e",
+      "bytes": 1515
+    },
+    {
+      "file": "third-party/notices/LibreHardwareMonitor-MPL-2.0.txt",
+      "input": "suite/build/v3/payload/TaC9/ThirdPartyNotices/LibreHardwareMonitor-MPL-2.0.txt",
+      "originalSha256": "2684de17300e0a434686f1ec7f8af6045207a4b457a3fe04b2b9ce655e7c5d50",
+      "sha256": "2684de17300e0a434686f1ec7f8af6045207a4b457a3fe04b2b9ce655e7c5d50",
+      "bytes": 17098
+    },
+    {
+      "file": "third-party/notices/LibreHardwareMonitor-Third-Party.txt",
+      "input": "suite/build/v3/payload/TaC9/ThirdPartyNotices/LibreHardwareMonitor-Third-Party.txt",
+      "originalSha256": "a60d5ee62f4d700caff38566f42874d554b8b530437c72804fb28b958cfbda9b",
+      "sha256": "a60d5ee62f4d700caff38566f42874d554b8b530437c72804fb28b958cfbda9b",
+      "bytes": 25905
+    },
+    {
+      "file": "third-party/notices/Lucide-ISC.txt",
+      "input": "suite/build/v3/payload/TaC9/ThirdPartyNotices/Lucide-ISC.txt",
+      "originalSha256": "1e7290b35280a048667bbf0ebabac1c7fd52a75300e8b2946ac165715997f2bc",
+      "sha256": "1e7290b35280a048667bbf0ebabac1c7fd52a75300e8b2946ac165715997f2bc",
+      "bytes": 880
+    },
+    {
+      "file": "third-party/notices/NVIDIA-Profile-Inspector-MIT.txt",
+      "input": "suite/build/v3/payload/TaC9/ThirdPartyNotices/NVIDIA-Profile-Inspector-MIT.txt",
+      "originalSha256": "0b116abacb4c7dcaae7c32784627d0501a23931759b504babf2d3ca979d1eeac",
+      "sha256": "0b116abacb4c7dcaae7c32784627d0501a23931759b504babf2d3ca979d1eeac",
+      "bytes": 1074
+    },
+    {
+      "file": "third-party/notices/OFL-BarlowCondensed.txt",
+      "input": "suite/build/v3/payload/TaC9/ThirdPartyNotices/OFL-BarlowCondensed.txt",
+      "originalSha256": "186d750eb496a4c17a76385f82be6aea2ac1cf2de074a811d63786cf374ea73f",
+      "sha256": "186d750eb496a4c17a76385f82be6aea2ac1cf2de074a811d63786cf374ea73f",
+      "bytes": 4377
+    },
+    {
+      "file": "third-party/notices/README.md",
+      "input": "suite/build/v3/payload/TaC9/ThirdPartyNotices/README.md",
+      "originalSha256": "f775274b8eaabfb78200b93ef9da1519af31a983d8e2d4a1c21112a090c0f338",
+      "sha256": "f775274b8eaabfb78200b93ef9da1519af31a983d8e2d4a1c21112a090c0f338",
+      "bytes": 3658
+    },
+    {
+      "file": "third-party/notices/Three-MIT.txt",
+      "input": "suite/build/v3/payload/TaC9/ThirdPartyNotices/Three-MIT.txt",
+      "originalSha256": "8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc",
+      "sha256": "8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc",
+      "bytes": 1081
+    },
+    {
+      "file": "third-party/notices/WebView2-License.txt",
+      "input": "suite/build/v3/payload/TaC9/ThirdPartyNotices/WebView2-License.txt",
+      "originalSha256": "0af8f1b807512aae39c2ac1aa4d0cae65cabecb6fd554b8439a5162a0d6eca55",
+      "sha256": "0af8f1b807512aae39c2ac1aa4d0cae65cabecb6fd554b8439a5162a0d6eca55",
+      "bytes": 1487
+    },
+    {
+      "file": "third-party/notices/WebView2-Notice.txt",
+      "input": "suite/build/v3/payload/TaC9/ThirdPartyNotices/WebView2-Notice.txt",
+      "originalSha256": "106423785c5b7eba0a8e61d1837f2132e9c828e20ad530f565d981c1df60dd90",
+      "sha256": "106423785c5b7eba0a8e61d1837f2132e9c828e20ad530f565d981c1df60dd90",
+      "bytes": 3894
+    },
+    {
+      "file": "third-party/ddu/LICENSE.txt",
+      "input": "suite/build/v3/payload/TaC9/Apps/GPU/Included Files/02_DDU/License.txt",
+      "originalSha256": "f5ddeac8df31d9fd68b8476d69cf1df367ba2a50f1c37256ba81f53e1b321d5c",
+      "sha256": "f5ddeac8df31d9fd68b8476d69cf1df367ba2a50f1c37256ba81f53e1b321d5c",
+      "bytes": 1087
+    },
+    {
+      "file": "third-party/7zip/LICENSE.txt",
+      "input": "suite/build/v3/payload/TaC9/Update/Extractor/License.txt",
+      "originalSha256": "519ac0a4bded9c18ea02e0afb71f663d8c47373bd9facd3ac96a79f51d77765d",
+      "sha256": "519ac0a4bded9c18ea02e0afb71f663d8c47373bd9facd3ac96a79f51d77765d",
+      "bytes": 6031
+    },
+    {
+      "file": "third-party/islc/LICENSE.txt",
+      "input": "suite/vendor/ISLC-v1.0.4.7-complete/LICENSE.txt",
+      "originalSha256": "31deb37929508cb318b95c586850b45aff999a1e155fbf76465457b893b364cf",
+      "sha256": "31deb37929508cb318b95c586850b45aff999a1e155fbf76465457b893b364cf",
+      "bytes": 3082
+    },
+    {
+      "file": "third-party/islc/THIRD-PARTY-NOTICES.txt",
+      "input": "suite/vendor/ISLC-v1.0.4.7-complete/THIRD-PARTY-NOTICES.txt",
+      "originalSha256": "dcb134e849f7ed0e2842c25c5a1a38403c197cda4a7e554bedbaa823f0c97411",
+      "sha256": "dcb134e849f7ed0e2842c25c5a1a38403c197cda4a7e554bedbaa823f0c97411",
+      "bytes": 1587
+    },
+    {
+      "file": "third-party/pawnio/PROVENANCE.md",
+      "input": "suite/vendor/PawnIO-2.2.0/PROVENANCE.md",
+      "originalSha256": "58e4e27498238fef2072676b92e1259be9a56f4e41751e59ab1333adc40375bc",
+      "sha256": "58e4e27498238fef2072676b92e1259be9a56f4e41751e59ab1333adc40375bc",
+      "bytes": 1543
+    },
+    {
+      "file": "third-party/winget/LICENSE",
+      "input": "suite/vendor/Microsoft.WinGet.Client-1.29.380/LICENSE",
+      "originalSha256": "dea9265341829002e2c23a7372393eb2ed6e26085fb623f38a4ba0af833f30a6",
+      "sha256": "dea9265341829002e2c23a7372393eb2ed6e26085fb623f38a4ba0af833f30a6",
+      "bytes": 1183
+    },
+    {
+      "file": "third-party/winget/NOTICE.txt",
+      "input": "suite/vendor/Microsoft.WinGet.Client-1.29.380/NOTICE.txt",
+      "originalSha256": "df2727a5905a6b80b79643f711969fc67643cd683a4280624786f3710663dba2",
+      "sha256": "df2727a5905a6b80b79643f711969fc67643cd683a4280624786f3710663dba2",
+      "bytes": 513963
+    },
+    {
+      "file": "third-party/winget/TAC9-PROVENANCE.txt",
+      "input": "suite/vendor/Microsoft.WinGet.Client-1.29.380/TAC9-PROVENANCE.txt",
+      "originalSha256": "682305a1c9321bc7fcf34b2768de206f9f53cbdf755b5cb8d8e8f3b898de39c2",
+      "sha256": "682305a1c9321bc7fcf34b2768de206f9f53cbdf755b5cb8d8e8f3b898de39c2",
+      "bytes": 687
+    },
+    {
+      "file": "third-party/winget/tac9-engine-manifest.json",
+      "input": "suite/vendor/Microsoft.WinGet.Client-1.29.380/tac9-engine-manifest.json",
+      "originalSha256": "aefd066fd13fce7feaeab24f49dc65c0b97e981679516b3be22c20edfd64da3b",
+      "sha256": "aefd066fd13fce7feaeab24f49dc65c0b97e981679516b3be22c20edfd64da3b",
+      "bytes": 4313
+    },
+    {
+      "file": "tests/CpuSensorAccessTests.cs",
+      "input": "suite/tests/CpuSensorAccessTests.cs",
+      "originalSha256": "4bd08b211a438c0770e87199e044f5b4ece3270d346f0150ef9f981e73f628a3",
+      "sha256": "4bd08b211a438c0770e87199e044f5b4ece3270d346f0150ef9f981e73f628a3",
+      "bytes": 9743
+    },
+    {
+      "file": "tests/CpuSensorSetupTests.cs",
+      "input": "suite/tests/CpuSensorSetupTests.cs",
+      "originalSha256": "3db2939e1fa2f040bd33cc51e06dc3e94808f4ab33277686c4e3b3d2a73543b4",
+      "sha256": "3db2939e1fa2f040bd33cc51e06dc3e94808f4ab33277686c4e3b3d2a73543b4",
+      "bytes": 6478
+    },
+    {
+      "file": "tests/HealthSnapshotHarness.cs",
+      "input": "suite/tests/HealthSnapshotHarness.cs",
+      "originalSha256": "f86a3eeb7d16b6844524fd33e2d9563c279bab90e04142c5249ae9cd092f1c2d",
+      "sha256": "f86a3eeb7d16b6844524fd33e2d9563c279bab90e04142c5249ae9cd092f1c2d",
+      "bytes": 2881
+    },
+    {
+      "file": "tests/Test-AdvancedLiveUi.cjs",
+      "input": "suite/tests/Test-AdvancedLiveUi.cjs",
+      "originalSha256": "d109409910a5d94e7ee947dfe0ac70413d78c1323e8f3f97965c8934449c3b47",
+      "sha256": "d109409910a5d94e7ee947dfe0ac70413d78c1323e8f3f97965c8934449c3b47",
+      "bytes": 7413
+    },
+    {
+      "file": "tests/Test-AppUpdaterUi.cjs",
+      "input": "suite/tests/Test-AppUpdaterUi.cjs",
+      "originalSha256": "d4200828975a7af32190e96f69f6468dc0e179f990532e720481bf9a07cf3b04",
+      "sha256": "d4200828975a7af32190e96f69f6468dc0e179f990532e720481bf9a07cf3b04",
+      "bytes": 21843
+    },
+    {
+      "file": "tests/Test-BattleNetShaderQuery.ps1",
+      "input": "suite/tests/Test-BattleNetShaderQuery.ps1",
+      "originalSha256": "21e42f632428d866d547c74afdb2475e0cb7285e46f31ad7ce5a71f6e33fbb7f",
+      "sha256": "21e42f632428d866d547c74afdb2475e0cb7285e46f31ad7ce5a71f6e33fbb7f",
+      "bytes": 3525
+    },
+    {
+      "file": "tests/Test-CleanupWorkspaceCategoryMatrix.ps1",
+      "input": "suite/tests/Test-CleanupWorkspaceCategoryMatrix.ps1",
+      "originalSha256": "e393d66459c7c8ae1319d7d03fdd7a53736aaea8fdb24688bfd7b130abf50ad1",
+      "sha256": "e393d66459c7c8ae1319d7d03fdd7a53736aaea8fdb24688bfd7b130abf50ad1",
+      "bytes": 10527
+    },
+    {
+      "file": "tests/Test-CodShaderUi.cjs",
+      "input": "suite/tests/Test-CodShaderUi.cjs",
+      "originalSha256": "d0c425c8e62e8e6a754d68c002a529fa8ebb11a1c31e8ae5548367b5c28f5033",
+      "sha256": "d0c425c8e62e8e6a754d68c002a529fa8ebb11a1c31e8ae5548367b5c28f5033",
+      "bytes": 14802
+    },
+    {
+      "file": "tests/Test-CodSteamQuery.ps1",
+      "input": "suite/tests/Test-CodSteamQuery.ps1",
+      "originalSha256": "0b5e39b5b7428b8d307c65dc28b74dba2cd95f935e3003c541d425243f0d7adb",
+      "sha256": "0b5e39b5b7428b8d307c65dc28b74dba2cd95f935e3003c541d425243f0d7adb",
+      "bytes": 1682
+    },
+    {
+      "file": "tests/Test-GpuRollbackAvailabilityUi.cjs",
+      "input": "suite/tests/Test-GpuRollbackAvailabilityUi.cjs",
+      "originalSha256": "8d562494857849c88b83753005f3b151196913a954bcb2e796c15b5e5e428a78",
+      "sha256": "8d562494857849c88b83753005f3b151196913a954bcb2e796c15b5e5e428a78",
+      "bytes": 7952
+    },
+    {
+      "file": "tests/Test-IndividualPersonalTweaks.ps1",
+      "input": "suite/tests/Test-IndividualPersonalTweaks.ps1",
+      "originalSha256": "8b225b5f52df9621432ab249da4341bc19130dbb6f9de910750efd686e61b16a",
+      "sha256": "8b225b5f52df9621432ab249da4341bc19130dbb6f9de910750efd686e61b16a",
+      "bytes": 4883
+    },
+    {
+      "file": "tests/Test-IslcFreshNative.ps1",
+      "input": "suite/tests/Test-IslcFreshNative.ps1",
+      "originalSha256": "ce72af4a4ac3da6b50988b5b715ba1653a770cd069fec7b0769b726ba8803786",
+      "sha256": "ce72af4a4ac3da6b50988b5b715ba1653a770cd069fec7b0769b726ba8803786",
+      "bytes": 6089
+    },
+    {
+      "file": "tests/Test-NpiBundledProfile.ps1",
+      "input": "suite/tests/Test-NpiBundledProfile.ps1",
+      "originalSha256": "ee124372f4dc65b379b8340822ac1b798548bf74836a608f1f805ea96b435642",
+      "sha256": "ee124372f4dc65b379b8340822ac1b798548bf74836a608f1f805ea96b435642",
+      "bytes": 16129
+    },
+    {
+      "file": "tests/Test-NvPackageProgress.cjs",
+      "input": "suite/tests/Test-NvPackageProgress.cjs",
+      "originalSha256": "eed5fca21ca99715466a68f9884b335b1fa474bb7134ed6241ff79fe6b2d91a5",
+      "sha256": "eed5fca21ca99715466a68f9884b335b1fa474bb7134ed6241ff79fe6b2d91a5",
+      "bytes": 7422
+    },
+    {
+      "file": "tests/Test-NvPackageProgress.ps1",
+      "input": "suite/tests/Test-NvPackageProgress.ps1",
+      "originalSha256": "91d889d2544d8e4efe0f4569b37a15f21974996cef7a6b206df826eacebe76fc",
+      "sha256": "91d889d2544d8e4efe0f4569b37a15f21974996cef7a6b206df826eacebe76fc",
+      "bytes": 10693
+    },
+    {
+      "file": "tests/Test-PersonalSettingsServiceTimeout.ps1",
+      "input": "suite/tests/Test-PersonalSettingsServiceTimeout.ps1",
+      "originalSha256": "290583b157ad6f8014284c0f1664bc2ceed36f78fab9612b2b1dd3f7b14a8744",
+      "sha256": "290583b157ad6f8014284c0f1664bc2ceed36f78fab9612b2b1dd3f7b14a8744",
+      "bytes": 3367
+    },
+    {
+      "file": "tests/Test-WindowsOptimizationControlDispatch.ps1",
+      "input": "suite/tests/Test-WindowsOptimizationControlDispatch.ps1",
+      "originalSha256": "4f3c4b8718fd932b909895299ec805abc8fa07e238a6a87d53b46728a821d79d",
+      "sha256": "4f3c4b8718fd932b909895299ec805abc8fa07e238a6a87d53b46728a821d79d",
+      "bytes": 12578
+    },
+    {
+      "file": "settings/advanced-registry.json",
+      "input": "suite/build/v3/prepared/TaC9 V3 Windows.ps1#TaC9AdvancedRegistryTweaks",
+      "originalSha256": "2d1c27c77ac93b6fd82359c4be25e9f4805b35ea1209599fe66ea7ba4fefd2b9",
+      "sha256": "2d1c27c77ac93b6fd82359c4be25e9f4805b35ea1209599fe66ea7ba4fefd2b9",
+      "bytes": 6369,
+      "transformation": "extracted literal PowerShell data"
+    },
+    {
+      "file": "asset-source-map.json",
+      "input": "public export index",
+      "originalSha256": "fb10523eae2eb7595cd49bf13ea997f4fec5a6fcc08f806e19f9258b1cfeb469",
+      "sha256": "fb10523eae2eb7595cd49bf13ea997f4fec5a6fcc08f806e19f9258b1cfeb469",
+      "bytes": 6993
+    },
+    {
+      "file": "visual-asset-inventory.json",
+      "input": "public export index",
+      "originalSha256": "c82a6f03101ccc901a770556a61d31904c9cd0877f9461a60c06e282163d2730",
+      "sha256": "c82a6f03101ccc901a770556a61d31904c9cd0877f9461a60c06e282163d2730",
+      "bytes": 67698
+    },
+    {
+      "file": "redactions.json",
+      "input": "public export index",
+      "originalSha256": "2dbdabd469c7e8bb696fa534fde146baf2513bf4e060264ef50e02b7fb515f1b",
+      "sha256": "2dbdabd469c7e8bb696fa534fde146baf2513bf4e060264ef50e02b7fb515f1b",
+      "bytes": 1819
+    }
+  ]
+}

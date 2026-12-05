@@ -1,0 +1,61 @@
+/* Both the main WebView and the embedded PC Health page use the shipped TaC9 typeface. */
+:root {
+  --tac9-ui-family: "TaC9 Display", "TaC9 Arabic", sans-serif;
+  --tac9-ui-weight: 900;
+  --tac9-ui-style: italic;
+}
+:root[lang="ar"] {
+  --tac9-ui-family: "TaC9 Arabic", "TaC9 Display", sans-serif;
+  --tac9-ui-weight: 800;
+  --tac9-ui-style: normal;
+}
+html body,
+html body :is(.app, .app-shell, .operation-overlay, .result-toast, .boot-splash, dialog),
+html body :is(.app, .app-shell, .operation-overlay, .result-toast, .boot-splash, dialog) :is(
+  button, select, option, input[type="search"], label, summary, legend, th, td,
+  .title-build-version, .eyebrow, .panel-title, .health-summary > strong, .summary-facts strong,
+  .component-copy b, .reliability-metrics strong, .cooling-gauge strong, .drive-button b,
+  .capacity-ring strong, .capacity-copy > strong, .memory-usage-head strong, .evidence-verdict strong,
+  .dialog-head h2, .scan-heading h2, .scan-heading > strong, .tac9-premium-copy, .tac9-premium-value,
+  .dashboard-links a, .dashboard-fact h3, .dashboard-model, .dashboard-fact dt, .dashboard-fact dd,
+  .suite-language-control > select, .title-brand-meta .title-build-version, .cpu-sensor-support p,
+  .cpu-sensor-support strong, .sensor-kind-control select, .boot-loading, .premium-compact, .social-name,
+  .system-cell strong, .config-field strong, .sidebar-system .label, .sidebar-system .value, .action-copy > strong,
+  .valorant-count b, .valorant-check-mark, .valorant-row-status, .valorant-check-fields dt,
+  .valorant-check-fields dd, .valorant-check-row details, .valorant-report-detail, .update-recovery-copy strong, .update-recovery-copy span
+) {
+  font-family:var(--tac9-ui-family);
+  font-weight:var(--tac9-ui-weight);
+  font-style:var(--tac9-ui-style);
+  font-synthesis:none;
+}
+/* Keep literal source, command output, keys and paths selectable and legible. */
+body :is(pre, code, kbd, samp, textarea, .console, .operation-log, .log-output,
+  .path-input, .license-key-input, .pref-source pre, .personal-tweak-source, .startup-details dd),
+body :is(pre, code, .console, .operation-log, .log-output) :is(span, strong, label, time, code, .tac9-premium-value) {
+  font-family:"Cascadia Mono", Consolas, monospace;
+  font-style:normal;
+  font-weight:400;
+}
+.app .workspace-layer :is(.control-copy > strong,.personal-tweak-name > strong),
+.app :is(.cleanup-choice b, .app-updater-app label, .cleanup-empty h2, .app-updater-notice h2) {
+  color:#efdaa1;
+  text-shadow:0 1px 1px #000;
+}
+.app .workspace-layer :is(.pref-value,.startup-state,.personal-tweak-status) { color:#8bcaff; }
+.app .pref-recommendation { color:var(--gold); }
+
+/* Long confirmation text can be read in full while the action buttons stay in view. */
+#confirmOverlay .confirm-dialog {
+  display:flex;
+  flex-direction:column;
+  inline-size:min(650px,calc(100vw - 32px));
+  max-block-size:calc(100dvh - 32px);
+  overflow-y:auto;
+}
+#confirmOverlay #confirmMessage {
+  min-block-size:0;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+}
+#confirmOverlay .confirm-actions { flex-shrink:0; flex-wrap:wrap; }

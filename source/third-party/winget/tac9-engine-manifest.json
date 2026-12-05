@@ -1,0 +1,107 @@
+{
+  "version": "1.29.380",
+  "source": "https://www.powershellgallery.com/api/v2/package/Microsoft.WinGet.Client/1.29.380",
+  "packageSha256": "3469E5747EB6B100E51FED3F2057386B5BA60BC8955A6669B5C2EB562E316619",
+  "files": [
+    {
+      "path": "Format.ps1xml",
+      "sha256": "870794D7E2F61690D9169DC6869166DFD179026D45B5B8030F47FA2B9B17A222"
+    },
+    {
+      "path": "Microsoft.WinGet.Client.Cmdlets.dll-Help.xml",
+      "sha256": "DD9662069BDEB625A51B419765276E35D2E471150CC02CD9CDBFE775469C01E9"
+    },
+    {
+      "path": "Microsoft.WinGet.Client.psd1",
+      "sha256": "F35492F1995233A84D4B826CDE8949076494E86BCDB9113E51035BF0E61318A7"
+    },
+    {
+      "path": "NOTICE.txt",
+      "sha256": "DF2727A5905A6B80B79643F711969FC67643CD683A4280624786F3710663DBA2"
+    },
+    {
+      "path": "net48/Microsoft.WinGet.Client.Cmdlets.dll",
+      "sha256": "6505584AE64ABF5EFE6BAAE361D43A85C5D5A800CA198462BF5DFD0E9951DF9B"
+    },
+    {
+      "path": "net48/DirectDependencies/Microsoft.WinGet.Client.Engine.dll",
+      "sha256": "620D71DDE450727250C43A318C77C1244AF2612F24904DB6179230B39764015B"
+    },
+    {
+      "path": "net48/SharedDependencies/Microsoft.Win32.Registry.dll",
+      "sha256": "E9A9D281C1A708AAAE366F82FD6A1742F65DA2918CC4FA5EAAAADA0BE24277D9"
+    },
+    {
+      "path": "net48/SharedDependencies/Microsoft.WinGet.SharedLib.dll",
+      "sha256": "DA1ABF9AAFCDE483AD937D2200B067037561872248A66E1143E25F0D1BB03A3C"
+    },
+    {
+      "path": "net48/SharedDependencies/Newtonsoft.Json.dll",
+      "sha256": "BBA13C6AA0E08F95E9F8666DACB515C5753470F3EA8D36D6C16BA3F80ADC73E3"
+    },
+    {
+      "path": "net48/SharedDependencies/Octokit.dll",
+      "sha256": "B5B548BC64FA9392CCB13DAF79AA0F385BF68F025FA05D7FCF8CCB0CF8D2EFF3"
+    },
+    {
+      "path": "net48/SharedDependencies/Semver.dll",
+      "sha256": "C21B2C4CCE55CD55D527EE7538C17AAC000EB4BA2AF4D9E563BFF7C60264D382"
+    },
+    {
+      "path": "net48/SharedDependencies/arm64/Microsoft.Management.Deployment.dll",
+      "sha256": "6491DADF6D4B259DAB328485E9981974067F1B07A8524AFBB770A6FAB168E724"
+    },
+    {
+      "path": "net48/SharedDependencies/arm64/Microsoft.Management.Deployment.winmd",
+      "sha256": "7BAB66F1B4FAC472533B2F587627025FC770638BD7E37DB060C467904AAD185F"
+    },
+    {
+      "path": "net48/SharedDependencies/arm64/WindowsPackageManager.dll",
+      "sha256": "03490F00437F024AFD762DF1EB91CE4CE05AD1480EA537AB52A1554103193051"
+    },
+    {
+      "path": "net48/SharedDependencies/arm64/winrtact.dll",
+      "sha256": "D814B74CA12345205E87DCDB9E0C2F2140223C087D9D9CBC9FB6176D931F6E22"
+    },
+    {
+      "path": "net48/SharedDependencies/x64/Microsoft.Management.Deployment.dll",
+      "sha256": "5AB84530DC02019E06C6E482C61CECA3EEA87C90CB0962B8A42A0E4C55B08FA3"
+    },
+    {
+      "path": "net48/SharedDependencies/x64/Microsoft.Management.Deployment.winmd",
+      "sha256": "DC9E8A40999BA9862432AB42C29EB463261766C838C7E4C62313D7611FB85078"
+    },
+    {
+      "path": "net48/SharedDependencies/x64/WindowsPackageManager.dll",
+      "sha256": "0FB0F8EEE1214AE3C17ABE740EA32964A7DA8B01F829FFA66DEC241B9FB3B384"
+    },
+    {
+      "path": "net48/SharedDependencies/x64/winrtact.dll",
+      "sha256": "E25048CD0CCE68F9D9BC50410FFAB104992CE7B6A79B7A3F4E3E78AAEB0657E7"
+    },
+    {
+      "path": "net48/SharedDependencies/x86/Microsoft.Management.Deployment.dll",
+      "sha256": "7731D23F038DB75540124948E3C1C3CBDECA6C5586417C1C636D1B2F01785451"
+    },
+    {
+      "path": "net48/SharedDependencies/x86/Microsoft.Management.Deployment.winmd",
+      "sha256": "902C262E27E624EF61D6D2BADF42BA889B9C572F658B620FF232175D262712E3"
+    },
+    {
+      "path": "net48/SharedDependencies/x86/WindowsPackageManager.dll",
+      "sha256": "4769115A6D282E4C2E7F9D6E679ED207948472DC5DFE61F002636CF79B44C157"
+    },
+    {
+      "path": "net48/SharedDependencies/x86/winrtact.dll",
+      "sha256": "5C842C0D1081D4F5C6462451C5171D3156E1F3672D281AD4E5AA3B923ECEAFA0"
+    },
+    {
+      "path": "LICENSE",
+      "sha256": "DEA9265341829002E2C23A7372393EB2ED6E26085FB623F38A4BA0AF833F30A6"
+    },
+    {
+      "path": "TAC9-PROVENANCE.txt",
+      "sha256": "682305A1C9321BC7FCF34B2768DE206F9F53CBDF755B5CB8D8E8F3B898DE39C2"
+    }
+  ]
+}

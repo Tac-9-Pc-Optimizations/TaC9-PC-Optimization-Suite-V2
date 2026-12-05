@@ -1,0 +1,24 @@
+{
+  "renderer": "Blender Cycles + Fog Glow compositor",
+  "width": 2048,
+  "height": 1024,
+  "start": [
+    0.096153846,
+    0.5
+  ],
+  "end": [
+    0.903846154,
+    0.5
+  ],
+  "plates": [
+    "blue-0.png",
+    "blue-1.png",
+    "blue-2.png",
+    "blue-3.png",
+    "gold-0.png",
+    "gold-1.png",
+    "gold-2.png",
+    "gold-3.png"
+  ],
+  "discharge": "emblem-discharge.png"
+}

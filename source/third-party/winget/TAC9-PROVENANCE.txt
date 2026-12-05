@@ -1,0 +1,8 @@
+Bundled Microsoft.WinGet.Client 1.29.380 (Windows PowerShell 5.1 / net48 files).
+Official source: https://www.powershellgallery.com/api/v2/package/Microsoft.WinGet.Client/1.29.380
+Original package SHA256: 3469E5747EB6B100E51FED3F2057386B5BA60BC8955A6669B5C2EB562E316619
+Source repository and license: https://github.com/microsoft/winget-cli/tree/v1.29.380
+Original Microsoft binaries, manifest, format/help and NOTICE files are unchanged.
+Only net48 dependencies are packaged because TaC9 launches Windows PowerShell 5.1.
+No module or WinGet installation is performed when the Suite is built or scanned.
+LICENSE is the unmodified MIT license from the official tagged source repository.

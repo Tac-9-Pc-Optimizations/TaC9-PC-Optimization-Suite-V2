@@ -1,7 +1,8 @@
-# Public download repository: documentation, reviewed screenshots, and download script only.
+# Public repository for reviewed Suite source, documentation, screenshots and the download script.
 # Release executables are uploaded as Release assets, never committed.
 *
 !/.gitignore
+!/.gitattributes
 !/README.md
 !/SECURITY.md
 !/win.ps1
@@ -20,3 +21,11 @@
 !/docs/screenshots/health.png
 !/docs/screenshots/socials.png
 !/docs/GPU-ROLLBACK.md
+!/source/
+!/source/**
+/source/**/.env*
+/source/**/*.tac9
+/source/**/*.pfx
+/source/**/*.p12
+/source/**/PremiumPayloadSecrets.g.cs
+/source/**/.git/

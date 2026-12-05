@@ -1,0 +1,26 @@
+# TaC9 Suite source
+
+Start with the feature you use in the app. For a Windows change, the Optimization guide takes you from the button to the code that reads the current setting, saves its previous value where supported, and applies or restores it. [Optimization controls and scripts](OPTIMIZATION.md)
+
+This snapshot follows the **13.0.29.2 development build** with internal ID `48e3f195-5809-453b-bac7-3a4cbfe08e14`. The version number is also used by an earlier public download. Use the build ID to distinguish this source revision. [Official downloads](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases)
+
+| What you want to inspect | Where to look |
+| --- | --- |
+| TaC9 Personal Settings, individual tweaks, Windows preferences, Services and advanced registry choices | [Optimization guide](OPTIMIZATION.md) · [Windows card scripts](engines/embedded-windows/) · [Settings data](settings/) |
+| Recommended Debloat and Cleanup | [Bundled app list](settings/debloat-app-list.json) · [Debloat action](src/PremiumDebloatAction.ps1) · [Cleanup worker](src/PremiumCleanupWorkspace.ps1) |
+| Windows repair and VALORANT checks | [Windows engine](engines/TaC9%20V3%20Windows.ps1) · [Repair result handling](src/PremiumRepairVerdicts.ps1) · [VALORANT checker](src/PremiumValorantChecker.ps1) |
+| GPU installation, driver choice, rollback and NVIDIA Profile Inspector | [GPU engine](engines/TaC9%20V3%20GPU.ps1) · [Standalone profile action](src/PremiumGpuStandaloneProfile.ps1) · [621.24 profile](settings/nvidia/621.24.txt) |
+| Call of Duty config installer and the four bundled game config files | [Installer code](cod/src/) · [Config files](cod/payload/) |
+| App Updater, Suite update verification and the replacement helper | [App Updater](engines/TaC9%20V3%20App%20Updater.ps1) · [Gateway](engines/TaC9%20V3%20Gateway.ps1) · [Update helper](engines/TaC9%20V3%20Update%20Helper.ps1) |
+| ISLC setup | [ISLC action](src/PremiumIslcAction.ps1) · [ISLC engine](engines/TaC9%20ISLC%20Premium.ps1) |
+| Home, PC Health Center, hardware readings and the desktop interface | [Dashboard](src/PremiumDashboardSnapshot.cs) · [Health collector](src/HealthSnapshotCollector.cs) · [Branding and UI code](ui/) · [Native shell](src/PremiumShell.cs) |
+| Social links and wallpaper | [Socials](engines/TaC9%20Socials.ps1) · [Wallpaper](engines/TaC9%20Wallpaper.ps1) |
+| Build scripts, launcher and test code | [Build tools](build-tools/) · [Launcher templates](launcher/) · [Tests](tests/) |
+
+## How the snapshot was prepared
+
+The `src` folder contains editable modules. The `engines` folder shows how those modules are assembled for the app. The Windows worker’s embedded PowerShell scripts and service definitions are expanded into readable files. This makes it possible to search for a registry value or service name directly on GitHub. [Windows scripts](engines/embedded-windows/) · [Service profile](settings/service-profile.json)
+
+The file inventory records source paths, SHA-256 values and export transformations. Private production credentials and signing inputs are represented by placeholders or kept outside the snapshot. Reproducing a production-signed installer requires the maintainer’s signing environment and external dependencies. [File provenance](source-provenance.json) · [Export transformations](redactions.json) · [Visual asset inventory](visual-asset-inventory.json)
+
+Vendor utilities such as NVCleanstall, DDU and ISLC have their own distribution terms. The TaC9 code that calls them is included here. Upstream source and license notices are collected alongside those integrations. [Third-party notices](third-party/) · [Dependency guide](../docs/THIRD-PARTY.md)

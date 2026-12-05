@@ -14,6 +14,6 @@ V3 13.0.0 has internal package-integrity checks and a signed update manifest but
 
 ## Repository Scope
 
-This repository provides official documentation and downloads, not application source. Application executables belong in Releases. Private data, machine reports, build environments, credentials, private keys, and runtime authorization files do not belong in Git history.
+This repository provides the Suite source for inspection, documentation and official downloads. Release executables are available through GitHub Releases. The source guide identifies dependencies and the placeholders used for private signing or authorization material. Keep private data, machine reports, credentials, private keys and runtime authorization files out of Git history.
 
 Maintenance actions can modify Windows settings, drivers, applications, or game configuration files. Back up important data, review the selected operation, and keep the suite open until the operation finishes. Available restore features do not replace a full-system backup.

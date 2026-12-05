@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TaC9 Honey Globe</title><link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box;letter-spacing:0}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}
+body{background:#020406 url('backdrop.png') center/cover no-repeat}
+video{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
+#idleScene{opacity:0}
+@media(max-aspect-ratio:4/5){video{object-fit:contain}}
+</style>
+<script type="module" src="player.js"></script>
+</head><body><video id="scene" muted playsinline preload="auto" poster="poster.jpg" aria-label="TaC9 globe with flowing blue and gold honey"></video><video id="idleScene" muted playsinline preload="auto" loop aria-hidden="true"></video></body></html>

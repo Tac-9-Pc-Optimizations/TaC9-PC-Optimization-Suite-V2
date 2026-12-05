@@ -1,0 +1,65 @@
+/* Appearance and motion only: preserve every existing grid, dimension, wordmark, and control. */
+.app .action-row,.app .gpu-action,.app .islc-action,.app .primary-button,.app .secondary-button,.app .title-update,.app .social-link{
+  transition:background-color 160ms ease,border-color 180ms ease,box-shadow 180ms ease;
+  will-change:auto;
+}
+.app :is(.action-row,.gpu-action,.islc-action,.social-link):hover{
+  box-shadow:inset 0 1px 0 rgba(202,229,255,.10),0 0 16px rgba(28,135,220,.075);
+}
+.app :is(.primary-button,.secondary-button,.title-update):hover{box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 0 12px rgba(40,145,235,.10)}
+.app .panel{box-shadow:inset 0 1px 0 rgba(190,216,236,.025)}
+.integrated-health :is(button,.component-row){transition:background-color 160ms ease,border-color 180ms ease,box-shadow 180ms ease}
+.integrated-health :is(button,.component-row):hover{box-shadow:inset 0 1px 0 rgba(202,229,255,.10),0 0 14px rgba(28,135,220,.075)}
+.app .view.active{animation:tac9-view-settle 210ms cubic-bezier(.18,.72,.28,1) both}
+.operation-overlay:not([hidden])>.operation-dialog{animation:tac9-dialog-settle 210ms cubic-bezier(.18,.72,.28,1) both}
+.app :is(.workspace-layer,.workspace-footer,.operation-stage,.step-detail-frame){will-change:auto}
+@keyframes tac9-view-settle{from{opacity:.65;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
+@keyframes tac9-dialog-settle{from{opacity:0;transform:translateY(5px) scale(.997)}to{opacity:1;transform:translateY(0) scale(1)}}
+
+/* Keep light on the real border and remove the retained-focus animation. */
+.tac9-surface-trace-target:not(:hover)>.tac9-surface-trace{opacity:0!important}
+.tac9-surface-trace-target:not(:hover)>.tac9-surface-trace rect{animation-play-state:paused!important}
+.operation-overlay.operation-traces-running :is(.operation-stage.active,#operationProgress)>.tac9-surface-trace,
+.scan-dialog.scan-traces-running :is(.active,.scan-progress)>.tac9-surface-trace{opacity:1!important}
+.operation-overlay.operation-traces-running :is(.operation-stage.active,#operationProgress)>.tac9-surface-trace rect,
+.scan-dialog.scan-traces-running :is(.active,.scan-progress)>.tac9-surface-trace rect{animation-play-state:running!important}
+.tac9-surface-trace .trace-blue-trail,.tac9-surface-trace .trace-gold-trail{opacity:.29}
+
+/* Replace the older screen sweeps with emblem-driven lightning and a single outward reveal. */
+.boot-splash::after,.boot-scene-lighting{display:none}
+.boot-splash{transition:opacity 600ms ease,visibility 600ms}
+.boot-strikes{mix-blend-mode:screen;pointer-events:none}
+/* The modeled outer discharge replaces the older flat orbit circles. */
+.boot-emblem-stage::before,.boot-emblem-stage::after,.progress-emblem::after{display:none}
+.app.tac9-burst-reveal{z-index:1002;animation:none!important;transform:none!important;opacity:1!important;transition:none}
+body.tac9-revealed .app{animation:none}
+.boot-splash { background:#020406;--boot-hud-bottom:max(7%,52px); }
+.boot-splash::before { display:none; }
+.boot-splash .tac9-chamber-canvas { position:absolute;inset:0;width:100%;height:100%;border-radius:0;filter:none;z-index:0; }
+.boot-loading { position:absolute;bottom:calc(var(--boot-hud-bottom) + 68px);margin:0;color:#ced8e5;font:600 16px/1.5 "Segoe UI",sans-serif;z-index:5;transition:opacity 240ms ease;pointer-events:none; }
+.boot-splash .tac9-chamber-canvas { transition:opacity 360ms ease; }
+.boot-splash[data-tac9-startup="loading"] :is(.tac9-chamber-canvas,.boot-center) { opacity:0!important;pointer-events:none; }
+.boot-splash:not([data-tac9-assembly="complete"]) .boot-center { opacity:0;pointer-events:none; }
+.boot-splash:not([data-tac9-startup="loading"]) .boot-loading { opacity:0; }
+.boot-static-chamber { display:none;position:absolute;inset:0;background:#020406 url('./assets/chamber-poster.png') center/cover no-repeat; }
+.boot-splash[data-tac9-startup="fallback"] .boot-static-chamber { display:block; }
+.boot-splash[data-tac9-startup="fallback"] .tac9-chamber-canvas { opacity:0!important; }
+.boot-center { position:absolute;bottom:calc(var(--boot-hud-bottom) + 68px);width:min(620px,calc(100% - 40px));transform:none;z-index:4; }
+.boot-emblem-stage { display:none; }
+.boot-title { margin-top:0; }
+.boot-title.tac9-title-text > .tac9-title-svg { height:66px; }
+.boot-status { font-size:16px;color:#ced8e5;line-height:1.5;min-height:26px; }
+.boot-meta { font-size:14px;color:#a8bbcf;line-height:1.4;gap:12px; }
+.boot-progress { height:9px; }
+.boot-progress-hud { position:absolute;bottom:var(--boot-hud-bottom);width:min(620px,calc(100% - 40px));z-index:5;display:grid;gap:8px;padding:10px 12px;background:rgba(2,4,6,.92);pointer-events:none; }
+.boot-progress-hud .boot-progress { width:100%;height:10px;margin:0; }
+.boot-progress-hud .boot-meta { width:100%;margin:0;align-items:baseline; }
+.boot-progress-hud #bootStage { min-width:0;overflow-wrap:anywhere; }
+.boot-progress-hud .boot-percent { flex:none; }
+body:is([data-tac9-reveal="charging"],[data-tac9-reveal="expanding"],.tac9-revealed) .boot-progress-hud { visibility:hidden;opacity:0; }
+body[data-tac9-reveal="charging"] .boot-center,body[data-tac9-reveal="expanding"] .boot-center { opacity:0;transform:translateY(18px);transition:opacity .7s,transform .7s; }
+@media(max-width:600px){.boot-title.tac9-title-text>.tac9-title-svg{height:48px;}.boot-status{max-width:100%;}}
+@media(max-height:650px){.boot-title.tac9-title-text>.tac9-title-svg{height:42px;}.boot-status{margin-top:4px;}}
+@media(prefers-reduced-motion:reduce){
+  .app .view.active,.operation-overlay:not([hidden])>.operation-dialog{animation:none}
+}
