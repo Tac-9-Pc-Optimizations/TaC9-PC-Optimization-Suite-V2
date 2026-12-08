@@ -15,8 +15,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("TaC-_-9s PC Optimizations")]
 [assembly: AssemblyProduct("TaC9 PC Optimization Suite V3")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 TaC-_-9s PC Optimizations")]
-[assembly: AssemblyVersion("13.0.29.2")]
-[assembly: AssemblyFileVersion("13.0.29.2")]
+[assembly: AssemblyVersion("13.0.30.0")]
+[assembly: AssemblyFileVersion("13.0.30.0")]
 
 internal static class ProtectedLauncher
 {
@@ -48,7 +48,7 @@ internal static class ProtectedLauncher
         }
 
         bool ownsMutex;
-        using (Mutex mutex = new Mutex(true, (Array.IndexOf(args, "--ui-smoke") >= 0 ? "Local\\TaC9ProtectedOptimizationSuiteV3Smoke" : "Local\\TaC9ProtectedOptimizationSuiteV3"), out ownsMutex))
+        using (Mutex mutex = new Mutex(true, "Local\\TaC9ProtectedOptimizationSuiteV3", out ownsMutex))
         {
             if (!ownsMutex)
             {

@@ -6,6 +6,7 @@
   let host, active = false, category = categories[0], search = '', sequence = 0;
   let recommendedOnly = false;
   let pending = '', timeout = 0, saving = null, rows = [], problem = '', receipt = null;
+  let away = false, refreshAfterRead = false;
   const expanded = new Set();
   function element(tag, css, words, exact) {
     const node = document.createElement(tag);
@@ -17,14 +18,15 @@
   function open(context) {
     host = context;
     active = true; category = categories[0]; search = ''; recommendedOnly = false; receipt = null; rows = [];
+    away = document.hidden; refreshAfterRead = false;
     expanded.clear();
     el('workspaceLayer').classList.add('windows-preferences');
     el('windowsSettingsShortcut').setAttribute('aria-expanded', 'true');
     showToolbar();
-    query();
+    if (saving) render(); else query();
   }
   function close() {
-    active = false; pending = '';
+    active = false; pending = ''; away = false; refreshAfterRead = false;
     global.clearTimeout(timeout);
     el('workspaceLayer').classList.remove('windows-preferences');
     el('windowsSettingsShortcut').setAttribute('aria-expanded', 'false');
@@ -55,18 +57,38 @@
     host.iconRefresh();
   }
   function query() {
-    if (!active) return;
+    if (!active || pending || saving) return;
+    refreshAfterRead = false;
     const token = 'wp-query-' + (++sequence);
     global.clearTimeout(timeout); pending = token; problem = '';
     render();
     if (!host.core.nativeRuntime) { pending = ''; problem = 'Open the Windows Suite to see your current settings.'; render(); return; }
     timeout = global.setTimeout(() => {
       if (!active || token !== pending) return;
-      pending = ''; problem = 'Windows took too long to return these settings. Try refreshing.'; render();
+      pending = ''; problem = 'Windows took too long to return these settings. Try refreshing.'; finishRead();
     }, 90000);
     try {
       if (host.core.postNative({ action:'query', key:'windowsPreferences', payload:{requestId:token} }) === false) throw new Error('Unable to connect to the Windows engine.');
-    } catch (error) { pending = ''; global.clearTimeout(timeout); problem = error.message; render(); }
+    } catch (error) { pending = ''; global.clearTimeout(timeout); problem = error.message; finishRead(); }
+  }
+  function leaveWindow() { if (active) away = true; }
+  function returnToWindow() {
+    if (!active || !away || document.hidden) return;
+    away = false;
+    // A save already requests a new inventory after the write finishes.
+    if (saving) return;
+    if (pending) refreshAfterRead = true;
+    else query();
+  }
+  global.addEventListener('blur', leaveWindow);
+  global.addEventListener('focus', returnToWindow);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) leaveWindow();
+    else returnToWindow();
+  });
+  function finishRead() {
+    if (refreshAfterRead && !away && !document.hidden) query();
+    else render();
   }
   function handleQuery(message) {
     if (message.key !== 'windowsPreferences') return false;
@@ -80,16 +102,24 @@
         if (!row || typeof row.id !== 'string' || !row.id || ids.has(row.id) || !categories.includes(row.category) || !Array.isArray(row.options)) return false;
         ids.add(row.id); return true;
       });
-      if (valid) rows = data.items; else problem = 'Windows returned an incomplete settings list. Try refreshing.';
+      if (valid) {
+        rows = data.items;
+        if (receipt?.ok) {
+          const current = rows.find(row => row.id === receipt.id);
+          if (!current || (receipt.observed && (current.value !== receipt.observed.value || current.currentLabel !== receipt.observed.currentLabel))) receipt = null;
+          else receipt.observed = current;
+        }
+      } else problem = 'Windows returned an incomplete settings list. Try refreshing.';
     }
-    render(); return true;
+    finishRead(); return true;
   }
   function handleResult(message) {
     if (message.key !== 'windowsSetPreference') return false;
     const data = message.data || {};
     if (!saving || String(data.requestId) !== saving.token) return true;
     const ok = message.success === true && data.success !== false;
-    receipt = { id:saving.id, text:String(data.message || message.message || tr(ok ? 'Setting updated' : 'Setting needs attention')), ok };
+    receipt = { id:saving.id, text:String(data.message || message.message || tr(ok ? 'Setting updated' : 'Setting needs attention')), ok,
+      status:ok && typeof data.status === 'string' ? data.status : '', effect:ok && typeof data.effect === 'string' ? data.effect : '' };
     saving = null;
     if (active) query();
     return true;
@@ -106,12 +136,6 @@
       handleResult({key:'windowsSetPreference',success:false,message:error.message,data:{requestId:token}});
     }
   }
-  function booleanChoices(row) {
-    const ids = row.options.filter(opt => opt.referenceOnly !== true).map(opt => opt.id);
-    if (ids.length !== 2) return null;
-    const pairs = [[row.onChoice,row.offChoice],['on','off'],['enabled','disabled'],['enable','disable'],['show','hide'],['visible','hidden'],['yes','no'],['true','false']];
-    return pairs.find(([on,off]) => typeof on === 'string' && typeof off === 'string' && ids.includes(on) && ids.includes(off));
-  }
   function recommendedOption(row) {
     if (row.available !== true || typeof row.recommendedChoice !== 'string' || !row.recommendedChoice) return null;
     return row.options.find(option => option.id === row.recommendedChoice) || null;
@@ -123,12 +147,11 @@
     const copy = element('div','control-copy');
     copy.append(element('strong','',String(row.name || row.id)));
     if (row.description) copy.append(element('span','',String(row.description)));
-    if (row.effect) copy.append(element('small','',String(row.effect)));
     if (row.reason) copy.append(element('small','startup-reason',String(row.reason)));
     if (row.source) {
       const source = element('details','startup-details pref-source');
       source.open = expanded.has(row.id);
-      source.append(element('summary','','View source'), element('pre','',String(row.source),true));
+      source.append(element('summary','','Registry values'), element('pre','',String(row.source),true));
       source.firstElementChild.dataset.settingsControl = 'source';
       source.ontoggle = () => {
         if (!source.isConnected) return;
@@ -136,27 +159,15 @@
       };
       copy.append(source);
     }
+    copy.insertAdjacentHTML('beforeend', host.sourceButton('preference:' + row.id, row.name || row.id, row.source || ''));
     const controls = element('div','pref-controls');
     const enabled = row.available === true && !saving && !pending && !problem && !host.core.isBusy();
     const current = row.options.find(opt => opt.id === row.value);
-    const pair = booleanChoices(row);
     const recommendation = recommendedOption(row);
     const hintId = 'pref-rec-' + row.id;
     if (recommendation) card.dataset.recommendedChoice = recommendation.id;
-    if (pair) {
-      const button = element('button','windows-inline-switch');
-      button.type = 'button'; button.setAttribute('role','switch');
-      button.dataset.settingsControl = 'value';
-      button.setAttribute('aria-label', tr(row.name || row.id));
-      button.setAttribute('aria-checked',current && pair.includes(current.id) ? String(current.id === pair[0]) : 'mixed');
-      const currentLabel = element('span','pref-value',current ? current.label : row.currentLabel || 'Custom or unknown');
-      currentLabel.id = 'pref-current-' + row.id;
-      button.setAttribute('aria-describedby', recommendation ? currentLabel.id + ' ' + hintId : currentLabel.id);
-      button.disabled = !enabled;
-      button.onclick = () => change(row, current && current.id === pair[0] ? pair[1] : pair[0]);
-      controls.append(currentLabel, button);
-    } else if (row.options.length) {
-      const select = element('select','pref-choice');
+    if (row.options.length) {
+      const select = element('select','pref-choice pref-value');
       select.dataset.settingsControl = 'value';
       select.setAttribute('aria-label', tr(row.name || row.id));
       if (recommendation) select.setAttribute('aria-describedby', hintId);
@@ -171,7 +182,9 @@
         select.append(option);
       });
       select.disabled = !enabled;
-      select.onchange = () => change(row,select.value);
+      select.onchange = () => {
+        if (select.value && select.value !== row.value) change(row,select.value);
+      };
       controls.append(select);
     }
     if (row.canUndo === true) {
@@ -192,19 +205,16 @@
         hint.append(check, element('span','pref-sr','Matches your current setting'));
       }
       controls.append(hint);
-      if (pair && recommendation.referenceOnly === true && row.matchesRecommendation !== true) {
-        const apply = element('button','secondary-button pref-restore','Use ' + (recommendation.label || recommendation.id));
-        apply.type = 'button'; apply.disabled = !enabled;
-        apply.dataset.settingsControl = 'recommendation';
-        apply.setAttribute('aria-describedby',hintId);
-        apply.onclick = () => change(row,recommendation.id);
-        controls.append(apply);
-      }
     }
     card.append(copy,controls);
     if (saving?.id === row.id || receipt?.id === row.id) {
       const failed = !saving && !receipt.ok;
-      const note = element('small', 'setting-row-receipt ' + (failed ? 'startup-warning' : 'startup-receipt'), saving ? tr('Saving…') : receipt.text, !saving);
+      const note = element('small', 'setting-row-receipt ' + (failed ? 'startup-warning' : 'startup-receipt'));
+      if (saving) note.textContent = tr('Saving…');
+      else if (receipt.status) {
+        note.append(element('span','',receipt.status));
+        if (receipt.effect) note.append(' ', element('span','',receipt.effect));
+      } else note.append(element('span','',receipt.text,true));
       note.setAttribute('role', failed ? 'alert' : 'status');
       card.append(note);
     }
@@ -214,6 +224,7 @@
     if (!active) return;
     const body = el('workspaceBody');
     const restorePosition = host.preserveSettingsPosition();
+    el('windowsPrefRefresh').disabled = Boolean(saving || pending);
     body.replaceChildren();
     el('workspaceStatus').textContent = tr(saving ? 'Saving' : problem ? 'Needs attention' : pending ? 'Loading' : 'Ready');
     if ((pending && !rows.length) || problem) {
@@ -223,7 +234,7 @@
     }
     const filter = search.trim().toLocaleLowerCase();
     const visible = rows.filter(row => row.category === category && (!recommendedOnly || recommendedOption(row))
-      && (!filter || [row.name,row.description,row.source,row.effect,...row.options.map(opt => opt.label)].some(value => String(value || '').toLocaleLowerCase().includes(filter) || tr(value || '').toLocaleLowerCase().includes(filter))));
+      && (!filter || [row.name,row.description,row.source,...row.options.map(opt => opt.label)].some(value => String(value || '').toLocaleLowerCase().includes(filter) || tr(value || '').toLocaleLowerCase().includes(filter))));
     if (!visible.length) {
       const empty = filter ? 'No settings match your search.' : recommendedOnly ? 'No recommendations for this PC in this category.' : 'No settings were reported in this category.';
       body.append(element('div','loading-state',empty));

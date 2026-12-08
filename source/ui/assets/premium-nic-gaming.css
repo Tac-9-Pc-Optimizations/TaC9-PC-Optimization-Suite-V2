@@ -1,0 +1,69 @@
+.nic-workspace .workspace-toolbar { flex-wrap: wrap; gap: 12px; }
+.workspace-layer.nic-workspace { grid-template-rows:auto minmax(0,1fr) auto; }
+.nic-workspace .workspace-toolbar:empty { display:none; }
+.nic-advanced { margin-top:16px; padding:14px 16px; border:1px solid var(--line); border-radius:4px; background:var(--surface-2); }
+.nic-advanced summary { padding:5px 0; font-weight:700; }
+.nic-advanced > details, .nic-advanced > section { margin:12px 0 0; }
+.nic-driver-picker { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:12px 0; }
+.nic-driver-picker select { max-width:100%; }
+.nic-inventory { padding:14px; }
+.nic-inventory input { width:min(24rem,100%); margin:8px 0; }
+.nic-inventory-table { max-height:22rem; overflow:auto; }
+.nic-picker, .nic-option { display: inline-flex; align-items: center; gap: 8px; }
+.nic-picker { flex-wrap: wrap; }
+.nic-picker select { max-width: min(460px, 100%); }
+#nicAdapterPanel { display: grid; gap: 14px; }
+#nicConnectionPanel:not(:empty), #nicMatchPanel { margin-bottom: 18px; }
+.nic-match { display: block; padding: 14px 16px; }
+.nic-match summary { cursor: pointer; }
+.nic-match-body { display: grid; gap: 12px; margin-top: 12px; }
+.nic-match-body > p, #mw4Outcome p { margin: 0; }
+.nic-match-body > :empty { display: none; }
+.nic-match-fields { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.nic-match-fields > div { display: grid; gap: 4px; min-width: 0; }
+.nic-match-fields input, .nic-match-fields select { border: 1px solid var(--line); border-radius: 3px; background: var(--surface-2); color: inherit; padding: 6px 8px; max-width: 100%; }
+.nic-match-fields input[type=number] { width: 140px; }
+#mw4Outcome { display: grid; gap: 5px; }
+.nic-summary, .nic-confirm { padding: 16px; }
+.nic-workspace h3 { margin: 0; font-size: 1.1rem; }
+.nic-summary dl { display: flex; flex-wrap: wrap; gap: 12px 24px; margin: 12px 0 0; }
+.nic-summary dt, .nic-preview small { color: var(--muted); }
+.nic-summary dd { margin: 3px 0 0; overflow-wrap: anywhere; }
+.nic-preview { border-collapse: collapse; width: 100%; table-layout: fixed; background: var(--surface-2); }
+.nic-preview caption { text-align: start; margin-bottom: 6px; font-weight: 700; }
+.nic-preview th, .nic-preview td { text-align: start; vertical-align: top; padding: 9px 12px; overflow-wrap: anywhere; border-bottom: 1px solid var(--line); }
+.nic-preview th:first-child { width: 46%; }
+.nic-preview small { display: block; font-weight: normal; }
+.nic-reviewed-setting { box-shadow: inset 3px 0 var(--gold); }
+.nic-review { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+.nic-review p { margin:0; }
+.nic-option { display: flex; width: fit-content; margin-top: 5px; font-size: .9em; }
+.nic-option input { accent-color: var(--blue); width: 16px; height: 16px; }
+.nic-delta, .nic-workspace .startup-warning, .nic-workspace .startup-receipt { margin: 0; }
+.nic-workspace .button-row { flex-wrap: wrap; }
+.nic-workspace .nic-session-controls { justify-content:flex-start; }
+.nic-confirm p { margin: 8px 0 12px; }
+#nicSessionPanel, #nicConnectionPanel { display: grid; gap: 12px; }
+.nic-session { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.nic-session p, .nic-session h4 { margin: 0; }
+.nic-session-controls, .nic-session-field { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.nic-session-details { border-top: 1px solid var(--line); padding-top: 10px; }
+.nic-session-details > summary { width: fit-content; }
+.nic-session-fields, #nicSessionAdvice { display: grid; min-width: 0; gap: 8px; }
+.nic-session-fields { margin-top: 12px; }
+#nicSessionAdvice button { justify-self: start; }
+#nicSessionAdvice details ul { margin: 8px 0 0; padding-left: 20px; }
+#nicSessionTime { font-variant-numeric: tabular-nums; }
+.nic-session input[type="text"] { min-width: min(360px,100%); max-width: 100%; padding: 6px 10px; }
+.nic-session input[type="checkbox"] { accent-color: var(--blue); }
+.nic-session-overflow { overflow-x: auto; }
+.nic-session-table { border-collapse: collapse; min-width: 70%; }
+.nic-session-table td, .nic-session-table th { text-align: left; padding: 5px 12px 5px 0; border-bottom: 1px solid var(--line); }
+.nic-workspace summary { cursor: pointer; }
+.nic-session details[open] .nic-session-overflow { margin-top: 8px; max-height: 290px; }
+@media (max-width: 720px) {
+  .nic-picker { min-width: 0; max-width: 100%; }
+  .nic-summary, .nic-confirm { padding: 12px; }
+  .nic-preview th, .nic-preview td { padding: 8px 5px; }
+  .nic-preview th:first-child { width: 41%; }
+}

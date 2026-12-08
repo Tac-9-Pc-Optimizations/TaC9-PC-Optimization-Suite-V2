@@ -432,6 +432,12 @@
     "reason": "Compiled design media supplied separately with the Suite"
   },
   {
+    "file": "ui/assets/wordmarks/TaC9_MW4_Network_Test_Wordmark.png",
+    "sha256": "e8f7b83a5ce74dbf3c12a58ed75788c5617661fa7d592bb8b45c8678efe6c701",
+    "bytes": 140268,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
     "file": "ui/assets/wordmarks/TaC9_Optimization_Suite_Wordmark.png",
     "sha256": "7b9e54244111c7533a77b3ff8f58aa3bb3d9e0eefc24b8013594904e552c3731",
     "bytes": 790608,
@@ -585,6 +591,24 @@
     "file": "ui/assets/wordmarks-yellow-outline/TaC9_ISLC_Setup_Wordmark@3x.png",
     "sha256": "7e06652ed78638b863ae83d8c7c2dd2b78d1ea5d24262c1292eb2abee9f41bf2",
     "bytes": 65139,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/wordmarks-yellow-outline/TaC9_MW4_Network_Test_Wordmark.png",
+    "sha256": "a4ef2fdf7834f53b5ba4108e4ba4bbe1c7f61ad771b73d22afe94b2e18e8f434",
+    "bytes": 13646,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/wordmarks-yellow-outline/TaC9_MW4_Network_Test_Wordmark@2x.png",
+    "sha256": "666268e60d0c6a6f64cfb3b33a0764cef85a63e4bab824c0c73ff166ae05f168",
+    "bytes": 42275,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/wordmarks-yellow-outline/TaC9_MW4_Network_Test_Wordmark@3x.png",
+    "sha256": "2246031b99b1404b28f4540cfef15991a588c4d0c5847e024b2aa9042365c850",
+    "bytes": 77905,
     "reason": "Compiled design media supplied separately with the Suite"
   },
   {
@@ -1200,6 +1224,12 @@
     "reason": "Compiled design media supplied separately with the Suite"
   },
   {
+    "file": "ui-authoring/assets/wordmarks/TaC9_MW4_Network_Test_Wordmark.png",
+    "sha256": "e8f7b83a5ce74dbf3c12a58ed75788c5617661fa7d592bb8b45c8678efe6c701",
+    "bytes": 140268,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
     "file": "ui-authoring/assets/wordmarks/TaC9_Optimization_Suite_Wordmark.png",
     "sha256": "7b9e54244111c7533a77b3ff8f58aa3bb3d9e0eefc24b8013594904e552c3731",
     "bytes": 790608,
@@ -1353,6 +1383,24 @@
     "file": "ui-authoring/assets/wordmarks-yellow-outline/TaC9_ISLC_Setup_Wordmark@3x.png",
     "sha256": "7e06652ed78638b863ae83d8c7c2dd2b78d1ea5d24262c1292eb2abee9f41bf2",
     "bytes": 65139,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/wordmarks-yellow-outline/TaC9_MW4_Network_Test_Wordmark.png",
+    "sha256": "a4ef2fdf7834f53b5ba4108e4ba4bbe1c7f61ad771b73d22afe94b2e18e8f434",
+    "bytes": 13646,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/wordmarks-yellow-outline/TaC9_MW4_Network_Test_Wordmark@2x.png",
+    "sha256": "666268e60d0c6a6f64cfb3b33a0764cef85a63e4bab824c0c73ff166ae05f168",
+    "bytes": 42275,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/wordmarks-yellow-outline/TaC9_MW4_Network_Test_Wordmark@3x.png",
+    "sha256": "2246031b99b1404b28f4540cfef15991a588c4d0c5847e024b2aa9042365c850",
+    "bytes": 77905,
     "reason": "Compiled design media supplied separately with the Suite"
   },
   {

@@ -67,6 +67,8 @@
 .cleanup-result { display:grid; grid-template-columns:minmax(0,1fr) 165px; gap:13px; border-top:1px solid #28333e; padding:13px 16px; }
 .cleanup-result b { color:#dce6ef; font-size:13px; }
 .cleanup-result p { margin:5px 0 0; color:#b1becc; font-size:12px; line-height:1.5; overflow-wrap:anywhere; }
+.cleanup-result-details { margin-top:5px; font-size:12px; }
+.cleanup-result-details summary { color:#8bcaff; cursor:pointer; }
 .cleanup-result-count { display:flex; flex-direction:column; gap:4px; align-items:flex-end; color:#98b6cc; font-size:11px; text-align:right; }
 .cleanup-result-state { color:#e2bf6b; font-weight:700; }
 .cleanup-view button:disabled { opacity:.45; cursor:not-allowed; }

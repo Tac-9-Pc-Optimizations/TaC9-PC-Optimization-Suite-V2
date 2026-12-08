@@ -37,7 +37,7 @@ try {
     foreach ($property in $known.PSObject.Properties) { $null=[IO.Directory]::CreateDirectory($property.Value) }
     Expected 'user-temp' 'Local\Temp\current.tmp' 0
     Expected 'windows-temp' 'Windows\Temp\current.tmp' 0
-    Preserve 'Local\Temp\rollback\keep.tmp' 800
+    Expected 'user-temp' 'Local\Temp\rollback\old.tmp' 800
     Preserve 'Windows\Temp\TaC9_Request_0123456789abcdef0123456789abcdef.json' 800
     foreach ($browser in @(@('brave-cache','BraveSoftware\Brave-Browser\User Data'),@('chrome-cache','Google\Chrome\User Data'),@('edge-cache','Microsoft\Edge\User Data'))) {
         foreach ($profile in @('Default','Profile 2','Guest Profile')) {

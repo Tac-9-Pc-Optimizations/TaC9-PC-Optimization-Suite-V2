@@ -197,9 +197,11 @@ $taC9GuardTicket = Get-TaC9GuardArgument -Values @($args) -Name 'premium-ticket-
 function Get-TaC9WindowsFreeActionIdentity {
     param([string]$Action)
     switch -Exact ($Action) {
-        { $_ -in @('query-personal-tweaks','apply-personal-tweak','undo-personal-tweak',
+        { $_ -in @('query-personal-tweaks','apply-personal-tweak','reset-personal-tweak','undo-personal-tweak',
                 'query-startup-apps','set-startup-app','query-scheduled-tasks','set-scheduled-task',
-                'query-preferences','set-preference','query-cleanup-scan','cleanup-selected','cleanup-open-folder') } {
+                'query-preferences','set-preference','query-cleanup-scan','cleanup-selected','cleanup-open-folder',
+                'query-nic-game-session','query-nic-gaming','apply-nic-gaming','restore-nic-gaming','query-nic-connection',
+                'query-nic-path-test','enable-nic-teredo','restore-nic-teredo','launch-mw4') } {
             return ('windows_free_' + $Action.ToLowerInvariant())
         }
     }
@@ -6701,6 +6703,11 @@ function Get-TaC9PremiumSupportOperationLabel {
         'set-startup-app' { return 'Change startup app' }
         'set-scheduled-task' { return 'Change scheduled task' }
         'set-preference' { return 'Change Windows preference' }
+        'apply-nic-gaming' { return 'Apply network adapter profile' }
+        'restore-nic-gaming' { return 'Restore network adapter settings' }
+        'launch-mw4' { return 'Launch Call of Duty' }
+        'enable-nic-teredo' { return 'Enable Teredo client' }
+        'restore-nic-teredo' { return 'Restore Teredo mode' }
         'restore-card' { return 'Restore Windows control' }
         'apply-services' { return 'Apply services profile' }
         'service-control' { return 'Apply service control' }
@@ -6708,6 +6715,7 @@ function Get-TaC9PremiumSupportOperationLabel {
         'apply-personal' { return 'Apply Personal Settings' }
         'restore-personal' { return 'Restore Personal Settings' }
         'apply-personal-tweak' { return 'Apply Personal Settings tweak' }
+        'reset-personal-tweak' { return 'Reset Personal Settings tweak to default' }
         'undo-personal-tweak' { return 'Undo Personal Settings tweak' }
         'apply-old-personal' { return 'Apply Old TaC Settings' }
         'restore-old-personal' { return 'Restore Old TaC Settings' }
@@ -7812,10 +7820,13 @@ namespace TaC9 {
    } finally { Marshal.FreeHGlobal(p); }
   }
   public static void Set(uint action,int[] values,bool sized,bool scalar) {
+   Set(action,values,sized,scalar,3);
+  }
+  public static void Set(uint action,int[] values,bool sized,bool scalar,uint flags) {
    IntPtr p=Marshal.AllocHGlobal(values.Length*4);
    try { Marshal.Copy(values,0,p,values.Length);
     uint parameter=scalar?(uint)values[0]:(uint)(sized?values.Length*4:0);
-    if(!SystemParametersInfo(action,parameter,scalar?IntPtr.Zero:p,3)) throw new System.ComponentModel.Win32Exception();
+    if(!SystemParametersInfo(action,parameter,scalar?IntPtr.Zero:p,flags)) throw new System.ComponentModel.Win32Exception();
    } finally { Marshal.FreeHGlobal(p); }
   }
  }
@@ -8545,7 +8556,15 @@ function Get-TaC9RpsTweakDefinitions {
         }
         $after=if ($remove) { [pscustomobject]@{ Exists=$false; Kind=''; Value=$null } }
             else { [pscustomobject]@{ Exists=$true; Kind=[string]$entry.Kind; Value=$entry.Value } }
-        $groups[$id].targets += [pscustomobject]@{ path=[string]$entry.Path; name=$name; after=$after }
+        # These two inbox preferences have concrete Windows client defaults. For
+        # other targets, remove only the named override so Windows or the app
+        # can use its own build-, device-, and policy-dependent behavior.
+        $reset=switch ($name) {
+            'HiberbootEnabled' { [pscustomobject]@{ Exists=$true; Kind='DWord'; Value=1 } }
+            'SystemResponsiveness' { [pscustomobject]@{ Exists=$true; Kind='DWord'; Value=20 } }
+            default { [pscustomobject]@{ Exists=$false; Kind=''; Value=$null } }
+        }
+        $groups[$id].targets += [pscustomobject]@{ path=[string]$entry.Path; name=$name; after=$after; reset=$reset }
     }
     return $groups.Values
 }
@@ -8562,7 +8581,7 @@ function Read-TaC9RpsTweakBackup {
     if (-not $value.Exists) { return $null }
     if ($value.Kind -ne 'String') { throw 'The saved original settings have an unexpected registry type.' }
     $record=$value.Value | ConvertFrom-Json -ErrorAction Stop
-    if ($record.schema -ne 1 -or $record.id -cne $Definition.id -or $record.phase -notin @('Applying','Applied','Undoing') -or @($record.targets).Count -ne $Definition.targets.Count) { throw 'The saved original settings failed validation.' }
+    if ($record.schema -ne 1 -or $record.id -cne $Definition.id -or $record.phase -notin @('Applying','Applied','Resetting','Reset','Undoing') -or @($record.targets).Count -ne $Definition.targets.Count) { throw 'The saved original settings failed validation.' }
     for ($i=0; $i -lt $Definition.targets.Count; $i++) {
         $expected=$Definition.targets[$i]
         $saved=$record.targets[$i]
@@ -8596,21 +8615,65 @@ function Get-TaC9RpsTweakLiveTargets {
 }
 
 function Test-TaC9RpsTweakMatches {
-    param($Definition,$Live)
+    param($Definition,$Live,[ValidateSet('after','reset')][string]$Target='after')
     for ($i=0; $i -lt $Definition.targets.Count; $i++) {
-        if (-not (Test-TaC9RpsTweakStateEqual $Live[$i].original $Definition.targets[$i].after)) { return $false }
+        if (-not (Test-TaC9RpsTweakStateEqual $Live[$i].original $Definition.targets[$i].$Target)) { return $false }
     }
     return $true
 }
 
 function Set-TaC9RpsTweakTargets {
-    param($Definition,$Record,[bool]$Restore)
+    param($Definition,$Live,$Record,[ValidateSet('after','reset','original')][string]$Choice)
     for ($i=0; $i -lt $Definition.targets.Count; $i++) {
         # Paths and names always come from the installed Suite's definitions.
         $target=$Definition.targets[$i]
-        $state=if ($Restore) { $Record.targets[$i].original } else { $target.after }
+        $state=if ($Choice -eq 'original') { $Record.targets[$i].original } else { $target.$Choice }
+        if (Test-TaC9RpsTweakStateEqual $Live[$i].original $state) { continue }
         Set-TaC9RpsRegistry $target.path $target.name $state
     }
+}
+
+function Get-TaC9RpsTweakStatus {
+    param($Definition,$Live,$Record)
+    if ($null -ne $Record -and $Record.phase -in @('Applying','Resetting','Undoing')) { return 'Pending' }
+    if (Test-TaC9RpsTweakMatches $Definition $Live 'reset') { return 'Windows default' }
+    if (Test-TaC9RpsTweakMatches $Definition $Live 'after') { return 'Applied' }
+    if ($null -ne $Record) { return 'Changed' }
+    return 'Available'
+}
+
+function Format-TaC9RpsTweakWrite {
+    param($Target,$State,[string]$ValueExpression)
+    $path = "'" + $Target.path.Replace("'","''") + "'"
+    $name = "'" + $Target.name.Replace("'","''") + "'"
+    if ($Target.name -eq '') {
+        if (!$Target.path.StartsWith('HKCU:\',[StringComparison]::OrdinalIgnoreCase)) { throw 'Unknown unnamed preference target.' }
+        $relative = "'" + $Target.path.Substring(6).Replace("'","''") + "'"
+    }
+    if (!$State.Exists) {
+        if ($Target.name -eq '') {
+            return "`$key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($relative, `$true)" + [Environment]::NewLine +
+                "if (`$key) { try { `$key.DeleteValue('', `$false) } finally { `$key.Dispose() } }"
+        }
+        return "if (Get-ItemProperty -LiteralPath $path -Name $name -ErrorAction SilentlyContinue) { Remove-ItemProperty -LiteralPath $path -Name $name -ErrorAction Stop }"
+    }
+    $kind = [string]$State.Kind
+    $value = if ($ValueExpression) { $ValueExpression } else {
+        switch ($kind) {
+            'DWord' { ([int]$State.Value).ToString([Globalization.CultureInfo]::InvariantCulture) }
+            'QWord' { ([long]$State.Value).ToString([Globalization.CultureInfo]::InvariantCulture) + 'L' }
+            'Binary' { '[byte[]]@(' + ([byte[]]$State.Value -join ', ') + ')' }
+            'MultiString' { '[string[]]@(' + (($State.Value | ForEach-Object { "'" + $_.Replace("'","''") + "'" }) -join ', ') + ')' }
+            default { "'" + ([string]$State.Value).Replace("'","''") + "'" }
+        }
+    }
+    if ($Target.name -eq '') {
+        return "`$key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey($relative)" + [Environment]::NewLine +
+            "try { `$key.SetValue('', $value, [Microsoft.Win32.RegistryValueKind]::$kind) } finally { `$key.Dispose() }"
+    }
+    $create = "if (!(Test-Path -LiteralPath $path)) { New-Item -Path $path -Force -ErrorAction Stop | Out-Null }"
+    $write = "New-ItemProperty -LiteralPath $path -Name $name -Value $value -PropertyType $kind -Force -ErrorAction Stop | Out-Null"
+    return $create + [Environment]::NewLine + $write
 }
 
 function Get-TaC9RpsTweakCatalog {
@@ -8621,7 +8684,6 @@ function Get-TaC9RpsTweakCatalog {
     $warnings=New-Object Collections.Generic.List[string]
     $support=Get-TaC9RpsRegistrySupport $platform $warnings
     $backupPath=Get-TaC9RpsTweakBackupPath
-    $writerSource='function Set-TaC9RpsRegistry {' + [Environment]::NewLine + (Get-Command Set-TaC9RpsRegistry -CommandType Function).Definition.Trim() + [Environment]::NewLine + '}'
     $rows=foreach ($definition in @(Get-TaC9RpsTweakDefinitions $platform)) {
         $available=[bool]$support[$definition.requirement]
         $reason=''
@@ -8630,39 +8692,44 @@ function Get-TaC9RpsTweakCatalog {
         try {
             $record=Read-TaC9RpsTweakBackup $definition $backupPath
             $live=@(Get-TaC9RpsTweakLiveTargets $definition)
-            $matches=Test-TaC9RpsTweakMatches $definition $live
             $canUndo=$null -ne $record
+            $state=Get-TaC9RpsTweakStatus $definition $live $record
             if (-not $available) { $state='Unavailable'; $reason=Get-TaC9RpsRequirementReason $definition.requirement }
-            elseif ($canUndo -and $record.phase -ne 'Applied') { $state='Pending'; $reason='The last operation was interrupted. Retry it or restore the saved original.' }
-            elseif ($matches) {
-                $state='Applied'
-                if (-not $canUndo) { $reason='Windows already has this setting. No original was saved by this individual control.' }
-            }
-            elseif ($canUndo) { $state='Changed'; $reason='Windows has changed since this tweak was applied. The original is available to restore.' }
+            elseif ($state -eq 'Pending') { $reason='The last operation was interrupted. Retry it or restore the saved original.' }
+            elseif ($state -eq 'Applied' -and -not $canUndo) { $reason='Windows already has this setting. No original was saved by this individual control.' }
+            elseif ($state -eq 'Changed') { $reason='The current value differs from the tweak and its default. The original is available to restore.' }
         } catch { $available=$false; $canUndo=$false; $state='Unavailable'; $reason=$_.Exception.Message }
-        # Show the same fixed arguments and registry writer that the engine uses.
+        # Show the registry operations with this tweak's paths and values filled in.
         $applyLines=@()
-        $undoLines=@('# $record is the validated original saved before this individual tweak was applied.')
+        $resetLines=@()
+        $undoLines=@()
         $descriptions=@()
+        $registryLines=@()
         for ($i=0; $i -lt $definition.targets.Count; $i++) {
             $target=$definition.targets[$i]
-            $argsText=" -Path '" + $target.path + "' -Name '" + $target.name + "' -State "
             if ($target.after.Exists) {
                 $value=[int]$target.after.Value
-                $literal='([pscustomobject]@{ Exists=$true; Kind=''DWord''; Value=' + $value + ' })'
                 $descriptions += ($target.name + ' = ' + $value + ' (DWORD)')
+                $registryLines += ($target.path + '\' + $target.name + '  [' + $target.after.Kind + ']')
+                $registryLines += ('  Apply -> ' + $target.after.Value)
             } else {
-                $literal='([pscustomobject]@{ Exists=$false; Kind=''''; Value=$null })'
                 $descriptions += ('Remove the ' + $target.name + ' override')
+                $registryLines += ($target.path + '\' + $target.name)
+                $registryLines += '  Apply -> Remove this value'
             }
-            $applyLines += ('Set-TaC9RpsRegistry' + $argsText + $literal)
-            $undoLines += ('Set-TaC9RpsRegistry' + $argsText + '$record.targets[' + $i + '].original')
+            $defaultText=if ($target.reset.Exists) { [string]$target.reset.Value + ' (' + $target.reset.Kind + ')' } else { 'Remove this value' }
+            $registryLines += ('  Reset to default -> ' + $defaultText)
+            $applyLines += (Format-TaC9RpsTweakWrite $target $target.after)
+            $resetLines += (Format-TaC9RpsTweakWrite $target $target.reset)
+            if ($canUndo) { $undoLines += (Format-TaC9RpsTweakWrite $target $record.targets[$i].original) }
         }
         [pscustomobject]@{
             id=$definition.id; label=$definition.label; category=$definition.category; description=($descriptions -join ', ')
-            available=$available; canUndo=$canUndo; state=$state; reason=$reason
-            applySource=(($applyLines + @('',$writerSource)) -join [Environment]::NewLine)
-            undoSource=(($undoLines + @('',$writerSource)) -join [Environment]::NewLine)
+            available=$available; canReset=$available; canUndo=$canUndo; state=$state; reason=$reason
+            registryValues=(($registryLines + 'Undo uses the saved original type and value, including whether the value existed.') -join [Environment]::NewLine)
+            applySource=($applyLines -join [Environment]::NewLine)
+            resetSource=($resetLines -join [Environment]::NewLine)
+            undoSource=($undoLines -join [Environment]::NewLine)
         }
     }
     return [pscustomobject]@{ items=@($rows) }
@@ -8670,7 +8737,7 @@ function Get-TaC9RpsTweakCatalog {
 
 function Invoke-TaC9RpsTweak {
     [CmdletBinding()]
-    param([Parameter(Mandatory=$true)][string]$Id,[Parameter(Mandatory=$true)][ValidateSet('Apply','Undo','Restore')][string]$Mode,[bool]$ValorantCompatible=$true,[ValidateSet('Enable','Disable','Keep')][string]$WindowsSearchChoice='Keep')
+    param([Parameter(Mandatory=$true)][string]$Id,[Parameter(Mandatory=$true)][ValidateSet('Apply','Reset','Undo','Restore')][string]$Mode,[bool]$ValorantCompatible=$true,[ValidateSet('Enable','Disable','Keep')][string]$WindowsSearchChoice='Keep')
     $ErrorActionPreference='Stop'
     $mutex=Enter-TaC9RpsWriteLock
     try {
@@ -8680,42 +8747,49 @@ function Invoke-TaC9RpsTweak {
         $definition=$matches[0]
         $backupPath=Get-TaC9RpsTweakBackupPath
         $record=Read-TaC9RpsTweakBackup $definition $backupPath
-        $applied=$Mode -eq 'Apply'
+        $live=@(Get-TaC9RpsTweakLiveTargets $definition)
         $changed=$false
-        if ($applied) {
+        if ($Mode -in @('Apply','Reset')) {
             $warnings=New-Object Collections.Generic.List[string]
             $support=Get-TaC9RpsRegistrySupport $platform $warnings
             if (-not $support[$definition.requirement]) { throw (Get-TaC9RpsRequirementReason $definition.requirement) }
-            $live=@(Get-TaC9RpsTweakLiveTargets $definition)
-            if (Test-TaC9RpsTweakMatches $definition $live) {
-                $message='Windows already has the selected setting.'
+            if ($Mode -eq 'Reset') {
+                $choice='reset'; $pending='Resetting'; $complete='Reset'
+                $message='This tweak already has its default setting.'
             } else {
-                if ($null -eq $record) { $record=[pscustomobject]@{ schema=1; id=$Id; phase='Applying'; targets=$live } }
-                $record.phase='Applying'
+                $choice='after'; $pending='Applying'; $complete='Applied'
+                $message='Windows already has the selected setting.'
+            }
+            if (-not (Test-TaC9RpsTweakMatches $definition $live $choice)) {
+                if ($null -eq $record) { $record=[pscustomobject]@{ schema=1; id=$Id; phase=$pending; targets=$live } }
+                $record.phase=$pending
                 Write-TaC9RpsTweakBackup $definition $backupPath $record
-                Set-TaC9RpsTweakTargets $definition $record $false
+                Set-TaC9RpsTweakTargets $definition $live $record $choice
+                $live=@(Get-TaC9RpsTweakLiveTargets $definition)
+                if (-not (Test-TaC9RpsTweakMatches $definition $live $choice)) { throw 'Windows did not confirm all values for this tweak.' }
                 $changed=$true
-                $message='The selected setting was applied and verified.'
+                $message=if ($Mode -eq 'Reset') { 'The default setting was restored and verified.' } else { 'The selected setting was applied and verified.' }
             }
-            if ($null -ne $record -and $record.phase -ne 'Applied') {
-                $record.phase='Applied'
+            if ($null -ne $record -and $record.phase -in @('Applying','Resetting','Undoing')) {
+                $record.phase=$complete
                 Write-TaC9RpsTweakBackup $definition $backupPath $record
             }
-            $state='Applied'
         } elseif ($null -eq $record) {
-            $live=@(Get-TaC9RpsTweakLiveTargets $definition)
-            $state=if (Test-TaC9RpsTweakMatches $definition $live) { 'Applied' } else { 'Available' }
             $message='No individual backup exists. No settings were changed.'
         } else {
             $record.phase='Undoing'
             Write-TaC9RpsTweakBackup $definition $backupPath $record
-            Set-TaC9RpsTweakTargets $definition $record $true
+            Set-TaC9RpsTweakTargets $definition $live $record 'original'
+            $live=@(Get-TaC9RpsTweakLiveTargets $definition)
+            for ($i=0; $i -lt $live.Count; $i++) {
+                if (-not (Test-TaC9RpsTweakStateEqual $live[$i].original $record.targets[$i].original)) { throw 'Windows did not confirm the saved original for this tweak.' }
+            }
             Write-TaC9RpsTweakBackup $definition $backupPath $null
             $record=$null
             $changed=$true
-            $state='Available'
             $message='The original setting was restored and verified.'
         }
+        $state=Get-TaC9RpsTweakStatus $definition $live $record
         $restartRequired=$changed -and $definition.category -eq 'Display defaults'
         return [pscustomobject]@{ success=$true; id=$Id; mode=$Mode; message=$message; state=$state; canUndo=($null -ne $record); restartRequired=$restartRequired }
     } finally { $mutex.ReleaseMutex(); $mutex.Dispose() }
@@ -9244,7 +9318,7 @@ function Get-TaC9RpsAiVisibility {
 function Get-TaC9RpsAiPackages {
     # Microsoft package family publisher IDs. A similarly named third-party app
     # or a shared dependency must never become eligible for this preset.
-    $allowed=@('Microsoft.WidgetsPlatformRuntime','MicrosoftWindows.Client.WebExperience','Microsoft.MicrosoftOfficeHub','MicrosoftWindows.Client.CoreAI','Microsoft.Windows.Ai.Copilot.Provider','Microsoft.Copilot','Microsoft.Windows.Copilot','Microsoft.Windows.Ai.Copilot','Microsoft.365Copilot')
+    $allowed=@('Microsoft.WidgetsPlatformRuntime','MicrosoftWindows.Client.WebExperience','Microsoft.MicrosoftOfficeHub','Microsoft.Windows.Ai.Copilot.Provider','Microsoft.Copilot','Microsoft.Windows.Copilot','Microsoft.Windows.Ai.Copilot','Microsoft.365Copilot')
     $installed=@(Get-AppxPackage -AllUsers -PackageTypeFilter Bundle,Main -ErrorAction Stop | Where-Object {
         $allowed -contains $_.Name -and $_.PublisherId -in 'cw5n1h2txyewy','8wekyb3d8bbwe' -and !$_.IsFramework -and !$_.IsResourcePackage
     })
@@ -9763,11 +9837,12 @@ function Set-TaC9ScheduledTask {
 
 # Windows preference definitions. Only these registry paths, values and choices are writable.
 function New-TaC9PreferenceTarget {
+    # Describe a registry value and the result of each choice. The write happens when a choice is applied.
     param([string]$Path,[AllowEmptyString()][string]$Name,[hashtable]$Values,[string]$Kind='DWord')
     [pscustomobject]@{ path=$Path; name=$Name; kind=$Kind; values=$Values }
 }
 function New-TaC9Preference {
-    param([string]$Id,[string]$Name,[string]$Category,[string]$Description,[object[]]$Targets,[string]$Gate='Windows',[string]$Effect='Sign out and back in to refresh the Windows shell.',[string[]]$Choices=@('on','off'),[string[]]$Labels=@('On','Off'),[string]$RecommendedChoice)
+    param([string]$Id,[string]$Name,[string]$Category,[string]$Description,[object[]]$Targets,[string]$Gate='Windows',[string]$Effect='',[string[]]$Choices=@('on','off'),[string[]]$Labels=@('On','Off'),[string]$RecommendedChoice)
     $options=for ($i=0;$i -lt $Choices.Count;$i++) { [pscustomobject]@{id=$Choices[$i];label=$Labels[$i]} }
     # The reference is the owner's PC. Never derive a customer's recommendation from that customer's registry.
     if ($RecommendedChoice -eq 'windows-default') {
@@ -9804,19 +9879,19 @@ function Get-TaC9PreferenceDefinitions {
         New-TaC9Preference $icon[0] $icon[1] 'Desktop' $icon[2] (New-TaC9PreferenceTarget ($explorer+'\HideDesktopIcons\NewStartPanel') $icon[3] $inverse) -RecommendedChoice $icon[4]
     }
     New-TaC9Preference 'desktop-icons' 'Desktop icons' 'Desktop' 'Show or hide the icons already on your desktop.' (New-TaC9PreferenceTarget $advanced 'HideIcons' $inverse) -RecommendedChoice 'on'
-    New-TaC9Preference 'shortcut-arrow' 'Shortcut arrows' 'Desktop' 'Show the standard arrow on shortcut icons, or use a transparent overlay.' (New-TaC9PreferenceTarget ($machine+'\Explorer\Shell Icons') '29' @{on=$null;off=(Get-TaC9PreferenceIconPath)} 'String') -RecommendedChoice 'on'
+    New-TaC9Preference 'shortcut-arrow' 'Shortcut arrows' 'Desktop' 'Show the standard arrow on shortcut icons, or use a transparent overlay.' (New-TaC9PreferenceTarget ($machine+'\Explorer\Shell Icons') '29' @{on=$null;off=(Get-TaC9PreferenceIconPath)} 'String') -Effect 'If shortcuts still show the previous overlay, restart Windows Explorer.' -RecommendedChoice 'on'
 
     $bar='HKCU:\Software\Microsoft\GameBar'
     $games='HKCU:\System\GameConfigStore'
     New-TaC9Preference 'game-mode' 'Game Mode' 'Gaming' 'Use Windows Game Mode while a game is running.' @(
         New-TaC9PreferenceTarget $bar 'AutoGameModeEnabled' $enabled
         New-TaC9PreferenceTarget $bar 'AllowAutoGameMode' $enabled
-    ) -Effect 'Restart the game after changing this setting.' -RecommendedChoice 'on'
+    ) -Effect 'If a running game still uses the previous setting, reopen that game.' -RecommendedChoice 'on'
     New-TaC9Preference 'game-bar' 'Game Bar controls' 'Gaming' 'Control Game Bar startup prompts and its controller shortcut.' @(
         New-TaC9PreferenceTarget $games 'GameBarEnabled' @{on=1;off=0;'tac9-custom'=$null}
         New-TaC9PreferenceTarget $bar 'ShowStartupPanel' @{on=1;off=0;'tac9-custom'=0}
         New-TaC9PreferenceTarget $bar 'UseNexusForGameBarEnabled' @{on=1;off=0;'tac9-custom'=0}
-    ) -Effect 'Reopen Game Bar or the game. Behavior varies with the installed Game Bar version.' -RecommendedChoice 'tac9-custom'
+    ) -Effect 'Reopen Game Bar if its controls still show the previous choice.' -RecommendedChoice 'tac9-custom'
     New-TaC9Preference 'background-recording' 'Background game recording' 'Gaming' 'Allow Windows to keep recent gameplay available for clips. An administrator policy can override this choice.' @(
         New-TaC9PreferenceTarget ($ui+'\GameDVR') 'AppCaptureEnabled' @{on=1;off=0;'tac9-custom'=0}
         New-TaC9PreferenceTarget ($ui+'\GameDVR') 'HistoricalCaptureEnabled' @{on=1;off=0;'tac9-custom'=$null}
@@ -9872,7 +9947,7 @@ function Get-TaC9PreferenceDefinitions {
         New-TaC9PreferenceTarget ($ui+'\Search') 'BingSearchEnabled' $enabled
         New-TaC9PreferenceTarget 'HKCU:\Software\Policies\Microsoft\Windows\Explorer' 'DisableSearchBoxSuggestions' $inverse
     ) -RecommendedChoice 'off'
-    New-TaC9Preference 'classic-menu' 'Classic context menu' $prefs 'Request the expanded File Explorer context menu using the current user shell override.' (New-TaC9PreferenceTarget 'HKCU:\Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32' '' @{on='';off=$null} 'String') -Gate Win11 -RecommendedChoice 'on'
+    New-TaC9Preference 'classic-menu' 'Classic context menu' $prefs 'Request the expanded File Explorer context menu using the current user shell override.' (New-TaC9PreferenceTarget 'HKCU:\Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32' '' @{on='';off=$null} 'String') -Gate Win11 -Effect 'If the context menu still has its previous layout, restart Windows Explorer.' -RecommendedChoice 'on'
     $searchChoices=@('hidden','icon','box');$searchLabels=@('Hidden','Icon','Search box')
     $modernSearch=$Platform.Build -gt 22621 -or ($Platform.Build -eq 22621 -and $Platform.Revision -ge 1344)
     if ($Platform.Build -ge 22000 -and !$modernSearch) { $searchChoices=@('hidden','icon'); $searchLabels=@('Hidden','Icon') }
@@ -9885,12 +9960,12 @@ function Get-TaC9PreferenceDefinitions {
         New-TaC9PreferenceTarget 'Registry::HKEY_USERS\.DEFAULT\Control Panel\Keyboard' 'InitialKeyboardIndicators' $enabled 'String'
         New-TaC9PreferenceTarget 'HKCU:\Control Panel\Keyboard' 'InitialKeyboardIndicators' $enabled 'String'
     ) -Effect 'The current keyboard changes immediately. Windows uses the sign-in setting at the next login.' -RecommendedChoice 'on'
-    New-TaC9Preference 'verbose-status' 'Detailed Windows status messages' $system 'Display more detail during sign-in, startup and shutdown.' (New-TaC9PreferenceTarget ($machine+'\Policies\System') 'VerboseStatus' $enabled) -Effect $restart -RecommendedChoice 'off'
+    New-TaC9Preference 'verbose-status' 'Detailed Windows status messages' $system 'Display more detail during sign-in, startup and shutdown.' (New-TaC9PreferenceTarget ($machine+'\Policies\System') 'VerboseStatus' $enabled) -Effect 'Watch for the change during the next sign-in, startup or shutdown.' -RecommendedChoice 'off'
     New-TaC9Preference 'utc-clock' 'Use UTC for the hardware clock' $system 'Interpret the firmware clock as UTC. This affects timekeeping when dual-booting operating systems.' (New-TaC9PreferenceTarget ($control+'\TimeZoneInformation') 'RealTimeIsUniversal' $enabled) -Effect $restart -RecommendedChoice 'windows-default'
-    New-TaC9Preference 'dns-resolution' 'Turn off smart multi-homed DNS' $system 'Use Windows DNS client policy to suppress parallel name queries across network interfaces.' (New-TaC9PreferenceTarget 'HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\DNSClient' 'DisableSmartNameResolution' $enabled) -Effect $restart -RecommendedChoice 'windows-default'
+    New-TaC9Preference 'dns-resolution' 'Turn off smart multi-homed DNS' $system 'Use Windows DNS client policy to control name resolution across network interfaces.' (New-TaC9PreferenceTarget 'HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\DNSClient' 'DisableSmartNameResolution' $enabled) -Effect 'The DNS client uses this choice when it reloads its policy.' -RecommendedChoice 'windows-default'
     New-TaC9Preference 'developer-mode' 'Developer Mode' $system 'Allow Windows development features for building and testing apps.' (New-TaC9PreferenceTarget ($machine+'\AppModelUnlock') 'AllowDevelopmentWithoutDevLicense' $enabled) -Effect 'Reopen the developer settings page to see the updated preference.' -RecommendedChoice 'on'
     New-TaC9Preference 'trusted-packages' 'Sideload trusted app packages' $system 'Allow installation of app packages signed by a trusted certificate.' (New-TaC9PreferenceTarget ($machine+'\AppModelUnlock') 'AllowAllTrustedApps' $enabled) -Effect 'Applies to subsequent app package installations.' -RecommendedChoice 'windows-default'
-    New-TaC9Preference 'long-paths' 'Long Win32 file paths' $system 'Allow applications that opt in to open paths longer than 260 characters.' (New-TaC9PreferenceTarget ($control+'\FileSystem') 'LongPathsEnabled' $enabled) -Gate Anniversary -Effect 'Restart the affected applications. Some processes may need a Windows restart.' -RecommendedChoice 'on'
+    New-TaC9Preference 'long-paths' 'Long Win32 file paths' $system 'Allow applications that opt in to open paths longer than 260 characters.' (New-TaC9PreferenceTarget ($control+'\FileSystem') 'LongPathsEnabled' $enabled) -Gate Anniversary -Effect 'Reopen an affected application if it has cached the previous path limit.' -RecommendedChoice 'on'
     New-TaC9Preference 'battery-percent' 'Taskbar battery percentage' $system 'Show the charge percentage beside the battery icon on supported Windows builds.' (New-TaC9PreferenceTarget $advanced 'IsBatteryPercentageEnabled' $enabled) -Gate Battery
 
     New-TaC9Preference 'full-explorer-path' 'Full folder path in the title bar' $prefs 'Show the full folder path in the File Explorer title bar where supported.' (New-TaC9PreferenceTarget ($explorer+'\CabinetState') 'FullPath' $enabled) -RecommendedChoice 'off'
@@ -10086,6 +10161,19 @@ function Set-TaC9PreferenceNumLock {
     Initialize-TaC9PreferenceNumLock
     [TaC9.PreferenceNumLock]::Set($Enabled)
 }
+function Get-TaC9PreferenceMouseParameters {
+    Initialize-TaC9RpsInput
+    [TaC9.ReviewedInput]::Get(3,3,$false) # SPI_GETMOUSE: first threshold, second threshold, acceleration
+}
+function Set-TaC9PreferenceMouseParameters {
+    param([int[]]$Values)
+    if ($Values.Count -ne 3) { throw 'Invalid pointer acceleration parameters.' }
+    Initialize-TaC9RpsInput
+    # SPI_SETMOUSE changes the session. The journaled writer separately preserves
+    # registry type, absent values and values that differ from the live desktop.
+    [TaC9.ReviewedInput]::Set(4,$Values,$false,$false,0)
+    if (((Get-TaC9PreferenceMouseParameters) -join ',') -cne ($Values -join ',')) { throw 'Windows did not confirm the pointer acceleration change in this session.' }
+}
 function Get-TaC9PreferenceDesired {
     param($Definition,$Target,[string]$Choice,$Current)
     if ($Choice -ceq 'windows-default') { return [pscustomobject]@{Exists=$false;Kind='';Value=$null} }
@@ -10106,7 +10194,8 @@ function Get-TaC9PreferenceSource {
         $target.path+'\'+$name+'  ['+$target.kind+']'
         foreach ($option in $Definition.options) {
             $value=$target.values[$option.id]
-            if ($Definition.id -eq 'num-lock') { $detail=if ($option.id -eq 'on') { 'Set bit 0x2; preserve other bits' } else { 'Clear bit 0x2; preserve other bits' } }
+            if ($option.id -eq 'windows-default') { $detail='Remove this value' }
+            elseif ($Definition.id -eq 'num-lock') { $detail=if ($option.id -eq 'on') { 'Set bit 0x2; preserve other bits' } else { 'Clear bit 0x2; preserve other bits' } }
             elseif ($null -eq $value) { $detail='Remove this value' }
             elseif ($target.kind -eq 'String') { $detail="'"+$value+"'" }
             else { $detail=[string]$value }
@@ -10114,6 +10203,7 @@ function Get-TaC9PreferenceSource {
         }
     }
     if ($Definition.id -eq 'num-lock') { $lines+= 'Current desktop: read VK_NUMLOCK and send one Num Lock key press and release only if the state differs.' }
+    if ($Definition.id -eq 'pointer-precision') { $lines+= 'Current desktop: use SystemParametersInfo(SPI_SETMOUSE) to update pointer acceleration and SPI_GETMOUSE to verify the live thresholds and acceleration.' }
     return ($lines -join [Environment]::NewLine)
 }
 function Initialize-TaC9PreferenceIcon {
@@ -10187,7 +10277,29 @@ function Get-TaC9WindowsPreferences {
             $canUndo=$null -ne $record
             $live=@(Get-TaC9RpsTweakLiveTargets $def)
             $anyPresent=@($live | Where-Object { $_.original.Exists }).Count -gt 0
-            if ($anyPresent -or $def.recommendedChoice -eq 'windows-default' -or $def.id -in @('classic-menu','shortcut-arrow','fullscreen-optimizations')) {
+            if ($def.id -eq 'pointer-precision') {
+                $mouse=@(Get-TaC9PreferenceMouseParameters)
+                if ($mouse.Count -ne 3 -or $mouse[2] -notin @(0,1,2)) { throw 'Windows could not read the active pointer acceleration setting.' }
+                # Windows can preserve custom thresholds while acceleration is off.
+                # Its checkbox is the active acceleration flag, not a preset triple.
+                $value=if ($mouse[2] -eq 0) { 'off' } else { 'on' }
+                $current=if ($value -eq 'off') { 'Off' } else { 'On' }
+            } elseif ($def.id -eq 'clipboard-history' -and !$reason -and $live[0].original.Kind -eq 'DWord' -and $live[0].original.Value -in @(0,1)) {
+                $enabled=Get-TaC9PreferenceClipboardHistory
+                if ($enabled -eq ($live[0].original.Value -eq 1)) {
+                    $value=if ($enabled) { 'on' } else { 'off' }
+                    $current=if ($enabled) { 'On' } else { 'Off' }
+                } else {
+                    # A Windows policy or the clipboard service can override the stored value.
+                    # Show both states and keep both menu choices selectable.
+                    $current=if ($enabled) { 'On in Windows (Off saved)' } else { 'Off in Windows (On saved)' }
+                }
+            } elseif ($def.id -eq 'game-mode' -and $live[0].original.Kind -eq 'DWord' -and $live[0].original.Value -in @(0,1)) {
+                # Windows Settings uses AutoGameModeEnabled for its Game Mode switch.
+                # AllowAutoGameMode is still part of a Suite Apply or Restore.
+                $value=if ($live[0].original.Value -eq 1) { 'on' } else { 'off' }
+                $current=if ($value -eq 'on') { 'On' } else { 'Off' }
+            } elseif ($anyPresent -or $def.recommendedChoice -eq 'windows-default' -or $def.id -in @('classic-menu','shortcut-arrow','fullscreen-optimizations')) {
                 $current='Mixed or custom'
                 foreach ($opt in $def.options) {
                     $match=$true
@@ -10228,6 +10340,12 @@ function Set-TaC9WindowsPreference {
         $backup=Get-TaC9PreferenceBackupRoot
         $record=Read-TaC9RpsTweakBackup $def $backup
         $live=@(Get-TaC9RpsTweakLiveTargets $def)
+        $flag=Get-TaC9PreferenceShellFlagInfo $Id
+        $originalFlag=$null
+        if ($record -and $record.PSObject.Properties['originalShellFlag']) {
+            if (!$flag -or $record.originalShellFlag -isnot [bool]) { throw 'Invalid saved Explorer option state.' }
+            $originalFlag=$record.originalShellFlag
+        }
         if ($restore) {
             if (!$record) { throw 'No original value is saved for this preference.' }
             $desired=@($record.targets | ForEach-Object { $_.original })
@@ -10239,6 +10357,35 @@ function Set-TaC9WindowsPreference {
             if ($Id -eq 'shortcut-arrow' -and $Choice -eq 'off') { Initialize-TaC9PreferenceIcon }
         }
         $changes=@(for ($i=0;$i -lt $def.targets.Count;$i++) { if (!(Test-TaC9RpsTweakStateEqual $live[$i].original $desired[$i])) { $i } })
+        $interrupted=$record -and $record.phase -in @('Applying','Undoing')
+        # Explorer keeps its own option bits. Removing an already-absent registry
+        # override alone cannot restore a previously captured live shell setting.
+        $shellRetry=$restore -and $null -ne $originalFlag -and !$desired[0].Exists -and
+            (Get-TaC9PreferenceShellFlag $Id) -ne $originalFlag
+        $clipboardRetry=$false
+        if ($Id -eq 'clipboard-history' -and !$changes.Count -and $desired[0].Exists -and $desired[0].Kind -eq 'DWord' -and $desired[0].Value -in @(0,1)) {
+            $clipboardRetry=(Get-TaC9PreferenceClipboardHistory) -ne ($desired[0].Value -eq 1)
+        }
+        $mouseChange=$false
+        $mouseHint=''
+        if ($Id -eq 'pointer-precision') {
+            $liveMouse=@(Get-TaC9PreferenceMouseParameters)
+            if ($liveMouse.Count -ne 3) { throw 'Windows could not read the current pointer acceleration.' }
+            if ($restore -and $record.PSObject.Properties['originalMouseParameters']) {
+                $wantedMouse=@($record.originalMouseParameters)
+                $invalid=@($wantedMouse | Where-Object { ($_ -isnot [int] -and $_ -isnot [long]) -or $_ -lt 0 -or $_ -gt [int]::MaxValue })
+                if ($wantedMouse.Count -ne 3 -or $invalid.Count -or $wantedMouse[2] -notin @(0,1,2)) { throw 'Invalid saved pointer acceleration parameters.' }
+            } else {
+                # SPI_GETMOUSE orders the two thresholds before MouseSpeed.
+                # Older receipts have only registry values, which may be absent.
+                $wantedMouse=@(foreach ($index in @(1,2,0)) {
+                    $n=0
+                    if ($desired[$index].Exists -and [int]::TryParse([string]$desired[$index].Value,[ref]$n)) { $n }
+                })
+                if ($restore -and $wantedMouse.Count -ne 3) { $mouseHint='This older backup has no live pointer state. Check Enhance pointer precision in Windows Mouse settings.' }
+            }
+            $mouseChange=$wantedMouse.Count -eq 3 -and ($wantedMouse -join ',') -cne ($liveMouse -join ',')
+        }
         $toggle=$false
         if ($Id -eq 'num-lock') {
             $savedToggle=$record -and $record.PSObject.Properties['originalNumLock']
@@ -10251,10 +10398,15 @@ function Set-TaC9WindowsPreference {
                 $toggle=$liveToggle -ne $wantedToggle
             }
         }
-        if ($changes.Count -or $toggle) {
+        $changed=$changes.Count -gt 0 -or $toggle -or $mouseChange
+        if ($changed) {
             if (!$record) {
                 $record=[pscustomobject]@{schema=1;id=$Id;phase='Applying';targets=$live}
+                if ($flag -and (!$live[0].original.Exists -or $live[0].original.Kind -ne 'DWord' -or $live[0].original.Value -notin $flag.enabled,$flag.disabled)) {
+                    $record | Add-Member -NotePropertyName originalShellFlag -NotePropertyValue (Get-TaC9PreferenceShellFlag $Id)
+                }
                 if ($Id -eq 'classic-menu') { $record | Add-Member -NotePropertyName originalKeys -NotePropertyValue (Get-TaC9ClassicMenuOriginalKeys) }
+                if ($Id -eq 'pointer-precision') { $record | Add-Member -NotePropertyName originalMouseParameters -NotePropertyValue $liveMouse }
             }
             if ($Id -eq 'num-lock' -and !$restore -and !$record.PSObject.Properties['originalNumLock']) { $record | Add-Member -NotePropertyName originalNumLock -NotePropertyValue $liveToggle }
             $record.phase=if ($restore) { 'Undoing' } else { 'Applying' }
@@ -10263,13 +10415,262 @@ function Set-TaC9WindowsPreference {
             # process exits or Windows refuses one member of a multi-value preference.
             foreach ($index in $changes) { Set-TaC9PreferenceRegistryValue $def.targets[$index] $desired[$index] }
             if ($toggle) { Set-TaC9PreferenceNumLock $wantedToggle }
+            if ($mouseChange) { Set-TaC9PreferenceMouseParameters $wantedMouse }
         }
         if ($Id -eq 'classic-menu' -and $record -and !$desired[0].Exists) { Remove-TaC9ClassicMenuCreatedKeys $record.originalKeys }
-        if ($restore) { Write-TaC9RpsTweakBackup $def $backup $null }
-        elseif ($record -and $record.phase -ne 'Applied') { $record.phase='Applied'; Write-TaC9RpsTweakBackup $def $backup $record }
-        $status=if ($restore) { 'Original settings restored.' } elseif ($changes.Count -or $toggle) { 'Choice applied and verified.' } else { 'Windows already has this choice.' }
-        return [pscustomobject]@{success=$true;id=$Id;choice=$Choice;message=($def.name+' - '+$status+' '+$def.effect)}
+        $effect=''
+        $shellHint=$null
+        if ($changed -or $interrupted -or $clipboardRetry -or $shellRetry) {
+            $flagForRestore=if ($restore) { $originalFlag }
+            $shellHint=Invoke-TaC9PreferenceShellRefresh -Id $Id -State $desired[0] -OriginalFlag $flagForRestore
+            $effect=(@($def.effect,$mouseHint,$shellHint) | Where-Object { $_ }) -join ' '
+        }
+        if (!$shellHint) {
+            if ($restore) { Write-TaC9RpsTweakBackup $def $backup $null }
+            elseif ($record -and $record.phase -ne 'Applied') { $record.phase='Applied'; Write-TaC9RpsTweakBackup $def $backup $record }
+        }
+        $status=if ($restore) { 'Original settings restored.' }
+        elseif (!$changed -and !$interrupted -and !$clipboardRetry) { 'Windows already has this choice.' }
+        elseif ($effect) { 'Choice saved.' }
+        else { 'Choice applied and verified.' }
+        return [pscustomobject]@{success=$true;id=$Id;choice=$Choice;status=$status;effect=$effect;message=($def.name+' - '+$status+' '+$effect).TrimEnd()}
     } finally { $lock.ReleaseMutex(); $lock.Dispose() }
+}
+
+# Refresh the interactive shell after a Windows preference has been saved.
+function Get-TaC9PreferenceShellRefreshKind {
+    param([string]$Id)
+    switch ($Id) {
+        { $_ -in @('this-pc','recycle-bin','user-files','network','control-panel','desktop-icons') } { return 'desktop' }
+        { $_ -in @('explorer-notices','compact-explorer','item-checkboxes','file-extensions','hidden-files','full-explorer-path','status-bar') } { return 'folders' }
+        { $_ -in @('taskbar-alignment','combine-buttons','widgets-button','task-view','end-task','clock-seconds','taskbar-search','last-active','battery-percent') } { return 'taskbar' }
+        { $_ -in @('snap-layouts','window-shake') } { return 'shellstate' }
+        { $_ -in @('shortcut-arrow','classic-menu') } { return 'associations' }
+        'dark-mode' { return 'theme' }
+        'clipboard-history' { return 'clipboard' }
+    }
+}
+
+function Initialize-TaC9PreferenceShellRefresh {
+    if ('TaC9.PreferenceShell' -as [type]) { return }
+    Add-Type -ErrorAction Stop -TypeDefinition @'
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Threading;
+
+namespace TaC9 {
+    public static class PreferenceShell {
+        // SHELLSTATE uses fixed 32-bit fields even in a 64-bit process.
+        [StructLayout(LayoutKind.Explicit, Size=32)]
+        private struct ShellState {
+            [FieldOffset(0)] public uint flags;
+            [FieldOffset(28)] public uint extraFlags;
+        }
+        [DllImport("shell32.dll", ExactSpelling=true)]
+        private static extern void SHGetSetSettings(ref ShellState state, uint mask, bool set);
+        [DllImport("shell32.dll", ExactSpelling=true)]
+        private static extern void SHChangeNotify(int change, uint flags, IntPtr item, IntPtr unused);
+        [DllImport("shell32.dll", ExactSpelling=true)]
+        private static extern int SHGetSpecialFolderLocation(IntPtr owner, int folder, out IntPtr pidl);
+        [DllImport("user32.dll", CharSet=CharSet.Unicode)]
+        private static extern IntPtr SendMessageTimeout(IntPtr window, uint message, UIntPtr wParam,
+            string area, uint flags, uint timeout, out UIntPtr result);
+        [DllImport("user32.dll", CharSet=CharSet.Unicode)]
+        private static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string name, string title);
+
+        public static bool ReadFlag(uint mask, uint first, uint last) {
+            var observed = new ShellState();
+            SHGetSetSettings(ref observed, mask, false);
+            return (observed.flags & first) != 0 || (observed.extraFlags & last) != 0;
+        }
+        public static bool SetFlag(uint mask, uint first, uint last, bool enabled) {
+            if (ReadFlag(mask, first, last) != enabled) {
+                var state = new ShellState();
+                if (enabled) { state.flags = first; state.extraFlags = last; }
+                SHGetSetSettings(ref state, mask, true);
+            }
+            return ReadFlag(mask, first, last) == enabled;
+        }
+
+        private static bool NotifyWindow(IntPtr window, string area) {
+            UIntPtr result;
+            const uint WM_SETTINGCHANGE = 0x1a;
+            const uint SMTO_ABORTIFHUNG = 2;
+            return SendMessageTimeout(window, WM_SETTINGCHANGE, UIntPtr.Zero, area,
+                SMTO_ABORTIFHUNG, 150, out result) != IntPtr.Zero;
+        }
+        private static bool NotifyTaskbars() {
+            IntPtr main = FindWindowEx(IntPtr.Zero, IntPtr.Zero, "Shell_TrayWnd", null);
+            if (main == IntPtr.Zero) return false;
+            bool ok = NotifyWindow(main, "TraySettings");
+            IntPtr other = IntPtr.Zero;
+            while ((other = FindWindowEx(IntPtr.Zero, other, "Shell_SecondaryTrayWnd", null)) != IntPtr.Zero)
+                ok = NotifyWindow(other, "TraySettings") && ok;
+            return ok;
+        }
+        private static bool NotifyDesktop() {
+            IntPtr desktop;
+            // CSIDL_DESKTOP identifies the virtual desktop including its namespace icons.
+            if (SHGetSpecialFolderLocation(IntPtr.Zero, 0, out desktop) != 0 || desktop == IntPtr.Zero) return false;
+            try { SHChangeNotify(0x1000 /* SHCNE_UPDATEDIR */, 0 /* SHCNF_IDLIST */, desktop, IntPtr.Zero); }
+            finally { Marshal.FreeCoTaskMem(desktop); }
+            return true;
+        }
+        private static void Release(object obj) {
+            if (obj != null && Marshal.IsComObject(obj)) Marshal.ReleaseComObject(obj);
+        }
+        private static bool RefreshExplorerViews(bool desktopOnly) {
+            Type type = Type.GetTypeFromCLSID(new Guid("9BA05972-F6A8-11CF-A442-00A0C90A8F39"));
+            object windows = Activator.CreateInstance(type);
+            bool ok = true;
+            try {
+                int count = desktopOnly ? 1 : (int)type.InvokeMember("Count", BindingFlags.GetProperty, null, windows, null);
+                for (int i = 0; i < count; i++) {
+                    object window = null;
+                    try {
+                        // A VT_UI4 asks IShellWindows for a window of the given type
+                        // (SWC_DESKTOP = 8); a VT_I4 indexes its list of open windows.
+                        object index = desktopOnly ? (object)(uint)8 : i;
+                        window = type.InvokeMember("Item", BindingFlags.InvokeMethod, null, windows, new object[]{index});
+                        if (window == null) {
+                            if (desktopOnly) return false;
+                            continue;
+                        }
+                        Type current = window.GetType();
+                        // IShellWindows can also list web browsers. Refresh Explorer only.
+                        string program = (string)current.InvokeMember("FullName", BindingFlags.GetProperty, null, window, null);
+                        if (String.Equals(Path.GetFileName(program), "explorer.exe", StringComparison.OrdinalIgnoreCase))
+                            current.InvokeMember("Refresh", BindingFlags.InvokeMethod, null, window, null);
+                    } catch (Exception) { ok = false; } // A window can close during the enumeration.
+                    finally { Release(window); }
+                }
+            } finally { Release(windows); }
+            return ok;
+        }
+        public static bool Refresh(string kind) {
+            if (!Environment.UserInteractive || Process.GetCurrentProcess().SessionId == 0) return false;
+            bool ok = false;
+            // Broadcast timeouts are per recipient. Bound the whole wait, including COM
+            // calls into busy Explorer windows. This thread only asks views to refresh.
+            var worker = new Thread(delegate() {
+                try {
+                    IntPtr broadcast = new IntPtr(0xffff);
+                    switch (kind) {
+                        case "taskbar": ok = NotifyTaskbars(); break;
+                        case "theme": ok = NotifyWindow(broadcast, "ImmersiveColorSet"); break;
+                        case "clipboard":
+                            ok = NotifyWindow(broadcast, @"Software\Microsoft\Clipboard");
+                            break;
+                        case "desktop":
+                            NotifyWindow(broadcast, "ShellState");
+                            ok = NotifyDesktop();
+                            // Desktop automation varies by shell version. A namespace
+                            // notification still reaches Explorer if automation is unavailable.
+                            ok = RefreshExplorerViews(true) || ok;
+                            break;
+                        case "folders":
+                            NotifyWindow(broadcast, "ShellState");
+                            ok = NotifyDesktop();
+                            ok = RefreshExplorerViews(false) && ok;
+                            break;
+                        case "associations":
+                            SHChangeNotify(0x08000000 /* SHCNE_ASSOCCHANGED */, 0, IntPtr.Zero, IntPtr.Zero);
+                            ok = NotifyDesktop(); break;
+                        case "shellstate":
+                            ok = NotifyWindow(broadcast, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced");
+                            break;
+                    }
+                } catch (Exception) { ok = false; }
+            });
+            worker.IsBackground = true;
+            worker.SetApartmentState(ApartmentState.STA);
+            worker.Start();
+            return worker.Join(2500) && ok;
+        }
+    }
+}
+'@
+}
+
+function Get-TaC9PreferenceClipboardHistory {
+    try { return [Windows.ApplicationModel.DataTransfer.Clipboard,Windows.ApplicationModel.DataTransfer,ContentType=WindowsRuntime]::IsHistoryEnabled() }
+    catch { throw 'Windows could not read the active clipboard history setting.' }
+}
+
+function Get-TaC9PreferenceShellFlagInfo {
+    param([string]$Id)
+    # mask selects one setting; first/last identify its bit in the native SHELLSTATE.
+    switch ($Id) {
+        'desktop-icons'   { return @{name='HideIcons'; mask=0x4000; first=0x1000; last=0; enabled=1; disabled=0; default=$false} }
+        'file-extensions' { return @{name='HideFileExt'; mask=0x2; first=0x2; last=0; enabled=0; disabled=1; default=$false} }
+        'hidden-files'    { return @{name='Hidden'; mask=0x1; first=0x1; last=0; enabled=1; disabled=2; default=$false} }
+        'item-checkboxes' { return @{name='AutoCheckSelect'; mask=0x800000; first=0; last=0x8; enabled=1; disabled=0; default=$false} }
+        'status-bar'      { return @{name='ShowStatusBar'; mask=0x4000000; first=0; last=0x40; enabled=1; disabled=0; default=$true} }
+    }
+}
+
+function Get-TaC9PreferenceShellFlag {
+    param([string]$Id)
+    $flag=Get-TaC9PreferenceShellFlagInfo $Id
+    if (!$flag) { return }
+    Initialize-TaC9PreferenceShellRefresh
+    return [TaC9.PreferenceShell]::ReadFlag($flag.mask,$flag.first,$flag.last)
+}
+
+function Invoke-TaC9PreferenceShellRefresh {
+    param([string]$Id,$State,$OriginalFlag)
+    $kind = Get-TaC9PreferenceShellRefreshKind $Id
+    if (!$kind) { return }
+    try {
+        Initialize-TaC9PreferenceShellRefresh
+        $confirmed = $true
+        $flag = Get-TaC9PreferenceShellFlagInfo $Id
+        $wantedFlag = $null
+        if ($flag) {
+            $explicit = $State.Exists -and $State.Kind -eq 'DWord' -and $State.Value -in $flag.enabled,$flag.disabled
+            if ($explicit) { $wantedFlag = $State.Value -eq $flag.enabled }
+            elseif ($OriginalFlag -is [bool]) { $wantedFlag = $OriginalFlag }
+            elseif (!$State.Exists) { $wantedFlag = $flag.default } # Legacy receipt without a session snapshot.
+            if ($null -ne $wantedFlag) {
+                try {
+                    $confirmed = [TaC9.PreferenceShell]::SetFlag($flag.mask,$flag.first,$flag.last,$wantedFlag)
+                } finally {
+                    if (!$explicit) {
+                        # The native setter can recreate a concrete DWORD. Restore the precise
+                        # previous registry representation while retaining its live shell bit.
+                        $path = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
+                        $raw = Get-TaC9RpsRegistry $path $flag.name
+                        if (!(Test-TaC9RpsTweakStateEqual $raw $State)) {
+                            $written = if ($wantedFlag) { $flag.enabled } else { $flag.disabled }
+                            if (!$raw.Exists -or $raw.Kind -ne 'DWord' -or $raw.Value -ne $written) { throw 'The Explorer setting changed during refresh.' }
+                            Set-TaC9RpsRegistry $path $flag.name $State
+                        }
+                    }
+                }
+            }
+        }
+        $delivered = [TaC9.PreferenceShell]::Refresh($kind)
+        if ($null -ne $wantedFlag) { $confirmed = $confirmed -and ([TaC9.PreferenceShell]::ReadFlag($flag.mask,$flag.first,$flag.last) -eq $wantedFlag) }
+        if ($kind -eq 'clipboard' -and $State.Exists -and $State.Kind -eq 'DWord' -and $State.Value -in 0,1) {
+            # The WinRT API reports the effective setting, including organization policy.
+            # It exposes no setter. Give the clipboard service time to observe the choice.
+            $wanted = $State.Value -eq 1
+            for ($attempt=0; $attempt -lt 5; $attempt++) {
+                if ((Get-TaC9PreferenceClipboardHistory) -eq $wanted) { return }
+                if ($attempt -lt 4) { Start-Sleep -Milliseconds 120 }
+            }
+        } elseif ($delivered -and $confirmed) { return }
+    } catch { }
+    switch ($kind) {
+        'theme'   { return 'If an open app still shows the previous theme, reopen that app.' }
+        'desktop' { return 'If the desktop still shows the previous icons, refresh the desktop.' }
+        'folders' { return 'If an open folder still shows the previous setting, refresh or reopen that folder.' }
+        'clipboard' { return 'Windows saved this choice. Check System > Clipboard to confirm whether clipboard history is available for this account.' }
+        default   { return 'Windows saved this choice, but the shell did not confirm the refresh. Check the setting in Windows.' }
+    }
 }
 
 # Bulk Personal Settings owns its journal. The separate Windows Settings workspace
@@ -10363,6 +10764,1043 @@ function Set-TaC9RpsReferencePreference {
         Set-TaC9PreferenceNumLock $sessionTarget
     }
     [pscustomobject]@{Verified=$true;State='OK';RestartRequired=($changed -and $def.effect -eq 'Restart Windows to apply this setting.')}
+}
+
+# Individual network-adapter settings. Importing this file performs no scan or changes.
+function Get-TaC9NicGamingDefinitions {
+    @(
+        [pscustomobject]@{id='rss';keyword='*RSS';label='Receive Side Scaling';target='1';display='Enabled';optional=$false}
+        [pscustomobject]@{id='speed-duplex';keyword='*SpeedDuplex';label='Speed and duplex';target='0';display='Auto negotiation';optional=$false}
+        [pscustomobject]@{id='interrupt-moderation';keyword='*InterruptModeration';label='Interrupt moderation';target='0';display='Disabled';optional=$true}
+        [pscustomobject]@{id='eee';keyword='*EEE';label='Energy-efficient Ethernet';target='0';display='Disabled';optional=$true}
+    )
+}
+
+function Get-TaC9NicGamingAdapters {
+    Get-NetAdapter -ErrorAction Stop
+}
+
+function Get-TaC9NicGamingProperties {
+    param($Adapter)
+    # Escape wildcard metacharacters in aliases. Writes later use the specific
+    # CIM instance returned for this adapter, not a wildcard/registry path.
+    $alias=[Management.Automation.WildcardPattern]::Escape([string]$Adapter.Name)
+    $id=Get-TaC9NicGamingAdapterId $Adapter
+    Get-NetAdapterAdvancedProperty -Name $alias -AllProperties -ErrorAction Stop | ForEach-Object {
+        if ($_.Name -ieq $Adapter.Name -and $_.InterfaceDescription -ieq $Adapter.InterfaceDescription) {
+            $instance=[string](Get-TaC9NicGamingField $_ 'InstanceID')
+            if ($instance -notmatch '^\{?([0-9a-f-]{36})\}?::' -or $Matches[1] -ieq $id) { $_ }
+        }
+    }
+}
+
+function Set-TaC9NicGamingProperty {
+    param($Adapter,$Property,[string]$Value)
+    if ($Property.Name -ine $Adapter.Name -or $Property.InterfaceDescription -ine $Adapter.InterfaceDescription) { throw 'The driver property belongs to a different adapter. Scan again.' }
+    Set-NetAdapterAdvancedProperty -InputObject $Property -RegistryValue @($Value) -NoRestart -Confirm:$false -ErrorAction Stop
+}
+
+function Restart-TaC9NicGamingAdapter {
+    param($Adapter)
+    Restart-NetAdapter -InputObject $Adapter -Confirm:$false -ErrorAction Stop
+}
+
+function Get-TaC9NicGamingStorePath { 'HKLM:\SOFTWARE\TaC9\NicGaming' }
+
+function Read-TaC9NicGamingReceipt {
+    param([string]$Id)
+    $path=Get-TaC9NicGamingStorePath
+    if (-not (Test-Path -LiteralPath $path -ErrorAction Stop)) {return $null}
+    $key=Get-Item -LiteralPath $path -ErrorAction Stop
+    try {
+        $value=$key.GetValue($Id,$null)
+        if ($null -eq $value) {return $null}
+        if ($value -isnot [string] -or !$value -or $value.Length -gt 16384) {throw 'The saved adapter settings could not be read.'}
+        return ($value | ConvertFrom-Json -ErrorAction Stop)
+    } finally {$key.Dispose()}
+}
+
+function Write-TaC9NicGamingReceipt {
+    param([string]$Id,$Receipt)
+    $path=Get-TaC9NicGamingStorePath
+    if ($null -eq $Receipt) {
+        Remove-ItemProperty -LiteralPath $path -Name $Id -ErrorAction Stop
+        return
+    }
+    if (-not (Test-Path -LiteralPath $path -ErrorAction Stop)) {New-Item -Path $path -Force -ErrorAction Stop | Out-Null}
+    $value=ConvertTo-Json -InputObject $Receipt -Depth 6 -Compress
+    New-ItemProperty -LiteralPath $path -Name $Id -PropertyType String -Value $value -Force -ErrorAction Stop | Out-Null
+}
+
+function Get-TaC9NicGamingField {
+    param($Item,[string]$Name)
+    $field=$Item.PSObject.Properties[$Name]
+    if ($null -ne $field) {return $field.Value}
+}
+
+function Get-TaC9NicGamingMedium {
+    param($Adapter)
+    if ((Get-TaC9NicGamingField $Adapter 'Virtual') -eq $true -or (Get-TaC9NicGamingField $Adapter 'HardwareInterface') -ne $true) {return 'Virtual'}
+    $type=[string](Get-TaC9NicGamingField $Adapter 'InterfaceType')
+    $media=[string](Get-TaC9NicGamingField $Adapter 'MediaType')
+    $physical=[string](Get-TaC9NicGamingField $Adapter 'NdisPhysicalMedium')
+    if ($type -eq '71' -or $physical -in @('1','9','Native 802.11','Wireless LAN') -or $media -match '802\.11') {return 'Wi-Fi'}
+    if (($type -eq '6' -or $media -eq '802.3' -or $physical -eq '14') -and $physical -in @('','0','14','Unspecified','802.3','802_3','Ethernet')) {return 'Ethernet'}
+    return 'Other'
+}
+
+function Get-TaC9NicGamingAdapterId {
+    param($Adapter)
+    $guid=[guid]::Empty
+    if ([guid]::TryParse([string](Get-TaC9NicGamingField $Adapter 'InterfaceGuid'),[ref]$guid) -and $guid -ne [guid]::Empty) {return $guid.ToString('D')}
+}
+
+function Get-TaC9NicGamingRows {
+    param([object[]]$Properties,[string]$Unavailable)
+    foreach ($def in Get-TaC9NicGamingDefinitions) {
+        $hits=@($Properties | Where-Object { $_ -and $_.RegistryKeyword -ieq $def.keyword })
+        $reason=$Unavailable; $raw=''; $current='Unavailable'; $property=$null; $valid=@()
+        if (!$reason -and $hits.Count -ne 1) {$reason='This driver does not expose an unambiguous setting for this control.'}
+        if (!$reason) {
+            $property=$hits[0]
+            $values=@(Get-TaC9NicGamingField $property 'RegistryValue')
+            $valid=@(Get-TaC9NicGamingField $property 'ValidRegistryValues' | ForEach-Object {[string]$_})
+            if ($values.Count -eq 1) {$raw=[string]$values[0]}
+            if ($raw -notmatch '^[0-9]{1,9}$' -or $raw -notin $valid -or $def.target -notin $valid -or
+                ($def.id -ne 'speed-duplex' -and ($raw -notin @('0','1') -or '0' -notin $valid -or '1' -notin $valid))) {
+                $reason='The driver must advertise both the requested value and a restorable current value.'
+            }
+            $current=[string](Get-TaC9NicGamingField $property 'DisplayValue')
+            if (!$current) {
+                $current=if (!$raw) {'Unknown'} elseif ($raw -ceq $def.target) {$def.display} elseif ($def.id -eq 'speed-duplex') {$raw} elseif ($raw -ceq '1') {'Enabled'} else {'Disabled'}
+            }
+        }
+        $public=[pscustomobject]@{id=$def.id;label=$def.label;keyword=$def.keyword;current=$current;target=$def.display;
+            optional=$def.optional;supported=(!$reason);needsChange=(!$reason -and $raw -cne $def.target);reason=$reason}
+        [pscustomobject]@{row=$public;property=$property;value=$raw;target=$def.target;valid=$valid}
+    }
+}
+
+function Get-TaC9NicDriverInventory {
+    param([object[]]$Properties,[string]$ReadError)
+    # DisplayParameterType is the Windows Advanced-tab control; RegistryDataType is its storage type.
+    $parameterNames=@{'1'='int';'2'='long';'3'='word';'4'='dword';'5'='enum';'6'='edit'}
+    $registryNames=@{'0'='REG_NONE';'1'='REG_SZ';'2'='REG_EXPAND_SZ';'3'='REG_BINARY';'4'='REG_DWORD';'5'='REG_DWORD_BIG_ENDIAN';'6'='REG_LINK';'7'='REG_MULTI_SZ';'8'='REG_RESOURCE_LIST';'9'='REG_FULL_RESOURCE_DESCRIPTOR';'10'='REG_RESOURCE_REQUIREMENTS_LIST';'11'='REG_QWORD'}
+    $visibleCount=0
+    $inventory=@(foreach ($prop in $Properties) {
+        $displayName=[string]$prop.DisplayName
+        $visible=![string]::IsNullOrWhiteSpace($displayName)
+        if ($visible) { $visibleCount++ }
+        $registryType=[string]$prop.RegistryDataType
+        $parameterType=[string]$prop.DisplayParameterType
+        if ($registryNames.ContainsKey($registryType)) { $registryType=$registryNames[$registryType] }
+        if ($parameterNames.ContainsKey($parameterType)) { $parameterType=$parameterNames[$parameterType] }
+        [pscustomobject]@{
+            keyword=[string]$prop.RegistryKeyword; displayName=$displayName; visible=$visible
+            displayValue=$prop.DisplayValue; registryValues=@($prop.RegistryValue | Where-Object { $null -ne $_ })
+            validRegistryValues=@($prop.ValidRegistryValues | Where-Object { $null -ne $_ })
+            validDisplayValues=@($prop.ValidDisplayValues | Where-Object { $null -ne $_ })
+            registryType=$registryType; parameterType=$parameterType
+            defaultDisplayValue=$prop.DefaultDisplayValue; defaultRegistryValue=$prop.DefaultRegistryValue
+            range=[pscustomobject]@{min=$prop.NumericParameterMinValue;max=$prop.NumericParameterMaxValue
+                step=$prop.NumericParameterStepValue;base=$prop.NumericParameterBaseValue}
+        }
+    })
+    $status=if (!$ReadError) { 'available' } elseif ($inventory.Count) { 'partial' } else { 'unavailable' }
+    [pscustomobject]@{status=$status;reason=$ReadError;visibleCount=$visibleCount;totalCount=$inventory.Count;properties=$inventory}
+}
+
+function Assert-TaC9NicGamingReceipt {
+    param($Receipt,[string]$Id,$Adapter)
+    if ($null -eq $Receipt) {return}
+    if ($Receipt.schema -ne 1 -or $Receipt.id -cne $Id -or !$Receipt.device -or $Receipt.device -ine $Adapter.PnPDeviceID -or
+        $Receipt.phase -notin @('Applying','Applied','Restoring') -or @($Receipt.entries).Count -lt 1 -or @($Receipt.entries).Count -gt 4) {
+        throw 'The saved originals could not be matched to this network device.'
+    }
+    $known=@(Get-TaC9NicGamingDefinitions | ForEach-Object {$_.keyword})
+    $seen=@{}
+    foreach ($entry in $Receipt.entries) {
+        if ($entry.keyword -cnotin $known -or $seen.ContainsKey($entry.keyword) -or $entry.value -isnot [string] -or $entry.value -notmatch '^[0-9]{1,9}$') {throw 'The adapter backup contains an invalid driver setting.'}
+        $seen[$entry.keyword]=$true
+    }
+}
+
+function Get-TaC9NicGamingState {
+    param($Adapter,[string]$Id)
+    $medium=Get-TaC9NicGamingMedium $Adapter
+    $reason=''
+    if ($medium -ne 'Ethernet') {$reason='Driver tuning is available for physical Ethernet adapters.'}
+    elseif ([string]::IsNullOrWhiteSpace([string](Get-TaC9NicGamingField $Adapter 'PnPDeviceID'))) {$reason='Windows did not report the device identity needed to save and restore driver settings.'}
+    elseif ([string]$Adapter.Status -notin @('Up','Disconnected')) {$reason='Enable this adapter in Windows, then scan again.'}
+    $found=[Collections.Generic.List[object]]::new()
+    $readError=''
+    try {
+        Get-TaC9NicGamingProperties $Adapter | ForEach-Object { $found.Add($_) }
+    } catch {
+        $readError=if ($found.Count) {'Windows returned only part of the advanced driver inventory.'} else {'Windows could not read advanced properties for this adapter.'}
+        if (!$reason) { $reason=$readError }
+    }
+    $properties=$found.ToArray()
+    $inventory=Get-TaC9NicDriverInventory $properties $readError
+    $rows=@(Get-TaC9NicGamingRows $properties $reason)
+    $receipt=$null; $canRestore=$false; $backupProblem=''
+    try {
+        $receipt=Read-TaC9NicGamingReceipt $Id
+        Assert-TaC9NicGamingReceipt $receipt $Id $Adapter
+        if ($null -ne $receipt) {
+            foreach ($entry in @($receipt.entries)) {
+                $saved=@($rows | Where-Object {$_.row.keyword -ceq $entry.keyword})
+                if ($saved.Count -ne 1 -or !$saved[0].row.supported -or $entry.value -cnotin $saved[0].valid) {throw 'The installed driver cannot restore one of the saved adapter values.'}
+            }
+            $canRestore=$true
+        }
+    } catch {$backupProblem=$_.Exception.Message}
+    $canApply=!$reason -and !$backupProblem -and @($rows | Where-Object {$_.row.supported}).Count -gt 0
+    if ($backupProblem -and !$reason) {$reason=$backupProblem}
+    if (!$reason -and !$canApply) {$reason='This driver has no supported profile settings.'}
+    if ($canRestore -and $receipt.phase -ne 'Applied') {$reason='A driver change is pending. Retry or restore the saved originals to finish.'}
+    $public=[pscustomobject]@{id=$Id;name=[string]$Adapter.Name;description=[string]$Adapter.InterfaceDescription;medium=$medium;status=[string]$Adapter.Status;
+        active=([string]$Adapter.Status -eq 'Up');linkSpeed=[string](Get-TaC9NicGamingField $Adapter 'LinkSpeed');
+        driverProvider=[string](Get-TaC9NicGamingField $Adapter 'DriverProvider');driverVersion=[string](Get-TaC9NicGamingField $Adapter 'DriverVersionString');driverDate=[string](Get-TaC9NicGamingField $Adapter 'DriverDate');
+        settings=@($rows | ForEach-Object {$_.row});driverInventory=$inventory;canApply=$canApply;canRestore=$canRestore;hasBackup=($null -ne $receipt);
+        restartPending=($canRestore -and $receipt.phase -ne 'Applied');reason=$reason}
+    return [pscustomobject]@{row=$public;rows=$rows;receipt=$receipt}
+}
+
+function Get-TaC9NicGamingCatalog {
+    [CmdletBinding()]param()
+    $seen=@{}
+    $items=@(foreach ($adapter in @(Get-TaC9NicGamingAdapters | Sort-Object Name)) {
+        $id=Get-TaC9NicGamingAdapterId $adapter
+        if (!$id -or $seen.ContainsKey($id)) {continue}
+        $seen[$id]=$true
+        (Get-TaC9NicGamingState $adapter $id).row
+    })
+    $preferred=$items | Sort-Object @{Expression={if ($_.active -and $_.medium -eq 'Ethernet') {0} elseif ($_.active -and $_.medium -eq 'Wi-Fi') {1} elseif ($_.medium -eq 'Ethernet') {2} else {3}}},name | Select-Object -First 1
+    return [pscustomobject]@{items=$items;preferredId=$(if ($preferred) {$preferred.id} else {''});message=$(if ($items.Count) {'Network adapter scan complete.'} else {'Windows reported no visible network adapters.'})}
+}
+
+function Get-TaC9NicGamingSelectedAdapter {
+    param([string]$Id)
+    $found=@(Get-TaC9NicGamingAdapters | Where-Object {(Get-TaC9NicGamingAdapterId $_) -ceq $Id})
+    if ($found.Count -ne 1) {throw 'The selected adapter is no longer available. Scan again.'}
+    return $found[0]
+}
+
+function Confirm-TaC9NicGamingPlan {
+    param($Adapter,[string]$Device,[array]$Plan)
+    if ($Adapter.PnPDeviceID -ine $Device) {throw 'Windows reported a different device for the selected adapter.'}
+    $actual=@(Get-TaC9NicGamingRows @(Get-TaC9NicGamingProperties $Adapter) '')
+    foreach ($entry in $Plan) {
+        $check=$actual | Where-Object {$_.row.keyword -ceq $entry.setting.row.keyword}
+        if (!$check.row.supported -or $check.value -cne $entry.desired) {throw ('Windows did not verify the selected value for '+$entry.setting.row.label+'.')}
+    }
+}
+
+function Invoke-TaC9NicGaming {
+    [CmdletBinding()]param(
+        [Parameter(Mandatory=$true)][string]$Id,[Parameter(Mandatory=$true)][ValidateSet('Apply','Restore')][string]$Mode,
+        $IncludeInterruptModeration=$false,$IncludeEnergySavingOff=$false,$ConfirmRestart=$false,
+        [ValidateSet('rss','speed-duplex','interrupt-moderation','eee')][string]$SettingId)
+    $ErrorActionPreference='Stop'
+    foreach ($flag in @($IncludeInterruptModeration,$IncludeEnergySavingOff,$ConfirmRestart)) {
+        if ($flag -isnot [bool]) {throw 'Choose the adapter options and confirm the restart in the Suite.'}
+    }
+    $guid=[guid]::Empty
+    if (![guid]::TryParse($Id,[ref]$guid) -or $guid -eq [guid]::Empty) {throw 'Select a valid network adapter.'}
+    $id=$guid.ToString('D')
+    $mutex=[Threading.Mutex]::new($false,'Global\TaC9.NicGaming.'+$id); $locked=$false
+    try {
+        try {$locked=$mutex.WaitOne(0)} catch [Threading.AbandonedMutexException] {$locked=$true}
+        if (!$locked) {throw 'Another adapter change is in progress. Wait for it to finish.'}
+        $adapter=Get-TaC9NicGamingSelectedAdapter $id
+        $state=Get-TaC9NicGamingState $adapter $id
+        $receipt=$state.receipt
+        $restore=$Mode -eq 'Restore'
+        if ($SettingId -and ($restore -or $state.row.restartPending)) { throw 'Finish the pending profile or restore the saved originals before testing one setting.' }
+        if (!$restore -and !$state.row.canApply) {throw $state.row.reason}
+        if ($restore -and !$state.row.canRestore) {throw 'There are no verified original settings to restore for this driver.'}
+        if ($restore) {
+            $plan=@(foreach ($entry in $receipt.entries) {
+                $row=$state.rows | Where-Object {$_.row.keyword -ceq $entry.keyword}
+                [pscustomobject]@{setting=$row;desired=$entry.value}
+            })
+        } else {
+            $plan=@(foreach ($row in $state.rows) {
+                if ($SettingId -and $row.row.id -ne $SettingId) {continue}
+                if ($row.row.optional) {
+                    if ($row.row.id -eq 'eee' -and !$IncludeEnergySavingOff) {continue}
+                    if ($row.row.id -eq 'interrupt-moderation' -and !$IncludeInterruptModeration) {continue}
+                    if (!$row.row.supported) {throw ('The driver cannot apply the selected option: '+$row.row.label)}
+                }
+                if ($row.row.supported) {[pscustomobject]@{setting=$row;desired=$row.target}}
+            })
+            if (!$plan.Count -and !$state.row.restartPending) {throw 'The driver has no supported setting in this selection.'}
+        }
+        $changes=@($plan | Where-Object {$_.setting.value -cne $_.desired})
+        $restart=($changes.Count -gt 0 -or $state.row.restartPending)
+        if ($restart -and !$ConfirmRestart) {throw 'Confirm the adapter restart before applying or restoring driver settings.'}
+        if ($restart) {
+            if ($null -eq $receipt) {$receipt=[pscustomobject]@{schema=1;id=$id;device=[string]$adapter.PnPDeviceID;phase='Applying';entries=@()}}
+            if (!$restore) {
+                foreach ($change in $changes) {
+                    $keyword=$change.setting.row.keyword
+                    if (!@($receipt.entries | Where-Object {$_.keyword -ceq $keyword}).Count) {
+                        $receipt.entries+=@([pscustomobject]@{keyword=$keyword;value=[string]$change.setting.value})
+                    }
+                }
+            }
+            $receipt.phase=if ($restore) {'Restoring'} else {'Applying'}
+            Write-TaC9NicGamingReceipt $id $receipt
+            foreach ($change in $changes) {Set-TaC9NicGamingProperty $adapter $change.setting.property $change.desired}
+            $adapter=Get-TaC9NicGamingSelectedAdapter $id
+            Confirm-TaC9NicGamingPlan $adapter $receipt.device $plan
+            Restart-TaC9NicGamingAdapter $adapter
+            # Some miniports briefly disappear from CIM while they reinitialize.
+            for ($attempt=0; $attempt -lt 8; $attempt++) {
+                try {
+                    $live=Get-TaC9NicGamingSelectedAdapter $id
+                    Confirm-TaC9NicGamingPlan $live $receipt.device $plan
+                    break
+                } catch {
+                    if ($attempt -eq 7) {throw}
+                    Start-Sleep -Milliseconds 400
+                }
+            }
+        }
+        if ($restore) {Write-TaC9NicGamingReceipt $id $null; $receipt=$null}
+        elseif ($restart) {$receipt.phase='Applied'; Write-TaC9NicGamingReceipt $id $receipt}
+        $message=if ($restore) {'Verified the original driver settings.'} elseif ($restart) {'Adapter restarted and selected driver settings verified.'} else {'The selected driver settings already match.'}
+        return [pscustomobject]@{success=$true;id=$id;message=$message;changed=($changes.Count -gt 0);changedCount=$changes.Count;restarted=$restart;canRestore=($null -ne $receipt)}
+    } finally {if ($locked) {$mutex.ReleaseMutex()}; $mutex.Dispose()}
+}
+
+# Local connection inventory, bounded latency samples and an optional Teredo client setting.
+# Loading this module does not send traffic or change Windows.
+function Get-TaC9GamingRoute {
+    $route=@(Find-NetRoute -RemoteIPAddress '1.1.1.1' -ErrorAction Stop | Where-Object { $_.CimClass.CimClassName -eq 'MSFT_NetRoute' }) | Select-Object -First 1
+    if (!$route) { throw 'Windows has no IPv4 route to the Internet test endpoint.' }
+    $networkName=''
+    try { $networkName=[string](Get-NetConnectionProfile -InterfaceIndex $route.InterfaceIndex -ErrorAction Stop | Select-Object -First 1).Name } catch {}
+    [pscustomobject]@{ alias=[string]$route.InterfaceAlias; index=[int]$route.InterfaceIndex; gateway=[string]$route.NextHop; network=$networkName }
+}
+
+function Get-TaC9GamingTeredoStatus {
+    $backupPath='HKLM:\SOFTWARE\TaC9\GamingNetwork'
+    $type='Unknown'; $persistent='Unknown'; $state='Unknown'; $helper='Unknown'; $mask=$null; $policy=$false; $saved=$false
+    $canEnable=$false; $canRestore=$false
+    try {
+        $managed=Get-TaC9RpsRegistry 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\TCPIP\v6Transition' 'Teredo_State'
+        $policy=[bool]$managed.Exists
+        $disabled=Get-TaC9RpsRegistry 'HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip6\Parameters' 'DisabledComponents'
+        $mask=if ($disabled.Exists) { [int64]$disabled.Value } else { 0 }
+        $backup=Get-TaC9RpsRegistry $backupPath 'TeredoOriginalType'
+        if ($backup.Exists -and ($backup.Kind -ne 'String' -or $backup.Value -cne 'Disabled')) { throw 'The saved Teredo mode could not be verified.' }
+        $saved=$backup.Exists
+        $helper=[string](Get-Service -Name iphlpsvc -ErrorAction Stop).Status
+        $persistent=[string](Get-NetTeredoConfiguration -PolicyStore PersistentStore -ErrorAction Stop).Type
+        $type=[string](Get-NetTeredoConfiguration -PolicyStore ActiveStore -ErrorAction Stop).Type
+        $live=Get-NetTeredoState -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($live -and $null -ne $live.State) { $state=[string]$live.State } else { $state='No active tunnel reported' }
+        $canRestore=$saved -and !$policy -and $persistent -in @('Client','Disabled')
+        if ($policy) { $reason='An organization policy controls Teredo on this PC.' }
+        elseif (($mask -band 9) -ne 0) { $reason='Windows is configured to disable IPv6 tunnels or Teredo. If you applied full IPv6 disablement in Personal Settings, restore that setting and restart before enabling Teredo.' }
+        elseif ($helper -ne 'Running') { $reason='The Windows IP Helper service must be running for Teredo.' }
+        elseif ($type -eq 'Disabled' -and $persistent -eq 'Disabled') { $reason='Teredo is disabled. Enable client mode only for a game or Xbox feature that requires it.'; $canEnable=$true }
+        elseif ($saved -and !$canRestore) { $reason='Teredo configuration changed outside the Suite. Review the current mode before restoring it.' }
+        else { $reason='Teredo provides IPv6 tunneling for applications that request it. An idle tunnel can be normal.' }
+    } catch { $canEnable=$false; $canRestore=$false; $reason='Windows could not verify Teredo configuration. '+$_.Exception.Message }
+    [pscustomobject]@{ type=$type; persistentType=$persistent; state=$state; ipHelper=$helper; disabledComponents=$mask; managed=$policy; canEnable=$canEnable; canRestore=$canRestore; reason=$reason }
+}
+
+function Set-TaC9GamingTeredo {
+    param([ValidateSet('Enable','Restore')][string]$Mode)
+    $lock=Enter-TaC9RpsWriteLock
+    try {
+        $status=Get-TaC9GamingTeredoStatus
+        $backupPath='HKLM:\SOFTWARE\TaC9\GamingNetwork'
+        if ($Mode -eq 'Enable') {
+            if (!$status.canEnable) { throw $status.reason }
+            Set-TaC9RpsRegistry $backupPath 'TeredoOriginalType' ([pscustomobject]@{Exists=$true; Kind='String'; Value='Disabled'})
+            $target='Client'
+        } else {
+            if (!$status.canRestore) { throw 'Windows cannot restore the saved Teredo mode in the current configuration.' }
+            $target='Disabled'
+        }
+        if ($status.persistentType -ne $target) { Set-NetTeredoConfiguration -PolicyStore PersistentStore -Type $target -Confirm:$false -ErrorAction Stop }
+        $stored=[string](Get-NetTeredoConfiguration -PolicyStore PersistentStore -ErrorAction Stop).Type
+        if ($stored -ne $target) { throw 'Windows did not confirm the saved Teredo mode. The original remains available for recovery.' }
+        if ($Mode -eq 'Restore') { Set-TaC9RpsRegistry $backupPath 'TeredoOriginalType' ([pscustomobject]@{Exists=$false; Kind=''; Value=$null}) }
+        $active=[string](Get-NetTeredoConfiguration -PolicyStore ActiveStore -ErrorAction Stop).Type
+        [pscustomobject]@{success=$true; message="Saved Teredo mode: $stored. Current Windows mode: $active."}
+    } finally { $lock.ReleaseMutex(); $lock.Dispose() }
+}
+
+function Get-TaC9NicConnection {
+    $route=$null; $mtu=$null; $binding='Unknown'; $dns=@(); $rss='Unknown'; $routeNote=''
+    try { $route=Get-TaC9GamingRoute } catch { $routeNote=$_.Exception.Message }
+    if ($route) {
+        try { $mtu=(Get-NetIPInterface -InterfaceIndex $route.index -AddressFamily IPv4 -ErrorAction Stop).NlMtu } catch {}
+        try { $binding=if ((Get-NetAdapterBinding -Name ([WildcardPattern]::Escape($route.alias)) -ComponentID ms_tcpip6 -ErrorAction Stop).Enabled) { 'Enabled' } else { 'Disabled' } } catch {}
+        try { $dns=@((Get-DnsClientServerAddress -InterfaceIndex $route.index -AddressFamily IPv4 -ErrorAction Stop).ServerAddresses) } catch {}
+    }
+    try { $rss=[string](Get-NetOffloadGlobalSetting -ErrorAction Stop).ReceiveSideScaling } catch {}
+    [pscustomobject]@{route=$route; routeNote=$routeNote; mtu=$mtu; dns=$dns; ipv6Binding=$binding; globalRss=$rss; teredo=(Get-TaC9GamingTeredoStatus)}
+}
+
+function Measure-TaC9GamingPath {
+    param([Net.IPAddress]$Address,[string]$Label)
+    $count=12; $received=0; $sum=[long]0; $variation=[long]0; $pairs=0; $prior=$null; $maximum=$null
+    $ping=New-Object Net.NetworkInformation.Ping
+    try {
+        for ($i=0;$i -lt $count;$i++) {
+            $reply=$null
+            try { $reply=$ping.Send($Address,700) } catch [Net.NetworkInformation.PingException] {}
+            if ($reply -and $reply.Status -eq [Net.NetworkInformation.IPStatus]::Success) {
+                $ms=[long]$reply.RoundtripTime; $received++; $sum+=$ms
+                if ($null -eq $maximum -or $ms -gt $maximum) { $maximum=$ms }
+                if ($null -ne $prior) { $variation+=[Math]::Abs($ms-$prior); $pairs++ }
+                $prior=$ms
+            } else { $prior=$null }
+            if ($i -lt $count-1) { Start-Sleep -Milliseconds 150 }
+        }
+    } finally { $ping.Dispose() }
+    [pscustomobject]@{label=$Label; address=$Address.ToString(); sent=$count; received=$received
+        averageMs=$(if ($received) { [Math]::Round($sum/[double]$received,1) })
+        maxMs=$maximum; jitterMs=$(if ($pairs) { [Math]::Round($variation/[double]$pairs,1) })
+        lossPercent=[Math]::Round(100*($count-$received)/[double]$count,1)}
+}
+
+function Test-TaC9NicConnection {
+    $route=Get-TaC9GamingRoute
+    $rows=@()
+    $gateway=$null
+    if ([Net.IPAddress]::TryParse($route.gateway,[ref]$gateway) -and $gateway.AddressFamily -eq [Net.Sockets.AddressFamily]::InterNetwork -and $gateway.ToString() -ne '0.0.0.0') {
+        $rows+=Measure-TaC9GamingPath $gateway 'Gateway'
+    }
+    $rows+=Measure-TaC9GamingPath ([Net.IPAddress]'1.1.1.1') 'Internet reference'
+    $after=Get-TaC9GamingRoute
+    if ($after.index -ne $route.index -or $after.gateway -ne $route.gateway -or $after.network -ne $route.network) { throw 'Windows changed routes during the test. Run it again on the current connection.' }
+    [pscustomobject]@{route=$route; samples=$rows; measuredAt=[DateTimeOffset]::Now.ToString('o')}
+}
+
+function Get-TaC9InstalledUriClient {
+    param([ValidateSet('steam','battlenet')][string]$Scheme)
+    $registered = Get-Item -LiteralPath "Registry::HKEY_CLASSES_ROOT\$Scheme\shell\open\command" -ErrorAction SilentlyContinue
+    if (!$registered) { return }
+    $command = [string]$registered.GetValue('')
+    if ($command -notmatch '^"(?<exe>[^"]+\.exe)"\s+.*%1') { return }
+    $client = $Matches.exe
+    $expectedLeaf = if ($Scheme -eq 'steam') { 'steam.exe' } else { 'Battle.net.exe' }
+    if ([IO.Path]::GetFileName($client) -ne $expectedLeaf -or ![IO.File]::Exists($client)) { return }
+    $signature = Get-AuthenticodeSignature -LiteralPath $client -ErrorAction SilentlyContinue
+    if ($signature.Status -ne 'Valid' -or !$signature.SignerCertificate) { return }
+    $signer = $signature.SignerCertificate.GetNameInfo([Security.Cryptography.X509Certificates.X509NameType]::SimpleName,$false)
+    if (($Scheme -eq 'steam' -and $signer -notmatch '^Valve (Corp\.?|Corporation)$') -or
+        ($Scheme -eq 'battlenet' -and $signer -notmatch '^Blizzard Entertainment(?:,? Inc\.?)?$')) { return }
+    return $client
+}
+
+function Test-TaC9SteamMw4Hub {
+    param([string]$SteamRoot)
+    if (!$SteamRoot) { return $false }
+    $libraries = @($SteamRoot)
+    $folders = Join-Path $SteamRoot 'steamapps\libraryfolders.vdf'
+    if ([IO.File]::Exists($folders) -and ([IO.FileInfo]$folders).Length -le 2097152) {
+        foreach ($match in [regex]::Matches([IO.File]::ReadAllText($folders),'(?im)^\s*"path"\s+"(?<path>[^"]+)"\s*$')) {
+            $library = $match.Groups['path'].Value.Replace('\\','\')
+            if ([IO.Path]::IsPathRooted($library)) { $libraries += $library }
+        }
+    }
+    foreach ($library in @($libraries | Select-Object -Unique)) {
+        $apps = Join-Path $library 'steamapps'
+        $manifest = Join-Path $apps 'appmanifest_1938090.acf'
+        if (![IO.File]::Exists($manifest) -or ([IO.FileInfo]$manifest).Length -gt 2097152) { continue }
+        $content = [IO.File]::ReadAllText($manifest)
+        if ($content -notmatch '(?im)^\s*"appid"\s+"1938090"\s*$' -or
+            $content -notmatch '(?im)^\s*"name"\s+"Call of Duty[\u00ae\u2122]?(?: HQ)?"\s*$' -or
+            $content -notmatch '(?im)^\s*"StateFlags"\s+"(\d{1,9})"\s*$') { continue }
+        if (!([int]$Matches[1] -band 4)) { continue }
+        if ($content -notmatch '(?im)^\s*"installdir"\s+"([^"\r\n]+)"\s*$') { continue }
+        $folder = $Matches[1]
+        if ($folder -in @('.','..') -or $folder.IndexOfAny([IO.Path]::GetInvalidFileNameChars()) -ge 0) { continue }
+        if ([IO.Directory]::Exists((Join-Path (Join-Path $apps 'common') $folder))) { return $true }
+    }
+    return $false
+}
+
+function Get-TaC9Mw4LaunchTarget {
+    param([ValidateSet('auto','steam','battlenet','xbox')][string]$Platform = 'auto')
+    $apps = @(if (Get-Command Get-StartApps -ErrorAction SilentlyContinue) { Get-StartApps -ErrorAction SilentlyContinue })
+    if ($Platform -in @('auto','battlenet') -and $apps.AppID -contains 'battlenet://game/auks' -and
+        (Get-TaC9InstalledUriClient -Scheme battlenet)) {
+        return @{launcher='Battle.net'; target='battlenet://game/auks'}
+    }
+    if ($Platform -in @('auto','steam')) {
+        $steam = Get-TaC9InstalledUriClient -Scheme steam
+        if ($steam -and (Test-TaC9SteamMw4Hub -SteamRoot ([IO.Path]::GetDirectoryName($steam)))) {
+            return @{launcher='Steam'; target='steam://rungameid/1938090'}
+        }
+    }
+    if ($Platform -in @('auto','xbox') -and (Get-Command Get-AppxPackage -ErrorAction SilentlyContinue)) {
+        $family = '38985CA0.COREBase_5bkah9njm3e9g'
+        $appId = $family + '!codShip'
+        $package = @(Get-AppxPackage -Name '38985CA0.COREBase' -ErrorAction SilentlyContinue | Where-Object { $_.PackageFamilyName -eq $family -and $_.Status -eq 'Ok' })
+        if ($package.Count -gt 0 -and $apps.AppID -contains $appId) {
+            return @{launcher='Xbox'; target=('shell:AppsFolder\' + $appId)}
+        }
+    }
+    return $null
+}
+
+function Get-TaC9LaunchDesktop {
+    $windows = (New-Object -ComObject Shell.Application).Windows()
+    $location = [int]0
+    $root = [int]0
+    $hwnd = [int]0
+    $desktop = $windows.FindWindowSW([ref]$location,[ref]$root,8,[ref]$hwnd,1)
+    if (!$desktop -or !$hwnd) { throw 'Open MW4 from your desktop game client. Windows could not locate the signed-in desktop.' }
+    if (!('TaC9GameDesktopIdentity' -as [type])) {
+        Add-Type -TypeDefinition @'
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Security.Principal;
+using System.Text;
+public static class TaC9GameDesktopIdentity {
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr window, out uint pid);
+    [DllImport("kernel32.dll")] static extern IntPtr OpenProcess(uint access, bool inherit, uint pid);
+    [DllImport("advapi32.dll")] static extern bool OpenProcessToken(IntPtr process, uint access, out IntPtr token);
+    [DllImport("kernel32.dll", CharSet=CharSet.Unicode)] static extern bool QueryFullProcessImageName(IntPtr process, int flags, StringBuilder path, ref int size);
+    [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr handle);
+    public static bool IsCurrentUsersShell(IntPtr window) {
+        uint pid;
+        if (GetWindowThreadProcessId(window, out pid) == 0) return false;
+        IntPtr process = OpenProcess(0x1000, false, pid);
+        if (process == IntPtr.Zero) return false;
+        IntPtr token = IntPtr.Zero;
+        try {
+            int size = 32768;
+            StringBuilder image = new StringBuilder(size);
+            if (!QueryFullProcessImageName(process, 0, image, ref size) || !OpenProcessToken(process, 8, out token)) return false;
+            string explorer = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
+            using (Process shell = Process.GetProcessById((int)pid))
+            using (Process worker = Process.GetCurrentProcess())
+            using (WindowsIdentity owner = new WindowsIdentity(token))
+            using (WindowsIdentity current = WindowsIdentity.GetCurrent()) {
+                return shell.SessionId == worker.SessionId && current.User.Equals(owner.User)
+                    && String.Equals(explorer, image.ToString(), StringComparison.OrdinalIgnoreCase);
+            }
+        } finally {
+            if (token != IntPtr.Zero) CloseHandle(token);
+            CloseHandle(process);
+        }
+    }
+}
+'@
+    }
+    if (![TaC9GameDesktopIdentity]::IsCurrentUsersShell([IntPtr]$hwnd)) {
+        throw 'Open MW4 from your game client. TaC9 could not verify the desktop shell for this user.'
+    }
+    return $desktop.Document.Application
+}
+
+function Invoke-TaC9Mw4DesktopLaunch {
+    param([string]$Target)
+    $desktopShell = Get-TaC9LaunchDesktop
+    $desktopShell.ShellExecute($Target,'','','open',1)
+}
+
+function Start-TaC9Mw4Launcher {
+    param([ValidateSet('auto','steam','battlenet','xbox')][string]$Platform = 'auto')
+    $running = Get-TaC9SessionGameRunning
+    if ($running -eq $true) { return @{success=$true; launcher=''; message='Call of Duty is already running. Continue in the open game.'} }
+    if ($null -eq $running) { throw 'Windows could not check whether Call of Duty is running. Open MW4 from your game client.' }
+    $launch = Get-TaC9Mw4LaunchTarget -Platform $Platform
+    if (!$launch) { throw 'No registered Call of Duty installation was found for this launcher. Open MW4 from your installed game client.' }
+    Invoke-TaC9Mw4DesktopLaunch -Target $launch.target
+    return @{success=$true; launcher=$launch.launcher; message=("Sent the Call of Duty launch request to {0}. Select MW4 or Play if your game client asks." -f $launch.launcher)}
+}
+
+
+# Measure the Windows route and interface while Call of Duty is open. The client process
+# may also be at a menu. Neither ICMP endpoint is a game server.
+function Get-TaC9SessionGameNames {
+    # Verified executable names in the local retail and MW4 beta installations.
+    'cod'
+    'cod26-cod'
+}
+
+function Get-TaC9SessionGameRunning {
+    $clients = @()
+    $worker = [Diagnostics.Process]::GetCurrentProcess()
+    try {
+        $session = $worker.SessionId
+        foreach ($name in Get-TaC9SessionGameNames) { $clients += [Diagnostics.Process]::GetProcessesByName($name) }
+        foreach ($client in $clients) {
+            if ($client.SessionId -eq $session) { return $true }
+        }
+        return $false
+    } catch { return $null }
+    finally { $worker.Dispose(); foreach ($client in $clients) { $client.Dispose() } }
+}
+
+function Get-TaC9SessionInterface($Route) {
+    $adapter = Get-NetAdapter -InterfaceIndex $Route.index -ErrorAction Stop
+    $id = [guid]$adapter.InterfaceGuid
+    $found = @([Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces() | Where-Object {
+        $candidate = [guid]::Empty
+        [guid]::TryParse($_.Id,[ref]$candidate) -and $candidate -eq $id
+    })
+    if ($found.Count -ne 1) { throw 'Windows could not identify the interface for the current route.' }
+    return $found[0]
+}
+
+function Get-TaC9SessionCounters($Interface) {
+    try {
+        $s = $Interface.GetIPStatistics()
+        return [ordered]@{rxBytes=$s.BytesReceived; txBytes=$s.BytesSent
+            rxErrors=$s.IncomingPacketsWithErrors; txErrors=$s.OutgoingPacketsWithErrors
+            rxDiscards=$s.IncomingPacketsDiscarded; txDiscards=$s.OutgoingPacketsDiscarded}
+    } catch { return $null }
+}
+
+function Get-TaC9SessionCounterDelta($Previous,$Current,[double]$Seconds) {
+    if (!$Previous -or !$Current -or $Seconds -le 0) { return $null }
+    foreach ($key in $Previous.Keys) {
+        if ($null -eq $Previous[$key] -or $null -eq $Current[$key]) { return $null }
+        if ($Current[$key] -lt $Previous[$key]) { return @{reset=$true} }
+    }
+    return @{reset=$false; rxMbps=[Math]::Round(8.0*($Current.rxBytes-$Previous.rxBytes)/($Seconds*1000000),3);
+        txMbps=[Math]::Round(8.0*($Current.txBytes-$Previous.txBytes)/($Seconds*1000000),3);
+        rxErrors=($Current.rxErrors-$Previous.rxErrors); txErrors=($Current.txErrors-$Previous.txErrors);
+        rxDiscards=($Current.rxDiscards-$Previous.rxDiscards); txDiscards=($Current.txDiscards-$Previous.txDiscards)}
+}
+
+function Get-TaC9SessionPings($Targets) {
+    $pending = @()
+    $result = @{}
+    $clock = [Diagnostics.Stopwatch]::StartNew()
+    try {
+        foreach ($target in $Targets) {
+            $ping = [Net.NetworkInformation.Ping]::new()
+            $task = $null
+            try { $task = $ping.SendPingAsync([Net.IPAddress]$target.address,650) } catch {}
+            $pending += @{id=$target.id; ping=$ping; task=$task}
+        }
+        foreach ($probe in $pending) {
+            $result[$probe.id] = $null
+            if (!$probe.task) { continue }
+            try {
+                $remaining = [Math]::Max(0, [int](800 - $clock.ElapsedMilliseconds))
+                if ($probe.task.Wait($remaining) -and $probe.task.Result.Status -eq [Net.NetworkInformation.IPStatus]::Success) {
+                    $result[$probe.id] = [long]$probe.task.Result.RoundtripTime
+                }
+            } catch {}
+        }
+    } finally { foreach ($probe in $pending) { $probe.ping.Dispose() } }
+    return $result
+}
+
+function Get-TaC9SessionPathSummary($Target,$Timeline) {
+    $field = $Target.id + 'Ms'
+    $values = @($Timeline | Where-Object { $null -ne $_.$field } | ForEach-Object { [double]$_.$field } | Sort-Object)
+    $count = $values.Count
+    $avg=$null; $median=$null; $p95=$null; $maximum=$null; $threshold=$null
+    if ($count) {
+        $mean = ($values | Measure-Object -Average).Average
+        $avg = [Math]::Round($mean,2)
+        $middle = [int][Math]::Floor($count/2.0)
+        $median = if ($count % 2) { $values[$middle] } else { ($values[$middle-1] + $values[$middle])/2 }
+        $p95 = $values[[int][Math]::Ceiling(0.95*$count)-1]
+        $maximum = $values[-1]
+        # A descriptive spike threshold for this run, in milliseconds.
+        $threshold = $median + [Math]::Max(10.0, 0.5*$median)
+    }
+    $prior=$null; $lastSlot=-2; $pairs=0; $variation=0.0; $loss=0; $spikes=0
+    $longestLoss=0; $streak=0; $longestSpike=0
+    foreach ($sample in $Timeline) {
+        if ($sample.slot -ne ($lastSlot+1)) { $prior=$null; $loss=0; $streak=0 }
+        $lastSlot=$sample.slot
+        $value=$sample.$field
+        if ($null -eq $value) {
+            $loss++; $longestLoss=[Math]::Max($loss,$longestLoss); $streak=0; $prior=$null
+            continue
+        }
+        $loss=0
+        if ($null -ne $prior) { $variation+=[Math]::Abs($value-$prior); $pairs++ }
+        $prior=$value
+        if ($value -ge $threshold) { $spikes++; $streak++; $longestSpike=[Math]::Max($streak,$longestSpike) } else { $streak=0 }
+    }
+    return [pscustomobject]@{id=$Target.id; label=$Target.label; address=$Target.address; sent=$Timeline.Count; received=$count
+        averageMs=$avg; medianMs=$median; p95Ms=$p95; maxMs=$maximum
+        jitterMs=$(if($pairs){[Math]::Round($variation/$pairs,2)}); lossPercent=$(if($Timeline.Count){[Math]::Round(100.0*($Timeline.Count-$count)/$Timeline.Count,2)})
+        longestLoss=$longestLoss; spikeThresholdMs=$threshold; spikeCount=$spikes; longestSpike=$longestSpike}
+}
+
+function Wait-TaC9SessionUntil($Timer,[int]$Milliseconds) {
+    $remaining = $Milliseconds - $Timer.ElapsedMilliseconds
+    if ($remaining -gt 0) { Start-Sleep -Milliseconds ([int]$remaining) }
+}
+
+function Test-TaC9SessionRoute($Expected,$Interface) {
+    try {
+        $current=Get-TaC9GamingRoute
+        if ($current.index -ne $Expected.index -or $current.gateway -ne $Expected.gateway -or $current.network -ne $Expected.network) { return 'changed' }
+        if ((Get-TaC9SessionInterface $current).Id -ne $Interface.Id) { return 'changed' }
+        return 'same'
+    } catch { return 'unverified' }
+}
+
+function Invoke-TaC9NicGameWindow($Route,$Interface,$Targets,$Timer,[DateTimeOffset]$StartedAt,[ValidateSet(60,300)][int]$DurationSeconds=60) {
+    $timeline=[Collections.Generic.List[object]]::new()
+    $notes=[Collections.Generic.List[string]]::new()
+    $first=Get-TaC9SessionCounters $Interface
+    $firstAt=$Timer.ElapsedMilliseconds
+    $last=$first; $lastAt=$firstAt; $reset=$false; $missingCounters=($null -eq $first); $routeState='same'
+    $nextRouteCheck=10000
+    $durationMs=$DurationSeconds*1000
+    for ($slot=0; $slot -lt $DurationSeconds; $slot++) {
+        Wait-TaC9SessionUntil $Timer ($slot*1000)
+        $elapsed=$Timer.ElapsedMilliseconds
+        if ($elapsed -ge $durationMs) { break }
+        if ($elapsed -ge $nextRouteCheck) {
+            $routeState=Test-TaC9SessionRoute $Route $Interface
+            if ($routeState -ne 'same') { break }
+            $nextRouteCheck=$elapsed+10000
+        }
+        $elapsed=$Timer.ElapsedMilliseconds
+        if ($elapsed -ge $durationMs) { break }
+        # Never send a burst of catch-up pings after a scheduling delay or a slow route check.
+        $slot=[Math]::Max($slot,[int][Math]::Floor($elapsed/1000.0))
+        $game=Get-TaC9SessionGameRunning
+        $current=Get-TaC9SessionCounters $Interface
+        $delta=if ($timeline.Count) { Get-TaC9SessionCounterDelta $last $current (($elapsed-$lastAt)/1000.0) }
+        if (!$current) { $missingCounters=$true }
+        if ($delta -and $delta.reset) { $reset=$true }
+        $last=$current; $lastAt=$elapsed
+        $ping=Get-TaC9SessionPings $Targets
+        $timeline.Add([pscustomobject]@{slot=$slot; seconds=[Math]::Round($elapsed/1000.0,3); gameRunning=$game
+            gatewayMs=$ping['gateway']; internetMs=$ping['internet']; rxMbps=$(if($delta -and !$delta.reset){$delta.rxMbps})
+            txMbps=$(if($delta -and !$delta.reset){$delta.txMbps})})
+    }
+    if ($routeState -eq 'same') { Wait-TaC9SessionUntil $Timer $durationMs }
+    $elapsed=$Timer.ElapsedMilliseconds
+    $finish=Get-TaC9SessionCounters $Interface
+    $tail=Get-TaC9SessionCounterDelta $last $finish (($elapsed-$lastAt)/1000.0)
+    $overall=Get-TaC9SessionCounterDelta $first $finish (($elapsed-$firstAt)/1000.0)
+    if (!$finish) { $missingCounters=$true }
+    if (($overall -and $overall.reset) -or ($tail -and $tail.reset)) { $reset=$true }
+    if ($routeState -eq 'same') { $routeState=Test-TaC9SessionRoute $Route $Interface }
+    if ($routeState -eq 'changed') { $notes.Add('Windows changed the route or adapter during the test.') }
+    elseif ($routeState -eq 'unverified') { $notes.Add('Windows could not verify the route throughout the test.') }
+    if ($reset) { $notes.Add('The adapter counters reset during this test.') }
+    if ($missingCounters) { $notes.Add('Windows could not read all adapter counters.') }
+    $observed=@($timeline | Where-Object { $_.gameRunning -eq $true })
+    $complete=$timeline.Count -eq $DurationSeconds -and $observed.Count -eq $timeline.Count
+    if ($observed.Count -lt $timeline.Count) { $notes.Add('Call of Duty was not observed for every captured reading. Repeat with the game open for a comparable run.') }
+    if ($timeline.Count -lt $DurationSeconds) { $notes.Add("Captured $($timeline.Count) of $DurationSeconds scheduled readings.") }
+    $available=$routeState -eq 'same' -and !$reset -and !$missingCounters -and $null -ne $overall
+    $stats=[ordered]@{alias=$Route.alias; index=$Route.index; id=[string]$Interface.Id; countersAvailable=$available}
+    foreach($metric in 'rxMbps','txMbps','rxErrors','txErrors','rxDiscards','txDiscards') { $stats[$metric]=if($available){$overall[$metric]} }
+    return [pscustomobject]@{startedAt=$StartedAt.ToString('o'); finishedAt=$StartedAt.AddMilliseconds($elapsed).ToString('o');
+        durationSeconds=[Math]::Round($elapsed/1000.0,2); requestedSeconds=$DurationSeconds; route=$Route; routeChanged=($routeState -eq 'changed');
+        routeVerified=($routeState -eq 'same'); counterReset=$reset; interface=$stats; comparable=($complete -and $available)
+        game=@{processNames=@(Get-TaC9SessionGameNames); observedSamples=$observed.Count; totalSamples=$timeline.Count; complete=$complete;
+            firstSeenSeconds=$(if($observed.Count){$observed[0].seconds}); lastSeenSeconds=$(if($observed.Count){$observed[-1].seconds})};
+        paths=@(foreach($target in $Targets){Get-TaC9SessionPathSummary $target $timeline}); timeline=$timeline.ToArray(); notes=$notes.ToArray()}
+}
+
+function Test-TaC9NicGameSession {
+    param([ValidateSet(60,300)][int]$DurationSeconds=60)
+    $route=Get-TaC9GamingRoute
+    $adapter=Get-TaC9SessionInterface $route
+    $gateway=$null
+    $targets=@()
+    if ([Net.IPAddress]::TryParse($route.gateway,[ref]$gateway) -and $gateway.AddressFamily -eq [Net.Sockets.AddressFamily]::InterNetwork -and $gateway.ToString() -ne '0.0.0.0') {
+        $targets+=@{id='gateway';label='Gateway';address=$gateway.ToString()}
+    }
+    $targets+=@{id='internet';label='Internet reference';address='1.1.1.1'}
+    $frameCapture=$null
+    $frameReport=$null
+    if ($DurationSeconds -eq 300) {
+        $frameReport=[pscustomobject]@{status='unknown';reason='Windows could not collect frame timings for this session.';frameCount=0;p95Ms=$null;maxMs=$null;slowFrames=$null;timeline=@()}
+        try { Initialize-TaC9Mw4FrameReader -ErrorAction Stop } catch {}
+    }
+    $started=[DateTimeOffset]::Now
+    $startQpc=[Diagnostics.Stopwatch]::GetTimestamp()
+    $timer=[Diagnostics.Stopwatch]::StartNew()
+    try {
+        if ($DurationSeconds -eq 300) {
+            try { $frameCapture=Start-TaC9Mw4FrameTiming -DurationSeconds $DurationSeconds -StartQpc $startQpc -RuntimeRoot (TaC9-FindRoot $AppRoot) -ErrorAction Stop } catch {}
+        }
+        $session=Invoke-TaC9NicGameWindow $route $adapter $targets $timer $started $DurationSeconds
+        if ($DurationSeconds -eq 300) {
+            if ($null -ne $frameCapture) {
+                $endQpc=$startQpc + [long]($session.durationSeconds * [Diagnostics.Stopwatch]::Frequency)
+                try {
+                    $measured=Complete-TaC9Mw4FrameTiming $frameCapture -EndQpc $endQpc -ErrorAction Stop
+                    if ($null -ne $measured) { $frameReport=$measured }
+                } catch {}
+            }
+            $session | Add-Member -NotePropertyName frameTiming -NotePropertyValue $frameReport
+        }
+        return $session
+    } finally {
+        $timer.Stop()
+        if ($null -ne $frameCapture) { try { Stop-TaC9Mw4FrameTiming $frameCapture -ErrorAction Stop } catch {} }
+    }
+}
+
+# Collect application Present() intervals from the pinned, standalone Intel PresentMon CLI.
+# Process identifiers, swap-chain addresses, raw event rows and input events stay out of reports.
+function Initialize-TaC9Mw4FrameReader {
+    if ('TaC9.Mw4FrameReader' -as [type]) { return }
+    Add-Type -ErrorAction Stop -TypeDefinition @'
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Threading.Tasks;
+
+namespace TaC9 {
+    public class FrameBucket {
+        public int seconds { get; set; }
+        public int frameCount { get; set; }
+        public int slowFrames { get; set; }
+        public double p95Ms { get; set; }
+        public double maxMs { get; set; }
+    }
+
+    public class FrameReport {
+        public string status { get; set; }
+        public string reason { get; set; }
+        public int frameCount { get; set; }
+        public int? slowFrames { get; set; }
+        public double? p95Ms { get; set; }
+        public double? maxMs { get; set; }
+        public FrameBucket[] timeline { get; set; }
+    }
+
+    public class Mw4FrameReader {
+        struct Sample {
+            public long qpc;
+            public double ms;
+        }
+        readonly int targetPid;
+        readonly string processName;
+        readonly long origin, frequency, maxQpc;
+        readonly Dictionary<string,List<Sample>> chains = new Dictionary<string,List<Sample>>(StringComparer.OrdinalIgnoreCase);
+        int pidIndex, nameIndex, chainIndex, intervalIndex, timeIndex, lastIndex, retained;
+        bool header, limit;
+        public bool accessDenied { get; private set; }
+
+        public Mw4FrameReader(int targetPid, string processName, long origin, long frequency, int seconds) {
+            this.targetPid = targetPid;
+            this.processName = processName + ".exe";
+            this.origin = origin;
+            this.frequency = frequency;
+            this.maxQpc = checked(origin + frequency * seconds);
+        }
+
+        static int Find(string[] fields, string name) {
+            return Array.FindIndex(fields, f => string.Equals(name, f, StringComparison.OrdinalIgnoreCase));
+        }
+        public void ReadRow(string line) {
+            if (limit || String.IsNullOrEmpty(line) || line.Length > 2048) return;
+            string[] fields = line.Split(',');
+            if (!header) {
+                pidIndex = Find(fields, "ProcessID"); nameIndex = Find(fields, "Application");
+                chainIndex = Find(fields, "SwapChainAddress"); intervalIndex = Find(fields, "msBetweenPresents");
+                timeIndex = Find(fields, "QPCTime");
+                int[] indices = {pidIndex, nameIndex, chainIndex, intervalIndex, timeIndex};
+                header = Array.TrueForAll(indices, i => i >= 0);
+                if (header) lastIndex = Math.Max(Math.Max(pidIndex,nameIndex),Math.Max(chainIndex,Math.Max(intervalIndex,timeIndex)));
+                return;
+            }
+            if (fields.Length <= lastIndex || !String.Equals(fields[nameIndex], processName, StringComparison.OrdinalIgnoreCase)) return;
+            int pid;
+            long qpc;
+            double ms;
+            var culture = CultureInfo.InvariantCulture;
+            if (!Int32.TryParse(fields[pidIndex], NumberStyles.None, culture, out pid) || pid != targetPid ||
+                !Int64.TryParse(fields[timeIndex], NumberStyles.None, culture, out qpc) || qpc <= origin || qpc >= maxQpc ||
+                !Double.TryParse(fields[intervalIndex], NumberStyles.Float, culture, out ms) || !(ms > 0) ||
+                ms > (qpc - origin) * 1000.0 / frequency) return;
+            string chain = fields[chainIndex];
+            ulong address;
+            if (!chain.StartsWith("0x", StringComparison.OrdinalIgnoreCase) || chain.Length > 18 ||
+                !UInt64.TryParse(chain.Substring(2), NumberStyles.HexNumber, culture, out address) || address == 0) return;
+            List<Sample> samples;
+            if (!chains.TryGetValue(chain, out samples)) {
+                if (chains.Count >= 16) { limit = true; return; }
+                chains.Add(chain, samples = new List<Sample>());
+            }
+            if (samples.Count > 0 && samples[samples.Count-1].qpc >= qpc) return;
+            if (++retained > 1000000) { limit = true; return; }
+            samples.Add(new Sample { qpc = qpc, ms = ms });
+        }
+
+        // Drain both pipes on CLR threads, without blocking the network sampling loop or writing CSV files.
+        public Task Drain(Process source) {
+            return Task.WhenAll(Task.Run(() => {
+                string line;
+                while ((line = source.StandardOutput.ReadLine()) != null) ReadRow(line);
+            }), Task.Run(() => {
+                string line;
+                while ((line = source.StandardError.ReadLine()) != null) {
+                    string lower = line.ToLowerInvariant();
+                    if (lower.Contains("access denied") || lower.Contains("access is denied") ||
+                        lower.Contains("privilege") || lower.Contains("permission denied")) accessDenied = true;
+                }
+            }));
+        }
+
+        static FrameBucket Summarize(int second, List<double> values) {
+            values.Sort();
+            return new FrameBucket {
+                seconds = second, frameCount = values.Count, slowFrames = values.FindAll(v => v > 33.0).Count,
+                p95Ms = Math.Round(values[(int)Math.Ceiling(values.Count * 0.95) - 1], 3),
+                maxMs = Math.Round(values[values.Count-1], 3)
+            };
+        }
+        public static FrameReport Unknown(string reason) {
+            return new FrameReport { status = "unknown", reason = reason, timeline = new FrameBucket[0] };
+        }
+        public FrameReport Finish(long end) {
+            if (limit) return Unknown("The frame capture exceeded its analysis limit.");
+            if (accessDenied) return Unknown("Windows denied access to the frame timing trace.");
+            if (!header) return Unknown("PresentMon returned no recognizable frame timing data.");
+            List<Sample> primary = null;
+            int first = 0, second = 0;
+            foreach (List<Sample> rows in chains.Values) {
+                int valid = rows.FindIndex(s => s.qpc >= end);
+                if (valid < 0) valid = rows.Count;
+                if (valid > first) { second = first; first = valid; primary = rows; }
+                else if (valid > second) second = valid;
+            }
+            if (first < 20) return Unknown("Fewer than 20 game frame intervals were available in the measurement window.");
+            if (second >= first * 0.8) return Unknown("Multiple game presentation streams were active and the main stream was ambiguous.");
+            var groups = new SortedDictionary<int,List<double>>();
+            var all = new List<double>(first);
+            for (int i = 0; i < first; i++) {
+                Sample sample = primary[i];
+                int slot = (int)((sample.qpc - origin) / frequency);
+                List<double> group;
+                if (!groups.TryGetValue(slot, out group)) groups[slot] = group = new List<double>();
+                group.Add(sample.ms);
+                all.Add(sample.ms);
+            }
+            var timeline = new List<FrameBucket>();
+            foreach (var group in groups) timeline.Add(Summarize(group.Key,group.Value));
+            var total = Summarize(0,all);
+            return new FrameReport {
+                status = "measured", reason = "", frameCount = total.frameCount, p95Ms = total.p95Ms,
+                maxMs = total.maxMs, slowFrames = total.slowFrames, timeline = timeline.ToArray()
+            };
+        }
+    }
+}
+'@
+}
+
+function New-TaC9UnknownFrameTiming([string]$Reason) {
+    [pscustomobject]@{status='unknown'; reason=$Reason; frameCount=0; p95Ms=$null; maxMs=$null; slowFrames=$null; timeline=@()}
+}
+
+function Start-TaC9Mw4FrameTiming([int]$DurationSeconds,[long]$StartQpc,[string]$RuntimeRoot) {
+    $capture = @{process=$null; reader=$null; drain=$null; sessionName=$null; exe=$null; stopped=$false; reason=$null}
+    $clients = @()
+    try {
+        if ($DurationSeconds -lt 1 -or $DurationSeconds -gt 900 -or $StartQpc -le 0) {
+            $capture.reason = 'The frame timing window was unavailable.'
+            return $capture
+        }
+        if (!$RuntimeRoot) {
+            $rootSetting = Get-Variable -Name TaC9SourceRoot -Scope Script -ErrorAction SilentlyContinue
+            if ($rootSetting) { $RuntimeRoot = $rootSetting.Value }
+        }
+        if (!$RuntimeRoot) { $capture.reason='The bundled frame timing tool was unavailable.'; return $capture }
+        $exe = Join-Path $RuntimeRoot 'FrameTiming\PresentMon-2.6.1-x64.exe'
+        if (!(Test-Path -LiteralPath $exe -PathType Leaf) -or
+            (Get-FileHash -LiteralPath $exe -Algorithm SHA256 -ErrorAction Stop).Hash -ne '809c339627136cb618b1c702a330045614d90bed42a9a4c74f0d817d8142845a') {
+            $capture.reason='The bundled frame timing tool was missing or could not be verified.'
+            return $capture
+        }
+        $self = [Diagnostics.Process]::GetCurrentProcess()
+        try { $sessionId = $self.SessionId } finally { $self.Dispose() }
+        foreach ($name in Get-TaC9SessionGameNames) { $clients += [Diagnostics.Process]::GetProcessesByName($name) }
+        $matches = @($clients | Where-Object { !$_.HasExited -and $_.SessionId -eq $sessionId })
+        if ($matches.Count -gt 1) { $matches = @($matches | Where-Object { $_.MainWindowHandle -ne [IntPtr]::Zero }) }
+        if ($matches.Count -ne 1) {
+            $capture.reason='A single running Call of Duty game could not be identified in this Windows session.'
+            return $capture
+        }
+        $target = $matches[0]
+        $targetName = $target.ProcessName
+        $targetId = $target.Id
+        Initialize-TaC9Mw4FrameReader
+        $capture.reader = [TaC9.Mw4FrameReader]::new($targetId,$targetName,$StartQpc,[Diagnostics.Stopwatch]::Frequency,$DurationSeconds)
+        $capture.sessionName = 'TaC9-MW4-' + [guid]::NewGuid().ToString('N')
+        $capture.exe = $exe
+        $cli = [Diagnostics.Process]::new()
+        $cli.StartInfo.FileName = $exe
+        $cli.StartInfo.Arguments = "--process_id $targetId --session_name $($capture.sessionName) --timed $DurationSeconds --terminate_after_timed --terminate_on_proc_exit --v1_metrics --qpc_time --no_track_display --no_track_gpu --no_track_input --no_console_stats --output_stdout"
+        $cli.StartInfo.UseShellExecute = $false
+        $cli.StartInfo.CreateNoWindow = $true
+        $cli.StartInfo.RedirectStandardOutput = $true
+        $cli.StartInfo.RedirectStandardError = $true
+        $capture.process = $cli
+        if ($target.HasExited -or !$cli.Start()) { throw 'Frame timing target or tool unavailable.' }
+        $capture.drain = $capture.reader.Drain($cli)
+    } catch {
+        $capture.reason='Windows could not start the game frame timing trace.'
+        Stop-TaC9Mw4FrameTiming $capture
+    } finally {
+        foreach ($client in $clients) { $client.Dispose() }
+    }
+    return $capture
+}
+
+function Stop-TaC9Mw4FrameTiming($Capture) {
+    if (!$Capture -or $Capture.stopped) { return }
+    $Capture.stopped=$true
+    $cli=$Capture.process
+    if (!$cli) { return }
+    try {
+        if (!$cli.HasExited) {
+            # PresentMon's stop command only addresses this capture's unique ETW session.
+            $stop = [Diagnostics.Process]::new()
+            try {
+                $stop.StartInfo.FileName = $Capture.exe
+                $stop.StartInfo.Arguments = "--session_name $($Capture.sessionName) --terminate_existing_session"
+                $stop.StartInfo.UseShellExecute = $false
+                $stop.StartInfo.CreateNoWindow = $true
+                if ($stop.Start() -and !$stop.WaitForExit(2000)) { $stop.Kill() }
+            } finally { $stop.Dispose() }
+            if (!$cli.WaitForExit(3000)) { $cli.Kill(); $null=$cli.WaitForExit(1000) }
+        }
+        if ($Capture.drain) { $null=$Capture.drain.Wait(1500) }
+    } catch { try { if (!$cli.HasExited) { $cli.Kill() } } catch {} }
+    finally { $cli.Dispose() }
+}
+
+function Complete-TaC9Mw4FrameTiming($Capture,[long]$EndQpc=([Diagnostics.Stopwatch]::GetTimestamp())) {
+    try {
+        if (!$Capture) { return New-TaC9UnknownFrameTiming 'The frame timing trace was unavailable.' }
+        if ($Capture.reason) { return New-TaC9UnknownFrameTiming $Capture.reason }
+        $cli=$Capture.process
+        if (!$cli -or $Capture.stopped) { return New-TaC9UnknownFrameTiming 'The frame timing trace was interrupted.' }
+        # Allow a normally timed capture to flush before requesting an early stop.
+        if (!$cli.WaitForExit(1300)) { Stop-TaC9Mw4FrameTiming $Capture }
+        if (!$Capture.drain.Wait(2000)) { return New-TaC9UnknownFrameTiming 'The frame timing trace did not finish.' }
+        if ($Capture.reader.accessDenied) { return New-TaC9UnknownFrameTiming 'Windows denied access to the frame timing trace.' }
+        if (!$Capture.stopped -and $cli.ExitCode -ne 0) { return New-TaC9UnknownFrameTiming 'PresentMon could not complete the game frame timing trace.' }
+        return $Capture.reader.Finish($EndQpc)
+    } catch { return New-TaC9UnknownFrameTiming 'Windows could not read the game frame timing trace.' }
+    finally { Stop-TaC9Mw4FrameTiming $Capture }
 }
 
 # Standalone cache cleanup. Loading this file defines functions only; it never
@@ -10795,10 +12233,16 @@ using System;
 using System.IO;
 using System.Text;
 using System.ComponentModel;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
 namespace TaC9CleanupV1 {
- public sealed class Entry { public string Identity; public long Length; public long Created; public long Modified; public bool Directory; }
+ public sealed class Entry { public string Identity; public string Path; public long Length; public long Created; public long Modified; public bool Directory; }
+ public sealed class TempResult {
+  public long DeletedFiles, DeletedDirectories, DeletedBytes, LockedFiles, AccessDeniedItems, ProtectedItems, LinkedItems, NonemptyDirectories, FailedFiles;
+  public List<string> Details = new List<string>();
+  public void Note(string path,string reason) { if(Details.Count<10) Details.Add(path+" - "+reason); }
+ }
  public static class FileAccess {
   [StructLayout(LayoutKind.Sequential)] struct Info { public uint Attributes; public System.Runtime.InteropServices.ComTypes.FILETIME Creation; public System.Runtime.InteropServices.ComTypes.FILETIME Access; public System.Runtime.InteropServices.ComTypes.FILETIME Write; public uint Volume; public uint SizeHigh; public uint SizeLow; public uint Links; public uint IndexHigh; public uint IndexLow; }
   [StructLayout(LayoutKind.Sequential)] struct Disposition { public int Delete; }
@@ -10806,17 +12250,27 @@ namespace TaC9CleanupV1 {
   [DllImport("kernel32.dll", CharSet=CharSet.Unicode, SetLastError=true)] static extern SafeFileHandle CreateFile(string name,uint access,uint share,IntPtr security,uint creation,uint flags,IntPtr template);
   [DllImport("kernel32.dll", SetLastError=true)] static extern bool GetFileInformationByHandle(SafeFileHandle handle,out Info info);
   [DllImport("kernel32.dll", CharSet=CharSet.Unicode, SetLastError=true)] static extern uint GetFinalPathNameByHandle(SafeFileHandle handle,StringBuilder path,uint length,uint flags);
+  [DllImport("kernel32.dll", CharSet=CharSet.Unicode, SetLastError=true)] static extern uint GetLongPathName(string path,StringBuilder expanded,uint length);
   [DllImport("kernel32.dll", SetLastError=true)] static extern bool SetFileInformationByHandle(SafeFileHandle handle,int kind,ref Disposition data,uint length);
   [DllImport("kernel32.dll", SetLastError=true)] static extern bool SetFileInformationByHandle(SafeFileHandle handle,int kind,ref DispositionEx data,uint length);
   static long Time(System.Runtime.InteropServices.ComTypes.FILETIME t) { return ((long)(uint)t.dwHighDateTime << 32) | (uint)t.dwLowDateTime; }
-  static Entry Read(SafeFileHandle handle,string path) {
+  static Entry Read(SafeFileHandle handle,string path,bool canonical=false) {
    Info info; if (!GetFileInformationByHandle(handle,out info)) throw new Win32Exception(Marshal.GetLastWin32Error());
    if ((info.Attributes & 0x400)!=0) throw new IOException("Reparse points are excluded.");
-   var final = new StringBuilder(32768); uint n=GetFinalPathNameByHandle(handle,final,(uint)final.Capacity,0);
+   var final=new StringBuilder(512); uint n=GetFinalPathNameByHandle(handle,final,(uint)final.Capacity,0);
+   if(n>=final.Capacity && n<=32768) { final.EnsureCapacity((int)n+1); n=GetFinalPathNameByHandle(handle,final,(uint)final.Capacity,0); }
    if(n==0 || n>=final.Capacity) throw new IOException("The opened file path could not be verified.");
    string actual=final.ToString(); if(actual.StartsWith(@"\\?\")) actual=actual.Substring(4);
-   if(!String.Equals(Path.GetFullPath(path).TrimEnd('\\'),actual.TrimEnd('\\'),StringComparison.OrdinalIgnoreCase)) throw new IOException("The file moved or its parent redirected.");
-   return new Entry { Identity=info.Volume.ToString("X8")+":"+info.IndexHigh.ToString("X8")+info.IndexLow.ToString("X8"),Length=((long)info.SizeHigh<<32)|info.SizeLow,Created=Time(info.Creation),Modified=Time(info.Write),Directory=(info.Attributes&0x10)!=0 };
+   string expected=(canonical?path:Path.GetFullPath(path)).TrimEnd('\\');
+   if(!String.Equals(expected,actual,StringComparison.OrdinalIgnoreCase) && expected.IndexOf('~')>=0) {
+    // Expand an 8.3 spelling such as ADMINI~1. This changes short names only;
+    // a redirected parent still fails the exact final-name check below.
+    var longName=new StringBuilder(32768);
+    uint chars=GetLongPathName(@"\\?\"+expected,longName,(uint)longName.Capacity);
+    if(chars!=0 && chars<longName.Capacity && longName.ToString().StartsWith(@"\\?\")) expected=longName.ToString(4,(int)chars-4);
+   }
+   if(!String.Equals(expected,actual,StringComparison.OrdinalIgnoreCase)) throw new IOException("The file moved or its parent redirected.");
+   return new Entry { Path=actual,Identity=info.Volume.ToString("X8")+":"+info.IndexHigh.ToString("X8")+info.IndexLow.ToString("X8"),Length=((long)info.SizeHigh<<32)|info.SizeLow,Created=Time(info.Creation),Modified=Time(info.Write),Directory=(info.Attributes&0x10)!=0 };
   }
   static SafeFileHandle Open(string path,bool remove) {
    // Delete handles deny write/delete sharing: validation and deletion operate on
@@ -10859,6 +12313,116 @@ namespace TaC9CleanupV1 {
     // Both disposition forms refuse nonempty directories; never recursive.
     MarkForDeletion(h);
    }
+  }
+
+  [StructLayout(LayoutKind.Sequential,CharSet=CharSet.Unicode)]
+  struct FindData {
+   public uint Attributes;
+   public System.Runtime.InteropServices.ComTypes.FILETIME Creation,Access,Write;
+   public uint SizeHigh,SizeLow,Reserved0,Reserved1;
+   [MarshalAs(UnmanagedType.ByValTStr,SizeConst=260)] public string Name;
+   [MarshalAs(UnmanagedType.ByValTStr,SizeConst=14)] public string Alternate;
+  }
+  [DllImport("kernel32.dll",CharSet=CharSet.Unicode,SetLastError=true)] static extern IntPtr FindFirstFile(string path,out FindData data);
+  [DllImport("kernel32.dll",CharSet=CharSet.Unicode,SetLastError=true)] static extern bool FindNextFile(IntPtr find,out FindData data);
+  [DllImport("kernel32.dll")] static extern bool FindClose(IntPtr find);
+  static IEnumerable<FindData> TempChildren(string folder) {
+   FindData data;
+   var find=FindFirstFile(@"\\?\"+folder+@"\*",out data);
+   if(find==new IntPtr(-1)) {
+    int error=Marshal.GetLastWin32Error();
+    if(error==2) yield break;
+    throw new Win32Exception(error);
+   }
+   try {
+    do { if(data.Name!="." && data.Name!="..") yield return data; } while(FindNextFile(find,out data));
+    int error=Marshal.GetLastWin32Error();
+    if(error!=18) throw new Win32Exception(error);
+   } finally { FindClose(find); }
+  }
+  static SafeFileHandle TempOpen(string path,uint access,uint share) {
+   var h=CreateFile(@"\\?\"+path,access,share,IntPtr.Zero,3,0x02200000,IntPtr.Zero);
+   if(h.IsInvalid) { int error=Marshal.GetLastWin32Error(); h.Dispose(); throw new Win32Exception(error); }
+   return h;
+  }
+  static Entry TempRead(SafeFileHandle h,string path) {
+   // path is already a verified absolute root plus leaf names from FindNextFile.
+   // Avoid .NET Framework's MAX_PATH normalization for these native paths.
+   return Read(h,path,true);
+  }
+  static void TempFailure(TempResult result,string path,Exception exception) {
+   var native=exception as Win32Exception;
+   switch(native==null ? 0 : native.NativeErrorCode) {
+    case 2: case 3: case 303: return; // Already gone or pending deletion.
+    case 32: case 33: result.LockedFiles++; break;
+    case 5: result.AccessDeniedItems++; break;
+    case 145: result.NonemptyDirectories++; break;
+    default: result.FailedFiles++; break;
+   }
+   result.Note(path,exception.Message);
+  }
+  sealed class TempFolder : IDisposable {
+   public string Path; public Entry Entry; public SafeFileHandle Pin; public IEnumerator<FindData> Children;
+   public TempFolder(string path) {
+    Path=path;
+    // Hold each ancestor against rename during traversal. No DELETE right is
+    // required to traverse a folder whose children can be removed.
+    Pin=TempOpen(path,0x80,3);
+    try {
+     Entry=TempRead(Pin,path);
+     if(!Entry.Directory) throw new IOException("The expected temporary folder is no longer a directory.");
+     Children=TempChildren(path).GetEnumerator();
+    } catch { Pin.Dispose(); throw; }
+   }
+   public void Dispose() { try { Children.Dispose(); } finally { Pin.Dispose(); } }
+  }
+  // Operating-system sharing and ACLs decide whether an open file is deletable.
+  // Verify and delete the same handle, without modifying ACLs, attributes or links.
+  static void TempDelete(string path,Entry expectedFolder,TempResult result) {
+   // Keep the name from being moved out of the verified tree between checks.
+   using(var h=TempOpen(path,0x10080,3)) {
+    Entry live=TempRead(h,path);
+    if(expectedFolder==null ? live.Directory : !live.Directory || live.Identity!=expectedFolder.Identity || live.Created!=expectedFolder.Created)
+     throw new IOException("The temporary item was replaced during cleanup.");
+    MarkForDeletion(h);
+    if(live.Directory) result.DeletedDirectories++;
+    else { result.DeletedFiles++; result.DeletedBytes+=live.Length; }
+   }
+  }
+  static readonly System.Text.RegularExpressions.Regex tempWorkName=new System.Text.RegularExpressions.Regex(@"tac[-_ ]*9|protectedruntime|ps2exe",System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+  public static bool IsTempWorkName(string name) { return tempWorkName.IsMatch(name); }
+  public static TempResult CleanTemp(string root,string identity,long created,string[] protectedPaths) {
+   var result=new TempResult();
+   var folders=new Stack<TempFolder>();
+   try {
+    var top=new TempFolder(root); folders.Push(top);
+    if(top.Entry.Identity!=identity || top.Entry.Created!=created) throw new IOException("The Temp root changed since the preview. Scan again.");
+    while(folders.Count!=0) {
+     var folder=folders.Peek();
+     bool next=false;
+     try { next=folder.Children.MoveNext(); } catch(Exception error) { TempFailure(result,folder.Path,error); }
+     if(!next) {
+      folders.Pop().Dispose();
+      if(folders.Count!=0) {
+       try { TempDelete(folder.Path,folder.Entry,result); } catch(Exception error) { TempFailure(result,folder.Path,error); }
+      }
+      continue;
+     }
+     FindData child=folder.Children.Current;
+     string path=folder.Path+@"\"+child.Name;
+     bool protect=IsTempWorkName(child.Name);
+     foreach(string reserved in protectedPaths) {
+      if(path.Equals(reserved,StringComparison.OrdinalIgnoreCase) || path.StartsWith(reserved+@"\",StringComparison.OrdinalIgnoreCase)) { protect=true; break; }
+     }
+     if(protect) { result.ProtectedItems++; result.Note(path,"Protected Suite or running-process files."); continue; }
+     if((child.Attributes&0x400)!=0) { result.LinkedItems++; result.Note(path,"Reparse point retained."); continue; }
+     try {
+      if((child.Attributes&0x10)!=0) folders.Push(new TempFolder(path));
+      else TempDelete(path,null,result);
+     } catch(Exception error) { TempFailure(result,path,error); }
+    }
+   } finally { while(folders.Count!=0) folders.Pop().Dispose(); }
+   return result;
   }
  }
 }
@@ -11093,8 +12657,8 @@ function Get-TaC9CleanupWorkspaceCatalog {
     function AddCategory([string]$Id,[string]$Label,[string]$Group,[string]$Description,[bool]$Default,[object[]]$Targets,[int]$Age=0,[string[]]$Processes=@(),[string]$Mode='Files',[string]$Confirm='',[string]$Unavailable='') {
         $items.Add([pscustomobject]@{ Id=$Id; Label=$Label; Group=$Group; Description=$Description; Default=$Default; Targets=@($Targets); Age=$Age; Processes=@($Processes); Mode=$Mode; Confirm=$Confirm; Unavailable=$Unavailable })
     }
-    AddCategory 'user-temp' 'User temporary files' 'recommended' 'Temporary files and empty folders, with no age cutoff. Files in use, changed items and TaC9 setup or recovery work are retained.' $true @((New-TaC9CleanupWorkspaceTarget $known.LocalAppData 'Temp'))
-    AddCategory 'windows-temp' 'Windows temporary files' 'recommended' 'Temporary files and empty folders, with no age cutoff. Running applications do not block cleanup; in-use, changed and protected items are retained.' $true @((New-TaC9CleanupWorkspaceTarget $known.Windows 'Temp'))
+    AddCategory 'user-temp' 'User temporary files' 'recommended' 'Clean the current contents of your Temp folder, including files created or changed after the preview. Remove empty folders and keep protected work and files Windows has locked.' $true @((New-TaC9CleanupWorkspaceTarget $known.LocalAppData 'Temp'))
+    AddCategory 'windows-temp' 'Windows temporary files' 'recommended' 'Clean the current contents of Windows Temp, including files created or changed after the preview. Remove empty folders and keep protected work and files Windows has locked.' $true @((New-TaC9CleanupWorkspaceTarget $known.Windows 'Temp'))
     AddCategory 'delivery-optimization' 'Delivery Optimization cache' 'recommended' 'Use the supported Windows cache API when Delivery Optimization is not downloading and Windows is not installing updates. Pinned content is retained; exact deleted bytes are not reported.' $true @() 0 @() 'DeliveryOptimization'
     AddCategory 'tac9-setup' 'TaC9 setup and recovery files' 'recommended' 'Remove verified leftovers from a completed Suite update. The installed Suite, saved rollback copy and recovery files are preserved.' $true @() 0 @() 'Setup'
     foreach ($browser in @(@('brave','Brave','BraveSoftware\Brave-Browser\User Data','brave'),@('chrome','Chrome','Google\Chrome\User Data','chrome'),@('edge','Edge','Microsoft\Edge\User Data','msedge'))) {
@@ -11201,6 +12765,40 @@ function Test-TaC9CleanupWorkspaceProtected {
     return ($Path -match '(?i)[\\/](?:tac[-_ ]*9[^\\/]*|protectedruntime[^\\/]*|ps2exe[^\\/]*|[^\\/]*(?:rollback|recovery|backup|installer|setup)[^\\/]*)(?:[\\/]|$)')
 }
 
+function Get-TaC9CleanupTempProtectedPaths {
+    param([string]$Root,[string]$LogRoot)
+    $paths=[Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+    $source=if ($PSScriptRoot -ieq $Root) { $PSCommandPath } else { $PSScriptRoot }
+    foreach ($path in @($LogRoot,$source,(Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::LocalApplicationData)) 'TaC9'))) {
+        if ($path) { $null=$paths.Add([IO.Path]::GetFullPath($path).TrimEnd('\')) }
+    }
+    # An installer running from a subfolder may still need its unlocked data
+    # files. A single EXE launched directly from Temp protects only that EXE.
+    foreach ($process in @(Get-Process -ErrorAction SilentlyContinue)) {
+        try {
+            $image=$process.Path
+            if ($image -and $image.StartsWith($Root+'\',[StringComparison]::OrdinalIgnoreCase)) {
+                $parent=[IO.Path]::GetDirectoryName($image)
+                $null=$paths.Add($(if ($parent -ieq $Root) { $image } else { $parent }))
+            }
+        } catch { continue }
+    }
+    return $paths
+}
+
+function Get-TaC9CleanupTempRoot {
+    param($Category)
+    Initialize-TaC9CleanupFileAccess
+    $targets=@($Category.Targets)
+    if ($Category.Mode -ne 'Files' -or $Category.Id -notin @('user-temp','windows-temp') -or $targets.Count -ne 1 -or
+        $targets[0].Flat -or $targets[0].Filter -ne '*' -or $Category.Age -ne 0 -or
+        [IO.Path]::GetFileName($targets[0].Path) -ine 'Temp') { throw 'Unexpected Temp cleanup scope.' }
+    $path=Assert-TaC9CleanupPath $targets[0].Path $targets[0].Base
+    $state=[TaC9CleanupV1.FileAccess]::Snapshot($path)
+    if (-not $state.Directory) { throw 'The selected Temp root is not a directory.' }
+    return [pscustomobject]@{ Path=$state.Path; Identity=$state.Identity; Created=$state.Created }
+}
+
 function Test-TaC9CleanupWorkspacePathMissing {
     param([string]$Path)
     try { $null=Get-Item -LiteralPath $Path -Force -ErrorAction Stop; return $false }
@@ -11225,6 +12823,7 @@ function Get-TaC9CleanupWorkspaceEntries {
         if ($limited) { break }
         try { $root=Assert-TaC9CleanupPath $target.Path $target.Base } catch { $notes.Add($_.Exception.Message); continue }
         if (-not (Test-Path -LiteralPath $root -PathType Container)) { continue }
+        if ($removeEmptyTempFolders) { $protectedTemp=@(Get-TaC9CleanupTempProtectedPaths $root $LogRoot) }
         $pending=[Collections.Generic.Stack[string]]::new(); $pending.Push($root)
         while ($pending.Count -and -not $limited) {
             if ([datetime]::UtcNow -ge $Deadline) { $limited=$true; break }
@@ -11248,7 +12847,9 @@ function Get-TaC9CleanupWorkspaceEntries {
                         # metadata-only partial batch can repeat forever.
                         if ($first.StartsWith('$I') -and -not (Test-TaC9CleanupWorkspacePathMissing (Join-Path $root ('$R'+$first.Substring(2))))) { continue }
                     }
-                    if (Test-TaC9CleanupWorkspaceProtected $path $LogRoot -RecycledItem:($Category.Mode -eq 'RecycleBin') -TargetRoot $root) { $skipped++; continue }
+                    if ($removeEmptyTempFolders) {
+                        if ([TaC9CleanupV1.FileAccess]::IsTempWorkName($child.Name) -or (Test-TaC9CleanupProtectedPath $path $protectedTemp)) { $skipped++; continue }
+                    } elseif (Test-TaC9CleanupWorkspaceProtected $path $LogRoot -RecycledItem:($Category.Mode -eq 'RecycleBin') -TargetRoot $root) { $skipped++; continue }
                     $isDirectory=($child -is [IO.DirectoryInfo])
                     if ($isDirectory -and $target.Flat) { continue }
                     if (-not $isDirectory -and $child.Name -notlike $target.Filter) { continue }
@@ -11302,7 +12903,7 @@ function Get-TaC9CleanupWorkspaceEntries {
         } catch { $skipped++; if ($notes.Count -lt 10) { $notes.Add('Recycle Bin metadata was retained because it could not be safely captured.') } }
     }
     if ($limited) {
-        if ($removeEmptyTempFolders -and $dirs.Count -gt 0) { $notes.Add(('Partial scan: only these {0} scanned files and {1} folders can be cleaned. Folders are removed only when empty. Scan again afterward for remaining items.' -f $files.Count,$dirs.Count)) }
+        if ($removeEmptyTempFolders) { $notes.Add('Partial Temp preview. Cleanup checks the current contents of the selected folder.') }
         elseif ($files.Count -gt 0) { $notes.Add(('Partial scan: only these {0} scanned files can be cleaned. Scan again afterward for remaining files.' -f $files.Count)) }
         else { $notes.Add('The scan limit was reached before any eligible files were captured. No cleanup is authorized for this category; scan again.') }
     }
@@ -11505,7 +13106,14 @@ function Get-TaC9CleanupWorkspaceScan {
         }
         if ($category.Mode -in @('DeliveryOptimization','ComponentCleanup')) { $estimate=$false }
         $scan=[pscustomobject]@{ Files=@(); Directories=@(); Bytes=[long]0; Skipped=0; Notes=@(); Limited=$false }
-        $actionableDirectories=0; $setupReceiptHash=''; $itemCount=$null; $recycleBinScope=''
+        $actionableDirectories=0; $setupReceiptHash=''; $itemCount=$null; $recycleBinScope=''; $tempScope=''; $tempRoot=$null
+        if ($available -and $category.Mode -eq 'Files' -and $category.Id -in @('user-temp','windows-temp')) {
+            try {
+                $tempRoot=Get-TaC9CleanupTempRoot $category
+                if (Test-TaC9CleanupProtectedPath $tempRoot.Path @(Get-TaC9CleanupTempProtectedPaths $tempRoot.Path $LogRoot)) { throw 'The Temp location overlaps protected running work.' }
+                $tempScope='current-contents'
+            } catch { $available=$false; $availability='unavailable'; $reason='The Temp folder could not be verified: '+$_.Exception.Message }
+        }
         if ($category.Mode -eq 'RecycleBinNative') {
             $recycleBinScope='current-user-all-drives'
             try {
@@ -11538,10 +13146,15 @@ function Get-TaC9CleanupWorkspaceScan {
                     $reason=if ($category.Age -gt 0) { 'Nothing eligible to clean. Recent, protected, linked and inaccessible items are retained.' } else { 'Nothing eligible to clean. Protected, linked and inaccessible items are retained; this category has no age limit.' }
                 }
             }
+            if ($tempScope -and ($scan.Limited -or $scan.Skipped -gt 0)) {
+                $available=$true; $estimate=$false
+                $availability=if ($scan.Limited) { 'limited' } else { 'ready' }
+                $reason=if ($scan.Limited) { 'Partial preview. Cleanup checks the entire selected Temp folder.' } else { 'Cleanup checks which items Windows will allow it to remove.' }
+            }
         }
         $paths=@($category.Targets | ForEach-Object { $_.Path } | Select-Object -Unique)
-        $public.Add([pscustomobject]@{ id=$category.Id; label=$category.Label; group=$category.Group; description=$category.Description; recommended=[bool]$category.Default; selectedByDefault=($category.Default -and $available); available=$available; availabilityState=$availability; reason=$reason; fileCount=[long]$scan.Files.Count; directoryCount=[long]$actionableDirectories; itemCount=$itemCount; itemCountKnown=($null -ne $itemCount -and -not ($itemCount -eq 0 -and $scan.Bytes -gt 0)); recycleBinScope=$recycleBinScope; bytes=[long]$scan.Bytes; paths=$paths; estimateKnown=$estimate; confirmKind=$category.Confirm; skippedFiles=$scan.Skipped; notes=@($scan.Notes); limited=$scan.Limited })
-        $private.Add([pscustomobject]@{ id=$category.Id; available=$available; paths=$paths; files=@($scan.Files); directories=@($scan.Directories); skipped=$scan.Skipped; limited=$scan.Limited; setupReceiptHash=$setupReceiptHash; recycleBinScope=$recycleBinScope })
+        $public.Add([pscustomobject]@{ id=$category.Id; label=$category.Label; group=$category.Group; description=$category.Description; recommended=[bool]$category.Default; selectedByDefault=($category.Default -and $available); available=$available; availabilityState=$availability; reason=$reason; fileCount=[long]$scan.Files.Count; directoryCount=[long]$actionableDirectories; itemCount=$itemCount; itemCountKnown=($null -ne $itemCount -and -not ($itemCount -eq 0 -and $scan.Bytes -gt 0)); recycleBinScope=$recycleBinScope; tempScope=$tempScope; bytes=[long]$scan.Bytes; paths=$paths; estimateKnown=$estimate; confirmKind=$category.Confirm; skippedFiles=$scan.Skipped; notes=@($scan.Notes); limited=$scan.Limited })
+        $private.Add([pscustomobject]@{ id=$category.Id; available=$available; paths=$paths; files=@($scan.Files); directories=@($scan.Directories); skipped=$scan.Skipped; limited=$scan.Limited; setupReceiptHash=$setupReceiptHash; recycleBinScope=$recycleBinScope; tempScope=$tempScope; tempRoot=$tempRoot })
         $total+=$scan.Bytes; $fileCount+=$scan.Files.Count; $directoryCount+=$actionableDirectories
     }
     $manifest=[pscustomobject]@{ schema=1; scanId=$id; sid=(Get-TaC9CleanupWorkspaceSid); createdUtc=$created.ToString('o'); expiresUtc=$created.AddMinutes(30).ToString('o'); categories=@($private.ToArray()) }
@@ -11549,7 +13162,7 @@ function Get-TaC9CleanupWorkspaceScan {
     foreach ($old in @(Get-ChildItem -LiteralPath $store -File -Filter '*.scan' -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^[a-f0-9]{32}\.scan$' } | Sort-Object LastWriteTimeUtc -Descending | Select-Object -Skip 4)) {
         try { $null=Assert-TaC9CleanupPath $old.FullName $store; Remove-Item -LiteralPath $old.FullName -Force -ErrorAction Stop } catch {}
     }
-    return [pscustomobject]@{ scanId=$id; createdUtc=$manifest.createdUtc; expiresUtc=$manifest.expiresUtc; categories=@($public.ToArray()); totalBytes=$total; totalFiles=$fileCount; totalDirectories=$directoryCount; message='Scan finished. Select categories to clean and review any partial-scan notes. File cleanup covers captured eligible items; temp folders are removed only when empty. Recycle Bin cleanup runs last and empties the entire current-user bin, including items added since this preview.' }
+    return [pscustomobject]@{ scanId=$id; createdUtc=$manifest.createdUtc; expiresUtc=$manifest.expiresUtc; categories=@($public.ToArray()); totalBytes=$total; totalFiles=$fileCount; totalDirectories=$directoryCount; message='Scan finished. Selected Temp folders are checked again during cleanup, including items created or changed after this preview. Other file categories clean the captured items. The Recycle Bin runs last and includes items added since the preview.' }
 }
 
 function Test-TaC9CleanupWorkspaceEntry {
@@ -11572,8 +13185,34 @@ function Test-TaC9CleanupWorkspaceEntry {
     return $path
 }
 
+function Invoke-TaC9CleanupWorkspaceTemp {
+    param($Saved,$Category,[string]$LogRoot)
+    $root=Get-TaC9CleanupTempRoot $Category
+    if (-not $Saved.PSObject.Properties['tempRoot'] -or $null -eq $Saved.tempRoot -or $Saved.tempRoot.Path -ine $root.Path -or
+        $Saved.tempRoot.Identity -cne $root.Identity -or [long]$Saved.tempRoot.Created -ne $root.Created -or
+        @($Saved.paths).Count -ne 1 -or $Saved.paths[0] -ine $Category.Targets[0].Path) { throw 'The selected Temp location changed since the preview. Scan again.' }
+    $protected=@(Get-TaC9CleanupTempProtectedPaths $root.Path $LogRoot)
+    if (Test-TaC9CleanupProtectedPath $root.Path $protected) { throw 'The selected Temp location overlaps protected running work.' }
+    $clean=[TaC9CleanupV1.FileAccess]::CleanTemp($root.Path,$root.Identity,$root.Created,[string[]]$protected)
+    $result=New-TaC9CleanupResult
+    foreach ($name in @('DeletedFiles','DeletedDirectories','DeletedBytes','LockedFiles','FailedFiles')) { $result.$name=$clean.$name }
+    foreach ($name in @('AccessDeniedItems','ProtectedItems','LinkedItems','NonemptyDirectories')) { $result | Add-Member -NotePropertyName $name -NotePropertyValue $clean.$name }
+    $result.SkippedFiles=$clean.LockedFiles+$clean.AccessDeniedItems+$clean.ProtectedItems+$clean.LinkedItems+$clean.NonemptyDirectories+$clean.FailedFiles
+    $result.Details=@($clean.Details.ToArray())
+    $result.Status=if ($result.SkippedFiles -gt 0) { 'WARN' } else { 'OK' }
+    $result.Message='{0} files and {1} empty folders accepted for deletion ({2} bytes measured). Windows finishes deleting shared files when their last open handle closes.' -f $clean.DeletedFiles,$clean.DeletedDirectories,$clean.DeletedBytes
+    if ($result.SkippedFiles -gt 0) {
+        $result.Message+=' Retained: {0} locked, {1} access denied, {2} protected, {3} links, {4} nonempty folders, {5} other errors.' -f $clean.LockedFiles,$clean.AccessDeniedItems,$clean.ProtectedItems,$clean.LinkedItems,$clean.NonemptyDirectories,$clean.FailedFiles
+    }
+    return $result
+}
+
 function Invoke-TaC9CleanupWorkspaceFiles {
     param($Saved,$Category,[string]$LogRoot)
+    if ($Saved.PSObject.Properties['tempScope'] -and $Saved.tempScope) {
+        if ($Saved.tempScope -cne 'current-contents') { throw 'Unrecognized Temp cleanup scope. Scan again.' }
+        return (Invoke-TaC9CleanupWorkspaceTemp $Saved $Category $LogRoot)
+    }
     Initialize-TaC9CleanupFileAccess
     $result=New-TaC9CleanupResult; $result.SkippedFiles=[long]$Saved.skipped
     $metadata=[Collections.Generic.List[object]]::new()
@@ -11690,7 +13329,7 @@ function Invoke-TaC9CleanupWorkspaceCore {
         } catch { $result=New-TaC9CleanupResult 'FAIL' $_.Exception.Message }
         if ($result.Status -eq 'FAIL' -and $result.FailedFiles -eq 0) { $result.FailedFiles=1 }
         $row=[pscustomobject]@{ Id=$id; Label=$category.Label; Status=$result.Status; Message=$result.Message; DeletedFiles=$result.DeletedFiles; DeletedDirectories=$result.DeletedDirectories; DeletedBytes=$result.DeletedBytes; SkippedFiles=$result.SkippedFiles; FailedFiles=$result.FailedFiles; BytesMeasured=($category.Mode -in @('Files','RecycleBin','Setup')); Details=@($result.Details) }
-        foreach ($name in @('RecycleBinScope','BeforeItemCount','RemainingItemCount','RemainingBytes','EmptyHResult','VerificationHResult')) { if ($result.PSObject.Properties[$name]) { $row | Add-Member -NotePropertyName $name -NotePropertyValue $result.$name } }
+        foreach ($name in @('RecycleBinScope','BeforeItemCount','RemainingItemCount','RemainingBytes','EmptyHResult','VerificationHResult','LockedFiles','AccessDeniedItems','ProtectedItems','LinkedItems','NonemptyDirectories')) { if ($result.PSObject.Properties[$name]) { $row | Add-Member -NotePropertyName $name -NotePropertyValue $result.$name } }
         $results.Add($row)
         if ($OnProgress) { & $OnProgress ([int](100*$step/$ids.Count)) ($category.Label+': '+$row.Message) $row.Status $step $ids.Count | Out-Null }
     }
@@ -13206,9 +14845,15 @@ function Get-TaC9PremiumWindowsCardSettings {
     $rows=@(foreach ($row in @($live.Probes)) {
         $probe=$row.Probe;$snapshot=$row.Snapshot
         $capabilities=Get-TaC9PremiumWindowsProbeCapabilities $probe $snapshot $baseline
+        $registryValues = switch ([string]$probe.Type) {
+            'Registry' { "{0}\{1} ({2})`nTaC9 target: {3}" -f $probe.Path,$probe.ValueName,$probe.ValueKind,($probe.Target -join ', ') }
+            'RegistryAbsent' { "{0}\{1}`nTaC9 target: Remove this value" -f $probe.Path,$probe.ValueName }
+            'RegistryToken' { "{0}\{1} ({2})`nTaC9 target: Include {3} in the existing token list" -f $probe.Path,$probe.ValueName,$probe.ValueKind,$probe.Target }
+        }
         [pscustomobject]@{
             id=[string]$probe.Id;name=[string]$probe.Name;current=[string]$snapshot.Current;target=[string]$snapshot.Target
             state=[string]$snapshot.State;detail=[string]$snapshot.Detail;note=(@([string]$probe.Note,[string]$capabilities.reason) | Where-Object { $_ }) -join ' '
+            registryValues=[string]$registryValues
             canApply=[bool]$capabilities.canApply;canRestore=[bool]$capabilities.canRestore;reversible=[bool]$probe.Reversible
         }
     })
@@ -13327,10 +14972,59 @@ if (-not [string]::IsNullOrWhiteSpace($premiumAction)) {
     $exitCode = 0
     try {
         $request = Read-TaC9PremiumRequest
-        if ($premiumAction -notlike 'query-*' -and $premiumAction -ne 'open-logs') { Clear-TaC9PremiumWindowsCatalogCache }
+        if ($premiumAction -notlike 'query-*' -and $premiumAction -notin @('open-logs','launch-mw4')) { Clear-TaC9PremiumWindowsCatalogCache }
         Write-TaC9PremiumChildProgress 2 'Windows engine ready' 'Loading saved choices, live settings, and protected operation definitions.'
 
         switch ($premiumAction) {
+            'query-nic-gaming' {
+                Write-TaC9PremiumResult $true 'Network adapters loaded.' (Get-TaC9NicGamingCatalog) 0
+            }
+            'launch-mw4' {
+                if ($request.platform -isnot [string] -or $request.platform -notin @('auto','steam','battlenet','xbox')) { throw 'Choose a supported game launcher.' }
+                $outcome = Start-TaC9Mw4Launcher -Platform $request.platform
+                Write-TaC9PremiumResult $true ([string]$outcome.message) $outcome 0
+            }
+            'query-nic-game-session' {
+                if ($request.confirmProbe -isnot [bool] -or !$request.confirmProbe) { throw 'Start the connection test to record a session.' }
+                $durationSeconds = 60
+                if ($request.PSObject.Properties['durationSeconds']) {
+                    if (($request.durationSeconds -isnot [int] -and $request.durationSeconds -isnot [long]) -or $request.durationSeconds -notin @(60,300)) {
+                        throw 'Choose a one-minute or five-minute session.'
+                    }
+                    $durationSeconds = [int]$request.durationSeconds
+                }
+                Write-TaC9PremiumResult $true 'Gaming connection session recorded.' (Test-TaC9NicGameSession -DurationSeconds $durationSeconds) 0
+            }
+            'query-nic-connection' {
+                Write-TaC9PremiumResult $true 'Connection settings loaded.' (Get-TaC9NicConnection) 0
+            }
+            'query-nic-path-test' {
+                if ($request.confirmProbe -isnot [bool] -or !$request.confirmProbe) { throw 'Select Test connection to send the test packets.' }
+                Write-TaC9PremiumResult $true 'Connection test finished.' (Test-TaC9NicConnection) 0
+            }
+            { $_ -in @('apply-nic-gaming','restore-nic-gaming') } {
+                if ($request.id -isnot [string] -or $request.confirmRestart -isnot [bool] -or !$request.confirmRestart) {
+                    throw 'Select an adapter and confirm that it can restart.'
+                }
+                if ($premiumAction -eq 'apply-nic-gaming') {
+                    $scope=@{}
+                    if ($request.PSObject.Properties['settingId']) {
+                        if ($request.settingId -isnot [string] -or [string]::IsNullOrWhiteSpace($request.settingId)) { throw 'Choose a driver setting to test.' }
+                        $scope.SettingId=$request.settingId
+                    }
+                    $outcome=Invoke-TaC9NicGaming -Id $request.id -Mode Apply -ConfirmRestart $true -IncludeInterruptModeration $request.includeInterruptModeration -IncludeEnergySavingOff $request.includeEnergySavingOff @scope
+                } else {
+                    $outcome=Invoke-TaC9NicGaming -Id $request.id -Mode Restore -ConfirmRestart $true
+                }
+                $exitCode=if ($outcome.success) { 0 } else { 12 }
+                Write-TaC9PremiumResult ([bool]$outcome.success) ([string]$outcome.message) $outcome $exitCode
+            }
+            { $_ -in @('enable-nic-teredo','restore-nic-teredo') } {
+                if ($request.confirmTeredo -isnot [bool] -or !$request.confirmTeredo) { throw 'Confirm the Teredo change first.' }
+                $mode=if ($premiumAction -eq 'enable-nic-teredo') { 'Enable' } else { 'Restore' }
+                $outcome=Set-TaC9GamingTeredo -Mode $mode
+                Write-TaC9PremiumResult $true ([string]$outcome.message) $outcome 0
+            }
             'query-preferences' {
                 Write-TaC9PremiumResult $true 'Windows preferences loaded.' (Get-TaC9WindowsPreferences) 0
             }
@@ -13364,11 +15058,15 @@ if (-not [string]::IsNullOrWhiteSpace($premiumAction)) {
                 $catalog = Get-TaC9RpsTweakCatalog
                 Write-TaC9PremiumResult $true 'Personal Settings tweaks loaded.' $catalog 0
             }
-            { $_ -in @('apply-personal-tweak','undo-personal-tweak') } {
+            { $_ -in @('apply-personal-tweak','reset-personal-tweak','undo-personal-tweak') } {
                 if ($request.id -isnot [string] -or [string]::IsNullOrWhiteSpace($request.id)) {
                     throw 'Choose a Personal Settings tweak first.'
                 }
-                $mode = if ($premiumAction -eq 'apply-personal-tweak') { 'Apply' } else { 'Undo' }
+                $mode = switch ($premiumAction) {
+                    'apply-personal-tweak' { 'Apply' }
+                    'reset-personal-tweak' { 'Reset' }
+                    'undo-personal-tweak' { 'Undo' }
+                }
                 Write-TaC9PremiumChildProgress 25 'Personal Settings tweak' 'Checking the selected setting and its recorded state.'
                 $outcome = Invoke-TaC9RpsTweak -Id $request.id -Mode $mode
                 $exitCode = if ($outcome.success -eq $true) { 0 } else { 12 }

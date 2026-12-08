@@ -545,6 +545,8 @@ function Get-TaC9Win32InstalledApps {
                         UninstallString = $uninstall
                         QuietUninstallString = $quiet
                         RegistryKey = [string]$key.PSPath
+                        Publisher = $publisher
+                        DisplayVersion = $version
                         InstallLocation = $installLocation
                     }
                     [void]$apps.Add($obj)
@@ -1958,7 +1960,7 @@ function Invoke-TaC9JobWithUiHeartbeat {
 }
 
 function Invoke-TaC9UninstallCommand {
-    param([string]$CommandLine, [string]$AppName)
+    param([string]$CommandLine, [string]$AppName, [ref]$ExitCode)
     if ([string]::IsNullOrWhiteSpace($CommandLine)) { return $false }
     Write-TaC9Log "Starting uninstaller for $AppName : $CommandLine"
     try {
@@ -1970,7 +1972,8 @@ function Invoke-TaC9UninstallCommand {
         }
         $p = Start-Process -FilePath $env:ComSpec -ArgumentList @('/c', $cmd) -Wait -PassThru -WindowStyle Normal
         Write-TaC9Log "Uninstaller finished for $AppName with exit code: $($p.ExitCode)"
-        return $true
+        if ($null -ne $ExitCode) { $ExitCode.Value = $p.ExitCode }
+        return ($p.ExitCode -in @(0,1641,3010))
     } catch {
         Write-TaC9Log "Failed to start uninstaller for $AppName | $($_.Exception.Message)"
         return $false
@@ -1978,14 +1981,16 @@ function Invoke-TaC9UninstallCommand {
 }
 
 function Remove-TaC9Win32App {
-    param($App, [bool]$DeepClean = $false)
+    param($App, [bool]$DeepClean = $false, [ref]$ExitCode)
     $name = Get-TaC9ObjValue $App 'DisplayName' 'Unknown desktop app'
     Write-TaC9Log '------------------------------'
     Write-TaC9Log "Removing scanned desktop app: $name"
     $quiet = Get-TaC9ObjValue $App 'QuietUninstallString'
     $uninstall = Get-TaC9ObjValue $App 'UninstallString'
     $cmd = if (-not [string]::IsNullOrWhiteSpace($quiet)) { $quiet } else { $uninstall }
-    $removed = Invoke-TaC9UninstallCommand -CommandLine $cmd -AppName $name
+    $processExit = $null
+    $removed = Invoke-TaC9UninstallCommand -CommandLine $cmd -AppName $name -ExitCode ([ref]$processExit)
+    if ($null -ne $ExitCode) { $ExitCode.Value = $processExit }
 
     if ($DeepClean) {
         Write-TaC9Log "Legacy direct deep cleanup was refused for $name. User-safe batch review owns leftover-file cleanup."
@@ -2035,7 +2040,7 @@ function Remove-TaC9AppxPackage {
 
     $provPkgs = @()
     try {
-        $provPkgs = @(Get-AppxProvisionedPackage -Online -ErrorAction SilentlyContinue | Where-Object {
+        $provPkgs = @(Get-TaC9PremiumRemovalProvisionedPackages -App $App | Where-Object {
             $match = $false
             foreach ($pattern in $patterns) { if ($_.DisplayName -like $pattern -or $_.PackageName -like $pattern) { $match = $true } }
             $match
@@ -3584,6 +3589,7 @@ function Get-TaC9PremiumDebloatId {
         (Get-TaC9ObjValue $App 'RegistryKey'),
         ((Get-TaC9PatternArray $App.Patterns) -join ';')
     ) -join '|'
+    if ($App.PSObject.Properties['CopilotUninstaller']) { $identity += '|verified-unified-copilot' }
     $bytes = [Text.Encoding]::UTF8.GetBytes($identity)
     $sha = [Security.Cryptography.SHA256]::Create()
     try { return ([BitConverter]::ToString($sha.ComputeHash($bytes))).Replace('-','').ToLowerInvariant() } finally { $sha.Dispose() }
@@ -3594,11 +3600,11 @@ function Get-TaC9PremiumDebloatCachePath {
     $cacheRoot = Join-Path $env:ProgramData 'TaC9\Cache'
     New-Item -ItemType Directory -Path $cacheRoot -Force | Out-Null
     $name = if ($IncludeOther -and $IncludeProtected) {
-        'debloat-protected-v2.json'
+        'debloat-protected-v3.json'
     } elseif ($IncludeOther) {
-        'debloat-other-v2.json'
+        'debloat-other-v3.json'
     } else {
-        'debloat-recommended-v2.json'
+        'debloat-recommended-v3.json'
     }
     return (Join-Path $cacheRoot $name)
 }
@@ -3625,11 +3631,13 @@ function Clear-TaC9PremiumDebloatCache {
 
 function Test-TaC9PremiumXboxApp {
     param($App)
-    $risk = Get-TaC9ObjValue $App 'Risk'
+    if ((Get-TaC9ObjValue $App 'Source' 'Appx') -ne 'Appx') { return $false }
+    if ((Get-TaC9ObjValue $App 'Risk') -eq 'Xbox') { return $true }
     $name = Get-TaC9ObjValue $App 'DisplayName'
-    $category = Get-TaC9ObjValue $App 'Category'
-    $patterns = (Get-TaC9PatternArray $App.Patterns) -join ';'
-    return ($risk -eq 'Xbox' -or $category -match 'Xbox' -or $name -match 'Xbox|Game Bar|Gaming Services|Game Speech' -or $patterns -match 'Xbox|GamingApp|GamingServices')
+    foreach ($entry in $script:GamingAppList) {
+        if ($entry.Risk -eq 'Xbox' -and $name -in $entry.Patterns) { return $true }
+    }
+    return $false
 }
 
 function Get-TaC9PremiumProtectedPackageRisk {
@@ -3645,7 +3653,7 @@ function Get-TaC9PremiumProtectedPackageRisk {
 function Get-TaC9PremiumProtectedPackageCatalog {
     $rows = New-Object System.Collections.Generic.List[object]
     foreach ($group in @($script:InstalledPackages | Where-Object { Test-TaC9ProtectedAppxPackageName -Name ([string]$_.Name) } | Group-Object Name)) {
-        $package = @($group.Group | Sort-Object Version -Descending | Select-Object -First 1)[0]
+        $package = @($group.Group | Sort-Object @{Expression = { [version](($_.PackageFullName -split '_')[1]) }; Descending = $true}, PackageFullName | Select-Object -First 1)[0]
         if ($null -eq $package) { continue }
         $risk = Get-TaC9PremiumProtectedPackageRisk $package
         $locked = $risk -in @('Framework','System')
@@ -3675,7 +3683,7 @@ function Remove-TaC9PremiumProtectedAppxPackage {
     param($App)
     $patterns = Get-TaC9PatternArray $App.Patterns
     $removedAnything = $false
-    $packages = @(Get-AppxPackage -AllUsers -ErrorAction SilentlyContinue | Where-Object {
+    $packages = @(Get-TaC9PremiumRemovalPackages -App $App | Where-Object {
         Test-TaC9PackageMatch -Name ([string]$_.Name) -PackageFullName ([string]$_.PackageFullName) -Patterns $patterns
     })
     foreach ($package in $packages) {
@@ -3693,7 +3701,7 @@ function Remove-TaC9PremiumProtectedAppxPackage {
             }
         }
     }
-    $provisioned = @(Get-AppxProvisionedPackage -Online -ErrorAction SilentlyContinue | Where-Object {
+    $provisioned = @(Get-TaC9PremiumRemovalProvisionedPackages -App $App | Where-Object {
         Test-TaC9PackageMatch -Name ([string]$_.DisplayName) -PackageFullName ([string]$_.PackageName) -Patterns $patterns
     })
     foreach ($package in $provisioned) {
@@ -3708,38 +3716,114 @@ function Remove-TaC9PremiumProtectedAppxPackage {
     return $removedAnything
 }
 
+function Get-TaC9PremiumUnifiedCopilotState {
+    # The RegLocator table in Microsoft's x64 and ARM64 Copilot Enterprise MSIs
+    # reads this product-specific key. The updater ID is distinct from MSI product codes.
+    foreach ($software in 'HKLM:\SOFTWARE\WOW6432Node','HKLM:\SOFTWARE') {
+        $key = $software+'\Microsoft\EdgeUpdate\ClientState\{C50565E9-CCCF-44B4-BA15-5AC5C6569197}'
+        $state = Get-TaC9PremiumDesktopRegistration $key
+        if ($null -eq $state) { continue }
+        $exe = (Get-TaC9ObjValue $state 'UninstallString').Trim('"')
+        if ($exe -notmatch '^[A-Z]:\\[^"%!&|<>\r\n]+\.exe$') { continue }
+        $exe = [IO.Path]::GetFullPath($exe)
+        $machineLocation = @(@($env:ProgramFiles,${env:ProgramFiles(x86)}) | Where-Object {
+            $_ -and $exe.StartsWith(($_.TrimEnd('\')+'\Microsoft\'),[StringComparison]::OrdinalIgnoreCase)
+        })
+        if (!$machineLocation.Count -or !(Test-Path -LiteralPath $exe -PathType Leaf -ErrorAction Stop)) { continue }
+        $signature = Get-AuthenticodeSignature -LiteralPath $exe -ErrorAction Stop
+        if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch '(?:^|,\s*)O=Microsoft Corporation(?:,|$)') { continue }
+        [pscustomobject]@{ Registration=$state; Executable=$exe; Arguments=(Get-TaC9ObjValue $state 'UninstallArguments').Trim() }
+    }
+}
+
+function Get-TaC9PremiumUnifiedCopilotApp {
+    param([object[]]$DesktopApps)
+    $states = @(Get-TaC9PremiumUnifiedCopilotState)
+    if (!$states.Count) { return }
+    if (!$PSBoundParameters.ContainsKey('DesktopApps')) { $DesktopApps = @(Get-TaC9Win32InstalledApps) }
+    $matched = @{}
+    foreach ($app in $DesktopApps) {
+        if ($app.DisplayName -notin @('Copilot','Microsoft Copilot')) { continue }
+        $key = Get-TaC9ObjValue $app 'RegistryKey'
+        if ($key -notmatch '^(?:Microsoft\.PowerShell\.Core\\Registry::HKEY_LOCAL_MACHINE\\|HKLM:\\)SOFTWARE\\(?:WOW6432Node\\)?Microsoft\\Windows\\CurrentVersion\\Uninstall\\([^\\]+)$') { continue }
+        $subkey = $Matches[1]
+        $arp = Get-TaC9PremiumDesktopRegistration $key
+        if (!$arp -or (Get-TaC9ObjValue $arp 'Publisher') -ne 'Microsoft Corporation' -or $arp.DisplayName -cne $app.DisplayName) { continue }
+        $command = Get-TaC9ObjValue $arp 'UninstallString'
+        $quiet = Get-TaC9ObjValue $arp 'QuietUninstallString'
+        if ($command -cne (Get-TaC9ObjValue $app 'UninstallString') -or $quiet -cne (Get-TaC9ObjValue $app 'QuietUninstallString')) { continue }
+        foreach ($state in $states) {
+            $msi = $false
+            if ((Get-TaC9ObjValue $arp 'WindowsInstaller') -eq '1' -and $subkey -match '^\{[0-9A-F]{8}(?:-[0-9A-F]{4}){3}-[0-9A-F]{12}\}$') {
+                $marker = Get-TaC9ObjValue $state.Registration ('EnterpriseProduct'+$subkey.Trim('{}'))
+                # The vendor writes the current MSI version against its actual product code.
+                $msiCommand = '^\s*msiexec(?:\.exe)?\s+/[ix]\s*'+[regex]::Escape($subkey)+'(?:\s+/(?:qn|quiet|passive|norestart))*\s*$'
+                $msi = ($marker -match '^\d+(?:\.\d+){1,3}$' -and $marker -eq (Get-TaC9ObjValue $arp 'DisplayVersion') -and
+                    $command -match $msiCommand -and (!$quiet -or $quiet -match $msiCommand))
+            }
+            if (!$msi) {
+                # An EXE registration must point to exactly the signed program AND
+                # uninstall arguments declared by Copilot's own updater registration.
+                $argsText = $state.Arguments
+                if ($argsText -notmatch '^--[a-z0-9-]+(?:=[a-z0-9._-]+)?(?:\s+--[a-z0-9-]+(?:=[a-z0-9._-]+)?)*$' -or
+                    ($argsText -split '\s+') -notcontains '--uninstall' -or $command -ne ('"'+$state.Executable+'" '+$argsText) -or
+                    ($quiet -and $quiet -ne $command)) { continue }
+            }
+            $row = $app.PSObject.Copy()
+            $row.Risk = 'Gaming'
+            $row.DefaultSelected = $true
+            $row.Category = 'Gaming Debloat'
+            $row.Notes = 'Microsoft unified Copilot desktop app. TaC9 matched its Windows uninstall entry to the signed Copilot uninstaller.'
+            $row | Add-Member -NotePropertyName CopilotUninstaller -NotePropertyValue $state.Executable -Force
+            $matched[$key] = [pscustomobject]@{ Msi=$msi; Row=$row }
+        }
+    }
+    # Enterprise MSI runs the vendor uninstaller as part of its own removal.
+    $choices = @($matched.Values | Where-Object Msi)
+    if (!$choices.Count) { $choices = @($matched.Values) }
+    if ($choices.Count -eq 1) { $choices[0].Row }
+}
+
 function Get-TaC9PremiumDebloatCatalog {
     param(
         [bool]$IncludeOther,
         [bool]$IncludeProtectedCatalog = $true,
-        [bool]$IncludeRecommended = $false
+        [bool]$IncludeRecommended = $false,
+        [switch]$ReadVerifiedPackages
     )
-    Refresh-TaC9PackageCache
-    if ($IncludeOther) {
-        Invoke-TaC9FullAppScan
-        $recommendedNames = @{}
-        foreach ($recommended in @($script:GamingAppList)) {
-            $nameKey = ((Get-TaC9ObjValue $recommended 'DisplayName').ToLowerInvariant() -replace '[^a-z0-9]', '')
-            if (-not [string]::IsNullOrWhiteSpace($nameKey)) { $recommendedNames[$nameKey] = $true }
+    if (-not $IncludeOther -or $IncludeRecommended -or $IncludeProtectedCatalog) {
+        if ($ReadVerifiedPackages) {
+            $packages = @(Get-TaC9PremiumInteractiveAppxRows)
+            $script:InstalledPackages = @($packages | Where-Object Store -eq Installed | ForEach-Object { $_.Package })
+            $script:ProvisionedPackages = @($packages | Where-Object Store -eq Provisioned | ForEach-Object { $_.Package })
+            $script:TaC9PackageCacheReady = $true
+        } else {
+            Refresh-TaC9PackageCache
+            $script:InstalledPackages = @($script:InstalledPackages | Where-Object { Test-TaC9PremiumPackagePublisher $_.Name $_.PackageFullName })
+            $script:ProvisionedPackages = @($script:ProvisionedPackages | Where-Object { Test-TaC9PremiumPackagePublisher $_.DisplayName $_.PackageName })
         }
-        if (-not $IncludeProtectedCatalog) {
-            foreach ($protected in @(Get-TaC9PremiumProtectedPackageCatalog)) {
-                $nameKey = ((Get-TaC9ObjValue $protected 'DisplayName').ToLowerInvariant() -replace '[^a-z0-9]', '')
-                if (-not [string]::IsNullOrWhiteSpace($nameKey)) { $recommendedNames[$nameKey] = $true }
-            }
-        }
-        $apps = @($script:ScannedApps | Where-Object {
-            $nameKey = ((Get-TaC9ObjValue $_ 'DisplayName').ToLowerInvariant() -replace '[^a-z0-9]', '')
-            -not $recommendedNames.ContainsKey($nameKey)
-        })
-        if ($IncludeRecommended) { $apps += @($script:GamingAppList) }
-    } else {
-        # Recommended always shows the complete original TaC9 catalog. The live
-        # status still records whether each package is currently installed.
-        $apps = @($script:GamingAppList)
     }
+    $apps = @()
+    if (-not $IncludeOther -or $IncludeRecommended) { $apps = @($script:GamingAppList) }
     if ($IncludeProtectedCatalog) { $apps += @(Get-TaC9PremiumProtectedPackageCatalog) }
-    return @($apps | Sort-Object DisplayName -Unique)
+    $apps = @($apps | Sort-Object DisplayName -Unique)
+    if (!$IncludeOther) { $apps += @(Get-TaC9PremiumUnifiedCopilotApp) }
+    if ($IncludeOther) {
+        # Display names are shared by different desktop editions and Store packages.
+        # Each desktop action uses the uninstall command from its own registration.
+        $registrations = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+        $desktopApps = @(Get-TaC9Win32InstalledApps)
+        $copilot = Get-TaC9PremiumUnifiedCopilotApp -DesktopApps $desktopApps
+        if ($null -ne $copilot) {
+            [void]$registrations.Add($copilot.RegistryKey)
+            if ($IncludeRecommended) { $apps += @($copilot) }
+        }
+        $apps += @(foreach ($desktop in $desktopApps) {
+            $key = Get-TaC9ObjValue $desktop 'RegistryKey'
+            if (-not [string]::IsNullOrWhiteSpace($key) -and $registrations.Add($key)) { $desktop }
+        })
+    }
+    return @($apps | Sort-Object DisplayName, Source, RegistryKey)
 }
 
 function Write-TaC9RecommendedDebloatError {
@@ -3826,7 +3910,9 @@ function ConvertFrom-TaC9PremiumAppxInventory {
     param([string]$Json)
     if ([string]::IsNullOrWhiteSpace($Json)) { throw 'Windows PowerShell returned no AppX inventory.' }
     $receipt=ConvertFrom-Json -InputObject $Json -ErrorAction Stop
-    if ($null -eq $receipt -or $receipt.version -isnot [int] -or $receipt.version -ne 1 -or $receipt.packages -isnot [array] -or $receipt.count -isnot [int] -or $receipt.count -ne $receipt.packages.Length) { throw 'Windows PowerShell returned an incomplete AppX inventory.' }
+    if ($null -eq $receipt -or ($receipt.version -isnot [int] -and $receipt.version -isnot [long]) -or $receipt.version -ne 1 -or
+        $receipt.packages -isnot [array] -or ($receipt.count -isnot [int] -and $receipt.count -isnot [long]) -or
+        $receipt.count -ne $receipt.packages.Length) { throw 'Windows PowerShell returned an incomplete AppX inventory.' }
     foreach ($row in $receipt.packages) {
         if ([string]::IsNullOrWhiteSpace($row.Name) -or [string]::IsNullOrWhiteSpace($row.PackageFullName) -or
             !$row.PackageFullName.StartsWith($row.Name+'_',[StringComparison]::OrdinalIgnoreCase) -or
@@ -3837,10 +3923,166 @@ function ConvertFrom-TaC9PremiumAppxInventory {
     $receipt.packages
 }
 
+function Test-TaC9PremiumPackagePublisher {
+    param([string]$Name, [string]$FullName)
+    # The AI card authorizes these Microsoft families. A sideloaded package
+    # can reuse a Store app's name under a different signing publisher.
+    if ($Name -notin @('Microsoft.WidgetsPlatformRuntime','MicrosoftWindows.Client.WebExperience',
+        'Microsoft.MicrosoftOfficeHub','Microsoft.365Copilot','Microsoft.Windows.Ai.Copilot.Provider',
+        'Microsoft.Copilot','Microsoft.Windows.Copilot','Microsoft.Windows.Ai.Copilot')) { return $true }
+    return ($FullName.StartsWith($Name+'_',[StringComparison]::OrdinalIgnoreCase) -and
+        ($FullName -split '_')[-1] -in @('cw5n1h2txyewy','8wekyb3d8bbwe'))
+}
+
 function Get-TaC9PremiumRemovalPackages {
     param($App)
-    if ($null -ne $App.PSObject.Properties['VerifiedInstalledPackages']) { return $App.VerifiedInstalledPackages }
-    Get-AppxPackage -AllUsers -ErrorAction SilentlyContinue
+    $packages = if ($null -ne $App.PSObject.Properties['VerifiedInstalledPackages']) { $App.VerifiedInstalledPackages }
+        else { Get-AppxPackage -AllUsers -ErrorAction SilentlyContinue }
+    $packages | Where-Object { $_ -and (Test-TaC9PremiumPackagePublisher $_.Name $_.PackageFullName) }
+}
+
+function Get-TaC9PremiumRemovalProvisionedPackages {
+    param($App)
+    $packages = if ($null -ne $App.PSObject.Properties['VerifiedProvisionedPackages']) { $App.VerifiedProvisionedPackages }
+        else { Get-AppxProvisionedPackage -Online -ErrorAction SilentlyContinue }
+    $packages | Where-Object { $_ -and (Test-TaC9PremiumPackagePublisher $_.DisplayName $_.PackageName) }
+}
+
+function Get-TaC9PremiumDesktopRegistration {
+    param([string]$Key)
+    if ([string]::IsNullOrWhiteSpace($Key)) { throw 'The desktop uninstall registration is missing its registry key.' }
+    try { Get-ItemProperty -LiteralPath $Key -ErrorAction Stop }
+    catch [Management.Automation.ItemNotFoundException] { return $null }
+}
+
+function Get-TaC9PremiumPackageFamily {
+    param([string]$FullName)
+    if ($FullName -notmatch '^([A-Za-z0-9.-]+)_[^_]+_[^_]+_[^_]*_([A-Za-z0-9]+)$') {
+        throw 'Windows returned an incomplete package identity.'
+    }
+    return ($Matches[1]+'_'+$Matches[2])
+}
+
+function Get-TaC9PremiumInteractiveAppxRows {
+    # Read both stores before returning any rows. Verify families across version and architecture changes.
+    $installed=@(Get-TaC9PremiumNativeAppxPackages)
+    $provisioned=@(Get-AppxProvisionedPackage -Online -ErrorAction Stop)
+    foreach ($package in $installed) {
+        $full=[string]$package.PackageFullName
+        if (!(Test-TaC9PremiumPackagePublisher $package.Name $full)) { continue }
+        [pscustomobject]@{Name=$package.Name; FullName=$full; Family=(Get-TaC9PremiumPackageFamily $full); Store='Installed'; Package=$package}
+    }
+    foreach ($package in $provisioned) {
+        $full=[string]$package.PackageName
+        $name=[string]$package.DisplayName
+        if ([string]::IsNullOrWhiteSpace($name) -or !$full.StartsWith($name+'_',[StringComparison]::OrdinalIgnoreCase)) {
+            throw 'Windows returned an incomplete provisioned package registration.'
+        }
+        if (!(Test-TaC9PremiumPackagePublisher $name $full)) { continue }
+        [pscustomobject]@{Name=$name; FullName=$full; Family=(Get-TaC9PremiumPackageFamily $full); Store='Provisioned'; Package=$package}
+    }
+}
+
+function Invoke-TaC9PremiumInteractiveRemoval {
+    param($App,[bool]$AllowXbox,[hashtable]$InventoryCache)
+    $result=[pscustomobject]@{Status='Unverified'; Detail=''; Identity=$null}
+    try {
+        if ((Get-TaC9ObjValue $App 'Source' 'Appx') -eq 'Win32') {
+            $key=Get-TaC9ObjValue $App 'RegistryKey'
+            $copilotExe = Get-TaC9ObjValue $App 'CopilotUninstaller'
+            $registration=Get-TaC9PremiumDesktopRegistration $key
+            if ($null -eq $registration) {
+                if ($copilotExe -and (Test-Path -LiteralPath $copilotExe -PathType Leaf -ErrorAction Stop)) {
+                    $result.Detail='The uninstall entry disappeared while the registered Microsoft Copilot program is still on disk.'
+                    return $result
+                }
+                $result.Status='Already absent'
+                $result.Detail='The selected uninstall registration was already absent.'
+                return $result
+            }
+            foreach ($field in @('DisplayName','UninstallString','QuietUninstallString')) {
+                if ((Get-TaC9ObjValue $App $field) -cne (Get-TaC9ObjValue $registration $field)) {
+                    $result.Detail='The selected uninstall registration changed. Refresh the app list.'
+                    return $result
+                }
+            }
+            if ($copilotExe) {
+                $checked = Get-TaC9PremiumUnifiedCopilotApp -DesktopApps @($App)
+                if (!$checked -or $checked.CopilotUninstaller -ne $copilotExe) {
+                    $result.Detail='The Microsoft Copilot uninstall identity changed. Refresh the app list.'
+                    return $result
+                }
+            }
+            $identity=Get-TaC9BatchAppIdentity -App $App
+            $exitCode=$null
+            $InventoryCache.Clear()
+            $started=Remove-TaC9Win32App -App $App -DeepClean $false -ExitCode ([ref]$exitCode)
+            if ($exitCode -eq 1602) {
+                $result.Status='Canceled'; $result.Detail='The uninstaller reported cancellation (1602).'
+            } elseif ($exitCode -in @(1641,3010)) {
+                $result.Status='Restart required'; $result.Detail="The uninstaller returned $exitCode. Restart Windows and refresh the app list."
+            } elseif ($null -eq $exitCode -or !$started -or $exitCode -ne 0) {
+                $result.Status='Failed'
+                $result.Detail=if ($null -eq $exitCode) {'The uninstaller did not return an exit code.'} else {"The uninstaller returned exit code $exitCode."}
+            } elseif ($null -ne (Get-TaC9PremiumDesktopRegistration $key)) {
+                $result.Status='Still installed'; $result.Detail='The exact desktop uninstall registration is still present.'
+            } elseif ($copilotExe -and (Test-Path -LiteralPath $copilotExe -PathType Leaf -ErrorAction Stop)) {
+                $result.Detail='The Windows uninstall registration disappeared, but the registered Copilot uninstaller is still on disk. Refresh after Windows finishes.'
+            } else {
+                $result.Status='Removed'; $result.Detail='Verified that the selected uninstall registration disappeared.'; $result.Identity=$identity
+            }
+            return $result
+        }
+
+        if (!$InventoryCache.ContainsKey('Rows')) { $InventoryCache.Rows=@(Get-TaC9PremiumInteractiveAppxRows) }
+        $patterns=Get-TaC9PatternArray $App.Patterns
+        $full=Get-TaC9ObjValue $App 'PackageFullName'
+        $selectedFamily=if ($full) { Get-TaC9PremiumPackageFamily $full }
+        $before=@($InventoryCache.Rows | Where-Object {
+            (!$selectedFamily -or $_.Family -eq $selectedFamily) -and
+                (Test-TaC9PackageMatch -Name $_.Name -PackageFullName $_.FullName -Patterns $patterns)
+        })
+        if (!$before.Count) {
+            $result.Status='Already absent'; $result.Detail='Both Windows package inventories were checked before removal.'
+            return $result
+        }
+        $protected=(Get-TaC9ObjValue $App 'Risk') -eq 'Protected'
+        foreach ($row in $before) {
+            $packageApp=[pscustomobject]@{DisplayName=$row.Name; Patterns=@($row.Name); Risk=''; Category=''; Source='Appx'}
+            if (($row.Store -eq 'Installed' -and ($row.Package.NonRemovable -or $row.Package.IsFramework)) -or
+                (!$protected -and (Test-TaC9ProtectedAppxPackageName -Name $row.Name)) -or
+                (!$AllowXbox -and (Test-TaC9PremiumXboxApp $packageApp))) {
+                $result.Status='Skipped'; $result.Detail='The selected package matches a protected or unapproved component.'
+                return $result
+            }
+        }
+        $target=$App.PSObject.Copy()
+        $target | Add-Member -NotePropertyName Patterns -NotePropertyValue @($before.Name | Sort-Object -Unique) -Force
+        $installed=@($before | Where-Object Store -eq Installed | ForEach-Object { $_.Package } | Sort-Object IsBundle -Descending)
+        $provisioned=@($before | Where-Object Store -eq Provisioned | ForEach-Object { $_.Package })
+        $target | Add-Member -NotePropertyName VerifiedInstalledPackages -NotePropertyValue $installed -Force
+        $target | Add-Member -NotePropertyName VerifiedProvisionedPackages -NotePropertyValue $provisioned -Force
+        $identity=Get-TaC9BatchAppIdentity -App $target
+        $InventoryCache.Clear()
+        $didRemove=if ($protected) { Remove-TaC9PremiumProtectedAppxPackage -App $target } else { Remove-TaC9AppxPackage -App $target -DeepClean $false }
+        $InventoryCache.Rows=@(Get-TaC9PremiumInteractiveAppxRows)
+        $families=@($before.Family | Sort-Object -Unique)
+        $remaining=@($InventoryCache.Rows | Where-Object { $_.Family -in $families })
+        if ($remaining.Count) {
+            $stores=@($remaining | ForEach-Object { $_.Store.ToLowerInvariant() } | Sort-Object -Unique) -join ' and '
+            $result.Status=if ($didRemove) { 'Incomplete' } else { 'Still installed' }
+            $result.Detail="Windows still lists matching registrations in the $stores inventory."
+            Write-TaC9Log ('Premium uninstall failed to remove an app that was present at live recheck: '+$App.DisplayName)
+        } elseif ($didRemove) {
+            $result.Status='Removed'; $result.Detail='Verified removal from installed and provisioned inventories.'; $result.Identity=$identity
+        } else {
+            $result.Detail='The registrations disappeared, but the remover did not report a successful operation.'
+        }
+    } catch {
+        $result.Detail='Windows could not verify the uninstall. '+$_.Exception.Message
+        Write-TaC9Log ('Premium uninstall verification failed: '+$_.Exception.Message)
+    }
+    return $result
 }
 
 function Get-TaC9PremiumPersonalAppInventory {
@@ -3848,10 +4090,12 @@ function Get-TaC9PremiumPersonalAppInventory {
     # Require both sources to succeed. An inaccessible package store is not an empty store.
     $packages=@{}
     foreach ($package in @(Get-AppxProvisionedPackage -Online -ErrorAction Stop)) {
+        if (!(Test-TaC9PremiumPackagePublisher $package.DisplayName $package.PackageName)) { continue }
         $packages[[string]$package.DisplayName]=$true
     }
     foreach ($package in @(Get-TaC9PremiumNativeAppxPackages)) {
         $name=[string]$package.Name
+        if (!(Test-TaC9PremiumPackagePublisher $name $package.PackageFullName)) { continue }
         if ($null -ne $InstalledRows) {
             if (!$InstalledRows.ContainsKey($name)) { $InstalledRows[$name]=[Collections.Generic.List[object]]::new() }
             $InstalledRows[$name].Add($package)
@@ -3882,7 +4126,7 @@ function Invoke-TaC9PremiumPersonalDebloat {
         foreach ($name in $installed.Keys) {
             if (-not $installed[$name] -or $name -notmatch '^[A-Za-z0-9][A-Za-z0-9.-]{2,49}$' -or $selected.ContainsKey($name)) { continue }
             if (-not (Test-TaC9PackageMatch -Name $name -PackageFullName $name -Patterns $patterns) -or (Test-TaC9ProtectedAppxPackageName $name)) { continue }
-            # Resolve broad catalog patterns into exact installed identities before uninstalling.
+            # Carry this exact installed identity into both removal and verification.
             $target=[pscustomobject]@{ Source='Appx'; DisplayName=$app.DisplayName; Risk=$app.Risk; Category=$app.Category; Patterns=@($name); VerifiedInstalledPackages=@() }
             if ($rows.ContainsKey($name)) { $target.VerifiedInstalledPackages=$rows[$name].ToArray() }
             if (-not (Test-TaC9PremiumXboxApp $target)) { $selected[$name]=$target }
@@ -3906,7 +4150,7 @@ function Invoke-TaC9PremiumPersonalDebloat {
         }
         if ($parents.ContainsKey($name)) {
             # Removing a bundle also removes its child registrations. Only pass actual remaining main packages to the remover.
-            $remaining=@(Get-TaC9PremiumNativeAppxPackages | Where-Object Name -eq $name)
+            $remaining=@(Get-TaC9PremiumNativeAppxPackages | Where-Object { $_.Name -eq $name -and (Test-TaC9PremiumPackagePublisher $_.Name $_.PackageFullName) })
             if (@($remaining | Where-Object { $_.NonRemovable -or $_.IsFramework }).Count) { continue }
             $app.VerifiedInstalledPackages=@($remaining | Where-Object { !$_.IsBundle })
         }
@@ -3923,9 +4167,659 @@ function Invoke-TaC9PremiumPersonalDebloat {
             else { $absent+=$name }
         }
     }
-    $message=if (-not $names.Count) { 'Recommended Debloat: no eligible apps were installed.' }
-        else { 'Recommended Debloat: {0} package(s) removed, {1} already absent, {2} still present.' -f $removed.Count,$absent.Count,$failed.Count }
+    $copilot = Get-TaC9PremiumUnifiedCopilotApp
+    $desktopNote = ''
+    if ($null -ne $copilot) {
+        $label = 'Microsoft unified Copilot (desktop)'
+        Write-TaC9PremiumChildProgress 84 'Recommended Debloat' ('Removing '+$label)
+        $desktopResult = Invoke-TaC9PremiumInteractiveRemoval -App $copilot -AllowXbox $false -InventoryCache @{}
+        switch ($desktopResult.Status) {
+            'Removed' { $removed += $label }
+            'Already absent' { $absent += $label }
+            default { $failed += $label; $desktopNote = ' '+$desktopResult.Status+': '+$desktopResult.Detail }
+        }
+        Clear-TaC9PremiumDebloatCache
+    }
+    $message=if (-not $names.Count -and $null -eq $copilot) { 'Recommended Debloat: no eligible apps were installed.' }
+        else { ('Recommended Debloat: {0} removed, {1} already absent, {2} still present or unverified.' -f $removed.Count,$absent.Count,$failed.Count)+$desktopNote }
     return [pscustomobject]@{ success=($failed.Count -eq 0); message=$message; removed=$removed.Count; removedNames=$removed; alreadyAbsentNames=$absent; failedNames=$failed }
+}
+
+function Initialize-TaC9CleanupFileAccess {
+    if ('TaC9CleanupV1.FileAccess' -as [type]) { return }
+    Add-Type -TypeDefinition @'
+using System;
+using System.IO;
+using System.Text;
+using System.ComponentModel;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using Microsoft.Win32.SafeHandles;
+namespace TaC9CleanupV1 {
+ public sealed class Entry { public string Identity; public string Path; public long Length; public long Created; public long Modified; public bool Directory; }
+ public sealed class TempResult {
+  public long DeletedFiles, DeletedDirectories, DeletedBytes, LockedFiles, AccessDeniedItems, ProtectedItems, LinkedItems, NonemptyDirectories, FailedFiles;
+  public List<string> Details = new List<string>();
+  public void Note(string path,string reason) { if(Details.Count<10) Details.Add(path+" - "+reason); }
+ }
+ public static class FileAccess {
+  [StructLayout(LayoutKind.Sequential)] struct Info { public uint Attributes; public System.Runtime.InteropServices.ComTypes.FILETIME Creation; public System.Runtime.InteropServices.ComTypes.FILETIME Access; public System.Runtime.InteropServices.ComTypes.FILETIME Write; public uint Volume; public uint SizeHigh; public uint SizeLow; public uint Links; public uint IndexHigh; public uint IndexLow; }
+  [StructLayout(LayoutKind.Sequential)] struct Disposition { public int Delete; }
+  [StructLayout(LayoutKind.Sequential)] struct DispositionEx { public uint Flags; }
+  [DllImport("kernel32.dll", CharSet=CharSet.Unicode, SetLastError=true)] static extern SafeFileHandle CreateFile(string name,uint access,uint share,IntPtr security,uint creation,uint flags,IntPtr template);
+  [DllImport("kernel32.dll", SetLastError=true)] static extern bool GetFileInformationByHandle(SafeFileHandle handle,out Info info);
+  [DllImport("kernel32.dll", CharSet=CharSet.Unicode, SetLastError=true)] static extern uint GetFinalPathNameByHandle(SafeFileHandle handle,StringBuilder path,uint length,uint flags);
+  [DllImport("kernel32.dll", CharSet=CharSet.Unicode, SetLastError=true)] static extern uint GetLongPathName(string path,StringBuilder expanded,uint length);
+  [DllImport("kernel32.dll", SetLastError=true)] static extern bool SetFileInformationByHandle(SafeFileHandle handle,int kind,ref Disposition data,uint length);
+  [DllImport("kernel32.dll", SetLastError=true)] static extern bool SetFileInformationByHandle(SafeFileHandle handle,int kind,ref DispositionEx data,uint length);
+  static long Time(System.Runtime.InteropServices.ComTypes.FILETIME t) { return ((long)(uint)t.dwHighDateTime << 32) | (uint)t.dwLowDateTime; }
+  static Entry Read(SafeFileHandle handle,string path,bool canonical=false) {
+   Info info; if (!GetFileInformationByHandle(handle,out info)) throw new Win32Exception(Marshal.GetLastWin32Error());
+   if ((info.Attributes & 0x400)!=0) throw new IOException("Reparse points are excluded.");
+   var final=new StringBuilder(512); uint n=GetFinalPathNameByHandle(handle,final,(uint)final.Capacity,0);
+   if(n>=final.Capacity && n<=32768) { final.EnsureCapacity((int)n+1); n=GetFinalPathNameByHandle(handle,final,(uint)final.Capacity,0); }
+   if(n==0 || n>=final.Capacity) throw new IOException("The opened file path could not be verified.");
+   string actual=final.ToString(); if(actual.StartsWith(@"\\?\")) actual=actual.Substring(4);
+   string expected=(canonical?path:Path.GetFullPath(path)).TrimEnd('\\');
+   if(!String.Equals(expected,actual,StringComparison.OrdinalIgnoreCase) && expected.IndexOf('~')>=0) {
+    // Expand an 8.3 spelling such as ADMINI~1. This changes short names only;
+    // a redirected parent still fails the exact final-name check below.
+    var longName=new StringBuilder(32768);
+    uint chars=GetLongPathName(@"\\?\"+expected,longName,(uint)longName.Capacity);
+    if(chars!=0 && chars<longName.Capacity && longName.ToString().StartsWith(@"\\?\")) expected=longName.ToString(4,(int)chars-4);
+   }
+   if(!String.Equals(expected,actual,StringComparison.OrdinalIgnoreCase)) throw new IOException("The file moved or its parent redirected.");
+   return new Entry { Path=actual,Identity=info.Volume.ToString("X8")+":"+info.IndexHigh.ToString("X8")+info.IndexLow.ToString("X8"),Length=((long)info.SizeHigh<<32)|info.SizeLow,Created=Time(info.Creation),Modified=Time(info.Write),Directory=(info.Attributes&0x10)!=0 };
+  }
+  static SafeFileHandle Open(string path,bool remove) {
+   // Delete handles deny write/delete sharing: validation and deletion operate on
+   // the same immutable object. In-use files fail safely rather than being forced.
+   var h=CreateFile(path,remove?0x10080u:0x80u,remove?1u:7u,IntPtr.Zero,3,0x02200000,IntPtr.Zero);
+   if(h.IsInvalid) { int error=Marshal.GetLastWin32Error(); h.Dispose(); throw new Win32Exception(error); } return h;
+  }
+  public static Entry Snapshot(string path) { using(var h=Open(path,false)) return Read(h,path); }
+  public static Entry SnapshotHandle(SafeFileHandle handle,string path) { return Read(handle,path); }
+  static void MarkForDeletion(SafeFileHandle handle) {
+   var d=new Disposition { Delete=1 }; if(SetFileInformationByHandle(handle,4,ref d,4)) return;
+   int error=Marshal.GetLastWin32Error(); if(error!=5) throw new Win32Exception(error);
+   Info info; if(!GetFileInformationByHandle(handle,out info)) throw new Win32Exception(Marshal.GetLastWin32Error());
+   if((info.Attributes & 1)==0) throw new Win32Exception(error);
+   // Retry only a read-only attribute failure, on the same verified DELETE
+   // handle. FileDispositionInfoEx=21, DELETE|IGNORE_READONLY_ATTRIBUTE=0x11.
+   // No POSIX semantics, attribute clearing or permission changes: in-use and
+   // nonempty items still fail, and unsupported systems retain the file.
+   var extended=new DispositionEx { Flags=0x11 };
+   if(!SetFileInformationByHandle(handle,21,ref extended,4)) throw new Win32Exception(Marshal.GetLastWin32Error());
+  }
+  public static void DeleteVerified(string path,string identity,long created,long modified,long length,string expectedHash) {
+   var h=CreateFile(path,0x80010080u,1u,IntPtr.Zero,3,0x02200000,IntPtr.Zero);
+   if(h.IsInvalid) { int error=Marshal.GetLastWin32Error(); h.Dispose(); throw new Win32Exception(error); }
+   using(h) {
+    var now=Read(h,path);
+    if(now.Directory || now.Identity!=identity || now.Created!=created || now.Modified!=modified || now.Length!=length) throw new IOException("The completed setup file changed since scanning.");
+    using(var stream=new FileStream(h,System.IO.FileAccess.Read))
+    using(var sha=System.Security.Cryptography.SHA256.Create()) {
+     string hash=BitConverter.ToString(sha.ComputeHash(stream)).Replace("-","");
+     if(!String.Equals(hash,expectedHash,StringComparison.OrdinalIgnoreCase)) throw new IOException("The completed setup checksum changed.");
+     MarkForDeletion(h);
+    }
+   }
+  }
+  public static void Delete(string path,string identity,long created,long modified,long length,bool directory) {
+   using(var h=Open(path,true)) {
+    var now=Read(h,path);
+    if(now.Identity!=identity || now.Created!=created || now.Directory!=directory || (!directory && (now.Modified!=modified || now.Length!=length))) throw new IOException("The item changed since the scan; scan again.");
+    // Both disposition forms refuse nonempty directories; never recursive.
+    MarkForDeletion(h);
+   }
+  }
+
+  [StructLayout(LayoutKind.Sequential,CharSet=CharSet.Unicode)]
+  struct FindData {
+   public uint Attributes;
+   public System.Runtime.InteropServices.ComTypes.FILETIME Creation,Access,Write;
+   public uint SizeHigh,SizeLow,Reserved0,Reserved1;
+   [MarshalAs(UnmanagedType.ByValTStr,SizeConst=260)] public string Name;
+   [MarshalAs(UnmanagedType.ByValTStr,SizeConst=14)] public string Alternate;
+  }
+  [DllImport("kernel32.dll",CharSet=CharSet.Unicode,SetLastError=true)] static extern IntPtr FindFirstFile(string path,out FindData data);
+  [DllImport("kernel32.dll",CharSet=CharSet.Unicode,SetLastError=true)] static extern bool FindNextFile(IntPtr find,out FindData data);
+  [DllImport("kernel32.dll")] static extern bool FindClose(IntPtr find);
+  static IEnumerable<FindData> TempChildren(string folder) {
+   FindData data;
+   var find=FindFirstFile(@"\\?\"+folder+@"\*",out data);
+   if(find==new IntPtr(-1)) {
+    int error=Marshal.GetLastWin32Error();
+    if(error==2) yield break;
+    throw new Win32Exception(error);
+   }
+   try {
+    do { if(data.Name!="." && data.Name!="..") yield return data; } while(FindNextFile(find,out data));
+    int error=Marshal.GetLastWin32Error();
+    if(error!=18) throw new Win32Exception(error);
+   } finally { FindClose(find); }
+  }
+  static SafeFileHandle TempOpen(string path,uint access,uint share) {
+   var h=CreateFile(@"\\?\"+path,access,share,IntPtr.Zero,3,0x02200000,IntPtr.Zero);
+   if(h.IsInvalid) { int error=Marshal.GetLastWin32Error(); h.Dispose(); throw new Win32Exception(error); }
+   return h;
+  }
+  static Entry TempRead(SafeFileHandle h,string path) {
+   // path is already a verified absolute root plus leaf names from FindNextFile.
+   // Avoid .NET Framework's MAX_PATH normalization for these native paths.
+   return Read(h,path,true);
+  }
+  static void TempFailure(TempResult result,string path,Exception exception) {
+   var native=exception as Win32Exception;
+   switch(native==null ? 0 : native.NativeErrorCode) {
+    case 2: case 3: case 303: return; // Already gone or pending deletion.
+    case 32: case 33: result.LockedFiles++; break;
+    case 5: result.AccessDeniedItems++; break;
+    case 145: result.NonemptyDirectories++; break;
+    default: result.FailedFiles++; break;
+   }
+   result.Note(path,exception.Message);
+  }
+  sealed class TempFolder : IDisposable {
+   public string Path; public Entry Entry; public SafeFileHandle Pin; public IEnumerator<FindData> Children;
+   public TempFolder(string path) {
+    Path=path;
+    // Hold each ancestor against rename during traversal. No DELETE right is
+    // required to traverse a folder whose children can be removed.
+    Pin=TempOpen(path,0x80,3);
+    try {
+     Entry=TempRead(Pin,path);
+     if(!Entry.Directory) throw new IOException("The expected temporary folder is no longer a directory.");
+     Children=TempChildren(path).GetEnumerator();
+    } catch { Pin.Dispose(); throw; }
+   }
+   public void Dispose() { try { Children.Dispose(); } finally { Pin.Dispose(); } }
+  }
+  // Operating-system sharing and ACLs decide whether an open file is deletable.
+  // Verify and delete the same handle, without modifying ACLs, attributes or links.
+  static void TempDelete(string path,Entry expectedFolder,TempResult result) {
+   // Keep the name from being moved out of the verified tree between checks.
+   using(var h=TempOpen(path,0x10080,3)) {
+    Entry live=TempRead(h,path);
+    if(expectedFolder==null ? live.Directory : !live.Directory || live.Identity!=expectedFolder.Identity || live.Created!=expectedFolder.Created)
+     throw new IOException("The temporary item was replaced during cleanup.");
+    MarkForDeletion(h);
+    if(live.Directory) result.DeletedDirectories++;
+    else { result.DeletedFiles++; result.DeletedBytes+=live.Length; }
+   }
+  }
+  static readonly System.Text.RegularExpressions.Regex tempWorkName=new System.Text.RegularExpressions.Regex(@"tac[-_ ]*9|protectedruntime|ps2exe",System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+  public static bool IsTempWorkName(string name) { return tempWorkName.IsMatch(name); }
+  public static TempResult CleanTemp(string root,string identity,long created,string[] protectedPaths) {
+   var result=new TempResult();
+   var folders=new Stack<TempFolder>();
+   try {
+    var top=new TempFolder(root); folders.Push(top);
+    if(top.Entry.Identity!=identity || top.Entry.Created!=created) throw new IOException("The Temp root changed since the preview. Scan again.");
+    while(folders.Count!=0) {
+     var folder=folders.Peek();
+     bool next=false;
+     try { next=folder.Children.MoveNext(); } catch(Exception error) { TempFailure(result,folder.Path,error); }
+     if(!next) {
+      folders.Pop().Dispose();
+      if(folders.Count!=0) {
+       try { TempDelete(folder.Path,folder.Entry,result); } catch(Exception error) { TempFailure(result,folder.Path,error); }
+      }
+      continue;
+     }
+     FindData child=folder.Children.Current;
+     string path=folder.Path+@"\"+child.Name;
+     bool protect=IsTempWorkName(child.Name);
+     foreach(string reserved in protectedPaths) {
+      if(path.Equals(reserved,StringComparison.OrdinalIgnoreCase) || path.StartsWith(reserved+@"\",StringComparison.OrdinalIgnoreCase)) { protect=true; break; }
+     }
+     if(protect) { result.ProtectedItems++; result.Note(path,"Protected Suite or running-process files."); continue; }
+     if((child.Attributes&0x400)!=0) { result.LinkedItems++; result.Note(path,"Reparse point retained."); continue; }
+     try {
+      if((child.Attributes&0x10)!=0) folders.Push(new TempFolder(path));
+      else TempDelete(path,null,result);
+     } catch(Exception error) { TempFailure(result,path,error); }
+    }
+   } finally { while(folders.Count!=0) folders.Pop().Dispose(); }
+   return result;
+  }
+ }
+}
+'@ -ErrorAction Stop | Out-Null
+}
+function Get-TaC9RpsRegistry {
+    param([string]$Path,[string]$Name)
+    try { $key=Get-Item -LiteralPath $Path -ErrorAction Stop }
+    catch [System.Management.Automation.ItemNotFoundException] { return [pscustomobject]@{ Exists=$false; Kind=''; Value=$null } }
+    try {
+        if ($key.GetValueNames() -notcontains $Name) { return [pscustomobject]@{ Exists=$false; Kind=''; Value=$null } }
+        [pscustomobject]@{ Exists=$true; Kind=[string]$key.GetValueKind($Name); Value=$key.GetValue($Name,$null,[Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames) }
+    }
+    finally { $key.Close() }
+}
+function Set-TaC9RpsRegistry {
+    param([string]$Path,[string]$Name,$State)
+    if ($State.Exists) {
+        if (-not (Test-Path -LiteralPath $Path)) { New-Item -Path $Path -Force -ErrorAction Stop | Out-Null }
+        $value=$State.Value
+        switch ([string]$State.Kind) {
+            'DWord' { $value=[int]$value }
+            'QWord' { $value=[long]$value }
+            'Binary' { $value=[byte[]]@($value) }
+            'MultiString' { $value=[string[]]@($value) }
+            default { $value=[string]$value }
+        }
+        New-ItemProperty -LiteralPath $Path -Name $Name -Value $value -PropertyType $State.Kind -Force -ErrorAction Stop | Out-Null
+    } else {
+        $current=Get-TaC9RpsRegistry $Path $Name
+        if ($current.Exists) { Remove-ItemProperty -LiteralPath $Path -Name $Name -ErrorAction Stop }
+    }
+    $after=Get-TaC9RpsRegistry $Path $Name
+    if (($after | ConvertTo-Json -Compress -Depth 8) -ne ($State | ConvertTo-Json -Compress -Depth 8)) { throw "Registry verification failed: $Path\$Name" }
+}
+function Get-TaC9RpsPlatform {
+    $path='HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
+    $build=0; $revision=0
+    $buildValue=Get-TaC9RpsRegistry $path 'CurrentBuildNumber'
+    $revisionValue=Get-TaC9RpsRegistry $path 'UBR'
+    $edition=[string](Get-TaC9RpsRegistry $path 'EditionID').Value
+    $installation=[string](Get-TaC9RpsRegistry $path 'InstallationType').Value
+    $known=[int]::TryParse([string]$buildValue.Value,[ref]$build) -and $build -ge 10240 -and $installation -eq 'Client' -and $edition -notmatch '^Server'
+    if ($revisionValue.Exists) { $null=[int]::TryParse([string]$revisionValue.Value,[ref]$revision) }
+    [pscustomobject]@{ KnownWindows=[bool]$known; Build=$build; Revision=$revision; Edition=$edition }
+}
+function Get-TaC9RpsAiVisibility {
+    param($Before)
+    if (!$Before.Exists -or [string]::IsNullOrWhiteSpace($Before.Value)) { return 'hide:aicomponents' }
+    if ($Before.Kind -ne 'String' -or $Before.Value -notmatch '^(hide|showonly):(.*)$') { throw 'Windows has an unrecognized Settings visibility policy.' }
+    $mode=$Matches[1]; $pages=@($Matches[2] -split ';' | Where-Object { $_ -and $_ -ne 'aicomponents' })
+    if ($mode -eq 'hide') { return ('hide:'+(($pages+@('aicomponents')) -join ';')) }
+    if (!$pages.Count) { throw 'The existing policy only allows the AI page. Its restrictions were preserved.' }
+    return ('showonly:'+($pages -join ';'))
+}
+# Premium post-uninstall review. The retained engine supplies discovery hints only.
+function Get-TaC9PremiumLeftoverInventory {
+    $roots = @('HKLM:\SOFTWARE', 'HKLM:\SOFTWARE\WOW6432Node', 'HKCU:\Software', 'HKCU:\Software\WOW6432Node')
+    foreach ($hive in Get-ChildItem -LiteralPath 'Registry::HKEY_USERS' -ErrorAction Stop) {
+        if ($hive.PSChildName -match '^S-1-(5-21|12-1)-[\d-]+$') {
+            $roots += ($hive.PSPath + '\Software'), ($hive.PSPath + '\Software\WOW6432Node')
+        }
+    }
+    foreach ($root in $roots) {
+        $uninstall = $root + '\Microsoft\Windows\CurrentVersion\Uninstall'
+        if (-not (Test-Path -LiteralPath $uninstall -ErrorAction Stop)) { continue }
+        foreach ($key in Get-ChildItem -LiteralPath $uninstall -ErrorAction Stop) {
+            $entry = Get-ItemProperty -LiteralPath $key.PSPath -ErrorAction Stop
+            $install = Resolve-TaC9CleanupPath -Path (Get-TaC9ObjValue $entry 'InstallLocation')
+            $locations = @(
+                $install
+                $icon = ((Get-TaC9ObjValue $entry 'DisplayIcon') -replace ',\s*-?\d+\s*$', '').Trim('"')
+                Resolve-TaC9CleanupPath -Path $icon
+                foreach ($property in 'QuietUninstallString','UninstallString') {
+                    Get-TaC9CommandExecutable -CommandLine (Get-TaC9ObjValue $entry $property)
+                }
+            ) | Where-Object { $_ }
+            [pscustomobject]@{ Name=(Get-TaC9ObjValue $entry 'DisplayName'); Key=$key.PSPath; Install=$install; Paths=@($locations) }
+        }
+    }
+}
+
+function Get-TaC9PremiumLeftoverRoots {
+    $install = @($env:ProgramFiles, ${env:ProgramFiles(x86)}, (Join-Path $env:LOCALAPPDATA 'Programs'))
+    $data = @($env:LOCALAPPDATA, $env:APPDATA, (Join-Path $env:USERPROFILE 'AppData\LocalLow'), $env:ProgramData)
+    $shortcuts = @(
+        foreach ($special in 'DesktopDirectory','CommonDesktopDirectory','Programs','CommonPrograms') {
+            [Environment]::GetFolderPath([Environment+SpecialFolder]$special)
+        }
+        Join-Path $env:USERPROFILE 'OneDrive\Desktop'
+    )
+    [pscustomobject]@{ Install=$install; Data=$data; Shortcuts=$shortcuts }
+}
+
+function Test-TaC9PremiumProductPath {
+    param([string]$Path, [string[]]$Roots, $Owner)
+    $leaf = [IO.Path]::GetFileName($Path)
+    if ($leaf -ine $Owner.Name) { return $false }
+    $parent = [IO.Path]::GetDirectoryName($Path)
+    foreach ($root in $Roots) {
+        if ([string]::IsNullOrWhiteSpace($root)) { continue }
+        if ($parent -ieq $root) { return $true }
+        if ($parent -and [IO.Path]::GetDirectoryName($parent) -ieq $root -and
+            [IO.Path]::GetFileName($parent) -in @($Owner.Publisher, $Owner.Vendor)) { return $true }
+    }
+    return $false
+}
+
+function Get-TaC9PremiumLeftoverOwner {
+    param($Identity, $Roots)
+    # Loose AppX name matches cannot establish ownership outside OS-managed package storage.
+    if ($Identity.Source -ne 'Win32' -or -not $Identity.RegistryKey) { return }
+    $name = ([string]$Identity.DisplayName).Trim()
+    $publisher = ([string]$Identity.Publisher).Trim()
+    $vendor = ($publisher -replace '(?i)(?:[,\s]+(?:incorporated|inc|llc|ltd|corporation|corp|company|co)\.?)+$', '').Trim()
+    $install = Resolve-TaC9CleanupPath -Path (Get-TaC9ObjValue $Identity.App 'InstallLocation')
+    if (-not $install -or -not $publisher -or -not $name -or $name.IndexOfAny([IO.Path]::GetInvalidFileNameChars()) -ge 0) { return }
+    $common = 'app apps application applications bin cache client common components core data desktop documents editor files framework game games helper install installer launcher logs manager media microsoft package packages player plugins program programs runtime sdk service services settings shared software suite support system temp tool tools uninstall update updater utilities utility windows x64 x86 pro lite beta'
+    $vendorWords = @($publisher -split '[^\p{L}\p{N}]+')
+    $distinct = @($name -split '[^\p{L}\p{N}]+' | Where-Object {
+        $_.Length -ge 2 -and $_ -match '\p{L}' -and $_ -notin ($common -split ' ') -and $_ -notin $vendorWords
+    })
+    if ($distinct.Count -eq 0 -or $name -in @($vendor,$publisher) -or (Test-TaC9ProtectedCleanupPath $install)) { return }
+    $owner = [pscustomobject]@{ Name=$name; Publisher=$publisher; Vendor=$vendor; Install=$install; Key=[string]$Identity.RegistryKey }
+    if (Test-TaC9PremiumProductPath -Path $install -Roots $Roots.Install -Owner $owner) { return $owner }
+}
+
+function Get-TaC9PremiumShortcutTarget {
+    param([string]$Path)
+    $shell = New-Object -ComObject WScript.Shell -ErrorAction Stop
+    $shortcut = $null
+    try {
+        $shortcut = $shell.CreateShortcut($Path)
+        return (Resolve-TaC9CleanupPath -Path $shortcut.TargetPath)
+    } finally {
+        if ($null -ne $shortcut) { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($shortcut) }
+        [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($shell)
+    }
+}
+
+function Test-TaC9PremiumLeftoverOwnership {
+    param($Candidate, $Owner, $Roots, [object[]]$Inventory)
+    if (-not (Test-TaC9UserSafeCleanupCandidate $Candidate) -or $Owner.Name -notin @($Candidate.AppNames)) { return $false }
+    $target = Resolve-TaC9CleanupPath -Path $Candidate.Target
+    if (-not $target -or $target -ine $Candidate.Target) { return $false }
+    $dataFolder = $false
+    switch ($Candidate.Kind) {
+        'Folder' {
+            $dataFolder = Test-TaC9PremiumProductPath -Path $target -Roots $Roots.Data -Owner $Owner
+            if ($target -ine $Owner.Install -and -not $dataFolder) { return $false }
+        }
+        'File' {
+            if ([IO.Path]::GetDirectoryName($target) -ine $Owner.Install) { return $false }
+        }
+        'Shortcut' {
+            if ([IO.Path]::GetExtension($target) -ine '.lnk') { return $false }
+            if (-not @($Roots.Shortcuts | Where-Object { $_ -and (Test-TaC9CleanupPathUnder $target $_) }).Count) { return $false }
+            $exe = Get-TaC9PremiumShortcutTarget $target
+            if (-not $exe -or [IO.Path]::GetExtension($exe) -ine '.exe' -or -not (Test-TaC9CleanupPathUnder $exe $Owner.Install)) { return $false }
+            if ((Resolve-TaC9CleanupPath $Candidate.Details) -ine $exe) { return $false }
+        }
+        default { return $false }
+    }
+    foreach ($peer in $Inventory) {
+        if ($peer.Key -eq $Owner.Key -or $peer.Name -eq $Owner.Name) { return $false }
+        # A surviving edition may share the family's data or use an unrecorded install directory.
+        $edition = $peer.Name -and (
+            $peer.Name -match ('^' + [regex]::Escape($Owner.Name) + '[\s._(-]') -or
+            $Owner.Name -match ('^' + [regex]::Escape($peer.Name) + '[\s._(-]')
+        )
+        if ($edition -and ($dataFolder -or -not $peer.Install)) { return $false }
+        foreach ($path in $peer.Paths) {
+            if ((Test-TaC9CleanupPathUnder $path $Owner.Install) -or (Test-TaC9CleanupPathUnder $Owner.Install $path) -or
+                (Test-TaC9CleanupPathUnder $path $target) -or (Test-TaC9CleanupPathUnder $target $path)) { return $false }
+        }
+    }
+    return $true
+}
+
+function Get-TaC9PremiumLeftoverSnapshot {
+    param([string]$Target, [string]$Kind)
+    Initialize-TaC9CleanupFileAccess
+    $ancestor = [IO.Directory]::GetParent($Target)
+    while ($null -ne $ancestor -and $null -ne $ancestor.Parent) {
+        if (([IO.File]::GetAttributes($ancestor.FullName) -band [IO.FileAttributes]::ReparsePoint) -ne 0) { throw 'A parent directory is linked.' }
+        $ancestor = $ancestor.Parent
+    }
+    $pending = New-Object 'Collections.Generic.Stack[string]'
+    $entries = New-Object 'Collections.Generic.SortedDictionary[string,object]' ([StringComparer]::Ordinal)
+    $pending.Push($Target)
+    while ($pending.Count) {
+        $path = $pending.Pop()
+        # Snapshot opens with OPEN_REPARSE_POINT, verifies the final OS path and records the file ID.
+        $item = [TaC9CleanupV1.FileAccess]::Snapshot($path)
+        if ($path -eq $Target -and $item.Directory -ne ($Kind -eq 'Folder')) { throw 'The item type changed after review.' }
+        $entries.Add($item.Path, $item)
+        if ($item.Directory) {
+            foreach ($child in [IO.Directory]::EnumerateFileSystemEntries($item.Path)) { $pending.Push($child) }
+        }
+    }
+    $sha = [Security.Cryptography.SHA256]::Create()
+    $stream = New-Object Security.Cryptography.CryptoStream ([IO.Stream]::Null, $sha, [Security.Cryptography.CryptoStreamMode]::Write)
+    $writer = New-Object IO.BinaryWriter $stream
+    try {
+        foreach ($item in $entries.Values) {
+            $writer.Write([string]$item.Path)
+            $writer.Write([string]$item.Identity)
+            $writer.Write([int64]$item.Created)
+            $writer.Write([int64]$item.Modified)
+            $writer.Write([int64]$item.Length)
+            $writer.Write([bool]$item.Directory)
+        }
+        $writer.Flush()
+        $stream.FlushFinalBlock()
+        $signature = [BitConverter]::ToString($sha.Hash).Replace('-','')
+    } finally { $writer.Dispose(); $sha.Dispose() }
+    [pscustomobject]@{ Signature=$signature; Entries=$entries.Values }
+}
+
+function Get-TaC9PremiumLeftoverHints {
+    param([object[]]$Identities)
+    $roots = Get-TaC9PremiumLeftoverRoots
+    $eligible = @($Identities | Where-Object { Get-TaC9PremiumLeftoverOwner $_ $roots })
+    if (-not $eligible) { return }
+    # Retain each file hint until ownership is checked. A fuzzy publisher match can otherwise hide an exact child.
+    $hints = @{}
+    Get-TaC9BatchFileCandidates -Identities $eligible -CandidateMap $hints
+    $hints.Values
+}
+
+function Get-TaC9PremiumVerifiedLeftovers {
+    param([object[]]$Candidates, [object[]]$RemovedIdentities)
+    if (-not $Candidates -or -not $RemovedIdentities) { return }
+    try {
+        $roots = Get-TaC9PremiumLeftoverRoots
+        $owners = @(foreach ($identity in $RemovedIdentities) { Get-TaC9PremiumLeftoverOwner $identity $roots })
+        if (-not $owners) { return }
+        $live = @(Get-TaC9PremiumLeftoverInventory)
+    } catch { Write-TaC9Log 'Leftover review skipped because installed ownership could not be verified.'; return }
+    $acceptedFolders = New-Object 'Collections.Generic.List[string]'
+    foreach ($candidate in ($Candidates | Sort-Object { ([string]$_.Target).Length },Target)) {
+        try {
+            # A verified folder is reviewed and removed as one snapshot, including its descendants.
+            if (@($acceptedFolders | Where-Object { Test-TaC9CleanupPathUnder $candidate.Target $_ }).Count) { continue }
+            $matchesOwner = @($owners | Where-Object { Test-TaC9PremiumLeftoverOwnership $candidate $_ $roots $live })
+            if ($matchesOwner.Count -ne 1) { continue }
+            $snapshot = Get-TaC9PremiumLeftoverSnapshot $candidate.Target $candidate.Kind
+            $candidate | Add-Member -NotePropertyName PremiumOwner -NotePropertyValue $matchesOwner[0] -Force
+            $candidate | Add-Member -NotePropertyName PremiumSignature -NotePropertyValue $snapshot.Signature -Force
+            $candidate.AppNames = @($matchesOwner[0].Name)
+            $candidate.Reason = 'Verified against the removed application registration and current filesystem identity.'
+            if ($candidate.Kind -eq 'Folder') { $acceptedFolders.Add([string]$candidate.Target) }
+            $candidate
+        } catch { Write-TaC9Log 'An unverified leftover was excluded from review.' }
+    }
+}
+
+function Invoke-TaC9PremiumReviewedCleanup {
+    param([object[]]$Candidates)
+    $refused = 0; $removed = 0; $failed = 0
+    $results = New-Object 'Collections.Generic.List[object]'
+    $sessionDir = Join-Path $LogDir ('Advanced_Cleanup_' + [guid]::NewGuid().ToString('N'))
+    [void][IO.Directory]::CreateDirectory($sessionDir)
+    ConvertTo-Json -InputObject @($Candidates | Select-Object Kind,Target,AppNames,Confidence,Reason) -Depth 5 |
+        Set-Content -LiteralPath (Join-Path $sessionDir 'Cleanup_Manifest.json') -Encoding UTF8 -ErrorAction Stop
+    $roots = $null
+    foreach ($candidate in $Candidates) {
+        $status = 'Refused'; $errorText = ''
+        try {
+            if (-not (Test-TaC9UserSafeCleanupCandidate $candidate)) { throw 'Unsupported or protected candidate.' }
+            try { $null = Get-Item -LiteralPath $candidate.Target -Force -ErrorAction Stop }
+            catch [Management.Automation.ItemNotFoundException] { $status = 'Already absent' }
+            if ($status -ne 'Already absent') {
+                if (-not $candidate.PSObject.Properties['PremiumOwner'] -or -not $candidate.PSObject.Properties['PremiumSignature']) { throw 'The saved review lacks ownership evidence. Scan again.' }
+                if ($null -eq $roots) { $roots = Get-TaC9PremiumLeftoverRoots }
+                $proof = $candidate.PremiumOwner
+                $identity = [pscustomobject]@{ Source='Win32'; RegistryKey=$proof.Key; DisplayName=$proof.Name; Publisher=$proof.Publisher; App=[pscustomobject]@{ InstallLocation=$proof.Install } }
+                $owner = Get-TaC9PremiumLeftoverOwner $identity $roots
+                if (-not $owner -or -not (Test-TaC9PremiumLeftoverOwnership $candidate $owner $roots @())) { throw 'The saved ownership evidence could not be verified.' }
+                $snapshot = Get-TaC9PremiumLeftoverSnapshot $candidate.Target $candidate.Kind
+                if ($snapshot.Signature -cne $candidate.PremiumSignature) { throw 'The reviewed item or its contents changed.' }
+                $live = @(Get-TaC9PremiumLeftoverInventory)
+                if (-not (Test-TaC9PremiumLeftoverOwnership $candidate $owner $roots $live)) { throw 'A current registration or shortcut conflicts with the review.' }
+                # Each delete reopens the same file ID, verifies its type and final path, and refuses nonempty directories.
+                $status = 'Failed'
+                foreach ($item in ($snapshot.Entries | Sort-Object { $_.Path.Length } -Descending)) {
+                    [TaC9CleanupV1.FileAccess]::Delete($item.Path, $item.Identity, $item.Created, $item.Modified, $item.Length, $item.Directory)
+                }
+                $removed++; $status = 'Removed'
+            }
+        } catch {
+            $errorText = $_.Exception.Message
+            if ($status -eq 'Failed') { $failed++ } else { $refused++ }
+        }
+        $results.Add([pscustomobject]@{ Kind=$candidate.Kind; Target=$candidate.Target; ValueName=''; Status=$status; Error=$errorText })
+        Write-TaC9Log ("Reviewed leftover {0}: {1}" -f $status, $candidate.Target)
+    }
+    ConvertTo-Json -InputObject $results.ToArray() -Depth 5 | Set-Content -LiteralPath (Join-Path $sessionDir 'Cleanup_Results.json') -Encoding UTF8 -ErrorAction Stop
+    [pscustomobject]@{ Removed=$removed; Refused=$refused; Failed=$failed; Results=$results.ToArray(); SessionDir=$sessionDir }
+}
+
+function Test-TaC9PremiumClickToDoPolicy {
+    # Confirm the local machine policy mapping; some Windows releases do not ship it.
+    $path=Join-Path ([Environment]::GetFolderPath('Windows')) 'PolicyDefinitions\WindowsCopilot.admx'
+    try { $file=Get-Item -LiteralPath $path -ErrorAction Stop }
+    catch [Management.Automation.ItemNotFoundException] { return $false }
+    $document=[Xml.XmlDocument]::new()
+    $document.XmlResolver=$null
+    $document.Load($file.FullName)
+    foreach ($policy in $document.SelectNodes("//*[local-name()='policy' and @valueName='DisableClickToDo']")) {
+        if ($policy.GetAttribute('class') -in @('Machine','Both') -and
+            $policy.GetAttribute('key') -eq 'Software\Policies\Microsoft\Windows\WindowsAI') {
+            return $true
+        }
+    }
+    return $false
+}
+
+function Get-TaC9PremiumAiService {
+    try { Get-Service -Name WSAIFabricSvc -ErrorAction Stop }
+    catch {
+        if ($_.FullyQualifiedErrorId -like 'NoServiceFoundForGivenName,*') { return $null }
+        throw
+    }
+}
+
+function Get-TaC9PremiumAiSettings {
+    $ai='HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsAI'
+    $paint='HKLM:\Software\Microsoft\Windows\CurrentVersion\Policies\Paint'
+    $copilot='Software\Policies\Microsoft\Windows\WindowsCopilot'
+    @(
+        [pscustomobject]@{DisplayName='Recall snapshot saving'; Rule='Recall'; Path=$ai; Name='DisableAIDataAnalysis'}
+        [pscustomobject]@{DisplayName='Notepad AI features'; Rule='Notepad'; Path='HKLM:\SOFTWARE\Policies\WindowsNotepad'; Name='DisableAIFeatures'}
+        [pscustomobject]@{DisplayName='Legacy Windows Copilot user policy'; Rule='CopilotUser'; Path=('HKCU:\'+$copilot); Name='TurnOffWindowsCopilot'}
+        [pscustomobject]@{DisplayName='Legacy Windows Copilot machine policy'; Rule='CopilotMachine'; Path=('HKLM:\'+$copilot); Name='TurnOffWindowsCopilot'}
+        [pscustomobject]@{DisplayName='Windows AI Fabric service'; Rule='Service'}
+        [pscustomobject]@{DisplayName='Windows AI components Settings page'; Rule='Visibility'; Path='HKLM:\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer'; Name='SettingsPageVisibility'}
+        [pscustomobject]@{DisplayName='Paint Cocreator'; Rule='Paint'; Path=$paint; Name='DisableCocreator'}
+        [pscustomobject]@{DisplayName='Paint Image Creator'; Rule='Paint'; Path=$paint; Name='DisableImageCreator'}
+        [pscustomobject]@{DisplayName='Paint Generative Fill'; Rule='Paint'; Path=$paint; Name='DisableGenerativeFill'}
+        [pscustomobject]@{DisplayName='Click to Do'; Rule='ClickToDo'; Path=$ai; Name='DisableClickToDo'}
+    )
+}
+
+function Get-TaC9PremiumAiSkipReason {
+    param($Setting,$Platform)
+    if (!$Platform.KnownWindows) { return 'This setting requires a supported Windows client.' }
+    $build=[int]$Platform.Build
+    $revision=[int]$Platform.Revision
+    $policyEdition=$Platform.Edition -match '^(Enterprise|EnterpriseS|EnterpriseG|EnterpriseGN|EnterpriseSN|EnterpriseN|Education|EducationN|IoTEnterprise|IoTEnterpriseS|IoTEnterpriseK|Professional|ProfessionalN|ProfessionalEducation|ProfessionalEducationN|ProfessionalWorkstation|ProfessionalWorkstationN)$'
+    switch ($Setting.Rule) {
+        'CopilotMachine' { return 'Microsoft defines this legacy policy for the current user only.' }
+        'CopilotUser' {
+            $supported=($build -in @(19044,19045) -and $revision -ge 3758) -or ($build -eq 22621 -and $revision -ge 2361) -or $build -ge 22631
+            if (!$policyEdition -or !$supported) { return 'The legacy Copilot user policy is unsupported on this Windows build or edition.' }
+        }
+        'Recall' {
+            if (!$policyEdition -or $build -lt 26100 -or ($build -eq 26100 -and $revision -lt 3915)) {
+                return 'The Recall snapshot policy requires a supported edition and Windows 11 build 26100.3915 or later.'
+            }
+        }
+        'Paint' {
+            $supported=(($build -in @(22621,22631)) -and $revision -ge 4870) -or ($build -eq 26100 -and $revision -ge 3360) -or $build -gt 26100
+            if (!$policyEdition -or !$supported) { return 'This Paint policy is unsupported on this Windows build or edition.' }
+        }
+        'Notepad' {
+            if ($build -lt 22621) { return 'Notepad AI policy requires Windows 11 version 22H2 or later.' }
+            $packages=@(Get-TaC9PremiumNativeAppxPackages | Where-Object { $_.Name -eq 'Microsoft.WindowsNotepad' -and $_.PackageFullName -like '*_8wekyb3d8bbwe' -and !$_.IsFramework })
+            if (!$packages.Count) { return 'A Microsoft Notepad package is not registered.' }
+            $versions=@($packages | ForEach-Object { [version]($_.PackageFullName.Split('_')[1]) })
+            if (!@($versions | Where-Object { $_ -ge [version]'11.2503.16.0' }).Count) { return 'The installed Notepad version predates AI policy support.' }
+        }
+        'Visibility' {
+            if ($build -lt 22000) { return 'The AI components Settings page is a Windows 11 target.' }
+        }
+        'ClickToDo' {
+            if (!$policyEdition -or $build -lt 22000 -or !(Test-TaC9PremiumClickToDoPolicy)) { return 'A supported local Click to Do machine policy was not found.' }
+        }
+    }
+    return ''
+}
+
+function Invoke-TaC9PremiumDebloatAiSettings {
+    $platformError=''
+    try { $platform=Get-TaC9RpsPlatform } catch { $platformError=$_.Exception.Message }
+    foreach ($setting in @(Get-TaC9PremiumAiSettings)) {
+        $result=[pscustomobject]@{displayName=$setting.DisplayName;status='Unverified';detail=''}
+        $phase='Unverified'
+        try {
+            if ($platformError) { throw ('Windows edition and build could not be read. '+$platformError) }
+            $reason=Get-TaC9PremiumAiSkipReason $setting $platform
+            if ($reason) {
+                $result.status='Skipped'
+                $result.detail=$reason
+            } elseif ($setting.Rule -eq 'Service') {
+                $service=Get-TaC9PremiumAiService
+                if ($null -eq $service) {
+                    $result.status='Skipped'; $result.detail='The Windows AI Fabric service is absent.'
+                } elseif ([string]$service.StartType -eq 'Disabled' -and [string]$service.Status -eq 'Stopped') {
+                    $result.status='Already set'; $result.detail='Verified that WSAIFabricSvc is disabled and stopped.'
+                } else {
+                    $phase='Failed'
+                    if ([string]$service.StartType -ne 'Disabled') { Set-Service -Name WSAIFabricSvc -StartupType Disabled -ErrorAction Stop }
+                    if ([string]$service.Status -ne 'Stopped') {
+                        Stop-Service -Name WSAIFabricSvc -NoWait -ErrorAction Stop
+                        $service.WaitForStatus([ServiceProcess.ServiceControllerStatus]::Stopped,[TimeSpan]::FromSeconds(20))
+                    }
+                    $phase='Unverified'
+                    $after=Get-TaC9PremiumAiService
+                    if ($null -eq $after -or [string]$after.StartType -ne 'Disabled' -or [string]$after.Status -ne 'Stopped') { throw 'The service did not verify as disabled and stopped.' }
+                    $result.status='Applied'; $result.detail='Verified that WSAIFabricSvc is disabled and stopped.'
+                }
+            } else {
+                $before=Get-TaC9RpsRegistry $setting.Path $setting.Name
+                $desired=[pscustomobject]@{Exists=$true;Kind='DWord';Value=1}
+                if ($setting.Rule -eq 'Visibility') {
+                    if ($before.Exists -and $before.Kind -ne 'String') { throw 'The existing Settings visibility value has an unexpected type and was preserved.' }
+                    $desired.Kind='String'
+                    $desired.Value=Get-TaC9RpsAiVisibility $before
+                }
+                if ($before.Exists -and $before.Kind -eq $desired.Kind -and $before.Value -ceq $desired.Value) {
+                    $result.status='Already set'
+                } else {
+                    $phase='Failed'
+                    Set-TaC9RpsRegistry $setting.Path $setting.Name $desired
+                    $phase='Unverified'
+                    $after=Get-TaC9RpsRegistry $setting.Path $setting.Name
+                    if (!$after.Exists -or $after.Kind -ne $desired.Kind -or $after.Value -cne $desired.Value) { throw 'The requested policy value did not verify.' }
+                    $result.status='Applied'
+                }
+                $result.detail=if ($setting.Rule -eq 'Visibility') { 'Verified the AI page restriction and preserved the other page settings.' } else { 'Verified the policy value '+$setting.Name+' = 1.' }
+            }
+        } catch {
+            $result.status=if ($_.Exception.Message -like 'Registry verification failed:*') { 'Unverified' } else { $phase }
+            $result.detail=$_.Exception.Message
+        }
+        $result
+    }
 }
 
 $script:TaC9PremiumSupportArea = 'Debloat'
@@ -3942,7 +4836,7 @@ if (-not [string]::IsNullOrWhiteSpace($premiumAction)) {
                 if ($includeOther -and $null -ne $request -and $null -ne $request.PSObject.Properties['includeProtected']) {
                     $includeProtected = [bool]$request.PSObject.Properties['includeProtected'].Value
                 }
-                $catalog = Get-TaC9PremiumDebloatCatalog -IncludeOther $includeOther -IncludeProtectedCatalog $includeProtected
+                $catalog = Get-TaC9PremiumDebloatCatalog -IncludeOther $includeOther -IncludeProtectedCatalog $includeProtected -ReadVerifiedPackages
                 $rows = @(foreach ($app in $catalog) {
                     $risk = Get-TaC9ObjValue $app 'Risk' 'Optional'
                     $source = Get-TaC9ObjValue $app 'Source' 'Appx'
@@ -3956,6 +4850,8 @@ if (-not [string]::IsNullOrWhiteSpace($premiumAction)) {
                         id = Get-TaC9PremiumDebloatId $app
                         displayName = Get-TaC9ObjValue $app 'DisplayName' 'Unknown application'
                         publisher = Get-TaC9ObjValue $app 'Publisher' $(if ($source -eq 'Appx') { 'Microsoft Store package' } else { 'Desktop application' })
+                        version = Get-TaC9ObjValue $app 'DisplayVersion'
+                        registration = Get-TaC9ObjValue $app 'RegistryKey'
                         category = Get-TaC9ObjValue $app 'Category' 'Other Apps'
                         risk = $risk
                         source = $source
@@ -3985,20 +4881,44 @@ if (-not [string]::IsNullOrWhiteSpace($premiumAction)) {
                 Write-TaC9PremiumResult $outcome.success $outcome.message $outcome $exitCode
             }
             'uninstall' {
-                $ids = @($request.ids | ForEach-Object { [string]$_ } | Select-Object -Unique)
-                $removeXbox = [bool]$request.removeXbox
-                $allowProtected = [bool]$request.allowProtected
-                $catalog = Get-TaC9PremiumDebloatCatalog -IncludeOther $true -IncludeProtectedCatalog $true -IncludeRecommended $true
+                $ids = @()
+                if ($request.PSObject.Properties['ids']) { $ids = @($request.ids | Where-Object { $_ } | ForEach-Object { [string]$_ } | Select-Object -Unique) }
+                $removeXbox = $request.PSObject.Properties['removeXbox'] -and $request.removeXbox -is [bool] -and $request.removeXbox
+                $allowProtected = $request.PSObject.Properties['allowProtected'] -and $request.allowProtected -is [bool] -and $request.allowProtected
+                $disableWindowsAi = $request.PSObject.Properties['disableWindowsAi'] -and $request.disableWindowsAi -is [bool] -and $request.disableWindowsAi
+                $catalog = @()
+                $catalogFailure = ''
+                if ($ids.Count -or $removeXbox) {
+                    try { $catalog = @(Get-TaC9PremiumDebloatCatalog -IncludeOther $true -IncludeProtectedCatalog $true -IncludeRecommended $true) }
+                    catch { $catalogFailure = 'Windows could not verify the application catalog. ' + $_.Exception.Message }
+                }
                 $selection = @{}
+                $knownIds = @{}
+                $inventoryCache = @{}
+                $xboxFailure = ''
+                if ($removeXbox) {
+                    if ($catalogFailure) { $xboxFailure = $catalogFailure }
+                    else {
+                        try { $inventoryCache.Rows = @(Get-TaC9PremiumInteractiveAppxRows) }
+                        catch { $xboxFailure = 'Windows could not verify the Xbox package inventory. ' + $_.Exception.Message }
+                    }
+                }
                 foreach ($app in $catalog) {
                     $id = Get-TaC9PremiumDebloatId $app
+                    $knownIds[$id] = $true
                     $xbox = Test-TaC9PremiumXboxApp $app
-                    $liveStatus = Get-TaC9AppStatus -App $app
-                    if (($ids -contains $id) -and -not $xbox -and $liveStatus -ne 'Not found') { $selection[$id] = $app }
-                    if ($removeXbox -and $xbox -and $liveStatus -ne 'Not found') { $selection[$id] = $app }
+                    if (($ids -contains $id) -and (!$xbox -or $removeXbox)) { $selection[$id] = $app }
+                    if ($removeXbox -and $xbox -and !$xboxFailure -and ($null -eq $request.PSObject.Properties['xboxIds'] -or @($request.xboxIds) -contains $id)) {
+                        $patterns = Get-TaC9PatternArray $app.Patterns
+                        if ((Get-TaC9ObjValue $app 'Source' 'Appx') -eq 'Win32' -or
+                            @($inventoryCache.Rows | Where-Object { Test-TaC9PackageMatch -Name $_.Name -PackageFullName $_.FullName -Patterns $patterns }).Count) {
+                            $selection[$id] = $app
+                        }
+                    }
                 }
                 $selected = @($selection.Values | Sort-Object DisplayName)
-                if ($selected.Count -lt 1) { throw 'None of the selected applications are currently installed. Refresh Debloat and select an installed row.' }
+                $unresolved = @($ids | Where-Object { !$knownIds.ContainsKey($_) })
+                if (!$selected.Count -and !$unresolved.Count -and !$disableWindowsAi -and !$xboxFailure) { throw 'Select an application or the Windows AI settings option.' }
                 $blocked = @($selected | Where-Object { (Get-TaC9ObjValue $_ 'Risk') -in @('Driver','Framework','System') })
                 if ($blocked.Count -gt 0) { throw 'One or more selected entries are a locked driver, framework, or Windows system package and cannot be removed.' }
                 $warningApps = @($selected | Where-Object { (Get-TaC9ObjValue $_ 'Risk') -eq 'Protected' })
@@ -4008,38 +4928,38 @@ if (-not [string]::IsNullOrWhiteSpace($premiumAction)) {
                 Write-TaC9PremiumChildProgress 6 'Removal choices verified' $(if ($removeXbox) { "Xbox removal approved: $xboxCount detected Xbox component(s) were added." } else { 'Xbox removal declined: all detected Xbox components remain installed.' })
                 if ($warningApps.Count -gt 0) { Write-TaC9Log ("Premium protected-app warning accepted for: " + (($warningApps | ForEach-Object { Get-TaC9ObjValue $_ 'DisplayName' }) -join ', ')) }
 
-                $identities = @($selected | ForEach-Object { Get-TaC9BatchAppIdentity -App $_ })
-                $removed = 0; $skipped = 0; $failed = 0; $index = 0
-                $removedNames = New-Object System.Collections.Generic.List[string]
-                $skippedNames = New-Object System.Collections.Generic.List[string]
-                $failedNames = New-Object System.Collections.Generic.List[string]
+                $removedIdentities = [Collections.Generic.List[object]]::new()
+                $results = [Collections.Generic.List[object]]::new()
+                if ($xboxFailure) { $results.Add([pscustomobject]@{id='';displayName='Xbox components';status='Unverified';detail=$xboxFailure}) }
+                foreach ($id in $unresolved) {
+                    $detail = if ($catalogFailure) { $catalogFailure } else { 'This selection no longer resolves to a catalog entry. Refresh the app list.' }
+                    $results.Add([pscustomobject]@{id=$id; displayName='Unavailable selection'; status='Unverified'; detail=$detail})
+                }
+                $index = 0
                 foreach ($app in $selected) {
                     $index++
                     $name = Get-TaC9ObjValue $app 'DisplayName' 'Application'
                     Write-TaC9PremiumChildProgress ([int](8 + (($index - 1) / [double]$selected.Count * 58))) 'Uninstalling selected applications' ("{0} of {1}: {2}" -f $index, $selected.Count, $name)
-                    try {
-                        $risk = Get-TaC9ObjValue $app 'Risk'
-                        $didRemove = if ($risk -eq 'Protected') { Remove-TaC9PremiumProtectedAppxPackage -App $app } else { Remove-TaC9AppxPackage -App $app -DeepClean $false }
-                        if ($didRemove) {
-                            $removed++
-                            $removedNames.Add($name) | Out-Null
-                        } else {
-                            $failed++
-                            $failedNames.Add($name) | Out-Null
-                            Write-TaC9Log ("Premium uninstall failed to remove an app that was present at live recheck: {0}" -f $name)
-                        }
-                    } catch {
-                        $failed++
-                        $failedNames.Add($name) | Out-Null
-                        Write-TaC9Log ("Premium uninstall failed for {0}: {1}" -f $name, $_.Exception.Message)
-                    }
+                    $outcome = Invoke-TaC9PremiumInteractiveRemoval -App $app -AllowXbox $removeXbox -InventoryCache $inventoryCache
+                    $results.Add([pscustomobject]@{id=(Get-TaC9PremiumDebloatId $app); displayName=$name; status=$outcome.Status; detail=$outcome.Detail})
+                    if ($outcome.Status -eq 'Removed') { $removedIdentities.Add($outcome.Identity) }
                 }
 
-                Write-TaC9PremiumChildProgress 70 'Scanning safe leftovers' 'Finding only high-confidence app-owned files, folders, and shortcuts.'
-                $discovered = @(Get-TaC9BatchCleanupCandidates -Identities $identities -SkipRegistry -SkipServices -SkipTasks)
-                $candidates = @($discovered | Where-Object { Test-TaC9UserSafeCleanupCandidate -Candidate $_ })
-                $sessionId = [guid]::NewGuid().ToString('N')
-                $sessionPath = Join-Path $LogDir ('PremiumCleanupSession_' + $sessionId + '.clixml')
+                $candidates = @()
+                $cleanupWarning = ''
+                if ($removedIdentities.Count) {
+                    Write-TaC9PremiumChildProgress 70 'Scanning safe leftovers' 'Checking app-owned files, folders, and shortcuts for verified removals.'
+                    try {
+                        $identities = $removedIdentities.ToArray()
+                        $discovered = @(Get-TaC9PremiumLeftoverHints -Identities $identities)
+                        $allowed = @($discovered | Where-Object { Test-TaC9UserSafeCleanupCandidate -Candidate $_ })
+                        $candidates = @(Get-TaC9PremiumVerifiedLeftovers -Candidates $allowed -RemovedIdentities $identities)
+                    } catch {
+                        $cleanupWarning = 'Leftover review was unavailable.'
+                        Write-TaC9Log ('Premium leftover discovery failed: ' + $_.Exception.Message)
+                    }
+                }
+                $sessionId = ''
                 $sessionRows = New-Object System.Collections.Generic.List[object]
                 $candidateRows = New-Object System.Collections.Generic.List[object]
                 $candidateIndex = 0
@@ -4057,24 +4977,60 @@ if (-not [string]::IsNullOrWhiteSpace($premiumAction)) {
                         selected=[bool]$candidate.DefaultSelected
                     }) | Out-Null
                 }
-                @($sessionRows.ToArray()) | Export-Clixml -LiteralPath $sessionPath -Depth 10 -Force
-                Refresh-TaC9PackageCache
+                if ($sessionRows.Count) {
+                    try {
+                        $sessionId = [guid]::NewGuid().ToString('N')
+                        $sessionPath = Join-Path $LogDir ('PremiumCleanupSession_' + $sessionId + '.clixml')
+                        $sessionRows.ToArray() | Export-Clixml -LiteralPath $sessionPath -Depth 10 -Force -ErrorAction Stop
+                    } catch {
+                        $sessionId = ''
+                        $candidateRows.Clear()
+                        $cleanupWarning = 'Leftover review could not be saved.'
+                        Write-TaC9Log ('Premium leftover session failed: ' + $_.Exception.Message)
+                    }
+                }
+                $aiResults = @()
+                if ($disableWindowsAi) {
+                    Write-TaC9PremiumChildProgress 88 'Applying Windows AI settings' 'Checking support and verifying each selected Windows policy and service setting.'
+                    try { $aiResults = @(Invoke-TaC9PremiumDebloatAiSettings) }
+                    catch { $aiResults = @([pscustomobject]@{displayName='Windows AI settings';status='Unverified';detail=$_.Exception.Message}) }
+                    if (!$aiResults.Count) { $aiResults = @([pscustomobject]@{displayName='Windows AI settings';status='Unverified';detail='The settings engine returned no verification results.'}) }
+                }
+                $aiChanged = @($aiResults | Where-Object status -eq 'Applied').Count
+                $aiAlreadySet = @($aiResults | Where-Object status -eq 'Already set').Count
+                $aiSkipped = @($aiResults | Where-Object status -eq 'Skipped').Count
+                $aiFailed = $aiResults.Count - $aiChanged - $aiAlreadySet - $aiSkipped
                 Clear-TaC9PremiumDebloatCache
-                Write-TaC9PremiumResult ($failed -eq 0) ("Processed {0} app(s): {1} removed, {2} already absent, {3} failed." -f $selected.Count, $removed, $skipped, $failed) ([pscustomobject]@{
-                    processed=$selected.Count
-                    removed=$removed
-                    skipped=$skipped
-                    failed=$failed
-                    removedNames=@($removedNames.ToArray())
-                    alreadyAbsentNames=@($skippedNames.ToArray())
-                    failedNames=@($failedNames.ToArray())
+                $removedNames = @($results | Where-Object status -eq 'Removed' | ForEach-Object displayName)
+                $absentNames = @($results | Where-Object status -eq 'Already absent' | ForEach-Object displayName)
+                $restartNames = @($results | Where-Object status -eq 'Restart required' | ForEach-Object displayName)
+                $failedNames = @($results | Where-Object { $_.status -notin @('Removed','Already absent','Restart required') } | ForEach-Object displayName)
+                $exitCode = if ($failedNames.Count -or $restartNames.Count -or $aiFailed) { 13 } else { 0 }
+                $message = if ($results.Count) { "Processed {0} app(s): {1} removed, {2} already absent, {3} require restart, {4} unsuccessful." -f $results.Count,$removedNames.Count,$absentNames.Count,$restartNames.Count,$failedNames.Count } else { '' }
+                if ($disableWindowsAi) { $message = ($message + " Windows AI settings: $aiChanged applied, $aiAlreadySet already set, $aiSkipped skipped, $aiFailed unsuccessful.").Trim() }
+                if ($cleanupWarning) { $message += ' ' + $cleanupWarning }
+                Write-TaC9PremiumResult ($exitCode -eq 0) $message ([pscustomobject]@{
+                    processed=$results.Count
+                    removed=$removedNames.Count
+                    skipped=$absentNames.Count
+                    failed=$failedNames.Count
+                    pendingRestart=$restartNames.Count
+                    appResults=$results.ToArray()
+                    aiResults=$aiResults
+                    aiChanged=$aiChanged
+                    aiAlreadySet=$aiAlreadySet
+                    aiSkipped=$aiSkipped
+                    aiFailed=$aiFailed
+                    removedNames=$removedNames
+                    alreadyAbsentNames=$absentNames
+                    restartRequiredNames=$restartNames
+                    failedNames=$failedNames
                     removeXbox=$removeXbox
                     xboxProcessed=$xboxCount
                     protectedWarningAccepted=($warningApps.Count -gt 0)
                     cleanupSession=$sessionId
                     cleanupCandidates=@($candidateRows.ToArray())
-                }) $(if ($failed -eq 0) { 0 } else { 13 })
-                if ($failed -gt 0) { $exitCode = 13 }
+                }) $exitCode
             }
             'cleanup' {
                 $sessionId = [string]$request.session
@@ -4086,7 +5042,7 @@ if (-not [string]::IsNullOrWhiteSpace($premiumAction)) {
                 $selected = @($sessionRows | Where-Object { $ids -contains [string]$_.Id } | ForEach-Object { $_.Candidate })
                 if ($selected.Count -lt 1) { throw 'No safe leftover candidates were selected.' }
                 Write-TaC9PremiumChildProgress 28 'Removing approved leftovers' ("Applying the final safety check to {0} selected item(s)." -f $selected.Count)
-                $summary = Invoke-TaC9ApplyCleanupCandidates -Candidates $selected
+                $summary = Invoke-TaC9PremiumReviewedCleanup -Candidates $selected
                 foreach ($propertyName in @('Removed','Failed','Refused','SessionDir','Results')) {
                     if ($null -eq $summary -or $null -eq $summary.PSObject.Properties[$propertyName]) {
                         throw "The leftover cleanup engine returned an incomplete result: missing $propertyName."

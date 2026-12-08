@@ -1,5 +1,30 @@
 # Release Notes
 
+## V3 13.0.30.0 - December 8, 2026
+
+### Windows settings and optimization source
+
+- **Windows Settings** offers 47 controls. TaC9 marks its recommended choice for 46 of them. Supported desktop, taskbar, Explorer, pointer and clipboard changes take effect in the current Windows session. The Suite refreshes its displayed values when you return from Windows Settings.
+- **Individual tweaks** covers 33 changes with a choice menu. Choose **View source** for the apply or reset command and expand **Registry values** for the affected paths and values. Undo is available when a saved original exists.
+- **View source** opens the selected operation on all 34 optimization cards. For example, open **Windows Repair → DISM + SFC Full Repair → View source** to see DISM ScanHealth, DISM RestoreHealth, and SFC Scannow in order. Opening the preview is read-only. Services show their profile targets. Some tools, including the VALORANT checker, have a shared preview.
+- **Home** displays Windows, CPU, graphics, memory, motherboard, security, power and storage information on its own page. **Optimization Suite → Startup Manager** lets you review startup apps and scheduled tasks and change the selected entry.
+
+### Cleanup, debloat and network tools
+
+- **Cleanup** offers a recommended selection after a scan. Review the file and folder counts before cleaning. The temporary-file pass can remove eligible folders as well as files, and reports items retained in use or protected by Windows.
+- **Debloat Tool** expands the recommended apps and includes a separate **Disable Windows AI features** choice for supported systems. Review the selections and the AI setting before confirming removal.
+- **MW4 Network Test** adds a dedicated sidebar workspace. Review the detected adapter, run a connection test, and compare measurements from live matches before and after a change. The available driver settings depend on the adapter. For game-reported results, turn on Server Latency and Packet Loss in MW4 and use a live match.
+
+### Get the update
+
+Open the Suite and choose **Check for Updates**, or [download the Windows executable from this release](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/download/v13.0.30.0/TaC9-PC-Optimization-Suite-V3.exe). After updating, open **Windows Settings**, choose the setting you want, and select the new value. The row will tell you when a game, Explorer or Windows itself needs a restart.
+
+### Download Integrity
+
+- Filename `TaC9-PC-Optimization-Suite-V3.exe`
+- Size 275,709,616 bytes
+- SHA-256 `CD7A108C85B9AA4766F316933965BA8614E55976240A4CBD41D3BA061CC2F325`
+
 ## V3 13.0.29.2 - November 17, 2026
 
 ### What changed

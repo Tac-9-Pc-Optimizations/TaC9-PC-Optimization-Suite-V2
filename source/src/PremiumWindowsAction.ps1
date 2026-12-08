@@ -286,9 +286,15 @@ function Get-TaC9PremiumWindowsCardSettings {
     $rows=@(foreach ($row in @($live.Probes)) {
         $probe=$row.Probe;$snapshot=$row.Snapshot
         $capabilities=Get-TaC9PremiumWindowsProbeCapabilities $probe $snapshot $baseline
+        $registryValues = switch ([string]$probe.Type) {
+            'Registry' { "{0}\{1} ({2})`nTaC9 target: {3}" -f $probe.Path,$probe.ValueName,$probe.ValueKind,($probe.Target -join ', ') }
+            'RegistryAbsent' { "{0}\{1}`nTaC9 target: Remove this value" -f $probe.Path,$probe.ValueName }
+            'RegistryToken' { "{0}\{1} ({2})`nTaC9 target: Include {3} in the existing token list" -f $probe.Path,$probe.ValueName,$probe.ValueKind,$probe.Target }
+        }
         [pscustomobject]@{
             id=[string]$probe.Id;name=[string]$probe.Name;current=[string]$snapshot.Current;target=[string]$snapshot.Target
             state=[string]$snapshot.State;detail=[string]$snapshot.Detail;note=(@([string]$probe.Note,[string]$capabilities.reason) | Where-Object { $_ }) -join ' '
+            registryValues=[string]$registryValues
             canApply=[bool]$capabilities.canApply;canRestore=[bool]$capabilities.canRestore;reversible=[bool]$probe.Reversible
         }
     })
@@ -407,10 +413,59 @@ if (-not [string]::IsNullOrWhiteSpace($premiumAction)) {
     $exitCode = 0
     try {
         $request = Read-TaC9PremiumRequest
-        if ($premiumAction -notlike 'query-*' -and $premiumAction -ne 'open-logs') { Clear-TaC9PremiumWindowsCatalogCache }
+        if ($premiumAction -notlike 'query-*' -and $premiumAction -notin @('open-logs','launch-mw4')) { Clear-TaC9PremiumWindowsCatalogCache }
         Write-TaC9PremiumChildProgress 2 'Windows engine ready' 'Loading saved choices, live settings, and protected operation definitions.'
 
         switch ($premiumAction) {
+            'query-nic-gaming' {
+                Write-TaC9PremiumResult $true 'Network adapters loaded.' (Get-TaC9NicGamingCatalog) 0
+            }
+            'launch-mw4' {
+                if ($request.platform -isnot [string] -or $request.platform -notin @('auto','steam','battlenet','xbox')) { throw 'Choose a supported game launcher.' }
+                $outcome = Start-TaC9Mw4Launcher -Platform $request.platform
+                Write-TaC9PremiumResult $true ([string]$outcome.message) $outcome 0
+            }
+            'query-nic-game-session' {
+                if ($request.confirmProbe -isnot [bool] -or !$request.confirmProbe) { throw 'Start the connection test to record a session.' }
+                $durationSeconds = 60
+                if ($request.PSObject.Properties['durationSeconds']) {
+                    if (($request.durationSeconds -isnot [int] -and $request.durationSeconds -isnot [long]) -or $request.durationSeconds -notin @(60,300)) {
+                        throw 'Choose a one-minute or five-minute session.'
+                    }
+                    $durationSeconds = [int]$request.durationSeconds
+                }
+                Write-TaC9PremiumResult $true 'Gaming connection session recorded.' (Test-TaC9NicGameSession -DurationSeconds $durationSeconds) 0
+            }
+            'query-nic-connection' {
+                Write-TaC9PremiumResult $true 'Connection settings loaded.' (Get-TaC9NicConnection) 0
+            }
+            'query-nic-path-test' {
+                if ($request.confirmProbe -isnot [bool] -or !$request.confirmProbe) { throw 'Select Test connection to send the test packets.' }
+                Write-TaC9PremiumResult $true 'Connection test finished.' (Test-TaC9NicConnection) 0
+            }
+            { $_ -in @('apply-nic-gaming','restore-nic-gaming') } {
+                if ($request.id -isnot [string] -or $request.confirmRestart -isnot [bool] -or !$request.confirmRestart) {
+                    throw 'Select an adapter and confirm that it can restart.'
+                }
+                if ($premiumAction -eq 'apply-nic-gaming') {
+                    $scope=@{}
+                    if ($request.PSObject.Properties['settingId']) {
+                        if ($request.settingId -isnot [string] -or [string]::IsNullOrWhiteSpace($request.settingId)) { throw 'Choose a driver setting to test.' }
+                        $scope.SettingId=$request.settingId
+                    }
+                    $outcome=Invoke-TaC9NicGaming -Id $request.id -Mode Apply -ConfirmRestart $true -IncludeInterruptModeration $request.includeInterruptModeration -IncludeEnergySavingOff $request.includeEnergySavingOff @scope
+                } else {
+                    $outcome=Invoke-TaC9NicGaming -Id $request.id -Mode Restore -ConfirmRestart $true
+                }
+                $exitCode=if ($outcome.success) { 0 } else { 12 }
+                Write-TaC9PremiumResult ([bool]$outcome.success) ([string]$outcome.message) $outcome $exitCode
+            }
+            { $_ -in @('enable-nic-teredo','restore-nic-teredo') } {
+                if ($request.confirmTeredo -isnot [bool] -or !$request.confirmTeredo) { throw 'Confirm the Teredo change first.' }
+                $mode=if ($premiumAction -eq 'enable-nic-teredo') { 'Enable' } else { 'Restore' }
+                $outcome=Set-TaC9GamingTeredo -Mode $mode
+                Write-TaC9PremiumResult $true ([string]$outcome.message) $outcome 0
+            }
             'query-preferences' {
                 Write-TaC9PremiumResult $true 'Windows preferences loaded.' (Get-TaC9WindowsPreferences) 0
             }
@@ -444,11 +499,15 @@ if (-not [string]::IsNullOrWhiteSpace($premiumAction)) {
                 $catalog = Get-TaC9RpsTweakCatalog
                 Write-TaC9PremiumResult $true 'Personal Settings tweaks loaded.' $catalog 0
             }
-            { $_ -in @('apply-personal-tweak','undo-personal-tweak') } {
+            { $_ -in @('apply-personal-tweak','reset-personal-tweak','undo-personal-tweak') } {
                 if ($request.id -isnot [string] -or [string]::IsNullOrWhiteSpace($request.id)) {
                     throw 'Choose a Personal Settings tweak first.'
                 }
-                $mode = if ($premiumAction -eq 'apply-personal-tweak') { 'Apply' } else { 'Undo' }
+                $mode = switch ($premiumAction) {
+                    'apply-personal-tweak' { 'Apply' }
+                    'reset-personal-tweak' { 'Reset' }
+                    'undo-personal-tweak' { 'Undo' }
+                }
                 Write-TaC9PremiumChildProgress 25 'Personal Settings tweak' 'Checking the selected setting and its recorded state.'
                 $outcome = Invoke-TaC9RpsTweak -Id $request.id -Mode $mode
                 $exitCode = if ($outcome.success -eq $true) { 0 } else { 12 }

@@ -859,6 +859,22 @@
     .command-panel { min-height: 0; display: grid; grid-template-rows: auto minmax(0,1fr); }
     .command-catalog { min-height: 0; align-content: start; overflow-y: auto; scrollbar-color: #454545 #030303; scrollbar-width: thin; }
     .command-catalog .action-row { min-height: 78px; }
+    .command-catalog { container-type: inline-size; }
+    .optimization-command-entry { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+    .optimization-command-entry .action-row { width: 100%; }
+    .optimization-source-link { justify-self: start; max-width: 100%; }
+    .workspace-header-tools { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+    .optimization-row-source { margin-block-start: 6px; }
+    .repair-stage-entry { display: grid; grid-template-rows: 1fr auto; min-width: 0; }
+    .repair-stage-entry > .optimization-source-link { margin: 0 8px 8px; }
+    @container (max-width: 36rem) {
+      .optimization-command-entry { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+      .optimization-command-entry > .optimization-source-link { justify-self: end; }
+    }
+    @media (max-width: 780px) {
+      #workspaceLayer .workspace-header { grid-template-columns: auto minmax(0, 1fr); }
+      .workspace-header-tools { grid-column: 2; justify-content: flex-start; }
+    }
 
     .score {
       padding: 16px;
@@ -1083,8 +1099,18 @@
     .risk.review { color: var(--amber); }
     .list-footer { display: flex; justify-content: space-between; align-items: center; padding: 11px 13px; border-top: 1px solid var(--line-soft); }
     .list-footer span { color: #9ca8b8; font-size: 10px; }
-    .debloat-side { min-height: 0; display: grid; grid-template-rows: auto minmax(0,1fr) auto; gap: 14px; }
+    .debloat-side { min-height: 0; display: grid; grid-template-rows: max-content minmax(max-content,1fr) max-content; gap: 14px; overflow-y: auto; }
     .debloat-side > .panel:nth-child(2) { min-height: 0; display: grid; grid-template-rows: auto minmax(0,1fr); }
+    .debloat-app-name { min-width: 0; padding: 5px 8px 5px 0; overflow-wrap: anywhere; }
+    .debloat-app-name small { display: block; margin-top: 3px; color: var(--muted); }
+    #debloatReport { padding: 0 16px 12px; }
+    #debloatReport summary { cursor: pointer; color: var(--gold); }
+    #debloatReport ul { list-style: none; padding: 0; margin: 8px 0; max-height: 175px; overflow-y: auto; }
+    #debloatReport li { padding: 6px 0; border-bottom: 1px solid var(--line-soft); overflow-wrap: anywhere; }
+    #debloatReport li small { display: block; margin-top: 2px; color: var(--muted); }
+    #confirmDebloatTargets { max-height: 23vh; overflow-y: auto; }
+    #confirmDebloatTargets summary { color: var(--gold); cursor: pointer; }
+    #confirmDebloatTargets li { margin: 4px 0; overflow-wrap: anywhere; }
     .selection-summary { padding: 16px; }
     .selection-summary strong { display: block; font-size: 29px; }
     .selection-summary span { display: block; margin-top: 6px; color: #a5b0c0; font-size: 10.5px; }
@@ -1351,29 +1377,19 @@
     .workspace-footer { min-height: 58px; padding: 9px 22px; display: flex; justify-content: space-between; align-items: center; gap: 12px; border-top: 1px solid var(--line); background: var(--surface); }
     .workspace-footer p { margin: 0; color: #8f9daf; font-size: 10.5px; }
     .control-list { display: grid; gap: 8px; }
-    .personal-tweak-list { display: grid; gap: 6px; }
-    .personal-tweak-item { min-width:0; display:flex; align-items:center; gap:10px; padding-inline-end:10px; border:1px solid var(--line); background:var(--surface-2); }
-    .personal-tweak-row { min-width:0; flex:1; display: grid; grid-template-columns: minmax(0,1fr) auto auto; align-items: center; gap: 12px; padding: 12px; text-align: start; border: 1px solid transparent; background:transparent; color: var(--text); }
-    .personal-tweak-row:is(:hover,:focus-visible) { border-color: var(--blue); }
-    .personal-tweak-name { display: grid; gap: 3px; }
-    .personal-tweak-name small, .personal-tweak-meta span { color: #94a5ba; font-size: 11px; }
-    .personal-tweak-name strong { font-size: 14px; }
-    .personal-tweak-status, .personal-tweak-meta strong { color: #eac74a; font-size: 12px; }
-    .personal-tweak-row svg { width: 15px; height: 15px; color: var(--blue); }
-    .personal-tweak-source-link { display:flex; align-items:center; gap:5px; font-size:12px; color:#8fcaff; }
-    @media (max-width:1000px) { .personal-tweak-source-link span { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; } }
+    .control-row.personal-tweak-item { grid-template-columns:minmax(0,1fr) auto; }
+    .personal-tweak-item .control-copy > small:first-child { margin:0 0 3px; color:#94a5ba; }
+    .personal-tweak-row { padding:0; border:0; background:transparent; color:inherit; font:inherit; text-align:start; }
+    .personal-tweak-row:is(:hover,:focus-visible) { text-decoration:underline; }
+    .personal-tweak-meta span { color: #94a5ba; font-size: 11px; }
+    .personal-tweak-meta strong { color: #eac74a; font-size: 12px; }
     .personal-tweak-meta, .personal-tweak-source-switch { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
     .personal-tweak-meta { margin-bottom: 16px; }
     .personal-tweak-reason { color: #b3c1d3; font-size: 13px; margin: 0 0 16px; }
     .personal-tweak-source-switch { gap: 6px; }
     .personal-tweak-source-switch [aria-pressed="true"] { color: #eaf5ff; border-color: var(--blue); background: #11243a; }
     .personal-tweak-source { margin: 10px 0 0; padding: 14px; max-width: 100%; max-height: 55vh; overflow: auto; border: 1px solid var(--line); background: #070b11; color: #d8e4ed; font: 13px/1.55 Consolas, monospace; text-align: left; white-space: pre; user-select: text; }
-    .personal-tweak-toggle { display:flex; align-items:center; gap:5px; flex:none; padding:6px; border:0; background:transparent; color:#cfdae7; font:inherit; font-size:12px; }
-    .personal-tweak-track { display:block; width:30px; height:16px; padding:2px; box-sizing:border-box; border:1px solid #5d6c79; border-radius:12px; background:#111820; }
-    .personal-tweak-track::before { display:block; content:''; width:10px; height:10px; border-radius:50%; background:#aebcc8; }
-    .personal-tweak-toggle[aria-checked="true"] .personal-tweak-track { border-color:#53b2ef; background:#10578c; }
-    .personal-tweak-toggle[aria-checked="true"] .personal-tweak-track::before { margin-inline-start:auto; background:#e1f4ff; }
-    .personal-tweak-toggle:disabled, #personalUndoTweak:disabled, #personalApplyTweak:disabled { opacity:.46; cursor:default; }
+    .personal-tweak-item select:disabled, #personalUndoTweak:disabled, #personalApplyTweak:disabled { opacity:.65; cursor:default; }
     #workspaceFooterText.personal-tweak-error { color:#ffac91; }
     .valorant-counts { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin:8px 0; }
     .valorant-count { display:flex; align-items:center; gap:8px; border:1px solid var(--line); border-radius:5px; padding:6px 10px; background:var(--surface-2); font-size:12px; }
@@ -1572,7 +1588,8 @@
       [data-screen="suite"] .content > .grid.two > .grid { min-height: 430px; }
       .app-list-panel { min-height: 560px; }
       .gpu-main { min-height: 570px; }
-      .debloat-side, .gpu-side { grid-template-rows: auto; }
+      .debloat-side { min-height: max-content; grid-template-rows: max-content max-content max-content; overflow: visible; }
+      .gpu-side { grid-template-rows: auto; }
       .islc-layout { overflow-y: auto; }
       .islc-main { min-height: 860px; overflow: visible; }
       .socials-layout > .panel:first-child { min-height: 460px; }
@@ -1956,13 +1973,14 @@
             
             <button class="nav-button" data-view="gpu"><i data-lucide="monitor-cog"></i><span class="nav-label"><img class="nav-wordmark" data-nav-trace-image src="./assets/wordmarks-yellow-outline/TaC9_GPU_Studio_Wordmark.png" srcset="./assets/wordmarks-yellow-outline/TaC9_GPU_Studio_Wordmark@2x.png 2x, ./assets/wordmarks-yellow-outline/TaC9_GPU_Studio_Wordmark@3x.png 3x" width="133" height="31" alt="GPU Studio"></span><small>04</small></button>
             <button class="nav-button" data-view="installer"><i data-lucide="gamepad-2"></i><span class="nav-label"><img class="nav-wordmark" data-nav-trace-image src="./assets/wordmarks-yellow-outline/TaC9_COD_Config_Installer_Wordmark.png" srcset="./assets/wordmarks-yellow-outline/TaC9_COD_Config_Installer_Wordmark@2x.png 2x, ./assets/wordmarks-yellow-outline/TaC9_COD_Config_Installer_Wordmark@3x.png 3x" width="207" height="29" alt="COD Config Installer"></span><small>05</small></button>
-            <button class="nav-button" data-view="debloat"><i data-lucide="package-minus"></i><span class="nav-label"><img class="nav-wordmark" data-nav-trace-image src="./assets/wordmarks-yellow-outline/TaC9_Debloat_Tool_Wordmark.png" srcset="./assets/wordmarks-yellow-outline/TaC9_Debloat_Tool_Wordmark@2x.png 2x, ./assets/wordmarks-yellow-outline/TaC9_Debloat_Tool_Wordmark@3x.png 3x" width="163" height="31" alt="Debloat Tool"></span><small>06</small></button>
-            <button class="nav-button" data-view="islc"><i data-lucide="memory-stick"></i><span class="nav-label"><img class="nav-wordmark" data-nav-trace-image src="./assets/wordmarks-yellow-outline/TaC9_ISLC_Setup_Wordmark.png" srcset="./assets/wordmarks-yellow-outline/TaC9_ISLC_Setup_Wordmark@2x.png 2x, ./assets/wordmarks-yellow-outline/TaC9_ISLC_Setup_Wordmark@3x.png 3x" width="140" height="31" alt="ISLC Setup"></span><small>07</small></button>
-            <button class="nav-button" data-view="health"><i data-lucide="heart-pulse"></i><span class="nav-label"><img class="nav-wordmark" data-nav-trace-image src="./assets/wordmarks-yellow-outline/TaC9_PC_Health_Center_Wordmark.png" srcset="./assets/wordmarks-yellow-outline/TaC9_PC_Health_Center_Wordmark@2x.png 2x, ./assets/wordmarks-yellow-outline/TaC9_PC_Health_Center_Wordmark@3x.png 3x" width="184" height="31" alt="PC Health Center"></span><small>08</small></button>
-            <button class="nav-button" data-view="cleanup"><i data-lucide="brush"></i><span class="nav-label"><img class="nav-wordmark" data-nav-trace-image src="./assets/wordmarks-yellow-outline/TaC9_Cleanup_Wordmark.png" srcset="./assets/wordmarks-yellow-outline/TaC9_Cleanup_Wordmark@2x.png 2x, ./assets/wordmarks-yellow-outline/TaC9_Cleanup_Wordmark@3x.png 3x" width="94" height="31" alt="Cleanup"></span><small>09</small></button>
-            <button class="nav-button" data-view="app-updater"><i data-lucide="package-check"></i><span class="nav-label"><img class="nav-wordmark" data-nav-trace-image src="./assets/wordmarks-yellow-outline/TaC9_App_Updater_Wordmark.png" srcset="./assets/wordmarks-yellow-outline/TaC9_App_Updater_Wordmark@2x.png 2x, ./assets/wordmarks-yellow-outline/TaC9_App_Updater_Wordmark@3x.png 3x" width="136" height="31" alt="App Updater"></span><small>10</small></button>
-            <button class="nav-button" data-view="socials"><i data-lucide="share-2"></i><span class="nav-label"><img class="nav-wordmark" data-nav-trace-image src="./assets/wordmarks-yellow-outline/TaC9_Socials_Wordmark.png" srcset="./assets/wordmarks-yellow-outline/TaC9_Socials_Wordmark@2x.png 2x, ./assets/wordmarks-yellow-outline/TaC9_Socials_Wordmark@3x.png 3x" width="208" height="31" alt="TaC-_-9s Socials"></span><small>11</small></button>
-            <button class="nav-button" id="windowsSettingsShortcut" data-workspace="windows-preferences" aria-expanded="false" aria-controls="workspaceLayer"><i data-lucide="settings-2"></i><span class="nav-label"><img class="nav-wordmark" data-nav-trace-image src="./assets/wordmarks-yellow-outline/TaC9_Windows_Settings_Wordmark.png" srcset="./assets/wordmarks-yellow-outline/TaC9_Windows_Settings_Wordmark@2x.png 2x, ./assets/wordmarks-yellow-outline/TaC9_Windows_Settings_Wordmark@3x.png 3x" width="190" height="31" alt="Windows Settings"></span><small>12</small></button>
+            <button class="nav-button" data-view="mw4-network"><i data-lucide="network"></i><span class="nav-label"><img class="nav-wordmark" data-nav-trace-image src="./assets/wordmarks-yellow-outline/TaC9_MW4_Network_Test_Wordmark.png" srcset="./assets/wordmarks-yellow-outline/TaC9_MW4_Network_Test_Wordmark@2x.png 2x, ./assets/wordmarks-yellow-outline/TaC9_MW4_Network_Test_Wordmark@3x.png 3x" width="200" height="31" alt="MW4 Network Test"></span><small>06</small></button>
+            <button class="nav-button" data-view="debloat"><i data-lucide="package-minus"></i><span class="nav-label"><img class="nav-wordmark" data-nav-trace-image src="./assets/wordmarks-yellow-outline/TaC9_Debloat_Tool_Wordmark.png" srcset="./assets/wordmarks-yellow-outline/TaC9_Debloat_Tool_Wordmark@2x.png 2x, ./assets/wordmarks-yellow-outline/TaC9_Debloat_Tool_Wordmark@3x.png 3x" width="163" height="31" alt="Debloat Tool"></span><small>07</small></button>
+            <button class="nav-button" data-view="islc"><i data-lucide="memory-stick"></i><span class="nav-label"><img class="nav-wordmark" data-nav-trace-image src="./assets/wordmarks-yellow-outline/TaC9_ISLC_Setup_Wordmark.png" srcset="./assets/wordmarks-yellow-outline/TaC9_ISLC_Setup_Wordmark@2x.png 2x, ./assets/wordmarks-yellow-outline/TaC9_ISLC_Setup_Wordmark@3x.png 3x" width="140" height="31" alt="ISLC Setup"></span><small>08</small></button>
+            <button class="nav-button" data-view="health"><i data-lucide="heart-pulse"></i><span class="nav-label"><img class="nav-wordmark" data-nav-trace-image src="./assets/wordmarks-yellow-outline/TaC9_PC_Health_Center_Wordmark.png" srcset="./assets/wordmarks-yellow-outline/TaC9_PC_Health_Center_Wordmark@2x.png 2x, ./assets/wordmarks-yellow-outline/TaC9_PC_Health_Center_Wordmark@3x.png 3x" width="184" height="31" alt="PC Health Center"></span><small>09</small></button>
+            <button class="nav-button" data-view="cleanup"><i data-lucide="brush"></i><span class="nav-label"><img class="nav-wordmark" data-nav-trace-image src="./assets/wordmarks-yellow-outline/TaC9_Cleanup_Wordmark.png" srcset="./assets/wordmarks-yellow-outline/TaC9_Cleanup_Wordmark@2x.png 2x, ./assets/wordmarks-yellow-outline/TaC9_Cleanup_Wordmark@3x.png 3x" width="94" height="31" alt="Cleanup"></span><small>10</small></button>
+            <button class="nav-button" data-view="app-updater"><i data-lucide="package-check"></i><span class="nav-label"><img class="nav-wordmark" data-nav-trace-image src="./assets/wordmarks-yellow-outline/TaC9_App_Updater_Wordmark.png" srcset="./assets/wordmarks-yellow-outline/TaC9_App_Updater_Wordmark@2x.png 2x, ./assets/wordmarks-yellow-outline/TaC9_App_Updater_Wordmark@3x.png 3x" width="136" height="31" alt="App Updater"></span><small>11</small></button>
+            <button class="nav-button" data-view="socials"><i data-lucide="share-2"></i><span class="nav-label"><img class="nav-wordmark" data-nav-trace-image src="./assets/wordmarks-yellow-outline/TaC9_Socials_Wordmark.png" srcset="./assets/wordmarks-yellow-outline/TaC9_Socials_Wordmark@2x.png 2x, ./assets/wordmarks-yellow-outline/TaC9_Socials_Wordmark@3x.png 3x" width="208" height="31" alt="TaC-_-9s Socials"></span><small>12</small></button>
+            <button class="nav-button" id="windowsSettingsShortcut" data-workspace="windows-preferences" aria-expanded="false" aria-controls="workspaceLayer"><i data-lucide="settings-2"></i><span class="nav-label"><img class="nav-wordmark" data-nav-trace-image src="./assets/wordmarks-yellow-outline/TaC9_Windows_Settings_Wordmark.png" srcset="./assets/wordmarks-yellow-outline/TaC9_Windows_Settings_Wordmark@2x.png 2x, ./assets/wordmarks-yellow-outline/TaC9_Windows_Settings_Wordmark@3x.png 3x" width="190" height="31" alt="Windows Settings"></span><small>13</small></button>
           </nav>
 
           <div class="sidebar-system">
@@ -2030,61 +2048,102 @@
                     <button class="secondary-button" data-workspace="cards"><i data-lucide="list-checks"></i> View all controls</button>
                   </div>
                   <div class="panel-body action-stack command-catalog">
-                    <button class="action-row" data-workspace="personal">
-                      <div class="action-icon gold"><i data-lucide="sliders-horizontal"></i></div>
-                      <div class="action-copy"><strong>TaC9 Personal Settings</strong><span>Reviewed gaming, input, privacy, app and service settings, Power Plan V2, Windows Search choice, VALORANT compatibility, and a separate settings backup.</span></div>
-                      <div class="action-state"><strong>Ready</strong><span>Apply + restore</span></div>
-                    </button>
-                    <button class="action-row" data-workspace="personal-tweaks">
-                      <div class="action-icon"><i data-lucide="list-filter"></i></div>
-                      <div class="action-copy"><strong>Individual tweaks</strong><span>Inspect the registry changes and apply or undo one tweak at a time.</span></div>
-                      <div class="action-state"><span>No key required</span></div>
-                    </button>
-                    <button class="action-row" data-workspace="valorant-checker">
-                      <div class="action-icon"><i data-lucide="shield-check"></i></div>
-                      <div class="action-copy"><strong>VALORANT Checker &amp; Repair</strong><span>Check Windows security, TPM, Secure Boot, virtualization and Vanguard. Review BIOS or driver requirements and repair supported Windows settings with a separate backup.</span></div>
-                      <div class="action-state"><strong>Check PC</strong><span>Check + repair</span></div>
-                    </button>
-                    <button class="action-row" data-workspace="cards">
-                      <div class="action-icon"><i data-lucide="layout-list"></i></div>
-                      <div class="action-copy"><strong>Windows Optimization Cards</strong><span>Gaming, telemetry, Defender scan policy, latency, network, power, graphics, input, storage, visual, and Windows performance controls.</span></div>
-                      <div class="action-state"><strong>Ready</strong><span>Live state + restore</span></div>
-                    </button>
-                    <button class="action-row" data-workspace="cache-cleanup">
-                      <div class="action-icon"><i data-lucide="brush"></i></div>
-                      <div class="action-copy"><strong>Cleanup</strong><span>Open the dedicated Cleanup category. Scan first, review file counts and space, then clean only the categories you select.</span></div>
-                      <div class="action-state"><strong>Ready</strong><span>Review + clean</span></div>
-                    </button>
-                    <button class="action-row" data-workspace="startup-manager">
-                      <div class="action-icon"><i data-lucide="list-start"></i></div>
-                      <div class="action-copy"><strong>Startup Manager</strong><span>Review startup apps and scheduled tasks. Enable or disable individual entries.</span></div>
-                      <div class="action-state"><strong>Open</strong></div>
-                    </button>
-                    <button class="action-row" data-workspace="windows-preferences">
-                      <div class="action-icon"><i data-lucide="settings-2"></i></div>
-                      <div class="action-copy"><strong>Windows Settings</strong><span>Customize desktop behavior, gaming, preferences and system features.</span></div>
-                      <div class="action-state"><strong>Open</strong></div>
-                    </button>
-                    <button class="action-row" data-workspace="services">
-                      <div class="action-icon"><i data-lucide="server-cog"></i></div>
-                      <div class="action-copy"><strong>Services Profile</strong><span>Every service target stays selectable with live startup/running state plus Enable, Manual, Disable, and Apply Profile controls.</span></div>
-                      <div class="action-state"><strong id="dashboardServiceCount">168 / 168</strong><span>Targets mapped</span></div>
-                    </button>
-                    <button class="action-row" data-workspace="registry">
-                      <div class="action-icon"><i data-lucide="binary"></i></div>
-                      <div class="action-copy"><strong>Advanced Registry</strong><span>CSRSS Priority, TSC policy, interrupt steering, Threaded DPC, IoLatencyCap, IOPageLockLimit, queued presents, and reversible Core Isolation controls.</span></div>
-                      <div class="action-state"><strong>8 / 8</strong><span>All value menus</span></div>
-                    </button>
-                    <button class="action-row" data-workspace="repair-tools">
-                      <div class="action-icon"><i data-lucide="shield-check"></i></div>
-                      <div class="action-copy"><strong>Repair, Reset & Runtime Tools</strong><span>DISM + SFC, standalone DISM/SFC, WuMgr/Update, Store, Xbox, safe/full network repair, Visual C++, and DirectX.</span></div>
-                      <div class="action-state"><strong>Ready</strong><span>Live Windows %</span></div>
-                    </button>
-                    <button class="action-row" data-workspace="caution">
-                      <div class="action-icon"><i data-lucide="shield-alert"></i></div>
-                      <div class="action-copy"><strong>Optional & Caution Controls</strong><span>Privacy, Widgets/AI, Edge, Explorer, IPv4/Teredo, full IPv6, hibernation/Storage Sense/WPBT, hard notifications, and RDP warning policy.</span></div>
-                      <div class="action-state"><strong>Ready</strong><span>Default skipped</span></div>
-                    </button>
+                    <div class="optimization-command-entry">
+                      <button class="action-row" data-workspace="personal">
+                        <div class="action-icon gold"><i data-lucide="sliders-horizontal"></i></div>
+                        <div class="action-copy"><strong>TaC9 Personal Settings</strong><span>Reviewed gaming, input, privacy, app and service settings, Power Plan V2, Windows Search choice, VALORANT compatibility, and a separate settings backup.</span></div>
+                        <div class="action-state"><strong>Ready</strong><span>Apply + restore</span></div>
+                      </button>
+                      <button type="button" class="secondary-button optimization-source-link" data-optimization-source="personal" data-source-title="TaC9 Personal Settings" aria-label="View source for TaC9 Personal Settings"><i data-lucide="code"></i> View source</button>
+                    </div>
+                    <div class="optimization-command-entry">
+                      <button class="action-row" data-workspace="personal-tweaks">
+                        <div class="action-icon"><i data-lucide="list-filter"></i></div>
+                        <div class="action-copy"><strong>Individual tweaks</strong><span>Inspect the registry changes, apply a tweak, or reset it to its default.</span></div>
+                        <div class="action-state"><span>No key required</span></div>
+                      </button>
+                      <button type="button" class="secondary-button optimization-source-link" data-optimization-source="personal-tweaks" data-source-title="Individual tweaks" aria-label="View source for Individual tweaks"><i data-lucide="code"></i> View source</button>
+                    </div>
+                    <div class="optimization-command-entry">
+                      <button type="button" class="action-row" data-workspace="nic-gaming">
+                        <div class="action-icon"><i data-lucide="network"></i></div>
+                        <div class="action-copy"><strong>Gaming Network</strong><span>Compare your MW4 lobby ping, check the Windows connection, and tune supported Ethernet driver settings.</span></div>
+                        <div class="action-state"><span>No key required</span></div>
+                      </button>
+                      <button type="button" class="secondary-button optimization-source-link" data-optimization-source="nic-gaming" data-source-title="Gaming Network" aria-label="View source for Gaming Network"><i data-lucide="code"></i> View source</button>
+                    </div>
+                    <div class="optimization-command-entry">
+                      <button class="action-row" data-workspace="valorant-checker">
+                        <div class="action-icon"><i data-lucide="shield-check"></i></div>
+                        <div class="action-copy"><strong>VALORANT Checker &amp; Repair</strong><span>Check Windows security, TPM, Secure Boot, virtualization and Vanguard. Review BIOS or driver requirements and repair supported Windows settings with a separate backup.</span></div>
+                        <div class="action-state"><strong>Check PC</strong><span>Check + repair</span></div>
+                      </button>
+                      <button type="button" class="secondary-button optimization-source-link" data-optimization-source="valorant-checker" data-source-title="VALORANT Checker &amp; Repair" aria-label="View source for VALORANT Checker &amp; Repair"><i data-lucide="code"></i> View source</button>
+                    </div>
+                    <div class="optimization-command-entry">
+                      <button class="action-row" data-workspace="cards">
+                        <div class="action-icon"><i data-lucide="layout-list"></i></div>
+                        <div class="action-copy"><strong>Windows Optimization Cards</strong><span>Gaming, telemetry, Defender scan policy, latency, network, power, graphics, input, storage, visual, and Windows performance controls.</span></div>
+                        <div class="action-state"><strong>Ready</strong><span>Live state + restore</span></div>
+                      </button>
+                      <button type="button" class="secondary-button optimization-source-link" data-optimization-source="cards" data-source-title="Windows Optimization Cards" aria-label="View source for Windows Optimization Cards"><i data-lucide="code"></i> View source</button>
+                    </div>
+                    <div class="optimization-command-entry">
+                      <button class="action-row" data-workspace="cache-cleanup">
+                        <div class="action-icon"><i data-lucide="brush"></i></div>
+                        <div class="action-copy"><strong>Cleanup</strong><span>Open the dedicated Cleanup category. Scan first, review file counts and space, then clean only the categories you select.</span></div>
+                        <div class="action-state"><strong>Ready</strong><span>Review + clean</span></div>
+                      </button>
+                      <button type="button" class="secondary-button optimization-source-link" data-optimization-source="cache-cleanup" data-source-title="Cleanup" aria-label="View source for Cleanup"><i data-lucide="code"></i> View source</button>
+                    </div>
+                    <div class="optimization-command-entry">
+                      <button class="action-row" data-workspace="startup-manager">
+                        <div class="action-icon"><i data-lucide="list-start"></i></div>
+                        <div class="action-copy"><strong>Startup Manager</strong><span>Review startup apps and scheduled tasks. Enable or disable individual entries.</span></div>
+                        <div class="action-state"><strong>Open</strong></div>
+                      </button>
+                      <button type="button" class="secondary-button optimization-source-link" data-optimization-source="startup-manager" data-source-title="Startup Manager" aria-label="View source for Startup Manager"><i data-lucide="code"></i> View source</button>
+                    </div>
+                    <div class="optimization-command-entry">
+                      <button class="action-row" data-workspace="windows-preferences">
+                        <div class="action-icon"><i data-lucide="settings-2"></i></div>
+                        <div class="action-copy"><strong>Windows Settings</strong><span>Customize desktop behavior, gaming, preferences and system features.</span></div>
+                        <div class="action-state"><strong>Open</strong></div>
+                      </button>
+                      <button type="button" class="secondary-button optimization-source-link" data-optimization-source="windows-preferences" data-source-title="Windows Settings" aria-label="View source for Windows Settings"><i data-lucide="code"></i> View source</button>
+                    </div>
+                    <div class="optimization-command-entry">
+                      <button class="action-row" data-workspace="services">
+                        <div class="action-icon"><i data-lucide="server-cog"></i></div>
+                        <div class="action-copy"><strong>Services Profile</strong><span>Every service target stays selectable with live startup/running state plus Enable, Manual, Disable, and Apply Profile controls.</span></div>
+                        <div class="action-state"><strong id="dashboardServiceCount">168 / 168</strong><span>Targets mapped</span></div>
+                      </button>
+                      <button type="button" class="secondary-button optimization-source-link" data-optimization-source="services" data-source-title="Services Profile" aria-label="View source for Services Profile"><i data-lucide="code"></i> View source</button>
+                    </div>
+                    <div class="optimization-command-entry">
+                      <button class="action-row" data-workspace="registry">
+                        <div class="action-icon"><i data-lucide="binary"></i></div>
+                        <div class="action-copy"><strong>Advanced Registry</strong><span>CSRSS Priority, TSC policy, interrupt steering, Threaded DPC, IoLatencyCap, IOPageLockLimit, queued presents, and reversible Core Isolation controls.</span></div>
+                        <div class="action-state"><strong>8 / 8</strong><span>All value menus</span></div>
+                      </button>
+                      <button type="button" class="secondary-button optimization-source-link" data-optimization-source="registry" data-source-title="Advanced Registry" aria-label="View source for Advanced Registry"><i data-lucide="code"></i> View source</button>
+                    </div>
+                    <div class="optimization-command-entry">
+                      <button class="action-row" data-workspace="repair-tools">
+                        <div class="action-icon"><i data-lucide="shield-check"></i></div>
+                        <div class="action-copy"><strong>Repair, Reset & Runtime Tools</strong><span>DISM + SFC, standalone DISM/SFC, WuMgr/Update, Store, Xbox, safe/full network repair, Visual C++, and DirectX.</span></div>
+                        <div class="action-state"><strong>Ready</strong><span>Live Windows %</span></div>
+                      </button>
+                      <button type="button" class="secondary-button optimization-source-link" data-optimization-source="repair-tools" data-source-title="Repair, Reset &amp; Runtime Tools" aria-label="View source for Repair, Reset &amp; Runtime Tools"><i data-lucide="code"></i> View source</button>
+                    </div>
+                    <div class="optimization-command-entry">
+                      <button class="action-row" data-workspace="caution">
+                        <div class="action-icon"><i data-lucide="shield-alert"></i></div>
+                        <div class="action-copy"><strong>Optional & Caution Controls</strong><span>Privacy, Widgets/AI, Edge, Explorer, IPv4/Teredo, full IPv6, hibernation/Storage Sense/WPBT, hard notifications, and RDP warning policy.</span></div>
+                        <div class="action-state"><strong>Ready</strong><span>Default skipped</span></div>
+                      </button>
+                      <button type="button" class="secondary-button optimization-source-link" data-optimization-source="caution" data-source-title="Optional &amp; Caution Controls" aria-label="View source for Optional &amp; Caution Controls"><i data-lucide="code"></i> View source</button>
+                    </div>
                   </div>
                 </div>
 
@@ -2117,14 +2176,23 @@
           <section class="view" data-screen="repair">
             <div class="view-header">
               <div><div class="eyebrow">Windows Health</div><img class="app-wordmark" src="./assets/wordmarks/TaC9_Windows_Repair_Wordmark.png" alt="TaC-_-9s Windows Repair"><div class="subtitle">Live DISM and SFC results with one completion report.</div></div>
-              <div class="header-actions"><div class="status-pill" id="repairStateBadge" style="color:#79bdff;border-color:rgba(22,137,255,.28);background:rgba(22,137,255,.07)"><span class="dot"></span> Repair controls ready</div><button class="secondary-button" data-native-key="windowsLogs"><i data-lucide="folder-open"></i> Open logs</button></div>
+              <div class="header-actions"><div class="status-pill" id="repairStateBadge" style="color:#79bdff;border-color:rgba(22,137,255,.28);background:rgba(22,137,255,.07)"><span class="dot"></span> Repair controls ready</div><button class="secondary-button" data-native-key="windowsLogs"><i data-lucide="folder-open"></i> Open logs</button><button class="secondary-button optimization-source-link" type="button" data-optimization-source="logs" data-source-title="Open Windows activity logs" aria-label="View source for opening Windows logs"><i data-lucide="code"></i> Log source</button></div>
             </div>
             <div class="content repair-layout">
               <div class="repair-main">
                 <div class="stage-track">
-                  <button class="repair-stage active" data-confirm-operation="repairFull"><div class="stage-num">01</div><div><strong>DISM + SFC Full Repair</strong><span>Recommended first option</span></div></button>
-                  <button class="repair-stage" data-confirm-operation="dism"><div class="stage-num">02</div><div><strong>DISM RestoreHealth</strong><span>Windows image only</span></div></button>
-                  <button class="repair-stage" data-confirm-operation="sfc"><div class="stage-num">03</div><div><strong>SFC Scannow</strong><span>Protected system files only</span></div></button>
+                  <div class="repair-stage-entry">
+                    <button class="repair-stage active" data-confirm-operation="repairFull"><div class="stage-num">01</div><div><strong>DISM + SFC Full Repair</strong><span>Recommended first option</span></div></button>
+                    <button class="secondary-button optimization-source-link" type="button" data-optimization-source="card:17" data-source-title="DISM + SFC Full Repair" aria-label="View source for DISM + SFC Full Repair"><i data-lucide="code"></i> View source</button>
+                  </div>
+                  <div class="repair-stage-entry">
+                    <button class="repair-stage" data-confirm-operation="dism"><div class="stage-num">02</div><div><strong>DISM RestoreHealth</strong><span>Windows image only</span></div></button>
+                    <button class="secondary-button optimization-source-link" type="button" data-optimization-source="card:18" data-source-title="DISM RestoreHealth" aria-label="View source for DISM RestoreHealth"><i data-lucide="code"></i> View source</button>
+                  </div>
+                  <div class="repair-stage-entry">
+                    <button class="repair-stage" data-confirm-operation="sfc"><div class="stage-num">03</div><div><strong>SFC Scannow</strong><span>Protected system files only</span></div></button>
+                    <button class="secondary-button optimization-source-link" type="button" data-optimization-source="card:19" data-source-title="SFC Scannow" aria-label="View source for SFC Scannow"><i data-lucide="code"></i> View source</button>
+                  </div>
                 </div>
                 <div class="panel blue-edge progress-panel">
                   <div class="progress-hero"><div class="progress-emblem"><img class="sphere-fallback" src="./assets/spheres-runtime/TaC9_Sphere_repair.webp" alt="Windows Repair rotating progress emblem"><canvas id="repairProgressSphere" aria-hidden="true"></canvas></div><div class="progress-copy"><div class="task">Current operation</div><h2 id="repairCurrentTitle">Ready for Windows repair</h2><p id="repairCurrentDetail">Choose the combined repair, DISM only, or SFC only. Live Windows progress remains inside this page.</p></div><div class="progress-number" id="repairCurrentPercent">0%</div></div>
@@ -2186,6 +2254,9 @@
             </div>
           </section>
 
+          <section class="view" data-screen="mw4-network" aria-label="MW4 Network Test">
+            <button type="button" class="secondary-button" data-workspace="nic-gaming">Open MW4 Network Test</button>
+          </section>
           <section class="view" data-screen="debloat">
             <div class="view-header">
               <div><div class="eyebrow">Application Management</div><img class="app-wordmark" src="./assets/wordmarks/TaC9_Debloat_Tool_Wordmark.png" alt="TaC-_-9s Debloat Tool"><div class="subtitle">Review every target, preserve Windows dependencies, and retain rollback evidence.</div></div>
@@ -2196,15 +2267,17 @@
                 <div class="panel-head"><div class="panel-title"><i data-lucide="list-checks"></i> Installed applications</div><div class="panel-meta" id="debloatDetectedCount">Scanning</div></div>
                 <div class="search-row"><label class="search-box"><i data-lucide="search"></i><input id="debloatSearch" type="search" placeholder="Search applications" aria-label="Search installed applications"></label><button class="primary-button" id="debloatRecommended"><i data-lucide="wand-sparkles"></i> Recommended debloat</button><button class="secondary-button" id="debloatSelectSafe"><i data-lucide="check-check"></i> Select all safe</button><button class="secondary-button" id="debloatScanAll"><i data-lucide="scan-search"></i> Scan other apps</button></div>
                 <div class="table" id="debloatTable">
-                  <div class="table-row header"><span></span><span>Application</span><span>Publisher</span><span>Size</span><span>Safety</span></div>
+                  <div class="table-row header"><span></span><span>Application</span><span>Publisher</span><span>Source</span><span>Safety</span></div>
                   <div class="table-empty">Reading installed applications and protected package rules...</div>
                 </div>
-                <div class="list-footer"><span>The live scanner verifies every entry again before removal.</span><button class="primary-button" id="debloatApplyButton"><i data-lucide="trash-2"></i> Remove selected apps</button></div>
+                <div class="list-footer"><span>Review your selection before applying.</span><button class="primary-button" id="debloatApplyButton" disabled><i data-lucide="list-checks"></i> Review selection</button></div>
               </div>
               <div class="debloat-side">
-                <div class="panel blue-edge"><div class="panel-head"><div class="panel-title"><i data-lucide="package-check"></i> Selection</div></div><div class="selection-summary"><strong id="debloatSelectionCount">0</strong><span id="debloatSelectionDetail">No applications selected</span></div></div>
+                <div class="panel blue-edge"><div class="panel-head"><div class="panel-title"><i data-lucide="package-check"></i> Selection</div></div><div class="selection-summary"><strong id="debloatSelectionCount">0</strong><span id="debloatSelectionDetail">No applications selected</span></div>
+                  <details id="debloatReport" hidden><summary>Last Debloat results</summary><ul id="debloatReportRows"></ul><button type="button" class="secondary-button" id="debloatReviewAgain" hidden>Review leftovers</button></details>
+                </div>
                 <div class="panel"><div class="panel-head"><div class="panel-title"><i data-lucide="shield-check"></i> TaC9 protection</div><div class="panel-meta">System boundaries locked</div></div><div class="safety-list"><div class="safety-item"><i data-lucide="check-circle-2"></i><div><strong>System cleanup boundaries</strong><span>Registry data, services, tasks, drivers, frameworks, Windows locations, and shared runtimes cannot be selected as leftovers.</span></div></div><div class="safety-item"><i data-lucide="triangle-alert"></i><div><strong>Protected apps require a warning</strong><span>Protected installed apps can be selected, but TaC9 names them and explains the compatibility risk before removal.</span></div></div><div class="safety-item"><i data-lucide="gamepad-2"></i><div><strong>Xbox choice at every uninstall</strong><span>Choose Yes to remove all detected Xbox components or No to keep them.</span></div></div><button class="secondary-button" id="debloatProtectionsButton" type="button"><i data-lucide="list-tree"></i> View all protections</button></div></div>
-                <div class="warning">Advanced leftover cleanup only shows high-confidence entries tied to the selected applications. Global COM, shell, system-app, and Windows servicing locations stay excluded.</div>
+                <div class="warning"><input type="checkbox" class="native-check" id="debloatDisableAi" checked> <label for="debloatDisableAi">Disable Windows AI features</label><p>Included in Recommended. Stops Recall snapshots and turns off supported Windows AI features.</p><div class="button-row"><button type="button" class="secondary-button optimization-source-link" data-optimization-source="debloat-ai-settings" data-source-title="Windows AI settings"><i data-lucide="code"></i> View source</button><button type="button" class="secondary-button" id="debloatAiReview"><i data-lucide="settings-2"></i> View Card 23</button></div></div>
               </div>
             </div>
           </section>
@@ -2251,7 +2324,7 @@
           <section class="view cleanup-view" data-screen="cleanup">
             <div class="view-header">
               <div><div class="eyebrow">Storage &amp; cache maintenance</div><img class="app-wordmark" src="./assets/wordmarks/TaC9_Cleanup_Wordmark.png" alt="Cleanup"><div class="subtitle">Find files you can remove and review them before cleaning.</div></div>
-              <div class="header-actions"><div class="status-pill"><span class="dot"></span><span id="cleanupStatus" role="status">Scan first</span></div></div>
+              <div class="header-actions"><button class="secondary-button optimization-source-link" type="button" data-optimization-source="cache-cleanup" data-source-title="Cleanup" aria-label="View source for Cleanup"><i data-lucide="code"></i> View source</button><div class="status-pill"><span class="dot"></span><span id="cleanupStatus" role="status">Scan first</span></div></div>
             </div>
             <div class="content cleanup-layout" id="cleanupContent">
               <div class="cleanup-main" id="cleanupCategories"></div>
@@ -2317,7 +2390,7 @@
             <header class="workspace-header">
               <button class="workspace-back" id="workspaceBack" type="button" aria-label="Return to app overview" title="Back"><i data-lucide="arrow-left"></i></button>
               <div class="workspace-heading"><h2 id="workspaceTitle">Settings</h2><p id="workspaceSubtitle">Loading the live configuration...</p></div>
-              <div class="workspace-status" id="workspaceStatus">Loading</div>
+              <div class="workspace-header-tools"><button type="button" id="workspaceSourceButton" class="secondary-button optimization-source-link" hidden><i data-lucide="code"></i> View source</button><div class="workspace-status" id="workspaceStatus">Loading</div></div>
             </header>
             <div class="workspace-toolbar" id="workspaceToolbar"></div>
             <div class="workspace-body" id="workspaceBody"><div class="loading-state">Reading the current system state...</div></div>
@@ -2335,7 +2408,7 @@
           <div class="button-row"><button class="secondary-button" id="updateRecoveryRetry" type="button">Check for updates</button><button class="secondary-button" id="updateRecoveryDownload" type="button">Download latest</button></div>
         </div>
         <div class="status-left"><span class="status-ready"><span class="dot"></span> READY</span><span class="status-divider"></span><span id="statusText">Command Center loaded</span></div>
-        <div class="status-right"><span id="runtimeVersion">TaC9 V3 Runtime 13.0.29.2</span><span class="status-divider"></span><span id="runtimeMode">Native suite V3 runtime</span></div>
+        <div class="status-right"><span id="runtimeVersion">TaC9 V3 Runtime 13.0.30.0</span><span class="status-divider"></span><span id="runtimeMode">Native suite V3 runtime</span></div>
       </footer>
     </section>
   </div>
@@ -2401,6 +2474,7 @@
     <section class="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmMessage">
       <h2 id="confirmTitle">Confirm operation</h2>
       <p id="confirmMessage" tabindex="0">Review this operation before TaC9 applies it.</p>
+      <details id="confirmDebloatTargets" hidden><summary>Selected apps</summary><ul></ul></details>
       <div class="confirm-choice" id="confirmXboxChoice" hidden>
         <strong>Uninstall all detected Xbox components?</strong>
         <span>Includes Xbox, Game Bar, Gaming Services, Xbox Identity Provider, Xbox Live components, and Game Speech Window when installed.</span>
@@ -2411,6 +2485,30 @@
     </section>
   </div>
 
+  <dialog id="optimizationSourceDialog" class="optimization-source-dialog" aria-labelledby="optimizationSourceTitle">
+    <header class="optimization-source-head">
+      <h2 id="optimizationSourceTitle">Source code</h2>
+      <button id="optimizationSourceClose" class="secondary-button" type="button" autofocus><i data-lucide="x"></i> Close</button>
+    </header>
+    <div class="optimization-source-content">
+      <label id="optimizationSourceGroup" class="optimization-source-picker" for="optimizationSourceControl" hidden>
+        <span>Control</span><select id="optimizationSourceControl"></select>
+      </label>
+      <p id="optimizationSourceStatus" role="status" hidden></p>
+      <button id="optimizationSourceRetry" class="secondary-button" type="button" hidden>Retry</button>
+      <div id="optimizationSourcePanel" hidden>
+        <label class="optimization-source-picker" for="optimizationSourceFile">
+          <span>Action</span><select id="optimizationSourceFile"></select>
+        </label>
+        <p id="optimizationSourceCaption"></p>
+        <pre id="optimizationSourceViewport" dir="ltr" data-i18n-skip tabindex="0" aria-labelledby="optimizationSourceTitle"><code id="optimizationSourceCode"></code></pre>
+      </div>
+      <details id="optimizationSourceDetails" hidden>
+        <summary>Details</summary><pre id="optimizationSourceDetail" dir="auto" data-i18n-skip></pre>
+      </details>
+    </div>
+  </dialog>
+
   <div class="result-toast" id="resultToast" role="status" aria-live="polite" hidden>
     <i data-lucide="circle-check-big" id="resultToastIcon"></i>
     <div><strong id="resultToastTitle">Operation complete</strong><span id="resultToastMessage">The updated state has been verified.</span></div>
@@ -2419,9 +2517,9 @@
 
   <script src="./assets/suite-languages.js"></script>
   <script src="./assets/app-updater-languages.js"></script>
-  <script src="./assets/personal-tweak-languages.js"></script>
+  <script src="./assets/personal-tweak-languages.js?v=122121"></script>
   <script src="./assets/windows-management-languages.js"></script>
-  <script src="./assets/cleanup-languages.js"></script>
+  <script src="./assets/cleanup-languages.js?v=2"></script>
   <script src="./assets/suite-i18n.js"></script>
   <script src="./assets/lucide.js"></script>
   <script src="./assets/surface-trim-trace.js?v=122120"></script>
@@ -2483,6 +2581,7 @@
       repair: { plain: 'TaC-_-9s Windows Repair', wordmark: './assets/wordmarks-yellow-outline/TaC9_Windows_Repair_Wordmark@3x.png', status: 'Windows repair controls ready' },
       gpu: { plain: 'TaC-_-9s GPU Studio', wordmark: './assets/wordmarks-yellow-outline/TaC9_GPU_Studio_Wordmark@3x.png', status: 'NVIDIA profile workspace' },
       installer: { plain: 'TaC-_-9s COD Config Installer', wordmark: './assets/wordmarks-yellow-outline/TaC9_COD_Config_Installer_Wordmark@3x.png', status: 'MW4 Battle.net profile selected' },
+      'mw4-network': { plain: 'MW4 Network Test', wordmark: './assets/wordmarks-yellow-outline/TaC9_MW4_Network_Test_Wordmark@3x.png', status: 'MW4 connection diagnostics' },
       debloat: { plain: 'TaC-_-9s Debloat Tool', wordmark: './assets/wordmarks-yellow-outline/TaC9_Debloat_Tool_Wordmark@3x.png', status: 'Protected cleanup workspace' },
       islc: { plain: 'TaC-_-9s ISLC Setup', wordmark: './assets/wordmarks-yellow-outline/TaC9_ISLC_Setup_Wordmark@3x.png', status: 'Detected-memory ISLC profile ready' },
       health: { plain: 'PC Health Center', wordmark: './assets/wordmarks-yellow-outline/TaC9_PC_Health_Center_Wordmark@3x.png', status: 'On-demand PC health and reliability' },
@@ -3363,7 +3462,7 @@ if(document.querySelector('.view.active[data-screen="socials"]')&&window.ensureT
       const runtimeLabel = mode && mode.standalone ? 'Native standalone runtime' : 'Native suite runtime';
       const buildId = mode && typeof mode.buildId === 'string' ? mode.buildId.replace(/[^a-fA-F0-9-]/g, '') : '';
       document.getElementById('runtimeMode').textContent = buildId ? `${runtimeLabel} | Build ${buildId.slice(0, 8).toUpperCase()}` : runtimeLabel;
-      document.getElementById('runtimeVersion').textContent = 'TaC9 V3 Runtime ' + ((mode && mode.version) || '13.0.29.2');
+      document.getElementById('runtimeVersion').textContent = 'TaC9 V3 Runtime ' + ((mode && mode.version) || '13.0.30.0');
       const fullVersion = mode && typeof mode.runtimeVersion === 'string' ? mode.runtimeVersion : '';
       const topBuildVersion = document.getElementById('topBuildVersion');
       // Show only the running native binary's full version, never a release label or cached value.
@@ -3936,11 +4035,25 @@ if(document.querySelector('.view.active[data-screen="socials"]')&&window.ensureT
     window.TaC9Core = { nativeRuntime, postNative, runPreviewOperation, operationProfiles, isBusy: () => activeOperation || updateRecoveryBusy };
   </script>
   <link rel="stylesheet" href="./assets/premium-startup-manager.css?v=1">
+  <link rel="stylesheet" href="./assets/premium-optimization-source.css?v=2">
+  <script src="./assets/premium-optimization-source.js?v=2"></script>
   <script src="./assets/premium-startup-manager.js?v=1"></script>
   <script src="./assets/premium-windows-preferences.js?v=1"></script>
-  <script src="./assets/premium-workspaces.js?v=122120"></script>
-  <link rel="stylesheet" href="./assets/premium-cleanup.css?v=1">
-  <script src="./assets/premium-cleanup.js?v=1"></script>
+  <link rel="stylesheet" href="./assets/premium-nic-gaming.css?v=1">
+  <script src="./assets/premium-mw4-comparison.js?v=1"></script>
+  <script src="./assets/premium-mw4-match-panel.js?v=1"></script>
+  <script src="./assets/premium-mw4-launcher.js?v=1"></script>
+  <script src="./assets/premium-nic-recommendations.js?v=1"></script>
+  <link rel="stylesheet" href="./assets/premium-nic-charts.css?v=1">
+  <script src="./assets/premium-nic-charts.js?v=1"></script>
+  <script src="./assets/premium-nic-timeline.js?v=1"></script>
+  <script src="./assets/premium-nic-session.js?v=1"></script>
+  <script src="./assets/premium-mw4-screenshot.js?v=1"></script>
+  <script src="./assets/premium-nic-gaming.js?v=1"></script>
+  <script src="./assets/premium-nic-connection.js?v=1"></script>
+  <script src="./assets/premium-workspaces.js?v=122122"></script>
+  <link rel="stylesheet" href="./assets/premium-cleanup.css?v=2">
+  <script src="./assets/premium-cleanup.js?v=2"></script>
   <link rel="stylesheet" href="./assets/premium-app-updater.css?v=1">
   <script src="./assets/premium-app-updater.js?v=1"></script>
   <link rel="stylesheet" href="./assets/premium-dashboard.css?v=1">

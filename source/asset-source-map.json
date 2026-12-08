@@ -68,6 +68,62 @@
     "file": "ui/assets/premium-dashboard.js"
   },
   {
+    "authoring": "assets/premium-mw4-comparison.js",
+    "file": "ui/assets/premium-mw4-comparison.js"
+  },
+  {
+    "authoring": "assets/premium-mw4-launcher.js",
+    "file": "ui/assets/premium-mw4-launcher.js"
+  },
+  {
+    "authoring": "assets/premium-mw4-match-panel.js",
+    "file": "ui/assets/premium-mw4-match-panel.js"
+  },
+  {
+    "authoring": "assets/premium-mw4-screenshot.js",
+    "file": "ui/assets/premium-mw4-screenshot.js"
+  },
+  {
+    "authoring": "assets/premium-nic-charts.css",
+    "file": "ui/assets/premium-nic-charts.css"
+  },
+  {
+    "authoring": "assets/premium-nic-charts.js",
+    "file": "ui/assets/premium-nic-charts.js"
+  },
+  {
+    "authoring": "assets/premium-nic-connection.js",
+    "file": "ui/assets/premium-nic-connection.js"
+  },
+  {
+    "authoring": "assets/premium-nic-gaming.css",
+    "file": "ui/assets/premium-nic-gaming.css"
+  },
+  {
+    "authoring": "assets/premium-nic-gaming.js",
+    "file": "ui/assets/premium-nic-gaming.js"
+  },
+  {
+    "authoring": "assets/premium-nic-recommendations.js",
+    "file": "ui/assets/premium-nic-recommendations.js"
+  },
+  {
+    "authoring": "assets/premium-nic-session.js",
+    "file": "ui/assets/premium-nic-session.js"
+  },
+  {
+    "authoring": "assets/premium-nic-timeline.js",
+    "file": "ui/assets/premium-nic-timeline.js"
+  },
+  {
+    "authoring": "assets/premium-optimization-source.css",
+    "file": "ui/assets/premium-optimization-source.css"
+  },
+  {
+    "authoring": "assets/premium-optimization-source.js",
+    "file": "ui/assets/premium-optimization-source.js"
+  },
+  {
     "authoring": "assets/premium-startup-manager.css",
     "file": "ui/assets/premium-startup-manager.css"
   },

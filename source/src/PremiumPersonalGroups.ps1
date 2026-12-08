@@ -56,7 +56,7 @@ function Get-TaC9RpsAiVisibility {
 function Get-TaC9RpsAiPackages {
     # Microsoft package family publisher IDs. A similarly named third-party app
     # or a shared dependency must never become eligible for this preset.
-    $allowed=@('Microsoft.WidgetsPlatformRuntime','MicrosoftWindows.Client.WebExperience','Microsoft.MicrosoftOfficeHub','MicrosoftWindows.Client.CoreAI','Microsoft.Windows.Ai.Copilot.Provider','Microsoft.Copilot','Microsoft.Windows.Copilot','Microsoft.Windows.Ai.Copilot','Microsoft.365Copilot')
+    $allowed=@('Microsoft.WidgetsPlatformRuntime','MicrosoftWindows.Client.WebExperience','Microsoft.MicrosoftOfficeHub','Microsoft.Windows.Ai.Copilot.Provider','Microsoft.Copilot','Microsoft.Windows.Copilot','Microsoft.Windows.Ai.Copilot','Microsoft.365Copilot')
     $installed=@(Get-AppxPackage -AllUsers -PackageTypeFilter Bundle,Main -ErrorAction Stop | Where-Object {
         $allowed -contains $_.Name -and $_.PublisherId -in 'cw5n1h2txyewy','8wekyb3d8bbwe' -and !$_.IsFramework -and !$_.IsResourcePackage
     })

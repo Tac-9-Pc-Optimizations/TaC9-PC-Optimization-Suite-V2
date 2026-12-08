@@ -224,8 +224,8 @@ namespace TaC9.PremiumSuite
 
     internal sealed partial class PremiumShellWindow : Window
     {
-        private const string RuntimeVersion = "13.0.29.2";
-        private const string DisplayVersion = "13.0.29.2";
+        private const string RuntimeVersion = "13.0.30.0";
+        private const string DisplayVersion = "13.0.30.0";
         private const int WmGetMinMaxInfo = 0x0024;
         private const uint MonitorDefaultToNearest = 0x00000002;
         private readonly string[] arguments;
@@ -548,6 +548,10 @@ namespace TaC9.PremiumSuite
             {
                 OpenAllowedUrl("https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/latest/download/TaC9-PC-Optimization-Suite-V3.exe");
             }
+            else if (action == "readMw4Screenshot" || action == "monitorMw4Hud")
+            {
+                ReadMw4Screenshot(message, action == "monitorMw4Hud");
+            }
             else if (string.Equals(action, "run", StringComparison.OrdinalIgnoreCase))
             {
                 BeginOperation(Value(message, "key"), Payload(message));
@@ -575,6 +579,96 @@ namespace TaC9.PremiumSuite
             else if (string.Equals(action, "installCpuSensorSupport", StringComparison.OrdinalIgnoreCase))
             {
                 InstallCpuSensorSupport();
+            }
+        }
+
+        private bool mw4ScreenshotBusy;
+
+        private async void ReadMw4Screenshot(Dictionary<string, object> message, bool monitor)
+        {
+            string requestId = Value(message, "id");
+            Guid id;
+            if (!Guid.TryParseExact(requestId, "D", out id)) return;
+            bool acquired = !mw4ScreenshotBusy;
+            var reply = new Dictionary<string, object> { { "type", "mw4ScreenshotResult" }, { "id", requestId }, { "data", null } };
+            try
+            {
+                if (!acquired) throw new InvalidOperationException();
+                mw4ScreenshotBusy = true;
+                int monitorSeconds = monitor ? 40 : 0;
+                object requested;
+                if (monitor && message.TryGetValue("durationSeconds", out requested))
+                {
+                    if (!(requested is int) || ((int)requested != 60 && (int)requested != 300))
+                    {
+                        reply["error"] = "Choose a one-minute or five-minute session.";
+                        return;
+                    }
+                    monitorSeconds = (int)requested;
+                }
+                string path = null;
+                if (!monitor)
+                {
+                    var picker = new OpenFileDialog {
+                        Title = "Read MW4 telemetry screenshot", CheckFileExists = true, Multiselect = false,
+                        Filter = "Screenshots (*.png;*.jpg;*.jpeg;*.bmp)|*.png;*.jpg;*.jpeg;*.bmp"
+                    };
+                    if (picker.ShowDialog(this) != true) return;
+                    path = Path.GetFullPath(picker.FileName);
+                    if (!Regex.IsMatch(path, @"^[A-Za-z]:\\") || path.IndexOf(':', 2) >= 0 ||
+                        new DriveInfo(Path.GetPathRoot(path)).DriveType == DriveType.Network) throw new IOException();
+                }
+                reply["data"] = await Task.Run(() => RecognizeMw4Screenshot(path, monitorSeconds));
+            }
+            catch
+            {
+                reply["error"] = monitor ? "Windows could not read the game window. Import a telemetry screenshot or enter the values." :
+                    "Windows could not read that image. Choose a local PNG, JPEG or BMP up to 32 MB, or enter the telemetry values.";
+            }
+            finally
+            {
+                if (acquired) mw4ScreenshotBusy = false;
+                if (browser.CoreWebView2 != null && browser.Source != null && browser.Source.Scheme == "https" && browser.Source.Host == "app-v3.tac9.local")
+                    browser.CoreWebView2.PostWebMessageAsJson(json.Serialize(reply));
+            }
+        }
+
+        private static object RecognizeMw4Screenshot(string path, int monitorSeconds)
+        {
+            bool monitor = monitorSeconds != 0;
+            if (monitor && monitorSeconds != 40 && monitorSeconds != 60 && monitorSeconds != 300)
+                throw new ArgumentOutOfRangeException("monitorSeconds");
+            var start = new ProcessStartInfo {
+                FileName = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe"),
+                Arguments = "-NoLogo -NoProfile -NonInteractive -Command \"& ([ScriptBlock]::Create([Console]::In.ReadToEnd()))\"",
+                UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true,
+                RedirectStandardOutput = true, RedirectStandardError = true
+            };
+            // The child receives only these compiled-in commands. No user text is interpolated.
+            start.EnvironmentVariables["TAC9_MW4_SELECTED_FILE"] = path ?? "";
+            start.EnvironmentVariables["TAC9_MW4_HUD_SECONDS"] = monitorSeconds.ToString(CultureInfo.InvariantCulture);
+            using (var suite = Process.GetCurrentProcess())
+                start.EnvironmentVariables["TAC9_MW4_SUITE_PID"] = suite.Id.ToString(CultureInfo.InvariantCulture);
+            using (var script = Assembly.GetExecutingAssembly().GetManifestResourceStream("TaC9.Mw4Screenshot.ps1"))
+            using (var reader = new StreamReader(script, Encoding.UTF8))
+            using (var child = Process.Start(start))
+            {
+                var output = child.StandardOutput.ReadToEndAsync();
+                var error = child.StandardError.ReadToEndAsync();
+                child.StandardInput.WriteLine("$ErrorActionPreference='Stop'");
+                child.StandardInput.WriteLine(reader.ReadToEnd());
+                string operation = monitor ? "Watch-TaC9Mw4Hud -DurationSeconds $env:TAC9_MW4_HUD_SECONDS" : "Read-TaC9Mw4Screenshot -Path $env:TAC9_MW4_SELECTED_FILE";
+                child.StandardInput.WriteLine("try { " + operation + " | ConvertTo-Json -Depth 4 -Compress } catch { exit 1 }");
+                child.StandardInput.Close();
+                if (!child.WaitForExit(monitor ? (monitorSeconds + 25) * 1000 : 30000))
+                {
+                    try { child.Kill(); } catch { }
+                    throw new TimeoutException();
+                }
+                Task.WaitAll(output, error);
+                int maximumLength = monitor ? 1024 + (monitorSeconds / 4) * 160 : 4096;
+                if (child.ExitCode != 0 || output.Result.Length > maximumLength) throw new InvalidDataException();
+                return new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(output.Result);
             }
         }
 
@@ -1127,8 +1221,8 @@ namespace TaC9.PremiumSuite
             try
             {
                 string name = includeOther
-                    ? (includeProtected ? "debloat-protected-v2.json" : "debloat-other-v2.json")
-                    : "debloat-recommended-v2.json";
+                    ? (includeProtected ? "debloat-protected-v3.json" : "debloat-other-v3.json")
+                    : "debloat-recommended-v3.json";
                 string path = Path.Combine(
                     Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
                     "TaC9", "Cache", name);
@@ -1396,10 +1490,21 @@ namespace TaC9.PremiumSuite
             return await RunEngineRouteAsync(key, route, payload, reportToUi, false);
         }
 
+        private static bool IsIndividualTweakAction(string key)
+        {
+            return key == "windowsApplyPersonalTweak" || key == "windowsResetPersonalTweak" || key == "windowsUndoPersonalTweak";
+        }
+
         private static bool IsInlineWindowsSetting(string key)
         {
-            return key == "windowsApplyPersonalTweak" || key == "windowsUndoPersonalTweak" || key == "windowsSetPreference"
+            return IsIndividualTweakAction(key) || IsGamingNetworkChange(key) || key == "windowsSetPreference"
                 || key == "windowsSetStartupApp" || key == "windowsSetScheduledTask";
+        }
+
+        private static bool IsGamingNetworkChange(string key)
+        {
+            return key == "windowsLaunchMw4" || key == "windowsApplyNicGaming" || key == "windowsRestoreNicGaming"
+                || key == "windowsResetNicTeredo" || key == "windowsRestoreNicTeredo";
         }
 
         private async Task<int> RunEngineRouteAsync(string key, OperationRoute route, object payload, bool reportToUi, bool query, bool broadcastQuery = true)
@@ -1408,9 +1513,11 @@ namespace TaC9.PremiumSuite
             string resultFile = Path.Combine(Path.GetTempPath(), "TaC9_Result_" + Guid.NewGuid().ToString("N") + ".json");
             string progressFile = Path.Combine(Path.GetTempPath(), "TaC9_Progress_" + Guid.NewGuid().ToString("N") + ".progress");
             AppUpdaterForegroundMonitor installerForeground = null;
-            bool entryCatalog = key == "windowsPersonalTweaks" || key == "windowsStartupApps" || key == "windowsScheduledTasks" || key == "windowsPreferences";
-            bool entryChange = key == "windowsSetStartupApp" || key == "windowsSetScheduledTask" || key == "windowsSetPreference";
-            bool individualTweak = key == "windowsApplyPersonalTweak" || key == "windowsUndoPersonalTweak";
+            bool entryCatalog = key == "windowsPersonalTweaks" || key == "windowsStartupApps" || key == "windowsScheduledTasks" || key == "windowsPreferences"
+                || key == "windowsNicGaming" || key == "windowsNicConnection" || key == "windowsTestNicConnection";
+            entryCatalog = entryCatalog || key == "windowsNicGameSession";
+            bool entryChange = key == "windowsSetStartupApp" || key == "windowsSetScheduledTask" || key == "windowsSetPreference" || IsGamingNetworkChange(key);
+            bool individualTweak = IsIndividualTweakAction(key);
             bool personalPreset = !query && key == "windowsApplyPersonal";
             object requestId = DictionaryValue(payload as IDictionary<string, object>, "requestId");
             try
@@ -1559,7 +1666,8 @@ namespace TaC9.PremiumSuite
                         if (individualTweak)
                         {
                             completionTitle = !success ? "Personal Settings tweak stopped" :
-                                key == "windowsUndoPersonalTweak" ? "Personal Settings tweak restored" : "Personal Settings tweak applied";
+                                key == "windowsUndoPersonalTweak" ? "Personal Settings tweak restored" :
+                                key == "windowsResetPersonalTweak" ? "Personal Settings tweak reset" : "Personal Settings tweak applied";
                             completionDescription = resultMessage;
                         }
                         if (entryChange)
@@ -2228,7 +2336,7 @@ namespace TaC9.PremiumSuite
 
         private static readonly HashSet<string> Views = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
-            "home", "suite", "repair", "gpu", "installer", "app-updater", "cleanup", "debloat", "islc", "health", "socials"
+            "home", "suite", "repair", "gpu", "installer", "mw4-network", "app-updater", "cleanup", "debloat", "islc", "health", "socials"
         };
 
         public static ShellMode Detect(string[] arguments)
@@ -2282,6 +2390,11 @@ namespace TaC9.PremiumSuite
             if (normalized == "windowsSetStartupApp") return Route("windows", "set-startup-app", "Startup app", "Startup app state was verified.", true, false);
             if (normalized == "windowsSetScheduledTask") return Route("windows", "set-scheduled-task", "Scheduled task", "Scheduled task state was verified.", true, false);
             if (normalized == "windowsSetPreference") return Route("windows", "set-preference", "Windows preference", "Windows preference was verified.", true, false);
+            if (normalized == "windowsApplyNicGaming") return Route("windows", "apply-nic-gaming", "Gaming Network", "Network adapter settings applied.", true, false);
+            if (normalized == "windowsLaunchMw4") return Route("windows", "launch-mw4", "Gaming Network", "Call of Duty launch requested.", true, false);
+            if (normalized == "windowsRestoreNicGaming") return Route("windows", "restore-nic-gaming", "Gaming Network", "Previous adapter settings restored.", true, false);
+            if (normalized == "windowsResetNicTeredo") return Route("windows", "enable-nic-teredo", "Gaming Network", "Teredo client setting verified.", true, false);
+            if (normalized == "windowsRestoreNicTeredo") return Route("windows", "restore-nic-teredo", "Gaming Network", "Previous Teredo mode restored.", true, false);
             if (normalized == "windowsRestoreCard") return Route("windows", "restore-card", "Windows setting restore", "The selected first-seen settings were restored.", false, false);
             if (normalized == "windowsApplySetting") return Route("windows", "apply-setting", "Windows setting", "The selected setting was applied and checked.", false, false);
             if (normalized == "windowsRestoreSetting") return Route("windows", "restore-setting", "Windows setting restore", "The selected first-seen setting was restored and checked.", false, false);
@@ -2290,6 +2403,7 @@ namespace TaC9.PremiumSuite
             if (normalized == "windowsApplyRegistry") return Route("windows", "apply-registry", "Advanced registry setting", "The advanced registry setting was applied.", false, false);
             if (normalized == "windowsApplyPersonal") return Route("windows", "apply-personal", "TaC9 Personal Settings", "Personal Settings were applied.", false, false);
             if (normalized == "windowsApplyPersonalTweak") return Route("windows", "apply-personal-tweak", "Personal Settings tweak", "The selected tweak was applied.", true, false);
+            if (normalized == "windowsResetPersonalTweak") return Route("windows", "reset-personal-tweak", "Personal Settings tweak", "The selected tweak was reset to its Windows default.", true, false);
             if (normalized == "windowsUndoPersonalTweak") return Route("windows", "undo-personal-tweak", "Personal Settings tweak", "The selected tweak was restored.", true, false);
             if (normalized == "windowsValorantRepair") return Route("windows", "valorant-repair", "VALORANT Windows repair", "Review the latest checks and restart Windows if requested.", false, false);
             if (normalized == "windowsValorantRestore") return Route("windows", "valorant-restore", "Restore VALORANT repair backup", "Review the restored settings and restart Windows if requested.", false, false);
@@ -2337,6 +2451,10 @@ namespace TaC9.PremiumSuite
             if (normalized == "windowsStartupApps") return Route("windows", "query-startup-apps", "Startup apps", "Startup apps loaded.", true, false);
             if (normalized == "windowsScheduledTasks") return Route("windows", "query-scheduled-tasks", "Scheduled tasks", "Scheduled tasks loaded.", true, false);
             if (normalized == "windowsPreferences") return Route("windows", "query-preferences", "Windows preferences", "Windows preferences loaded.", true, false);
+            if (normalized == "windowsNicGaming") return Route("windows", "query-nic-gaming", "Gaming Network", "Adapter drivers loaded.", true, false);
+            if (normalized == "windowsNicGameSession") return Route("windows", "query-nic-game-session", "Gaming Network", "Gaming connection session recorded.", true, false);
+            if (normalized == "windowsNicConnection") return Route("windows", "query-nic-connection", "Gaming Network", "Windows connection settings loaded.", true, false);
+            if (normalized == "windowsTestNicConnection") return Route("windows", "query-nic-path-test", "Gaming Network", "Connection test finished.", true, false);
             if (normalized == "appUpdaterScan") return Route("appupdater", "scan", "App Updater scan", "App scan finished. Review available updates.", false, false);
             if (normalized == "appUpdaterExclusions") return Route("appupdater", "exclude", "App Updater exclusions", "App exclusion saved.", false, false);
             if (normalized == "windowsCardSettings") return Route("windows", "query-card-settings", "Live Windows settings", "Live Windows settings loaded.", false, false);

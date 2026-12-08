@@ -328,10 +328,13 @@ namespace TaC9 {
    } finally { Marshal.FreeHGlobal(p); }
   }
   public static void Set(uint action,int[] values,bool sized,bool scalar) {
+   Set(action,values,sized,scalar,3);
+  }
+  public static void Set(uint action,int[] values,bool sized,bool scalar,uint flags) {
    IntPtr p=Marshal.AllocHGlobal(values.Length*4);
    try { Marshal.Copy(values,0,p,values.Length);
     uint parameter=scalar?(uint)values[0]:(uint)(sized?values.Length*4:0);
-    if(!SystemParametersInfo(action,parameter,scalar?IntPtr.Zero:p,3)) throw new System.ComponentModel.Win32Exception();
+    if(!SystemParametersInfo(action,parameter,scalar?IntPtr.Zero:p,flags)) throw new System.ComponentModel.Win32Exception();
    } finally { Marshal.FreeHGlobal(p); }
   }
  }
@@ -1061,7 +1064,15 @@ function Get-TaC9RpsTweakDefinitions {
         }
         $after=if ($remove) { [pscustomobject]@{ Exists=$false; Kind=''; Value=$null } }
             else { [pscustomobject]@{ Exists=$true; Kind=[string]$entry.Kind; Value=$entry.Value } }
-        $groups[$id].targets += [pscustomobject]@{ path=[string]$entry.Path; name=$name; after=$after }
+        # These two inbox preferences have concrete Windows client defaults. For
+        # other targets, remove only the named override so Windows or the app
+        # can use its own build-, device-, and policy-dependent behavior.
+        $reset=switch ($name) {
+            'HiberbootEnabled' { [pscustomobject]@{ Exists=$true; Kind='DWord'; Value=1 } }
+            'SystemResponsiveness' { [pscustomobject]@{ Exists=$true; Kind='DWord'; Value=20 } }
+            default { [pscustomobject]@{ Exists=$false; Kind=''; Value=$null } }
+        }
+        $groups[$id].targets += [pscustomobject]@{ path=[string]$entry.Path; name=$name; after=$after; reset=$reset }
     }
     return $groups.Values
 }
@@ -1078,7 +1089,7 @@ function Read-TaC9RpsTweakBackup {
     if (-not $value.Exists) { return $null }
     if ($value.Kind -ne 'String') { throw 'The saved original settings have an unexpected registry type.' }
     $record=$value.Value | ConvertFrom-Json -ErrorAction Stop
-    if ($record.schema -ne 1 -or $record.id -cne $Definition.id -or $record.phase -notin @('Applying','Applied','Undoing') -or @($record.targets).Count -ne $Definition.targets.Count) { throw 'The saved original settings failed validation.' }
+    if ($record.schema -ne 1 -or $record.id -cne $Definition.id -or $record.phase -notin @('Applying','Applied','Resetting','Reset','Undoing') -or @($record.targets).Count -ne $Definition.targets.Count) { throw 'The saved original settings failed validation.' }
     for ($i=0; $i -lt $Definition.targets.Count; $i++) {
         $expected=$Definition.targets[$i]
         $saved=$record.targets[$i]
@@ -1112,21 +1123,65 @@ function Get-TaC9RpsTweakLiveTargets {
 }
 
 function Test-TaC9RpsTweakMatches {
-    param($Definition,$Live)
+    param($Definition,$Live,[ValidateSet('after','reset')][string]$Target='after')
     for ($i=0; $i -lt $Definition.targets.Count; $i++) {
-        if (-not (Test-TaC9RpsTweakStateEqual $Live[$i].original $Definition.targets[$i].after)) { return $false }
+        if (-not (Test-TaC9RpsTweakStateEqual $Live[$i].original $Definition.targets[$i].$Target)) { return $false }
     }
     return $true
 }
 
 function Set-TaC9RpsTweakTargets {
-    param($Definition,$Record,[bool]$Restore)
+    param($Definition,$Live,$Record,[ValidateSet('after','reset','original')][string]$Choice)
     for ($i=0; $i -lt $Definition.targets.Count; $i++) {
         # Paths and names always come from the installed Suite's definitions.
         $target=$Definition.targets[$i]
-        $state=if ($Restore) { $Record.targets[$i].original } else { $target.after }
+        $state=if ($Choice -eq 'original') { $Record.targets[$i].original } else { $target.$Choice }
+        if (Test-TaC9RpsTweakStateEqual $Live[$i].original $state) { continue }
         Set-TaC9RpsRegistry $target.path $target.name $state
     }
+}
+
+function Get-TaC9RpsTweakStatus {
+    param($Definition,$Live,$Record)
+    if ($null -ne $Record -and $Record.phase -in @('Applying','Resetting','Undoing')) { return 'Pending' }
+    if (Test-TaC9RpsTweakMatches $Definition $Live 'reset') { return 'Windows default' }
+    if (Test-TaC9RpsTweakMatches $Definition $Live 'after') { return 'Applied' }
+    if ($null -ne $Record) { return 'Changed' }
+    return 'Available'
+}
+
+function Format-TaC9RpsTweakWrite {
+    param($Target,$State,[string]$ValueExpression)
+    $path = "'" + $Target.path.Replace("'","''") + "'"
+    $name = "'" + $Target.name.Replace("'","''") + "'"
+    if ($Target.name -eq '') {
+        if (!$Target.path.StartsWith('HKCU:\',[StringComparison]::OrdinalIgnoreCase)) { throw 'Unknown unnamed preference target.' }
+        $relative = "'" + $Target.path.Substring(6).Replace("'","''") + "'"
+    }
+    if (!$State.Exists) {
+        if ($Target.name -eq '') {
+            return "`$key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($relative, `$true)" + [Environment]::NewLine +
+                "if (`$key) { try { `$key.DeleteValue('', `$false) } finally { `$key.Dispose() } }"
+        }
+        return "if (Get-ItemProperty -LiteralPath $path -Name $name -ErrorAction SilentlyContinue) { Remove-ItemProperty -LiteralPath $path -Name $name -ErrorAction Stop }"
+    }
+    $kind = [string]$State.Kind
+    $value = if ($ValueExpression) { $ValueExpression } else {
+        switch ($kind) {
+            'DWord' { ([int]$State.Value).ToString([Globalization.CultureInfo]::InvariantCulture) }
+            'QWord' { ([long]$State.Value).ToString([Globalization.CultureInfo]::InvariantCulture) + 'L' }
+            'Binary' { '[byte[]]@(' + ([byte[]]$State.Value -join ', ') + ')' }
+            'MultiString' { '[string[]]@(' + (($State.Value | ForEach-Object { "'" + $_.Replace("'","''") + "'" }) -join ', ') + ')' }
+            default { "'" + ([string]$State.Value).Replace("'","''") + "'" }
+        }
+    }
+    if ($Target.name -eq '') {
+        return "`$key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey($relative)" + [Environment]::NewLine +
+            "try { `$key.SetValue('', $value, [Microsoft.Win32.RegistryValueKind]::$kind) } finally { `$key.Dispose() }"
+    }
+    $create = "if (!(Test-Path -LiteralPath $path)) { New-Item -Path $path -Force -ErrorAction Stop | Out-Null }"
+    $write = "New-ItemProperty -LiteralPath $path -Name $name -Value $value -PropertyType $kind -Force -ErrorAction Stop | Out-Null"
+    return $create + [Environment]::NewLine + $write
 }
 
 function Get-TaC9RpsTweakCatalog {
@@ -1137,7 +1192,6 @@ function Get-TaC9RpsTweakCatalog {
     $warnings=New-Object Collections.Generic.List[string]
     $support=Get-TaC9RpsRegistrySupport $platform $warnings
     $backupPath=Get-TaC9RpsTweakBackupPath
-    $writerSource='function Set-TaC9RpsRegistry {' + [Environment]::NewLine + (Get-Command Set-TaC9RpsRegistry -CommandType Function).Definition.Trim() + [Environment]::NewLine + '}'
     $rows=foreach ($definition in @(Get-TaC9RpsTweakDefinitions $platform)) {
         $available=[bool]$support[$definition.requirement]
         $reason=''
@@ -1146,39 +1200,44 @@ function Get-TaC9RpsTweakCatalog {
         try {
             $record=Read-TaC9RpsTweakBackup $definition $backupPath
             $live=@(Get-TaC9RpsTweakLiveTargets $definition)
-            $matches=Test-TaC9RpsTweakMatches $definition $live
             $canUndo=$null -ne $record
+            $state=Get-TaC9RpsTweakStatus $definition $live $record
             if (-not $available) { $state='Unavailable'; $reason=Get-TaC9RpsRequirementReason $definition.requirement }
-            elseif ($canUndo -and $record.phase -ne 'Applied') { $state='Pending'; $reason='The last operation was interrupted. Retry it or restore the saved original.' }
-            elseif ($matches) {
-                $state='Applied'
-                if (-not $canUndo) { $reason='Windows already has this setting. No original was saved by this individual control.' }
-            }
-            elseif ($canUndo) { $state='Changed'; $reason='Windows has changed since this tweak was applied. The original is available to restore.' }
+            elseif ($state -eq 'Pending') { $reason='The last operation was interrupted. Retry it or restore the saved original.' }
+            elseif ($state -eq 'Applied' -and -not $canUndo) { $reason='Windows already has this setting. No original was saved by this individual control.' }
+            elseif ($state -eq 'Changed') { $reason='The current value differs from the tweak and its default. The original is available to restore.' }
         } catch { $available=$false; $canUndo=$false; $state='Unavailable'; $reason=$_.Exception.Message }
-        # Show the same fixed arguments and registry writer that the engine uses.
+        # Show the registry operations with this tweak's paths and values filled in.
         $applyLines=@()
-        $undoLines=@('# $record is the validated original saved before this individual tweak was applied.')
+        $resetLines=@()
+        $undoLines=@()
         $descriptions=@()
+        $registryLines=@()
         for ($i=0; $i -lt $definition.targets.Count; $i++) {
             $target=$definition.targets[$i]
-            $argsText=" -Path '" + $target.path + "' -Name '" + $target.name + "' -State "
             if ($target.after.Exists) {
                 $value=[int]$target.after.Value
-                $literal='([pscustomobject]@{ Exists=$true; Kind=''DWord''; Value=' + $value + ' })'
                 $descriptions += ($target.name + ' = ' + $value + ' (DWORD)')
+                $registryLines += ($target.path + '\' + $target.name + '  [' + $target.after.Kind + ']')
+                $registryLines += ('  Apply -> ' + $target.after.Value)
             } else {
-                $literal='([pscustomobject]@{ Exists=$false; Kind=''''; Value=$null })'
                 $descriptions += ('Remove the ' + $target.name + ' override')
+                $registryLines += ($target.path + '\' + $target.name)
+                $registryLines += '  Apply -> Remove this value'
             }
-            $applyLines += ('Set-TaC9RpsRegistry' + $argsText + $literal)
-            $undoLines += ('Set-TaC9RpsRegistry' + $argsText + '$record.targets[' + $i + '].original')
+            $defaultText=if ($target.reset.Exists) { [string]$target.reset.Value + ' (' + $target.reset.Kind + ')' } else { 'Remove this value' }
+            $registryLines += ('  Reset to default -> ' + $defaultText)
+            $applyLines += (Format-TaC9RpsTweakWrite $target $target.after)
+            $resetLines += (Format-TaC9RpsTweakWrite $target $target.reset)
+            if ($canUndo) { $undoLines += (Format-TaC9RpsTweakWrite $target $record.targets[$i].original) }
         }
         [pscustomobject]@{
             id=$definition.id; label=$definition.label; category=$definition.category; description=($descriptions -join ', ')
-            available=$available; canUndo=$canUndo; state=$state; reason=$reason
-            applySource=(($applyLines + @('',$writerSource)) -join [Environment]::NewLine)
-            undoSource=(($undoLines + @('',$writerSource)) -join [Environment]::NewLine)
+            available=$available; canReset=$available; canUndo=$canUndo; state=$state; reason=$reason
+            registryValues=(($registryLines + 'Undo uses the saved original type and value, including whether the value existed.') -join [Environment]::NewLine)
+            applySource=($applyLines -join [Environment]::NewLine)
+            resetSource=($resetLines -join [Environment]::NewLine)
+            undoSource=($undoLines -join [Environment]::NewLine)
         }
     }
     return [pscustomobject]@{ items=@($rows) }
@@ -1186,7 +1245,7 @@ function Get-TaC9RpsTweakCatalog {
 
 function Invoke-TaC9RpsTweak {
     [CmdletBinding()]
-    param([Parameter(Mandatory=$true)][string]$Id,[Parameter(Mandatory=$true)][ValidateSet('Apply','Undo','Restore')][string]$Mode,[bool]$ValorantCompatible=$true,[ValidateSet('Enable','Disable','Keep')][string]$WindowsSearchChoice='Keep')
+    param([Parameter(Mandatory=$true)][string]$Id,[Parameter(Mandatory=$true)][ValidateSet('Apply','Reset','Undo','Restore')][string]$Mode,[bool]$ValorantCompatible=$true,[ValidateSet('Enable','Disable','Keep')][string]$WindowsSearchChoice='Keep')
     $ErrorActionPreference='Stop'
     $mutex=Enter-TaC9RpsWriteLock
     try {
@@ -1196,42 +1255,49 @@ function Invoke-TaC9RpsTweak {
         $definition=$matches[0]
         $backupPath=Get-TaC9RpsTweakBackupPath
         $record=Read-TaC9RpsTweakBackup $definition $backupPath
-        $applied=$Mode -eq 'Apply'
+        $live=@(Get-TaC9RpsTweakLiveTargets $definition)
         $changed=$false
-        if ($applied) {
+        if ($Mode -in @('Apply','Reset')) {
             $warnings=New-Object Collections.Generic.List[string]
             $support=Get-TaC9RpsRegistrySupport $platform $warnings
             if (-not $support[$definition.requirement]) { throw (Get-TaC9RpsRequirementReason $definition.requirement) }
-            $live=@(Get-TaC9RpsTweakLiveTargets $definition)
-            if (Test-TaC9RpsTweakMatches $definition $live) {
-                $message='Windows already has the selected setting.'
+            if ($Mode -eq 'Reset') {
+                $choice='reset'; $pending='Resetting'; $complete='Reset'
+                $message='This tweak already has its default setting.'
             } else {
-                if ($null -eq $record) { $record=[pscustomobject]@{ schema=1; id=$Id; phase='Applying'; targets=$live } }
-                $record.phase='Applying'
+                $choice='after'; $pending='Applying'; $complete='Applied'
+                $message='Windows already has the selected setting.'
+            }
+            if (-not (Test-TaC9RpsTweakMatches $definition $live $choice)) {
+                if ($null -eq $record) { $record=[pscustomobject]@{ schema=1; id=$Id; phase=$pending; targets=$live } }
+                $record.phase=$pending
                 Write-TaC9RpsTweakBackup $definition $backupPath $record
-                Set-TaC9RpsTweakTargets $definition $record $false
+                Set-TaC9RpsTweakTargets $definition $live $record $choice
+                $live=@(Get-TaC9RpsTweakLiveTargets $definition)
+                if (-not (Test-TaC9RpsTweakMatches $definition $live $choice)) { throw 'Windows did not confirm all values for this tweak.' }
                 $changed=$true
-                $message='The selected setting was applied and verified.'
+                $message=if ($Mode -eq 'Reset') { 'The default setting was restored and verified.' } else { 'The selected setting was applied and verified.' }
             }
-            if ($null -ne $record -and $record.phase -ne 'Applied') {
-                $record.phase='Applied'
+            if ($null -ne $record -and $record.phase -in @('Applying','Resetting','Undoing')) {
+                $record.phase=$complete
                 Write-TaC9RpsTweakBackup $definition $backupPath $record
             }
-            $state='Applied'
         } elseif ($null -eq $record) {
-            $live=@(Get-TaC9RpsTweakLiveTargets $definition)
-            $state=if (Test-TaC9RpsTweakMatches $definition $live) { 'Applied' } else { 'Available' }
             $message='No individual backup exists. No settings were changed.'
         } else {
             $record.phase='Undoing'
             Write-TaC9RpsTweakBackup $definition $backupPath $record
-            Set-TaC9RpsTweakTargets $definition $record $true
+            Set-TaC9RpsTweakTargets $definition $live $record 'original'
+            $live=@(Get-TaC9RpsTweakLiveTargets $definition)
+            for ($i=0; $i -lt $live.Count; $i++) {
+                if (-not (Test-TaC9RpsTweakStateEqual $live[$i].original $record.targets[$i].original)) { throw 'Windows did not confirm the saved original for this tweak.' }
+            }
             Write-TaC9RpsTweakBackup $definition $backupPath $null
             $record=$null
             $changed=$true
-            $state='Available'
             $message='The original setting was restored and verified.'
         }
+        $state=Get-TaC9RpsTweakStatus $definition $live $record
         $restartRequired=$changed -and $definition.category -eq 'Display defaults'
         return [pscustomobject]@{ success=$true; id=$Id; mode=$Mode; message=$message; state=$state; canUndo=($null -ne $record); restartRequired=$restartRequired }
     } finally { $mutex.ReleaseMutex(); $mutex.Dispose() }

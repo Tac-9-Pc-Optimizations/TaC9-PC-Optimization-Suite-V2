@@ -1,10 +1,11 @@
 # Windows preference definitions. Only these registry paths, values and choices are writable.
 function New-TaC9PreferenceTarget {
+    # Describe a registry value and the result of each choice. The write happens when a choice is applied.
     param([string]$Path,[AllowEmptyString()][string]$Name,[hashtable]$Values,[string]$Kind='DWord')
     [pscustomobject]@{ path=$Path; name=$Name; kind=$Kind; values=$Values }
 }
 function New-TaC9Preference {
-    param([string]$Id,[string]$Name,[string]$Category,[string]$Description,[object[]]$Targets,[string]$Gate='Windows',[string]$Effect='Sign out and back in to refresh the Windows shell.',[string[]]$Choices=@('on','off'),[string[]]$Labels=@('On','Off'),[string]$RecommendedChoice)
+    param([string]$Id,[string]$Name,[string]$Category,[string]$Description,[object[]]$Targets,[string]$Gate='Windows',[string]$Effect='',[string[]]$Choices=@('on','off'),[string[]]$Labels=@('On','Off'),[string]$RecommendedChoice)
     $options=for ($i=0;$i -lt $Choices.Count;$i++) { [pscustomobject]@{id=$Choices[$i];label=$Labels[$i]} }
     # The reference is the owner's PC. Never derive a customer's recommendation from that customer's registry.
     if ($RecommendedChoice -eq 'windows-default') {
@@ -41,19 +42,19 @@ function Get-TaC9PreferenceDefinitions {
         New-TaC9Preference $icon[0] $icon[1] 'Desktop' $icon[2] (New-TaC9PreferenceTarget ($explorer+'\HideDesktopIcons\NewStartPanel') $icon[3] $inverse) -RecommendedChoice $icon[4]
     }
     New-TaC9Preference 'desktop-icons' 'Desktop icons' 'Desktop' 'Show or hide the icons already on your desktop.' (New-TaC9PreferenceTarget $advanced 'HideIcons' $inverse) -RecommendedChoice 'on'
-    New-TaC9Preference 'shortcut-arrow' 'Shortcut arrows' 'Desktop' 'Show the standard arrow on shortcut icons, or use a transparent overlay.' (New-TaC9PreferenceTarget ($machine+'\Explorer\Shell Icons') '29' @{on=$null;off=(Get-TaC9PreferenceIconPath)} 'String') -RecommendedChoice 'on'
+    New-TaC9Preference 'shortcut-arrow' 'Shortcut arrows' 'Desktop' 'Show the standard arrow on shortcut icons, or use a transparent overlay.' (New-TaC9PreferenceTarget ($machine+'\Explorer\Shell Icons') '29' @{on=$null;off=(Get-TaC9PreferenceIconPath)} 'String') -Effect 'If shortcuts still show the previous overlay, restart Windows Explorer.' -RecommendedChoice 'on'
 
     $bar='HKCU:\Software\Microsoft\GameBar'
     $games='HKCU:\System\GameConfigStore'
     New-TaC9Preference 'game-mode' 'Game Mode' 'Gaming' 'Use Windows Game Mode while a game is running.' @(
         New-TaC9PreferenceTarget $bar 'AutoGameModeEnabled' $enabled
         New-TaC9PreferenceTarget $bar 'AllowAutoGameMode' $enabled
-    ) -Effect 'Restart the game after changing this setting.' -RecommendedChoice 'on'
+    ) -Effect 'If a running game still uses the previous setting, reopen that game.' -RecommendedChoice 'on'
     New-TaC9Preference 'game-bar' 'Game Bar controls' 'Gaming' 'Control Game Bar startup prompts and its controller shortcut.' @(
         New-TaC9PreferenceTarget $games 'GameBarEnabled' @{on=1;off=0;'tac9-custom'=$null}
         New-TaC9PreferenceTarget $bar 'ShowStartupPanel' @{on=1;off=0;'tac9-custom'=0}
         New-TaC9PreferenceTarget $bar 'UseNexusForGameBarEnabled' @{on=1;off=0;'tac9-custom'=0}
-    ) -Effect 'Reopen Game Bar or the game. Behavior varies with the installed Game Bar version.' -RecommendedChoice 'tac9-custom'
+    ) -Effect 'Reopen Game Bar if its controls still show the previous choice.' -RecommendedChoice 'tac9-custom'
     New-TaC9Preference 'background-recording' 'Background game recording' 'Gaming' 'Allow Windows to keep recent gameplay available for clips. An administrator policy can override this choice.' @(
         New-TaC9PreferenceTarget ($ui+'\GameDVR') 'AppCaptureEnabled' @{on=1;off=0;'tac9-custom'=0}
         New-TaC9PreferenceTarget ($ui+'\GameDVR') 'HistoricalCaptureEnabled' @{on=1;off=0;'tac9-custom'=$null}
@@ -109,7 +110,7 @@ function Get-TaC9PreferenceDefinitions {
         New-TaC9PreferenceTarget ($ui+'\Search') 'BingSearchEnabled' $enabled
         New-TaC9PreferenceTarget 'HKCU:\Software\Policies\Microsoft\Windows\Explorer' 'DisableSearchBoxSuggestions' $inverse
     ) -RecommendedChoice 'off'
-    New-TaC9Preference 'classic-menu' 'Classic context menu' $prefs 'Request the expanded File Explorer context menu using the current user shell override.' (New-TaC9PreferenceTarget 'HKCU:\Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32' '' @{on='';off=$null} 'String') -Gate Win11 -RecommendedChoice 'on'
+    New-TaC9Preference 'classic-menu' 'Classic context menu' $prefs 'Request the expanded File Explorer context menu using the current user shell override.' (New-TaC9PreferenceTarget 'HKCU:\Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32' '' @{on='';off=$null} 'String') -Gate Win11 -Effect 'If the context menu still has its previous layout, restart Windows Explorer.' -RecommendedChoice 'on'
     $searchChoices=@('hidden','icon','box');$searchLabels=@('Hidden','Icon','Search box')
     $modernSearch=$Platform.Build -gt 22621 -or ($Platform.Build -eq 22621 -and $Platform.Revision -ge 1344)
     if ($Platform.Build -ge 22000 -and !$modernSearch) { $searchChoices=@('hidden','icon'); $searchLabels=@('Hidden','Icon') }
@@ -122,12 +123,12 @@ function Get-TaC9PreferenceDefinitions {
         New-TaC9PreferenceTarget 'Registry::HKEY_USERS\.DEFAULT\Control Panel\Keyboard' 'InitialKeyboardIndicators' $enabled 'String'
         New-TaC9PreferenceTarget 'HKCU:\Control Panel\Keyboard' 'InitialKeyboardIndicators' $enabled 'String'
     ) -Effect 'The current keyboard changes immediately. Windows uses the sign-in setting at the next login.' -RecommendedChoice 'on'
-    New-TaC9Preference 'verbose-status' 'Detailed Windows status messages' $system 'Display more detail during sign-in, startup and shutdown.' (New-TaC9PreferenceTarget ($machine+'\Policies\System') 'VerboseStatus' $enabled) -Effect $restart -RecommendedChoice 'off'
+    New-TaC9Preference 'verbose-status' 'Detailed Windows status messages' $system 'Display more detail during sign-in, startup and shutdown.' (New-TaC9PreferenceTarget ($machine+'\Policies\System') 'VerboseStatus' $enabled) -Effect 'Watch for the change during the next sign-in, startup or shutdown.' -RecommendedChoice 'off'
     New-TaC9Preference 'utc-clock' 'Use UTC for the hardware clock' $system 'Interpret the firmware clock as UTC. This affects timekeeping when dual-booting operating systems.' (New-TaC9PreferenceTarget ($control+'\TimeZoneInformation') 'RealTimeIsUniversal' $enabled) -Effect $restart -RecommendedChoice 'windows-default'
-    New-TaC9Preference 'dns-resolution' 'Turn off smart multi-homed DNS' $system 'Use Windows DNS client policy to suppress parallel name queries across network interfaces.' (New-TaC9PreferenceTarget 'HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\DNSClient' 'DisableSmartNameResolution' $enabled) -Effect $restart -RecommendedChoice 'windows-default'
+    New-TaC9Preference 'dns-resolution' 'Turn off smart multi-homed DNS' $system 'Use Windows DNS client policy to control name resolution across network interfaces.' (New-TaC9PreferenceTarget 'HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\DNSClient' 'DisableSmartNameResolution' $enabled) -Effect 'The DNS client uses this choice when it reloads its policy.' -RecommendedChoice 'windows-default'
     New-TaC9Preference 'developer-mode' 'Developer Mode' $system 'Allow Windows development features for building and testing apps.' (New-TaC9PreferenceTarget ($machine+'\AppModelUnlock') 'AllowDevelopmentWithoutDevLicense' $enabled) -Effect 'Reopen the developer settings page to see the updated preference.' -RecommendedChoice 'on'
     New-TaC9Preference 'trusted-packages' 'Sideload trusted app packages' $system 'Allow installation of app packages signed by a trusted certificate.' (New-TaC9PreferenceTarget ($machine+'\AppModelUnlock') 'AllowAllTrustedApps' $enabled) -Effect 'Applies to subsequent app package installations.' -RecommendedChoice 'windows-default'
-    New-TaC9Preference 'long-paths' 'Long Win32 file paths' $system 'Allow applications that opt in to open paths longer than 260 characters.' (New-TaC9PreferenceTarget ($control+'\FileSystem') 'LongPathsEnabled' $enabled) -Gate Anniversary -Effect 'Restart the affected applications. Some processes may need a Windows restart.' -RecommendedChoice 'on'
+    New-TaC9Preference 'long-paths' 'Long Win32 file paths' $system 'Allow applications that opt in to open paths longer than 260 characters.' (New-TaC9PreferenceTarget ($control+'\FileSystem') 'LongPathsEnabled' $enabled) -Gate Anniversary -Effect 'Reopen an affected application if it has cached the previous path limit.' -RecommendedChoice 'on'
     New-TaC9Preference 'battery-percent' 'Taskbar battery percentage' $system 'Show the charge percentage beside the battery icon on supported Windows builds.' (New-TaC9PreferenceTarget $advanced 'IsBatteryPercentageEnabled' $enabled) -Gate Battery
 
     New-TaC9Preference 'full-explorer-path' 'Full folder path in the title bar' $prefs 'Show the full folder path in the File Explorer title bar where supported.' (New-TaC9PreferenceTarget ($explorer+'\CabinetState') 'FullPath' $enabled) -RecommendedChoice 'off'
@@ -323,6 +324,19 @@ function Set-TaC9PreferenceNumLock {
     Initialize-TaC9PreferenceNumLock
     [TaC9.PreferenceNumLock]::Set($Enabled)
 }
+function Get-TaC9PreferenceMouseParameters {
+    Initialize-TaC9RpsInput
+    [TaC9.ReviewedInput]::Get(3,3,$false) # SPI_GETMOUSE: first threshold, second threshold, acceleration
+}
+function Set-TaC9PreferenceMouseParameters {
+    param([int[]]$Values)
+    if ($Values.Count -ne 3) { throw 'Invalid pointer acceleration parameters.' }
+    Initialize-TaC9RpsInput
+    # SPI_SETMOUSE changes the session. The journaled writer separately preserves
+    # registry type, absent values and values that differ from the live desktop.
+    [TaC9.ReviewedInput]::Set(4,$Values,$false,$false,0)
+    if (((Get-TaC9PreferenceMouseParameters) -join ',') -cne ($Values -join ',')) { throw 'Windows did not confirm the pointer acceleration change in this session.' }
+}
 function Get-TaC9PreferenceDesired {
     param($Definition,$Target,[string]$Choice,$Current)
     if ($Choice -ceq 'windows-default') { return [pscustomobject]@{Exists=$false;Kind='';Value=$null} }
@@ -343,7 +357,8 @@ function Get-TaC9PreferenceSource {
         $target.path+'\'+$name+'  ['+$target.kind+']'
         foreach ($option in $Definition.options) {
             $value=$target.values[$option.id]
-            if ($Definition.id -eq 'num-lock') { $detail=if ($option.id -eq 'on') { 'Set bit 0x2; preserve other bits' } else { 'Clear bit 0x2; preserve other bits' } }
+            if ($option.id -eq 'windows-default') { $detail='Remove this value' }
+            elseif ($Definition.id -eq 'num-lock') { $detail=if ($option.id -eq 'on') { 'Set bit 0x2; preserve other bits' } else { 'Clear bit 0x2; preserve other bits' } }
             elseif ($null -eq $value) { $detail='Remove this value' }
             elseif ($target.kind -eq 'String') { $detail="'"+$value+"'" }
             else { $detail=[string]$value }
@@ -351,6 +366,7 @@ function Get-TaC9PreferenceSource {
         }
     }
     if ($Definition.id -eq 'num-lock') { $lines+= 'Current desktop: read VK_NUMLOCK and send one Num Lock key press and release only if the state differs.' }
+    if ($Definition.id -eq 'pointer-precision') { $lines+= 'Current desktop: use SystemParametersInfo(SPI_SETMOUSE) to update pointer acceleration and SPI_GETMOUSE to verify the live thresholds and acceleration.' }
     return ($lines -join [Environment]::NewLine)
 }
 function Initialize-TaC9PreferenceIcon {
@@ -424,7 +440,29 @@ function Get-TaC9WindowsPreferences {
             $canUndo=$null -ne $record
             $live=@(Get-TaC9RpsTweakLiveTargets $def)
             $anyPresent=@($live | Where-Object { $_.original.Exists }).Count -gt 0
-            if ($anyPresent -or $def.recommendedChoice -eq 'windows-default' -or $def.id -in @('classic-menu','shortcut-arrow','fullscreen-optimizations')) {
+            if ($def.id -eq 'pointer-precision') {
+                $mouse=@(Get-TaC9PreferenceMouseParameters)
+                if ($mouse.Count -ne 3 -or $mouse[2] -notin @(0,1,2)) { throw 'Windows could not read the active pointer acceleration setting.' }
+                # Windows can preserve custom thresholds while acceleration is off.
+                # Its checkbox is the active acceleration flag, not a preset triple.
+                $value=if ($mouse[2] -eq 0) { 'off' } else { 'on' }
+                $current=if ($value -eq 'off') { 'Off' } else { 'On' }
+            } elseif ($def.id -eq 'clipboard-history' -and !$reason -and $live[0].original.Kind -eq 'DWord' -and $live[0].original.Value -in @(0,1)) {
+                $enabled=Get-TaC9PreferenceClipboardHistory
+                if ($enabled -eq ($live[0].original.Value -eq 1)) {
+                    $value=if ($enabled) { 'on' } else { 'off' }
+                    $current=if ($enabled) { 'On' } else { 'Off' }
+                } else {
+                    # A Windows policy or the clipboard service can override the stored value.
+                    # Show both states and keep both menu choices selectable.
+                    $current=if ($enabled) { 'On in Windows (Off saved)' } else { 'Off in Windows (On saved)' }
+                }
+            } elseif ($def.id -eq 'game-mode' -and $live[0].original.Kind -eq 'DWord' -and $live[0].original.Value -in @(0,1)) {
+                # Windows Settings uses AutoGameModeEnabled for its Game Mode switch.
+                # AllowAutoGameMode is still part of a Suite Apply or Restore.
+                $value=if ($live[0].original.Value -eq 1) { 'on' } else { 'off' }
+                $current=if ($value -eq 'on') { 'On' } else { 'Off' }
+            } elseif ($anyPresent -or $def.recommendedChoice -eq 'windows-default' -or $def.id -in @('classic-menu','shortcut-arrow','fullscreen-optimizations')) {
                 $current='Mixed or custom'
                 foreach ($opt in $def.options) {
                     $match=$true
@@ -465,6 +503,12 @@ function Set-TaC9WindowsPreference {
         $backup=Get-TaC9PreferenceBackupRoot
         $record=Read-TaC9RpsTweakBackup $def $backup
         $live=@(Get-TaC9RpsTweakLiveTargets $def)
+        $flag=Get-TaC9PreferenceShellFlagInfo $Id
+        $originalFlag=$null
+        if ($record -and $record.PSObject.Properties['originalShellFlag']) {
+            if (!$flag -or $record.originalShellFlag -isnot [bool]) { throw 'Invalid saved Explorer option state.' }
+            $originalFlag=$record.originalShellFlag
+        }
         if ($restore) {
             if (!$record) { throw 'No original value is saved for this preference.' }
             $desired=@($record.targets | ForEach-Object { $_.original })
@@ -476,6 +520,35 @@ function Set-TaC9WindowsPreference {
             if ($Id -eq 'shortcut-arrow' -and $Choice -eq 'off') { Initialize-TaC9PreferenceIcon }
         }
         $changes=@(for ($i=0;$i -lt $def.targets.Count;$i++) { if (!(Test-TaC9RpsTweakStateEqual $live[$i].original $desired[$i])) { $i } })
+        $interrupted=$record -and $record.phase -in @('Applying','Undoing')
+        # Explorer keeps its own option bits. Removing an already-absent registry
+        # override alone cannot restore a previously captured live shell setting.
+        $shellRetry=$restore -and $null -ne $originalFlag -and !$desired[0].Exists -and
+            (Get-TaC9PreferenceShellFlag $Id) -ne $originalFlag
+        $clipboardRetry=$false
+        if ($Id -eq 'clipboard-history' -and !$changes.Count -and $desired[0].Exists -and $desired[0].Kind -eq 'DWord' -and $desired[0].Value -in @(0,1)) {
+            $clipboardRetry=(Get-TaC9PreferenceClipboardHistory) -ne ($desired[0].Value -eq 1)
+        }
+        $mouseChange=$false
+        $mouseHint=''
+        if ($Id -eq 'pointer-precision') {
+            $liveMouse=@(Get-TaC9PreferenceMouseParameters)
+            if ($liveMouse.Count -ne 3) { throw 'Windows could not read the current pointer acceleration.' }
+            if ($restore -and $record.PSObject.Properties['originalMouseParameters']) {
+                $wantedMouse=@($record.originalMouseParameters)
+                $invalid=@($wantedMouse | Where-Object { ($_ -isnot [int] -and $_ -isnot [long]) -or $_ -lt 0 -or $_ -gt [int]::MaxValue })
+                if ($wantedMouse.Count -ne 3 -or $invalid.Count -or $wantedMouse[2] -notin @(0,1,2)) { throw 'Invalid saved pointer acceleration parameters.' }
+            } else {
+                # SPI_GETMOUSE orders the two thresholds before MouseSpeed.
+                # Older receipts have only registry values, which may be absent.
+                $wantedMouse=@(foreach ($index in @(1,2,0)) {
+                    $n=0
+                    if ($desired[$index].Exists -and [int]::TryParse([string]$desired[$index].Value,[ref]$n)) { $n }
+                })
+                if ($restore -and $wantedMouse.Count -ne 3) { $mouseHint='This older backup has no live pointer state. Check Enhance pointer precision in Windows Mouse settings.' }
+            }
+            $mouseChange=$wantedMouse.Count -eq 3 -and ($wantedMouse -join ',') -cne ($liveMouse -join ',')
+        }
         $toggle=$false
         if ($Id -eq 'num-lock') {
             $savedToggle=$record -and $record.PSObject.Properties['originalNumLock']
@@ -488,10 +561,15 @@ function Set-TaC9WindowsPreference {
                 $toggle=$liveToggle -ne $wantedToggle
             }
         }
-        if ($changes.Count -or $toggle) {
+        $changed=$changes.Count -gt 0 -or $toggle -or $mouseChange
+        if ($changed) {
             if (!$record) {
                 $record=[pscustomobject]@{schema=1;id=$Id;phase='Applying';targets=$live}
+                if ($flag -and (!$live[0].original.Exists -or $live[0].original.Kind -ne 'DWord' -or $live[0].original.Value -notin $flag.enabled,$flag.disabled)) {
+                    $record | Add-Member -NotePropertyName originalShellFlag -NotePropertyValue (Get-TaC9PreferenceShellFlag $Id)
+                }
                 if ($Id -eq 'classic-menu') { $record | Add-Member -NotePropertyName originalKeys -NotePropertyValue (Get-TaC9ClassicMenuOriginalKeys) }
+                if ($Id -eq 'pointer-precision') { $record | Add-Member -NotePropertyName originalMouseParameters -NotePropertyValue $liveMouse }
             }
             if ($Id -eq 'num-lock' -and !$restore -and !$record.PSObject.Properties['originalNumLock']) { $record | Add-Member -NotePropertyName originalNumLock -NotePropertyValue $liveToggle }
             $record.phase=if ($restore) { 'Undoing' } else { 'Applying' }
@@ -500,11 +578,24 @@ function Set-TaC9WindowsPreference {
             # process exits or Windows refuses one member of a multi-value preference.
             foreach ($index in $changes) { Set-TaC9PreferenceRegistryValue $def.targets[$index] $desired[$index] }
             if ($toggle) { Set-TaC9PreferenceNumLock $wantedToggle }
+            if ($mouseChange) { Set-TaC9PreferenceMouseParameters $wantedMouse }
         }
         if ($Id -eq 'classic-menu' -and $record -and !$desired[0].Exists) { Remove-TaC9ClassicMenuCreatedKeys $record.originalKeys }
-        if ($restore) { Write-TaC9RpsTweakBackup $def $backup $null }
-        elseif ($record -and $record.phase -ne 'Applied') { $record.phase='Applied'; Write-TaC9RpsTweakBackup $def $backup $record }
-        $status=if ($restore) { 'Original settings restored.' } elseif ($changes.Count -or $toggle) { 'Choice applied and verified.' } else { 'Windows already has this choice.' }
-        return [pscustomobject]@{success=$true;id=$Id;choice=$Choice;message=($def.name+' - '+$status+' '+$def.effect)}
+        $effect=''
+        $shellHint=$null
+        if ($changed -or $interrupted -or $clipboardRetry -or $shellRetry) {
+            $flagForRestore=if ($restore) { $originalFlag }
+            $shellHint=Invoke-TaC9PreferenceShellRefresh -Id $Id -State $desired[0] -OriginalFlag $flagForRestore
+            $effect=(@($def.effect,$mouseHint,$shellHint) | Where-Object { $_ }) -join ' '
+        }
+        if (!$shellHint) {
+            if ($restore) { Write-TaC9RpsTweakBackup $def $backup $null }
+            elseif ($record -and $record.phase -ne 'Applied') { $record.phase='Applied'; Write-TaC9RpsTweakBackup $def $backup $record }
+        }
+        $status=if ($restore) { 'Original settings restored.' }
+        elseif (!$changed -and !$interrupted -and !$clipboardRetry) { 'Windows already has this choice.' }
+        elseif ($effect) { 'Choice saved.' }
+        else { 'Choice applied and verified.' }
+        return [pscustomobject]@{success=$true;id=$Id;choice=$Choice;status=$status;effect=$effect;message=($def.name+' - '+$status+' '+$effect).TrimEnd()}
     } finally { $lock.ReleaseMutex(); $lock.Dispose() }
 }

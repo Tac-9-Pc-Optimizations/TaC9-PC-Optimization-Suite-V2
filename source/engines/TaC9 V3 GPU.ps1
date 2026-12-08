@@ -11279,6 +11279,11 @@ function Get-TaC9PremiumSupportOperationLabel {
         'set-startup-app' { return 'Change startup app' }
         'set-scheduled-task' { return 'Change scheduled task' }
         'set-preference' { return 'Change Windows preference' }
+        'apply-nic-gaming' { return 'Apply network adapter profile' }
+        'restore-nic-gaming' { return 'Restore network adapter settings' }
+        'launch-mw4' { return 'Launch Call of Duty' }
+        'enable-nic-teredo' { return 'Enable Teredo client' }
+        'restore-nic-teredo' { return 'Restore Teredo mode' }
         'restore-card' { return 'Restore Windows control' }
         'apply-services' { return 'Apply services profile' }
         'service-control' { return 'Apply service control' }
@@ -11286,6 +11291,7 @@ function Get-TaC9PremiumSupportOperationLabel {
         'apply-personal' { return 'Apply Personal Settings' }
         'restore-personal' { return 'Restore Personal Settings' }
         'apply-personal-tweak' { return 'Apply Personal Settings tweak' }
+        'reset-personal-tweak' { return 'Reset Personal Settings tweak to default' }
         'undo-personal-tweak' { return 'Undo Personal Settings tweak' }
         'apply-old-personal' { return 'Apply Old TaC Settings' }
         'restore-old-personal' { return 'Restore Old TaC Settings' }

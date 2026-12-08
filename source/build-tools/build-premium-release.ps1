@@ -213,6 +213,8 @@ foreach ($file in @(
     (Join-Path $ProjectRoot 'src\PremiumGpuAction.ps1'),
     (Join-Path $ProjectRoot 'src\PremiumIslcAction.ps1'),
     (Join-Path $ProjectRoot 'src\PremiumDebloatAction.ps1'),
+    (Join-Path $ProjectRoot 'src\PremiumDebloatLeftovers.ps1'),
+    (Join-Path $ProjectRoot 'src\PremiumDebloatAiSettings.ps1'),
     (Join-Path $UiSource 'assets\quality-pass.css'),
     (Join-Path $UiSource 'assets\tac9-title-text.css'),
     (Join-Path $UiSource 'assets\tac9-title-text.js'),
@@ -243,6 +245,7 @@ Remove-SafeTree -Path $WorkRoot -RequiredParent $ProjectRoot
 Remove-SafeTree -Path $ReleaseRoot -RequiredParent (Join-Path $WorkspaceRoot 'outputs')
 New-Item -ItemType Directory -Force -Path $PayloadParent, $PreparedRoot, $BuildBin, $ReleaseRoot | Out-Null
 Copy-Item -LiteralPath $LegacyPayload -Destination $PayloadParent -Recurse -Force
+& (Join-Path $ProjectRoot 'tools\Copy-PremiumDebloatCatalog.ps1') -Destination (Join-Path $PackageRoot 'Apps\Debloat\AppList.json')
 $gpuManualGuide = Join-Path $PackageRoot 'Apps\GPU\MANUAL GUIDE.html'
 if (Test-Path -LiteralPath $gpuManualGuide -PathType Leaf) {
     $gpuManualGuideText = [IO.File]::ReadAllText($gpuManualGuide)
@@ -341,7 +344,8 @@ foreach ($plan in $childPlans) {
 }
 $debloatText = [IO.File]::ReadAllText((Join-Path $LegacyPrepared 'TaC9 Debloat.ps1'))
 $debloatText = Set-TaC9ChildRuntimeGuard -Text $debloatText -AppId 'windows' -AppName 'TaC9 Debloat Tool'
-$debloatAdapter = $headlessCommon.TrimEnd() + "`r`n`r`n" + [IO.File]::ReadAllText((Join-Path $ProjectRoot 'src\PremiumDebloatAction.ps1')).Trim()
+$debloatAction = & (Join-Path $ProjectRoot 'tools\Get-PremiumDebloatAdapter.ps1') -ProjectRoot $ProjectRoot
+$debloatAdapter = $headlessCommon.TrimEnd() + "`r`n`r`n" + $debloatAction.Trim()
 $debloatText = Inject-BeforeExactLine -Text $debloatText -Line '[void][System.Windows.Forms.Application]::Run($form)' -Insertion $debloatAdapter -Description 'TaC9 Debloat.ps1'
 $debloatText = & (Join-Path $ProjectRoot 'tools\Use-PremiumDebloatRemovalInventory.ps1') -Source $debloatText
 Write-Utf8NoBom -Path $debloatSource -Text $debloatText

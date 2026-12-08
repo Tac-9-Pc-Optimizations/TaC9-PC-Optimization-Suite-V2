@@ -1,0 +1,407 @@
+{
+  "Apps": [
+    {
+      "DisplayName": "Copilot",
+      "Patterns": [
+        "Microsoft.Copilot",
+        "Microsoft.Windows.Copilot",
+        "Microsoft.Windows.Ai.Copilot"
+      ],
+      "Risk": "Safe",
+      "Category": "Gaming Debloat",
+      "DefaultSelected": true,
+      "Notes": "Microsoft Copilot app/package. Good gaming debloat target; remove if the user does not use Copilot."
+    },
+    {
+      "DisplayName": "Calculator",
+      "Patterns": [
+        "Microsoft.WindowsCalculator"
+      ],
+      "Risk": "Safe",
+      "Category": "Gaming Debloat",
+      "DefaultSelected": true,
+      "Notes": "Basic Windows calculator. Safe to remove on gaming builds; reinstallable from Microsoft Store."
+    },
+    {
+      "DisplayName": "ChatGPT",
+      "Patterns": [
+        "OpenAI.ChatGPT-Desktop",
+        "OpenAI.ChatGPT",
+        "OpenAI.Codex"
+      ],
+      "Risk": "Optional",
+      "Category": "Gaming Debloat",
+      "DefaultSelected": false,
+      "Notes": "Optional. Removing the current ChatGPT desktop package also removes its bundled Codex desktop tools."
+    },
+    {
+      "DisplayName": "Clock",
+      "Patterns": [
+        "Microsoft.WindowsAlarms"
+      ],
+      "Risk": "Safe",
+      "Category": "Gaming Debloat",
+      "DefaultSelected": true,
+      "Notes": "Removes Windows Clock, including its alarms, timers and focus sessions."
+    },
+    {
+      "DisplayName": "Cross Device Experience Host",
+      "Patterns": [
+        "MicrosoftWindows.CrossDevice"
+      ],
+      "Risk": "Gaming",
+      "Category": "Gaming Debloat",
+      "DefaultSelected": true,
+      "Notes": "Phone/cross-device background feature. Good gaming debloat target because most gaming PCs do not need it."
+    },
+    {
+      "DisplayName": "Dev Home",
+      "Patterns": [
+        "Microsoft.DevHome",
+        "Microsoft.Windows.DevHome",
+        "MicrosoftWindows.DevHome"
+      ],
+      "Risk": "Safe",
+      "Category": "Gaming Debloat",
+      "DefaultSelected": true,
+      "Notes": "Microsoft developer dashboard. Removes the matching Dev Home package if installed."
+    },
+    {
+      "DisplayName": "Feedback Hub",
+      "Patterns": [
+        "Microsoft.WindowsFeedbackHub"
+      ],
+      "Risk": "Safe",
+      "Category": "Gaming Debloat",
+      "DefaultSelected": true,
+      "Notes": "Microsoft feedback/reporting app. Safe to remove for a cleaner system."
+    },
+    {
+      "DisplayName": "Game Bar",
+      "Patterns": [
+        "Microsoft.XboxGamingOverlay"
+      ],
+      "Risk": "Xbox",
+      "Category": "Gaming Debloat - Optional Xbox",
+      "DefaultSelected": false,
+      "Notes": "Xbox Game Bar overlay, recording, widgets, and capture feature. Remove only if the user does not use Xbox app/Game Pass, captures, or controller-related Xbox features."
+    },
+    {
+      "DisplayName": "Gaming Services",
+      "Patterns": [
+        "Microsoft.GamingServices"
+      ],
+      "Category": "Gaming Debloat - Optional Xbox",
+      "Risk": "Xbox",
+      "DefaultSelected": false,
+      "Notes": "Microsoft Gaming Services used by Xbox app/Game Pass installs and some Microsoft Store games. Remove only when the user says they do not use Xbox app/Game Pass/GameSir-related Xbox features."
+    },
+    {
+      "DisplayName": "Game Speech Window",
+      "Patterns": [
+        "Microsoft.XboxSpeechToTextOverlay"
+      ],
+      "Risk": "Xbox",
+      "Category": "Gaming Debloat - Optional Xbox",
+      "DefaultSelected": false,
+      "Notes": "Xbox speech/text overlay. Leave unchecked unless the user does not use any Xbox/Game Pass features."
+    },
+    {
+      "DisplayName": "Get Help",
+      "Patterns": [
+        "Microsoft.GetHelp"
+      ],
+      "Risk": "Safe",
+      "Category": "Gaming Debloat",
+      "DefaultSelected": true,
+      "Notes": "Microsoft support/help app. Safe to remove on tuned user systems."
+    },
+    {
+      "DisplayName": "LG Monitor App Installer",
+      "Patterns": [
+        "LGElectronics.LGMonitorApp",
+        "LGElectronics.LGMonitorAppInstaller"
+      ],
+      "Risk": "Optional",
+      "Category": "Gaming Debloat",
+      "DefaultSelected": false,
+      "Notes": "LG monitor helper/installer. Left unchecked by default because it is hardware/vendor-specific. Select manually only if the user wants it removed."
+    },
+    {
+      "DisplayName": "Media Player",
+      "Patterns": [
+        "Microsoft.ZuneMusic"
+      ],
+      "Risk": "Safe",
+      "Category": "Gaming Debloat",
+      "DefaultSelected": false,
+      "Notes": "Microsoft Media Player. Optional cleanup target; left unchecked by default for user compatibility."
+    },
+    {
+      "DisplayName": "Microsoft Bing",
+      "Patterns": [
+        "Microsoft.BingSearch",
+        "Microsoft.Bing"
+      ],
+      "Risk": "Gaming",
+      "Category": "Gaming Debloat",
+      "DefaultSelected": true,
+      "Notes": "Bing/Search app package. Good gaming debloat target when the user does not use Bing app features."
+    },
+    {
+      "DisplayName": "Microsoft Clipchamp",
+      "Patterns": [
+        "Clipchamp.Clipchamp"
+      ],
+      "Risk": "Safe",
+      "Category": "Gaming Debloat",
+      "DefaultSelected": true,
+      "Notes": "Microsoft video editor. Safe to remove for gaming users unless they edit videos with Clipchamp."
+    },
+    {
+      "DisplayName": "Microsoft Family",
+      "Patterns": [
+        "MicrosoftCorporationII.MicrosoftFamily"
+      ],
+      "Risk": "Safe",
+      "Category": "Gaming Debloat",
+      "DefaultSelected": true,
+      "Notes": "Family Safety app. Safe to remove unless parental/family controls are needed."
+    },
+    {
+      "DisplayName": "Microsoft News",
+      "Patterns": [
+        "Microsoft.BingNews"
+      ],
+      "Risk": "Safe",
+      "Category": "Gaming Debloat",
+      "DefaultSelected": true,
+      "Notes": "News feed app. Good gaming debloat target."
+    },
+    {
+      "DisplayName": "Microsoft Teams",
+      "Patterns": [
+        "MSTeams",
+        "MicrosoftTeams"
+      ],
+      "Risk": "Safe",
+      "Category": "Gaming Debloat",
+      "DefaultSelected": true,
+      "Notes": "Teams app package. Remove for gaming builds unless the user uses Teams."
+    },
+    {
+      "DisplayName": "Microsoft To Do",
+      "Patterns": [
+        "Microsoft.Todos"
+      ],
+      "Risk": "Safe",
+      "Category": "Gaming Debloat",
+      "DefaultSelected": true,
+      "Notes": "To Do list app. Safe to remove unless the user uses Microsoft To Do."
+    },
+    {
+      "DisplayName": "Outlook for Windows",
+      "Patterns": [
+        "Microsoft.OutlookForWindows"
+      ],
+      "Risk": "Safe",
+      "Category": "Gaming Debloat",
+      "DefaultSelected": true,
+      "Notes": "New Outlook app. Safe to remove unless the user uses Outlook on this PC."
+    },
+    {
+      "DisplayName": "Paint",
+      "Patterns": [
+        "Microsoft.Paint",
+        "Microsoft.MSPaint"
+      ],
+      "Risk": "Safe",
+      "Category": "Gaming Debloat",
+      "DefaultSelected": true,
+      "Notes": "Microsoft Paint. Safe to remove for gaming builds if user does not use it."
+    },
+    {
+      "DisplayName": "Phone Link",
+      "Patterns": [
+        "Microsoft.YourPhone"
+      ],
+      "Risk": "Gaming",
+      "Category": "Gaming Debloat",
+      "DefaultSelected": true,
+      "Notes": "Phone Link background app and phone integration. Good gaming debloat target."
+    },
+    {
+      "DisplayName": "Photos",
+      "Patterns": [
+        "Microsoft.Windows.Photos"
+      ],
+      "Risk": "Safe",
+      "Category": "Gaming Debloat",
+      "DefaultSelected": true,
+      "Notes": "Microsoft Photos viewer/editor. Safe to remove if the user uses another image viewer."
+    },
+    {
+      "DisplayName": "Power Automate",
+      "Patterns": [
+        "Microsoft.PowerAutomateDesktop"
+      ],
+      "Risk": "Safe",
+      "Category": "Gaming Debloat",
+      "DefaultSelected": true,
+      "Notes": "Power Automate Desktop. Safe to remove for most gaming users."
+    },
+    {
+      "DisplayName": "Quick Assist",
+      "Patterns": [
+        "MicrosoftCorporationII.QuickAssist"
+      ],
+      "Risk": "Safe",
+      "Category": "Gaming Debloat",
+      "DefaultSelected": true,
+      "Notes": "Remote assistance app. Safe to remove, but keep if you use it for support sessions."
+    },
+    {
+      "DisplayName": "Solitaire Casual Games",
+      "Patterns": [
+        "Microsoft.MicrosoftSolitaireCollection"
+      ],
+      "Risk": "Safe",
+      "Category": "Gaming Debloat",
+      "DefaultSelected": true,
+      "Notes": "Preinstalled game collection. Safe gaming debloat target."
+    },
+    {
+      "DisplayName": "Sound Recorder",
+      "Patterns": [
+        "Microsoft.WindowsSoundRecorder"
+      ],
+      "Risk": "Safe",
+      "Category": "Gaming Debloat",
+      "DefaultSelected": true,
+      "Notes": "Microsoft voice recorder. Safe to remove unless user records audio with it."
+    },
+    {
+      "DisplayName": "Sticky Notes",
+      "Patterns": [
+        "Microsoft.MicrosoftStickyNotes"
+      ],
+      "Risk": "Safe",
+      "Category": "Gaming Debloat",
+      "DefaultSelected": true,
+      "Notes": "Microsoft notes app. Safe to remove unless the user uses Sticky Notes."
+    },
+    {
+      "DisplayName": "Weather",
+      "Patterns": [
+        "Microsoft.BingWeather"
+      ],
+      "Risk": "Safe",
+      "Category": "Gaming Debloat",
+      "DefaultSelected": true,
+      "Notes": "Weather app/feed. Good gaming debloat target."
+    },
+    {
+      "DisplayName": "Web Media Extensions",
+      "Patterns": [
+        "Microsoft.WebMediaExtensions"
+      ],
+      "Risk": "Optional",
+      "Category": "Gaming Debloat",
+      "DefaultSelected": false,
+      "Notes": "Optional web media codec pack. Left unchecked by default to preserve media playback compatibility."
+    },
+    {
+      "DisplayName": "Webp Image Extension",
+      "Patterns": [
+        "Microsoft.WebpImageExtension"
+      ],
+      "Risk": "Optional",
+      "Category": "Gaming Debloat",
+      "DefaultSelected": false,
+      "Notes": "Optional WebP image support. Left unchecked by default to preserve image preview/open compatibility."
+    },
+    {
+      "DisplayName": "WidgetsPlatformRuntime",
+      "Patterns": [
+        "Microsoft.WidgetsPlatformRuntime"
+      ],
+      "Risk": "Widgets",
+      "Category": "Gaming Debloat",
+      "DefaultSelected": true,
+      "Notes": "Widgets runtime. Gaming debloat target if user does not use Widgets/news panel."
+    },
+    {
+      "DisplayName": "Windows Camera",
+      "Patterns": [
+        "Microsoft.WindowsCamera"
+      ],
+      "Risk": "Safe",
+      "Category": "Gaming Debloat",
+      "DefaultSelected": true,
+      "Notes": "Camera app. Safe to remove unless the user uses webcam/camera features."
+    },
+    {
+      "DisplayName": "Windows Copilot AI provider",
+      "Patterns": [
+        "Microsoft.Windows.Ai.Copilot.Provider"
+      ],
+      "Risk": "Gaming",
+      "Category": "Gaming Debloat",
+      "DefaultSelected": true,
+      "Notes": "Removes the Windows Copilot AI provider package where Windows permits removal."
+    },
+    {
+      "DisplayName": "Windows Web Experience Pack",
+      "Patterns": [
+        "MicrosoftWindows.Client.WebExperience"
+      ],
+      "Risk": "Widgets",
+      "Category": "Gaming Debloat",
+      "DefaultSelected": true,
+      "Notes": "Widgets/news/search web experience. Gaming debloat target if Widgets/news are not needed."
+    },
+    {
+      "DisplayName": "Xbox",
+      "Patterns": [
+        "Microsoft.GamingApp"
+      ],
+      "Risk": "Xbox",
+      "Category": "Gaming Debloat - Optional Xbox",
+      "DefaultSelected": false,
+      "Notes": "Xbox app for Game Pass, Xbox sign-in, installs, and related gaming services. The uninstall button asks first before adding this to removal."
+    },
+    {
+      "DisplayName": "Xbox Identity Provider",
+      "Patterns": [
+        "Microsoft.XboxIdentityProvider"
+      ],
+      "Risk": "Xbox",
+      "Category": "Gaming Debloat - Optional Xbox",
+      "DefaultSelected": false,
+      "Notes": "Xbox sign-in component. Keep if the user uses Xbox app, Game Pass, Game Bar, or Xbox-linked services."
+    },
+    {
+      "DisplayName": "Xbox Live",
+      "Patterns": [
+        "Microsoft.Xbox.TCUI",
+        "Microsoft.XboxGameOverlay",
+        "Microsoft.XboxApp"
+      ],
+      "Risk": "Xbox",
+      "Category": "Gaming Debloat - Optional Xbox",
+      "DefaultSelected": false,
+      "Notes": "Xbox overlay/networking package. Remove only when the user does not use Xbox app, Game Pass, Game Bar, or Xbox features."
+    },
+    {
+      "DisplayName": "Microsoft 365 / Office Hub",
+      "Patterns": [
+        "Microsoft.MicrosoftOfficeHub",
+        "Microsoft.365Copilot"
+      ],
+      "Risk": "Safe",
+      "Category": "Gaming Debloat",
+      "DefaultSelected": true,
+      "Notes": "Removes the Microsoft 365 Copilot app and Office Hub launcher when installed."
+    }
+  ]
+}

@@ -123,8 +123,10 @@ namespace TaC9.PremiumSuite
             if (Value(message, "key").StartsWith("appUpdater", StringComparison.Ordinal)) appUpdaterSmokeMessages.Add(message);
             if (action == "viewState" || action == "healthMonitoring" ||
                 (action == "query" && new[] { "healthSnapshot", "healthScan" }.Contains(Value(message, "key")))) return false;
+            if (action == "query" && arguments.Contains("--gaming-session-smoke") &&
+                new[] { "windowsNicGameSession", "windowsNicGaming", "windowsNicConnection" }.Contains(Value(message, "key"))) return false;
             if (action == "query" && (Value(message, "key") == "dashboardSnapshot" ||
-                (arguments.Contains("--free-workspaces-smoke") && new[] { "windowsPreferences", "windowsStartupApps", "windowsScheduledTasks", "windowsPersonalTweaks" }.Contains(Value(message, "key"))))) return false;
+                (arguments.Contains("--free-workspaces-smoke") && new[] { "windowsPreferences", "windowsStartupApps", "windowsScheduledTasks", "windowsPersonalTweaks", "windowsNicGaming", "windowsNicConnection" }.Contains(Value(message, "key"))))) return false;
             // Smoke navigation checks real native messages without executing maintenance or changing settings.
             return true;
         }
@@ -178,6 +180,8 @@ namespace TaC9.PremiumSuite
                 string directory = V3SmokeDirectory();
                 await CaptureV3Async(directory, "v3-timeout.png");
                 File.WriteAllText(Path.Combine(directory, "v3-timeout-dom.json"), await browser.CoreWebView2.ExecuteScriptAsync("({health:document.querySelector('#healthCenterFrame')?.contentDocument?.body.innerText,frame:document.querySelector('#healthCenterFrame')?.src})"));
+                if (arguments.Contains("--gaming-session-smoke"))
+                    File.WriteAllText(Path.Combine(directory,"gaming-network-timeout.json"), await browser.CoreWebView2.ExecuteScriptAsync("({view:document.querySelector('.nav-button.active')?.dataset.view,busy:Boolean(window.TaC9Core?.isBusy()),controls:[...document.querySelectorAll('#nicSessionPanel button')].map(b=>[b.id,b.disabled]),status:document.querySelector('#nicSessionPanel [role=status]')?.textContent,progress:document.querySelector('#nicSessionTime')?.textContent})"));
                 File.WriteAllText(Path.Combine(directory, "v3-timeout-sensors.json"), json.Serialize(new {activeView,healthMonitoringEnabled,cpuTelemetryRequested,cpuTelemetryStarted,cpuTelemetryStarting,reading=cpuTelemetry.Read()}));
             }
             throw new TimeoutException("V3 verification timed out: " + condition);
@@ -224,6 +228,11 @@ namespace TaC9.PremiumSuite
                 await WaitV3Async("window.TaC9Core?.nativeRuntime===true", 5000);
                 if (arguments.Contains("--free-workspaces-smoke"))
                     await AuditFreeWorkspacesAsync(directory);
+                else if (arguments.Contains("--gaming-session-smoke"))
+                {
+                    await AuditV3GamingNetworkAsync(directory);
+                    return;
+                }
                 await WaitV3Async("document.title.endsWith(' V3') && document.querySelector('#runtimeVersion').textContent.includes('V3 Runtime " + new Version(RuntimeVersion).ToString(3) + "')", 5000);
                 await WaitV3Async("document.querySelector('#topBuildVersion')?.textContent === '" + RuntimeVersion + "' && !document.querySelector('#topBuildVersion').hidden", 5000);
                 if (await browser.CoreWebView2.ExecuteScriptAsync("Boolean(document.querySelector('[src*=\"visual-preview.js\"],.visual-preview-controls'))") != "false")
@@ -235,12 +244,13 @@ namespace TaC9.PremiumSuite
                     throw new Exception("The delayed native startup did not retain moving globe playback.");
                 if (Convert.ToInt32(audit["fastBeforeReady"]) != 0)
                     throw new Exception("The fast-spin sequence started before native preparation finished.");
-                var screens = new[] { "home", "suite", "repair", "gpu", "installer", "app-updater", "cleanup", "debloat", "islc", "health", "socials" };
+                var screens = new[] { "home", "suite", "repair", "gpu", "installer", "mw4-network", "app-updater", "cleanup", "debloat", "islc", "health", "socials" };
                 foreach (string screen in screens)
                 {
                     await browser.CoreWebView2.ExecuteScriptAsync("document.querySelector('.nav-button[data-view=\"" + screen + "\"]').click()");
                     await WaitV3Async("document.querySelector('.view.active')?.dataset.screen==='" + screen + "'", 5000);
                     await Task.Delay(450);
+                    if (screen == "suite") await AuditV3OptimizationSourceAsync(directory);
                     if (screen == "cleanup") await AuditV3CleanupAsync(directory);
                     if (screen == "app-updater") await AuditV3AppUpdaterAsync(directory);
                     if (screen == "health")
@@ -438,6 +448,32 @@ namespace TaC9.PremiumSuite
             finally { Close(); }
         }
 
+        private async Task AuditV3OptimizationSourceAsync(string directory)
+        {
+            int start = smokeMessages.Count;
+            await browser.CoreWebView2.ExecuteScriptAsync("document.querySelector('[data-screen=suite] [data-optimization-source=personal]').click()");
+            await WaitV3Async("document.querySelector('#optimizationSourceDialog').open && document.querySelector('#optimizationSourceCode').textContent.trim().length > 0", 10000);
+            await browser.CoreWebView2.ExecuteScriptAsync("document.querySelector('#optimizationSourceClose').click();document.querySelector('[data-screen=suite] [data-optimization-source=cards]').click()");
+            await WaitV3Async("!document.querySelector('#optimizationSourceGroup').hidden && document.querySelector('#optimizationSourceControl option[value=\"card:17\"]') !== null", 10000);
+            await browser.CoreWebView2.ExecuteScriptAsync("const sourcePicker=document.querySelector('#optimizationSourceControl');sourcePicker.value='card:18';sourcePicker.dispatchEvent(new Event('change'));");
+            await WaitV3Async("!document.querySelector('#optimizationSourcePanel').hidden && /restorehealth/i.test(document.querySelector('#optimizationSourceCode').textContent) && !/scannow|function\\s+|Write-TaC9/i.test(document.querySelector('#optimizationSourceCode').textContent)", 5000);
+            await CaptureV3Async(directory, "v3-optimization-source.png");
+            await browser.CoreWebView2.ExecuteScriptAsync("(() => { const picker=document.querySelector('#optimizationSourceControl');picker.value='card:17';picker.dispatchEvent(new Event('change')); })()");
+            await WaitV3Async(@"(() => {
+                const source=document.querySelector('#optimizationSourceCode').textContent;
+                return /\/ScanHealth[\s\S]+\/RestoreHealth[\s\S]+\/scannow/i.test(source)
+                    && !/New-TaC9ApplySelectedScript|ProgressPath|SelectedItems/i.test(source)
+                    && document.querySelector('#optimizationSourceFile').parentElement.hidden;
+            })()", 5000);
+            await CaptureV3Async(directory, "v3-combined-repair-source.png");
+            await browser.CoreWebView2.ExecuteScriptAsync("document.querySelector('#optimizationSourceClose').click()");
+            if (smokeMessages.Skip(start).Any(message => message.StartsWith("run:") || message.StartsWith("license:")))
+                throw new Exception("Viewing Optimization source requested an operation or license.");
+            File.WriteAllText(Path.Combine(directory, "v3-optimization-source.json"), json.Serialize(new {
+                passed=true, personalOpened=true, repairSourceOpenedFromCatalog=true, combinedRepairCommandsInOrder=true, nativeActionsRequested=false
+            }));
+        }
+
         private async Task AuditFreeWorkspacesAsync(string directory)
         {
             await WaitV3Async("document.querySelector('.view.active')?.dataset.screen==='home' && document.querySelector('.nav-button.active')?.dataset.view==='home'", 5000);
@@ -450,6 +486,8 @@ namespace TaC9.PremiumSuite
               const receive=window.TaC9Native.receive;
               window.tac9CatalogProbe={};
               window.TaC9Native.receive=function(m){
+                if(m.type==='query' && m.key==='windowsPersonalTweaks' && m.success && Array.isArray(m.data?.items))
+                  window.tac9TweakMenuAudit=m.data.items.map(({id,state,available,canReset,canUndo}) => ({id,state,available,canReset,canUndo}));
                 if(m.type==='query' && m.key==='windowsPreferences' && m.success && Array.isArray(m.data?.items))
                   window.tac9PreferenceAudit=m.data.items.map(r=>({id:r.id,category:r.category,value:r.value,
                     choices:r.options.map(o=>o.id),suggested:r.available===true?r.recommendedChoice:null,
@@ -470,7 +508,7 @@ namespace TaC9.PremiumSuite
                 counts[key] = count;
             }
             await browser.CoreWebView2.ExecuteScriptAsync("document.querySelector('#windowsSettingsShortcut').click()");
-            await WaitV3Async("!document.querySelector('#workspaceLayer').hidden && document.querySelector('#workspaceBody .pref-row [role=switch]')", 60000);
+            await WaitV3Async("!document.querySelector('#workspaceLayer').hidden && document.querySelector('#workspaceBody .pref-row select.pref-choice')", 60000);
             await CaptureV3Async(directory, "windows-settings-live.png");
             string recommendationCheck = await browser.CoreWebView2.ExecuteScriptAsync(@"(() => {
               const tabs=[...document.querySelectorAll('#windowsPrefTabs [data-pref-category]')];
@@ -486,15 +524,11 @@ namespace TaC9.PremiumSuite
                   const hint=row?.querySelector('.pref-recommendation');
                   const choice=expected.choices.includes(expected.suggested)?expected.suggested:null;
                   if(!control || (row.dataset.recommendedChoice ?? null)!==choice || Boolean(hint)!==Boolean(choice)) return 'Label or control mismatch for '+expected.id;
+                  if(control.tagName!=='SELECT' || JSON.stringify([...control.options].filter(o=>!o.disabled).map(o=>o.value))!==JSON.stringify(expected.choices)) return 'Choice list mismatch for '+expected.id;
+                  if(control.value!==(expected.choices.includes(expected.value)?expected.value:'')) return 'Current option mismatch for '+expected.id;
                   if(!choice) continue;
                   if(!hint.textContent.trim() || !hint.id || !(control.getAttribute('aria-describedby') || '').split(/\s+/).includes(hint.id)) return 'Inaccessible hint for '+expected.id;
                   if(typeof expected.matches!=='boolean' || hint.dataset.matches!==String(expected.matches)) return 'Reference status mismatch for '+expected.id;
-                  if(control.matches('select') && control.value!==(expected.choices.includes(expected.value)?expected.value:'')) return 'Current option mismatch for '+expected.id;
-                  if(control.matches('[role=switch]') && expected.choices.includes('on') && expected.choices.includes('off')){
-                    const checked=expected.value==='on'?'true':expected.value==='off'?'false':'mixed';
-                    if(control.getAttribute('aria-checked')!==checked) return 'Current switch mismatch for '+expected.id;
-                    if(expected.referenceOnly && !expected.matches && !row.querySelector('[data-settings-control=recommendation]')) return 'Missing reference choice control for '+expected.id;
-                  }
                   count++;
                 }
               }
@@ -506,10 +540,75 @@ namespace TaC9.PremiumSuite
             counts["recommendedWindowsSettings"] = recommendations;
             await browser.CoreWebView2.ExecuteScriptAsync("document.querySelector('#workspaceBack').click();document.querySelector('.nav-button[data-view=suite]').click();document.querySelector('[data-screen=suite] [data-workspace=personal-tweaks]').click()");
             await WaitV3Async("document.querySelectorAll('.personal-tweak-row').length===" + counts["windowsPersonalTweaks"], 60000);
+            string tweakMenus = await browser.CoreWebView2.ExecuteScriptAsync(@"(() => {
+              const list = document.querySelector('#workspaceBody .personal-tweak-list');
+              if (!list || list.querySelector('[role=switch],input[type=range],.personal-tweak-track')) return 'Unexpected slider';
+              const menus = list.querySelectorAll('select[data-personal-choice]');
+              for (const item of window.tac9TweakMenuAudit) {
+                const menu = list.querySelector('select[data-personal-choice='+CSS.escape(item.id)+']');
+                if (!menu || menu.value !== '') return 'Missing current state for '+item.id;
+                if (menu.matches(':disabled')) return 'Menu cannot be opened for '+item.id;
+                const actions = [...menu.options].filter(option => option.value && !option.disabled).map(option => option.value);
+                const expected = ['source'];
+                if (item.available) expected.push('apply');
+                if (typeof item.canReset !== 'boolean') return 'Missing reset capability for '+item.id;
+                if (item.canReset) expected.push('reset');
+                if (item.canUndo) expected.push('undo');
+                if (actions.length !== expected.length || expected.some(action => !actions.includes(action))) return 'Wrong choices for '+item.id;
+              }
+              return menus.length;
+            })()");
+            int tweakMenuCount;
+            if (!int.TryParse(tweakMenus, out tweakMenuCount) || tweakMenuCount != counts["windowsPersonalTweaks"])
+                throw new Exception("Individual tweak menu verification failed: " + tweakMenus);
+            counts["individualTweakMenus"] = tweakMenuCount;
+            counts["clickableAppliedTweaksWithoutBackup"] = int.Parse(await browser.CoreWebView2.ExecuteScriptAsync(
+                "window.tac9TweakMenuAudit.filter(item => item.available && item.state === 'Applied' && !item.canUndo).length"));
+            counts["resettableTweaksWithoutBackup"] = int.Parse(await browser.CoreWebView2.ExecuteScriptAsync(
+                "window.tac9TweakMenuAudit.filter(item => item.canReset && !item.canUndo).length"));
+            await CaptureV3Async(directory, "individual-tweak-menus.png");
+            await browser.CoreWebView2.ExecuteScriptAsync("document.querySelector('#workspaceBody [data-settings-row=game-mode] [data-settings-control=registry-values]').click()");
+            await WaitV3Async("document.querySelector('#workspaceBody details[open] pre')?.textContent.includes('GameBar')", 5000);
+            await CaptureV3Async(directory, "individual-tweak-registry.png");
+            await browser.CoreWebView2.ExecuteScriptAsync("document.querySelector('#workspaceBody [data-personal-source=game-mode]').click()");
+            await WaitV3Async("document.querySelector('#optimizationSourceDialog').open && [2,3].includes(document.querySelector('#optimizationSourceFile').options.length) && /AutoGameModeEnabled/i.test(document.querySelector('#optimizationSourceCode').textContent) && !/Set-TaC9RpsRegistry/i.test(document.querySelector('#optimizationSourceCode').textContent)", 5000);
+            await browser.CoreWebView2.ExecuteScriptAsync("document.querySelector('#optimizationSourceClose').click()");
             await browser.CoreWebView2.ExecuteScriptAsync("document.querySelector('.personal-tweak-row').click()");
             await WaitV3Async("document.querySelector('#personalSourceCode')?.textContent.length>20", 10000);
             await browser.CoreWebView2.ExecuteScriptAsync("document.querySelector('#workspaceBack').click();document.querySelector('#workspaceBack').click();document.querySelector('.nav-button[data-view=home]').click()");
+            counts["gamingNetworkAdapters"] = await AuditV3GamingNetworkAsync(directory);
             File.WriteAllText(Path.Combine(directory, "free-workspaces-passed.json"), json.Serialize(counts));
+        }
+
+        private async Task<int> AuditV3GamingNetworkAsync(string directory)
+        {
+            await browser.CoreWebView2.ExecuteScriptAsync("document.querySelector('.nav-button[data-view=mw4-network]').click()");
+            await WaitV3Async("document.querySelector('#workspaceLayer.nic-workspace') && document.querySelector('#nicConnectionPanel dl') && (document.querySelector('#nicAdapterPicker option[value]:not([value=\"\"])') || document.querySelector('#nicAdapterPanel')?.textContent.includes('no network adapters'))", 90000);
+            await WaitV3Async("document.querySelector('#nicMatchPanel')?.textContent.includes('MW4')", 10000);
+            int adapterCount = int.Parse(await browser.CoreWebView2.ExecuteScriptAsync("[...document.querySelectorAll('#nicAdapterPicker option')].filter(o=>o.value).length"));
+            await CaptureV3Async(directory, "gaming-network-live.png");
+            if (arguments.Contains("--gaming-session-smoke"))
+            {
+                await WaitV3Async("document.querySelector('.nav-button[data-view=mw4-network][aria-current=page]') && document.querySelector('#nicSessionRecord:not([disabled])') && !document.querySelector('#nicAdvancedTools').open", 10000);
+                if (adapterCount > 0)
+                {
+                    await browser.CoreWebView2.ExecuteScriptAsync("document.getElementById('nicAdvancedTools').open=true;document.getElementById('nicDriverTools').open=true;document.getElementById('nicDriverInventory').open=true");
+                    await WaitV3Async("Boolean(document.querySelector('#nicDriverInventory tbody tr') || !document.querySelector('#nicDriverInventory input'))", 5000);
+                    File.WriteAllText(Path.Combine(directory,"gaming-network-inventory.json"), await browser.CoreWebView2.ExecuteScriptAsync("({count:document.querySelectorAll('#nicDriverInventory tbody tr').length,summary:document.querySelector('#nicDriverInventory summary').textContent,detail:document.querySelector('#nicDriverInventory p')?.textContent})"));
+                    await browser.CoreWebView2.ExecuteScriptAsync("document.getElementById('nicDriverTools').open=false;document.getElementById('nicAdvancedTools').open=false");
+                }
+                await browser.CoreWebView2.ExecuteScriptAsync("document.querySelector('#nicSessionOptions').open=true;const hud=document.getElementById('nicSessionHud');if(hud.checked)hud.click();document.querySelector('#nicSessionOptions').open=false;document.getElementById('nicSessionRecord').click()");
+                await WaitV3Async("Boolean(document.getElementById('nicSessionTime'))", 5000);
+                await WaitV3Async("document.querySelector('#nicSessionPanel .nic-session-table') && document.querySelector('#nicSessionCopy') && document.querySelector('#nicSessionAdvice strong')", 145000);
+                await browser.CoreWebView2.ExecuteScriptAsync("const metric=document.querySelector('#nicSessionPanel .nic-graphs select');metric.value='rtt';metric.dispatchEvent(new Event('change'))");
+                await WaitV3Async("document.querySelector('#nicSessionPanel .nic-graph-plot:not([hidden]) canvas') && document.querySelectorAll('#nicSessionPanel .nic-graph-tables tbody tr').length > 0", 5000);
+                await browser.CoreWebView2.ExecuteScriptAsync("document.querySelector('#nicSessionPanel .nic-graphs').scrollIntoView({block:'center'})");
+                await CaptureV3Async(directory, "gaming-network-measurement.png");
+                File.WriteAllText(Path.Combine(directory,"gaming-network-measurement.txt"), await browser.CoreWebView2.ExecuteScriptAsync("document.querySelector('#nicSessionPanel').innerText"));
+            }
+            await browser.CoreWebView2.ExecuteScriptAsync("document.querySelector('#workspaceBack').click();document.querySelector('.nav-button[data-view=home]').click()");
+            File.WriteAllText(Path.Combine(directory, "gaming-network-passed.json"), json.Serialize(new {adapterCount, maintenanceActionsExecuted=false}));
+            return adapterCount;
         }
 
         private async Task AuditV3CleanupAsync(string directory)
@@ -522,8 +621,8 @@ namespace TaC9.PremiumSuite
             await browser.CoreWebView2.ExecuteScriptAsync(@"(() => {
               document.querySelector('#cleanupScan').click();
               window.TaC9Cleanup.handleQuery({key:'windowsCleanupScan',success:true,data:{scanId:'fixture-only',categories:[
-                {id:'user-temp',label:'User temporary files',group:'recommended',description:'Temporary files and empty folders. Locked and protected items are skipped.',selectedByDefault:true,available:true,fileCount:42,directoryCount:1,bytes:125829120,paths:[]},
-                {id:'windows-temp',label:'Windows temporary files',group:'recommended',description:'Windows temporary files and empty folders. Locked and changed items are skipped.',selectedByDefault:true,available:true,fileCount:0,directoryCount:2,bytes:0,paths:[]},
+                {id:'user-temp',label:'User temporary files',group:'recommended',tempScope:'current-contents',description:'Current temporary files and empty folders.',selectedByDefault:true,available:true,fileCount:42,directoryCount:1,bytes:125829120,paths:[]},
+                {id:'windows-temp',label:'Windows temporary files',group:'recommended',tempScope:'current-contents',description:'Current temporary files and empty folders.',selectedByDefault:true,available:true,fileCount:0,directoryCount:2,bytes:0,paths:[]},
                 {id:'delivery-optimization',label:'Delivery Optimization cache',group:'recommended',description:'Windows-managed cleanup, deferred during active transfers.',selectedByDefault:true,available:true,fileCount:0,bytes:0,estimateKnown:false,paths:[]},
                 {id:'tac9-setup',label:'TaC9 setup and recovery files',group:'recommended',description:'One verified completed update package. The installed Suite, saved rollback copy and recovery files are preserved.',selectedByDefault:true,available:true,availabilityState:'ready',fileCount:1,directoryCount:0,bytes:8192,paths:[]},
                 {id:'recycle-bin',label:'Recycle Bin',group:'recommended',description:'Empty your Windows account’s entire Recycle Bin across all drives after confirmation, including items added since scanning.',confirmKind:'recycle',selectedByDefault:true,available:true,recycleBinScope:'current-user-all-drives',itemCount:3,fileCount:0,directoryCount:0,bytes:1024,paths:[]},
@@ -571,6 +670,8 @@ namespace TaC9.PremiumSuite
               return JSON.stringify(selected)===JSON.stringify(['user-temp','windows-temp','delivery-optimization','tac9-setup','thumbnails','crash-dumps','brave-cache','partial-cache','recycle-bin']) && !document.querySelector('#cleanupClean').disabled;
             })()") != "true") throw new Exception("Recommended must restore the available cleanup preset including Recycle Bin.");
             await browser.CoreWebView2.ExecuteScriptAsync("document.querySelector('#cleanupClean').click()");
+            if (await browser.CoreWebView2.ExecuteScriptAsync("document.querySelector('#cleanupConfirmNotes').textContent.includes('Temp cleanup includes eligible files added or changed since the scan.')") != "true")
+                throw new Exception("Cleanup confirmation must describe the current contents of the selected Temp folders.");
             if (await browser.CoreWebView2.ExecuteScriptAsync("!document.querySelector('#cleanupConfirm').hidden && document.querySelector('#cleanupConfirmNotes').textContent.includes('Permanently empty your Windows account’s entire Recycle Bin across all drives, including items added since scanning.') && !/Shader reset/i.test(document.querySelector('#cleanupConfirmNotes').textContent)") != "true")
                 throw new Exception("Default Recycle Bin cleanup requires explicit whole-account confirmation including items added after scanning.");
             await CaptureV3Async(directory, "v3-cleanup-preset-confirm.png");

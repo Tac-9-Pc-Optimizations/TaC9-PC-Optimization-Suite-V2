@@ -56,6 +56,7 @@
   }
 
   function toolbar() {
+    host.setWorkspaceSource(selected === 'tasks' ? 'scheduled-tasks' : 'startup-manager', tabs[selected].label);
     const tools = '<div class="segment startup-tabs" role="group" aria-label="Startup Manager">' +
       '<button type="button" data-start-tab="apps">Startup apps</button><button type="button" data-start-tab="tasks">Scheduled tasks</button></div>' +
       '<label class="search-box"><i data-lucide="search"></i><input id="startupManagerSearch" type="search" placeholder="Search entries" aria-label="Search entries"></label>' +
@@ -185,6 +186,11 @@
     addField(fields, 'Windows state', item.state);
     if (fields.children.length) { details.append(fields); copy.append(details); }
     if (item.reason) copy.append(node('small', 'startup-reason', String(item.reason), true));
+    const key = (selected === 'tasks' ? 'task:' : 'startup:') + item.id;
+    const entry = [item.name, path, item.source, item.schedule, item.state].filter(Boolean).join('\n');
+    const label = selected === 'tasks' ? 'Scheduled command' : 'Startup command';
+    const excerpt = item.action ? {label, text:item.action} : {label:'Entry details', text:entry || item.id};
+    copy.insertAdjacentHTML('beforeend', host.sourceButton(key, item.name || tabs[selected].label, '', 'View source', excerpt));
     const action = node('div', 'startup-entry-action');
     const known = typeof item.enabled === 'boolean';
     const state = known ? (item.enabled ? 'Enabled' : 'Disabled') : 'Unknown';

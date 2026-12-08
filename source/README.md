@@ -2,7 +2,7 @@
 
 Start with the feature you use in the app. For a Windows change, the Optimization guide takes you from the button to the code that reads the current setting, saves its previous value where supported, and applies or restores it. [Optimization controls and scripts](OPTIMIZATION.md)
 
-This snapshot follows the **13.0.29.2 development build** with internal ID `48e3f195-5809-453b-bac7-3a4cbfe08e14`. The version number is also used by an earlier public download. Use the build ID to distinguish this source revision. [Official downloads](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases)
+This snapshot covers **TaC9 Suite 13.0.30.0** and package build ID `ad9ed6c8-af32-4fe3-bde9-89f55d642172`. [GitHub release](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/tag/v13.0.30.0)
 
 | What you want to inspect | Where to look |
 | --- | --- |
@@ -16,6 +16,8 @@ This snapshot follows the **13.0.29.2 development build** with internal ID `48e3
 | Home, PC Health Center, hardware readings and the desktop interface | [Dashboard](src/PremiumDashboardSnapshot.cs) · [Health collector](src/HealthSnapshotCollector.cs) · [Branding and UI code](ui/) · [Native shell](src/PremiumShell.cs) |
 | Social links and wallpaper | [Socials](engines/TaC9%20Socials.ps1) · [Wallpaper](engines/TaC9%20Wallpaper.ps1) |
 | Build scripts, launcher and test code | [Build tools](build-tools/) · [Launcher templates](launcher/) · [Tests](tests/) |
+
+The in-app source viewer uses an offline catalog of commands for individual actions. To see the example from Windows Repair, search the catalog for `card:17`. [Action source catalog](ui/assets/optimization-source.json) · [Windows Settings live refresh](src/PremiumPreferenceShellRefresh.ps1) · [MW4 network measurements](src/PremiumNicConnection.ps1)
 
 ## How the snapshot was prepared
 

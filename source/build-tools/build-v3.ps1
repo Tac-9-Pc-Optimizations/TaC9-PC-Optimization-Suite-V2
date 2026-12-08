@@ -2,8 +2,8 @@
 param([switch]$SkipStage, [switch]$SkipPackaging, [switch]$LocalTest, [ValidatePattern('^[a-z0-9-]*$')][string]$LocalTestLabel='')
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2.0
-$Version = '13.0.29.2'
-$ReleaseVersion = '13.0.29.2'
+$Version = '13.0.30.0'
+$ReleaseVersion = '13.0.30.0'
 $ProjectRoot = $PSScriptRoot
 $WorkspaceRoot = [IO.Path]::GetFullPath((Join-Path $ProjectRoot '..\..'))
 $WorkRoot = Join-Path $ProjectRoot 'build\v3'
@@ -117,7 +117,13 @@ if (-not $SkipStage) {
     if (-not $stagedNpi.StartsWith([IO.Path]::GetFullPath($WorkRoot) + '\', [StringComparison]::OrdinalIgnoreCase)) { throw 'Unsafe Inspector staging path' }
     if (Test-Path -LiteralPath $stagedNpi) { Remove-Item -LiteralPath $stagedNpi -Recurse -Force }
     Copy-Tree $BasePackage $PackageRoot { param($p) -not $p.StartsWith('PremiumUI\') -and $p -notmatch '(?i)\\X3D\\|corecycler|y-cruncher|\.tac9-integrity' }
+    & (Join-Path $ProjectRoot 'tools\Copy-PremiumDebloatCatalog.ps1') -Destination (Join-Path $PackageRoot 'Apps\Debloat\AppList.json')
     Copy-Tree (Split-Path $SensorSetup -Parent) (Join-Path $PackageRoot 'SensorSupport')
+    $frameTimingSource = Join-Path $ProjectRoot 'vendor\FrameTiming'
+    $frameTool = Join-Path $frameTimingSource 'PresentMon-2.6.1-x64.exe'
+    if ((Get-FileHash -LiteralPath $frameTool -Algorithm SHA256).Hash -ne '809C339627136CB618B1C702A330045614D90BED42A9A4C74F0D817D8142845A') { throw 'PresentMon failed package verification.' }
+    Require-File (Join-Path $frameTimingSource 'LICENSE.txt')
+    Copy-Tree $frameTimingSource (Join-Path $PackageRoot 'FrameTiming') { param($p) $p -in @('PresentMon-2.6.1-x64.exe','LICENSE.txt') }
     $Ui = Join-Path $PackageRoot 'PremiumUI'
     # This directory belongs only to the V3 build, never the original or the visual test.
     $absoluteUi = [IO.Path]::GetFullPath($Ui)
@@ -217,13 +223,15 @@ if (-not $SkipStage) {
     $adapterStart = $debloat.IndexOf('function Get-TaC9PremiumDebloatId {')
     $adapterEnd = $debloat.LastIndexOf('[void][System.Windows.Forms.Application]::Run($form)')
     if ($adapterStart -lt 0 -or $adapterStart -ne $debloat.LastIndexOf('function Get-TaC9PremiumDebloatId {') -or $adapterEnd -le $adapterStart) { throw 'Retained Debloat adapter boundaries changed.' }
-    $debloat = $debloat.Substring(0,$adapterStart) + [IO.File]::ReadAllText((Join-Path $ProjectRoot 'src\PremiumDebloatAction.ps1')) + [Environment]::NewLine + $debloat.Substring($adapterEnd)
+    $debloatAdapter = & (Join-Path $ProjectRoot 'tools\Get-PremiumDebloatAdapter.ps1') -ProjectRoot $ProjectRoot
+    $debloat = $debloat.Substring(0,$adapterStart) + $debloatAdapter + [Environment]::NewLine + $debloat.Substring($adapterEnd)
     $debloat = & (Join-Path $ProjectRoot 'tools\Use-PremiumDebloatRemovalInventory.ps1') -Source $debloat
     Write-Text (Join-Path $PreparedRoot 'TaC9 V3 Debloat.ps1') $debloat
     & (Join-Path $ProjectRoot 'tools\Stage-V3-AppUpdater.ps1') -ProjectRoot $ProjectRoot -OutputPath (Join-Path $PreparedRoot 'TaC9 V3 App Updater.ps1') -PackageRoot $PackageRoot
     & (Join-Path $ProjectRoot 'cod-source\build.ps1')
     Copy-Item -LiteralPath (Join-Path $ProjectRoot 'cod-source\output\TaC-_-9s COD Config Installer.exe') -Destination (Join-Path $PackageRoot 'Apps\COD Config Installer\TaC-_-9s COD Config Installer.exe') -Force
 }
+& (Join-Path $ProjectRoot 'tools\Stage-OptimizationSource.ps1') -ProjectRoot $ProjectRoot -PreparedRoot $PreparedRoot -PackageRoot $PackageRoot -OutputPath (Join-Path $PackageRoot 'PremiumUI\assets\optimization-source.json')
 & node (Join-Path $ProjectRoot 'tools\Stage-V3-Honey.cjs')
 if ($LASTEXITCODE -ne 0) { throw 'Honey splash and branding staging failed' }
 & node (Join-Path $ProjectRoot 'tools\Stage-V3-Honey-Video.cjs')
@@ -242,6 +250,7 @@ $sources += $integritySource
 $sources += @('SessionModels.cs','CpuSensorPolicy.cs') | ForEach-Object { Join-Path $HardwareSource $_ }
 $compilerArgs = @('/nologo','/target:winexe','/platform:x64','/optimize+','/debug-','/warn:4','/codepage:65001','/main:TaC9.PremiumSuite.PremiumProgram',"/out:$shell","/win32icon:$Icon","/win32manifest:$(Join-Path $ProjectRoot 'app.manifest')")
 $compilerArgs += $references | ForEach-Object { "/reference:$_" }
+$compilerArgs += '/resource:{0},TaC9.Mw4Screenshot.ps1' -f (Join-Path $ProjectRoot 'src\PremiumMw4Screenshot.ps1')
 if ($LocalTest) { $compilerArgs += '/define:TAC9_LOCAL_TEST' }
 $compilerArgs += Get-ChildItem -LiteralPath $Hardware -File -Filter '*.dll' | ForEach-Object { '/resource:{0},TaC9.Dependencies.{1}' -f $_.FullName,$_.Name }
 $compilerArgs += $sources

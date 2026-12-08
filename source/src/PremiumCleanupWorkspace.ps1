@@ -7,10 +7,16 @@ using System;
 using System.IO;
 using System.Text;
 using System.ComponentModel;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
 namespace TaC9CleanupV1 {
- public sealed class Entry { public string Identity; public long Length; public long Created; public long Modified; public bool Directory; }
+ public sealed class Entry { public string Identity; public string Path; public long Length; public long Created; public long Modified; public bool Directory; }
+ public sealed class TempResult {
+  public long DeletedFiles, DeletedDirectories, DeletedBytes, LockedFiles, AccessDeniedItems, ProtectedItems, LinkedItems, NonemptyDirectories, FailedFiles;
+  public List<string> Details = new List<string>();
+  public void Note(string path,string reason) { if(Details.Count<10) Details.Add(path+" - "+reason); }
+ }
  public static class FileAccess {
   [StructLayout(LayoutKind.Sequential)] struct Info { public uint Attributes; public System.Runtime.InteropServices.ComTypes.FILETIME Creation; public System.Runtime.InteropServices.ComTypes.FILETIME Access; public System.Runtime.InteropServices.ComTypes.FILETIME Write; public uint Volume; public uint SizeHigh; public uint SizeLow; public uint Links; public uint IndexHigh; public uint IndexLow; }
   [StructLayout(LayoutKind.Sequential)] struct Disposition { public int Delete; }
@@ -18,17 +24,27 @@ namespace TaC9CleanupV1 {
   [DllImport("kernel32.dll", CharSet=CharSet.Unicode, SetLastError=true)] static extern SafeFileHandle CreateFile(string name,uint access,uint share,IntPtr security,uint creation,uint flags,IntPtr template);
   [DllImport("kernel32.dll", SetLastError=true)] static extern bool GetFileInformationByHandle(SafeFileHandle handle,out Info info);
   [DllImport("kernel32.dll", CharSet=CharSet.Unicode, SetLastError=true)] static extern uint GetFinalPathNameByHandle(SafeFileHandle handle,StringBuilder path,uint length,uint flags);
+  [DllImport("kernel32.dll", CharSet=CharSet.Unicode, SetLastError=true)] static extern uint GetLongPathName(string path,StringBuilder expanded,uint length);
   [DllImport("kernel32.dll", SetLastError=true)] static extern bool SetFileInformationByHandle(SafeFileHandle handle,int kind,ref Disposition data,uint length);
   [DllImport("kernel32.dll", SetLastError=true)] static extern bool SetFileInformationByHandle(SafeFileHandle handle,int kind,ref DispositionEx data,uint length);
   static long Time(System.Runtime.InteropServices.ComTypes.FILETIME t) { return ((long)(uint)t.dwHighDateTime << 32) | (uint)t.dwLowDateTime; }
-  static Entry Read(SafeFileHandle handle,string path) {
+  static Entry Read(SafeFileHandle handle,string path,bool canonical=false) {
    Info info; if (!GetFileInformationByHandle(handle,out info)) throw new Win32Exception(Marshal.GetLastWin32Error());
    if ((info.Attributes & 0x400)!=0) throw new IOException("Reparse points are excluded.");
-   var final = new StringBuilder(32768); uint n=GetFinalPathNameByHandle(handle,final,(uint)final.Capacity,0);
+   var final=new StringBuilder(512); uint n=GetFinalPathNameByHandle(handle,final,(uint)final.Capacity,0);
+   if(n>=final.Capacity && n<=32768) { final.EnsureCapacity((int)n+1); n=GetFinalPathNameByHandle(handle,final,(uint)final.Capacity,0); }
    if(n==0 || n>=final.Capacity) throw new IOException("The opened file path could not be verified.");
    string actual=final.ToString(); if(actual.StartsWith(@"\\?\")) actual=actual.Substring(4);
-   if(!String.Equals(Path.GetFullPath(path).TrimEnd('\\'),actual.TrimEnd('\\'),StringComparison.OrdinalIgnoreCase)) throw new IOException("The file moved or its parent redirected.");
-   return new Entry { Identity=info.Volume.ToString("X8")+":"+info.IndexHigh.ToString("X8")+info.IndexLow.ToString("X8"),Length=((long)info.SizeHigh<<32)|info.SizeLow,Created=Time(info.Creation),Modified=Time(info.Write),Directory=(info.Attributes&0x10)!=0 };
+   string expected=(canonical?path:Path.GetFullPath(path)).TrimEnd('\\');
+   if(!String.Equals(expected,actual,StringComparison.OrdinalIgnoreCase) && expected.IndexOf('~')>=0) {
+    // Expand an 8.3 spelling such as ADMINI~1. This changes short names only;
+    // a redirected parent still fails the exact final-name check below.
+    var longName=new StringBuilder(32768);
+    uint chars=GetLongPathName(@"\\?\"+expected,longName,(uint)longName.Capacity);
+    if(chars!=0 && chars<longName.Capacity && longName.ToString().StartsWith(@"\\?\")) expected=longName.ToString(4,(int)chars-4);
+   }
+   if(!String.Equals(expected,actual,StringComparison.OrdinalIgnoreCase)) throw new IOException("The file moved or its parent redirected.");
+   return new Entry { Path=actual,Identity=info.Volume.ToString("X8")+":"+info.IndexHigh.ToString("X8")+info.IndexLow.ToString("X8"),Length=((long)info.SizeHigh<<32)|info.SizeLow,Created=Time(info.Creation),Modified=Time(info.Write),Directory=(info.Attributes&0x10)!=0 };
   }
   static SafeFileHandle Open(string path,bool remove) {
    // Delete handles deny write/delete sharing: validation and deletion operate on
@@ -71,6 +87,116 @@ namespace TaC9CleanupV1 {
     // Both disposition forms refuse nonempty directories; never recursive.
     MarkForDeletion(h);
    }
+  }
+
+  [StructLayout(LayoutKind.Sequential,CharSet=CharSet.Unicode)]
+  struct FindData {
+   public uint Attributes;
+   public System.Runtime.InteropServices.ComTypes.FILETIME Creation,Access,Write;
+   public uint SizeHigh,SizeLow,Reserved0,Reserved1;
+   [MarshalAs(UnmanagedType.ByValTStr,SizeConst=260)] public string Name;
+   [MarshalAs(UnmanagedType.ByValTStr,SizeConst=14)] public string Alternate;
+  }
+  [DllImport("kernel32.dll",CharSet=CharSet.Unicode,SetLastError=true)] static extern IntPtr FindFirstFile(string path,out FindData data);
+  [DllImport("kernel32.dll",CharSet=CharSet.Unicode,SetLastError=true)] static extern bool FindNextFile(IntPtr find,out FindData data);
+  [DllImport("kernel32.dll")] static extern bool FindClose(IntPtr find);
+  static IEnumerable<FindData> TempChildren(string folder) {
+   FindData data;
+   var find=FindFirstFile(@"\\?\"+folder+@"\*",out data);
+   if(find==new IntPtr(-1)) {
+    int error=Marshal.GetLastWin32Error();
+    if(error==2) yield break;
+    throw new Win32Exception(error);
+   }
+   try {
+    do { if(data.Name!="." && data.Name!="..") yield return data; } while(FindNextFile(find,out data));
+    int error=Marshal.GetLastWin32Error();
+    if(error!=18) throw new Win32Exception(error);
+   } finally { FindClose(find); }
+  }
+  static SafeFileHandle TempOpen(string path,uint access,uint share) {
+   var h=CreateFile(@"\\?\"+path,access,share,IntPtr.Zero,3,0x02200000,IntPtr.Zero);
+   if(h.IsInvalid) { int error=Marshal.GetLastWin32Error(); h.Dispose(); throw new Win32Exception(error); }
+   return h;
+  }
+  static Entry TempRead(SafeFileHandle h,string path) {
+   // path is already a verified absolute root plus leaf names from FindNextFile.
+   // Avoid .NET Framework's MAX_PATH normalization for these native paths.
+   return Read(h,path,true);
+  }
+  static void TempFailure(TempResult result,string path,Exception exception) {
+   var native=exception as Win32Exception;
+   switch(native==null ? 0 : native.NativeErrorCode) {
+    case 2: case 3: case 303: return; // Already gone or pending deletion.
+    case 32: case 33: result.LockedFiles++; break;
+    case 5: result.AccessDeniedItems++; break;
+    case 145: result.NonemptyDirectories++; break;
+    default: result.FailedFiles++; break;
+   }
+   result.Note(path,exception.Message);
+  }
+  sealed class TempFolder : IDisposable {
+   public string Path; public Entry Entry; public SafeFileHandle Pin; public IEnumerator<FindData> Children;
+   public TempFolder(string path) {
+    Path=path;
+    // Hold each ancestor against rename during traversal. No DELETE right is
+    // required to traverse a folder whose children can be removed.
+    Pin=TempOpen(path,0x80,3);
+    try {
+     Entry=TempRead(Pin,path);
+     if(!Entry.Directory) throw new IOException("The expected temporary folder is no longer a directory.");
+     Children=TempChildren(path).GetEnumerator();
+    } catch { Pin.Dispose(); throw; }
+   }
+   public void Dispose() { try { Children.Dispose(); } finally { Pin.Dispose(); } }
+  }
+  // Operating-system sharing and ACLs decide whether an open file is deletable.
+  // Verify and delete the same handle, without modifying ACLs, attributes or links.
+  static void TempDelete(string path,Entry expectedFolder,TempResult result) {
+   // Keep the name from being moved out of the verified tree between checks.
+   using(var h=TempOpen(path,0x10080,3)) {
+    Entry live=TempRead(h,path);
+    if(expectedFolder==null ? live.Directory : !live.Directory || live.Identity!=expectedFolder.Identity || live.Created!=expectedFolder.Created)
+     throw new IOException("The temporary item was replaced during cleanup.");
+    MarkForDeletion(h);
+    if(live.Directory) result.DeletedDirectories++;
+    else { result.DeletedFiles++; result.DeletedBytes+=live.Length; }
+   }
+  }
+  static readonly System.Text.RegularExpressions.Regex tempWorkName=new System.Text.RegularExpressions.Regex(@"tac[-_ ]*9|protectedruntime|ps2exe",System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+  public static bool IsTempWorkName(string name) { return tempWorkName.IsMatch(name); }
+  public static TempResult CleanTemp(string root,string identity,long created,string[] protectedPaths) {
+   var result=new TempResult();
+   var folders=new Stack<TempFolder>();
+   try {
+    var top=new TempFolder(root); folders.Push(top);
+    if(top.Entry.Identity!=identity || top.Entry.Created!=created) throw new IOException("The Temp root changed since the preview. Scan again.");
+    while(folders.Count!=0) {
+     var folder=folders.Peek();
+     bool next=false;
+     try { next=folder.Children.MoveNext(); } catch(Exception error) { TempFailure(result,folder.Path,error); }
+     if(!next) {
+      folders.Pop().Dispose();
+      if(folders.Count!=0) {
+       try { TempDelete(folder.Path,folder.Entry,result); } catch(Exception error) { TempFailure(result,folder.Path,error); }
+      }
+      continue;
+     }
+     FindData child=folder.Children.Current;
+     string path=folder.Path+@"\"+child.Name;
+     bool protect=IsTempWorkName(child.Name);
+     foreach(string reserved in protectedPaths) {
+      if(path.Equals(reserved,StringComparison.OrdinalIgnoreCase) || path.StartsWith(reserved+@"\",StringComparison.OrdinalIgnoreCase)) { protect=true; break; }
+     }
+     if(protect) { result.ProtectedItems++; result.Note(path,"Protected Suite or running-process files."); continue; }
+     if((child.Attributes&0x400)!=0) { result.LinkedItems++; result.Note(path,"Reparse point retained."); continue; }
+     try {
+      if((child.Attributes&0x10)!=0) folders.Push(new TempFolder(path));
+      else TempDelete(path,null,result);
+     } catch(Exception error) { TempFailure(result,path,error); }
+    }
+   } finally { while(folders.Count!=0) folders.Pop().Dispose(); }
+   return result;
   }
  }
 }
@@ -305,8 +431,8 @@ function Get-TaC9CleanupWorkspaceCatalog {
     function AddCategory([string]$Id,[string]$Label,[string]$Group,[string]$Description,[bool]$Default,[object[]]$Targets,[int]$Age=0,[string[]]$Processes=@(),[string]$Mode='Files',[string]$Confirm='',[string]$Unavailable='') {
         $items.Add([pscustomobject]@{ Id=$Id; Label=$Label; Group=$Group; Description=$Description; Default=$Default; Targets=@($Targets); Age=$Age; Processes=@($Processes); Mode=$Mode; Confirm=$Confirm; Unavailable=$Unavailable })
     }
-    AddCategory 'user-temp' 'User temporary files' 'recommended' 'Temporary files and empty folders, with no age cutoff. Files in use, changed items and TaC9 setup or recovery work are retained.' $true @((New-TaC9CleanupWorkspaceTarget $known.LocalAppData 'Temp'))
-    AddCategory 'windows-temp' 'Windows temporary files' 'recommended' 'Temporary files and empty folders, with no age cutoff. Running applications do not block cleanup; in-use, changed and protected items are retained.' $true @((New-TaC9CleanupWorkspaceTarget $known.Windows 'Temp'))
+    AddCategory 'user-temp' 'User temporary files' 'recommended' 'Clean the current contents of your Temp folder, including files created or changed after the preview. Remove empty folders and keep protected work and files Windows has locked.' $true @((New-TaC9CleanupWorkspaceTarget $known.LocalAppData 'Temp'))
+    AddCategory 'windows-temp' 'Windows temporary files' 'recommended' 'Clean the current contents of Windows Temp, including files created or changed after the preview. Remove empty folders and keep protected work and files Windows has locked.' $true @((New-TaC9CleanupWorkspaceTarget $known.Windows 'Temp'))
     AddCategory 'delivery-optimization' 'Delivery Optimization cache' 'recommended' 'Use the supported Windows cache API when Delivery Optimization is not downloading and Windows is not installing updates. Pinned content is retained; exact deleted bytes are not reported.' $true @() 0 @() 'DeliveryOptimization'
     AddCategory 'tac9-setup' 'TaC9 setup and recovery files' 'recommended' 'Remove verified leftovers from a completed Suite update. The installed Suite, saved rollback copy and recovery files are preserved.' $true @() 0 @() 'Setup'
     foreach ($browser in @(@('brave','Brave','BraveSoftware\Brave-Browser\User Data','brave'),@('chrome','Chrome','Google\Chrome\User Data','chrome'),@('edge','Edge','Microsoft\Edge\User Data','msedge'))) {
@@ -413,6 +539,40 @@ function Test-TaC9CleanupWorkspaceProtected {
     return ($Path -match '(?i)[\\/](?:tac[-_ ]*9[^\\/]*|protectedruntime[^\\/]*|ps2exe[^\\/]*|[^\\/]*(?:rollback|recovery|backup|installer|setup)[^\\/]*)(?:[\\/]|$)')
 }
 
+function Get-TaC9CleanupTempProtectedPaths {
+    param([string]$Root,[string]$LogRoot)
+    $paths=[Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+    $source=if ($PSScriptRoot -ieq $Root) { $PSCommandPath } else { $PSScriptRoot }
+    foreach ($path in @($LogRoot,$source,(Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::LocalApplicationData)) 'TaC9'))) {
+        if ($path) { $null=$paths.Add([IO.Path]::GetFullPath($path).TrimEnd('\')) }
+    }
+    # An installer running from a subfolder may still need its unlocked data
+    # files. A single EXE launched directly from Temp protects only that EXE.
+    foreach ($process in @(Get-Process -ErrorAction SilentlyContinue)) {
+        try {
+            $image=$process.Path
+            if ($image -and $image.StartsWith($Root+'\',[StringComparison]::OrdinalIgnoreCase)) {
+                $parent=[IO.Path]::GetDirectoryName($image)
+                $null=$paths.Add($(if ($parent -ieq $Root) { $image } else { $parent }))
+            }
+        } catch { continue }
+    }
+    return $paths
+}
+
+function Get-TaC9CleanupTempRoot {
+    param($Category)
+    Initialize-TaC9CleanupFileAccess
+    $targets=@($Category.Targets)
+    if ($Category.Mode -ne 'Files' -or $Category.Id -notin @('user-temp','windows-temp') -or $targets.Count -ne 1 -or
+        $targets[0].Flat -or $targets[0].Filter -ne '*' -or $Category.Age -ne 0 -or
+        [IO.Path]::GetFileName($targets[0].Path) -ine 'Temp') { throw 'Unexpected Temp cleanup scope.' }
+    $path=Assert-TaC9CleanupPath $targets[0].Path $targets[0].Base
+    $state=[TaC9CleanupV1.FileAccess]::Snapshot($path)
+    if (-not $state.Directory) { throw 'The selected Temp root is not a directory.' }
+    return [pscustomobject]@{ Path=$state.Path; Identity=$state.Identity; Created=$state.Created }
+}
+
 function Test-TaC9CleanupWorkspacePathMissing {
     param([string]$Path)
     try { $null=Get-Item -LiteralPath $Path -Force -ErrorAction Stop; return $false }
@@ -437,6 +597,7 @@ function Get-TaC9CleanupWorkspaceEntries {
         if ($limited) { break }
         try { $root=Assert-TaC9CleanupPath $target.Path $target.Base } catch { $notes.Add($_.Exception.Message); continue }
         if (-not (Test-Path -LiteralPath $root -PathType Container)) { continue }
+        if ($removeEmptyTempFolders) { $protectedTemp=@(Get-TaC9CleanupTempProtectedPaths $root $LogRoot) }
         $pending=[Collections.Generic.Stack[string]]::new(); $pending.Push($root)
         while ($pending.Count -and -not $limited) {
             if ([datetime]::UtcNow -ge $Deadline) { $limited=$true; break }
@@ -460,7 +621,9 @@ function Get-TaC9CleanupWorkspaceEntries {
                         # metadata-only partial batch can repeat forever.
                         if ($first.StartsWith('$I') -and -not (Test-TaC9CleanupWorkspacePathMissing (Join-Path $root ('$R'+$first.Substring(2))))) { continue }
                     }
-                    if (Test-TaC9CleanupWorkspaceProtected $path $LogRoot -RecycledItem:($Category.Mode -eq 'RecycleBin') -TargetRoot $root) { $skipped++; continue }
+                    if ($removeEmptyTempFolders) {
+                        if ([TaC9CleanupV1.FileAccess]::IsTempWorkName($child.Name) -or (Test-TaC9CleanupProtectedPath $path $protectedTemp)) { $skipped++; continue }
+                    } elseif (Test-TaC9CleanupWorkspaceProtected $path $LogRoot -RecycledItem:($Category.Mode -eq 'RecycleBin') -TargetRoot $root) { $skipped++; continue }
                     $isDirectory=($child -is [IO.DirectoryInfo])
                     if ($isDirectory -and $target.Flat) { continue }
                     if (-not $isDirectory -and $child.Name -notlike $target.Filter) { continue }
@@ -514,7 +677,7 @@ function Get-TaC9CleanupWorkspaceEntries {
         } catch { $skipped++; if ($notes.Count -lt 10) { $notes.Add('Recycle Bin metadata was retained because it could not be safely captured.') } }
     }
     if ($limited) {
-        if ($removeEmptyTempFolders -and $dirs.Count -gt 0) { $notes.Add(('Partial scan: only these {0} scanned files and {1} folders can be cleaned. Folders are removed only when empty. Scan again afterward for remaining items.' -f $files.Count,$dirs.Count)) }
+        if ($removeEmptyTempFolders) { $notes.Add('Partial Temp preview. Cleanup checks the current contents of the selected folder.') }
         elseif ($files.Count -gt 0) { $notes.Add(('Partial scan: only these {0} scanned files can be cleaned. Scan again afterward for remaining files.' -f $files.Count)) }
         else { $notes.Add('The scan limit was reached before any eligible files were captured. No cleanup is authorized for this category; scan again.') }
     }
@@ -717,7 +880,14 @@ function Get-TaC9CleanupWorkspaceScan {
         }
         if ($category.Mode -in @('DeliveryOptimization','ComponentCleanup')) { $estimate=$false }
         $scan=[pscustomobject]@{ Files=@(); Directories=@(); Bytes=[long]0; Skipped=0; Notes=@(); Limited=$false }
-        $actionableDirectories=0; $setupReceiptHash=''; $itemCount=$null; $recycleBinScope=''
+        $actionableDirectories=0; $setupReceiptHash=''; $itemCount=$null; $recycleBinScope=''; $tempScope=''; $tempRoot=$null
+        if ($available -and $category.Mode -eq 'Files' -and $category.Id -in @('user-temp','windows-temp')) {
+            try {
+                $tempRoot=Get-TaC9CleanupTempRoot $category
+                if (Test-TaC9CleanupProtectedPath $tempRoot.Path @(Get-TaC9CleanupTempProtectedPaths $tempRoot.Path $LogRoot)) { throw 'The Temp location overlaps protected running work.' }
+                $tempScope='current-contents'
+            } catch { $available=$false; $availability='unavailable'; $reason='The Temp folder could not be verified: '+$_.Exception.Message }
+        }
         if ($category.Mode -eq 'RecycleBinNative') {
             $recycleBinScope='current-user-all-drives'
             try {
@@ -750,10 +920,15 @@ function Get-TaC9CleanupWorkspaceScan {
                     $reason=if ($category.Age -gt 0) { 'Nothing eligible to clean. Recent, protected, linked and inaccessible items are retained.' } else { 'Nothing eligible to clean. Protected, linked and inaccessible items are retained; this category has no age limit.' }
                 }
             }
+            if ($tempScope -and ($scan.Limited -or $scan.Skipped -gt 0)) {
+                $available=$true; $estimate=$false
+                $availability=if ($scan.Limited) { 'limited' } else { 'ready' }
+                $reason=if ($scan.Limited) { 'Partial preview. Cleanup checks the entire selected Temp folder.' } else { 'Cleanup checks which items Windows will allow it to remove.' }
+            }
         }
         $paths=@($category.Targets | ForEach-Object { $_.Path } | Select-Object -Unique)
-        $public.Add([pscustomobject]@{ id=$category.Id; label=$category.Label; group=$category.Group; description=$category.Description; recommended=[bool]$category.Default; selectedByDefault=($category.Default -and $available); available=$available; availabilityState=$availability; reason=$reason; fileCount=[long]$scan.Files.Count; directoryCount=[long]$actionableDirectories; itemCount=$itemCount; itemCountKnown=($null -ne $itemCount -and -not ($itemCount -eq 0 -and $scan.Bytes -gt 0)); recycleBinScope=$recycleBinScope; bytes=[long]$scan.Bytes; paths=$paths; estimateKnown=$estimate; confirmKind=$category.Confirm; skippedFiles=$scan.Skipped; notes=@($scan.Notes); limited=$scan.Limited })
-        $private.Add([pscustomobject]@{ id=$category.Id; available=$available; paths=$paths; files=@($scan.Files); directories=@($scan.Directories); skipped=$scan.Skipped; limited=$scan.Limited; setupReceiptHash=$setupReceiptHash; recycleBinScope=$recycleBinScope })
+        $public.Add([pscustomobject]@{ id=$category.Id; label=$category.Label; group=$category.Group; description=$category.Description; recommended=[bool]$category.Default; selectedByDefault=($category.Default -and $available); available=$available; availabilityState=$availability; reason=$reason; fileCount=[long]$scan.Files.Count; directoryCount=[long]$actionableDirectories; itemCount=$itemCount; itemCountKnown=($null -ne $itemCount -and -not ($itemCount -eq 0 -and $scan.Bytes -gt 0)); recycleBinScope=$recycleBinScope; tempScope=$tempScope; bytes=[long]$scan.Bytes; paths=$paths; estimateKnown=$estimate; confirmKind=$category.Confirm; skippedFiles=$scan.Skipped; notes=@($scan.Notes); limited=$scan.Limited })
+        $private.Add([pscustomobject]@{ id=$category.Id; available=$available; paths=$paths; files=@($scan.Files); directories=@($scan.Directories); skipped=$scan.Skipped; limited=$scan.Limited; setupReceiptHash=$setupReceiptHash; recycleBinScope=$recycleBinScope; tempScope=$tempScope; tempRoot=$tempRoot })
         $total+=$scan.Bytes; $fileCount+=$scan.Files.Count; $directoryCount+=$actionableDirectories
     }
     $manifest=[pscustomobject]@{ schema=1; scanId=$id; sid=(Get-TaC9CleanupWorkspaceSid); createdUtc=$created.ToString('o'); expiresUtc=$created.AddMinutes(30).ToString('o'); categories=@($private.ToArray()) }
@@ -761,7 +936,7 @@ function Get-TaC9CleanupWorkspaceScan {
     foreach ($old in @(Get-ChildItem -LiteralPath $store -File -Filter '*.scan' -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^[a-f0-9]{32}\.scan$' } | Sort-Object LastWriteTimeUtc -Descending | Select-Object -Skip 4)) {
         try { $null=Assert-TaC9CleanupPath $old.FullName $store; Remove-Item -LiteralPath $old.FullName -Force -ErrorAction Stop } catch {}
     }
-    return [pscustomobject]@{ scanId=$id; createdUtc=$manifest.createdUtc; expiresUtc=$manifest.expiresUtc; categories=@($public.ToArray()); totalBytes=$total; totalFiles=$fileCount; totalDirectories=$directoryCount; message='Scan finished. Select categories to clean and review any partial-scan notes. File cleanup covers captured eligible items; temp folders are removed only when empty. Recycle Bin cleanup runs last and empties the entire current-user bin, including items added since this preview.' }
+    return [pscustomobject]@{ scanId=$id; createdUtc=$manifest.createdUtc; expiresUtc=$manifest.expiresUtc; categories=@($public.ToArray()); totalBytes=$total; totalFiles=$fileCount; totalDirectories=$directoryCount; message='Scan finished. Selected Temp folders are checked again during cleanup, including items created or changed after this preview. Other file categories clean the captured items. The Recycle Bin runs last and includes items added since the preview.' }
 }
 
 function Test-TaC9CleanupWorkspaceEntry {
@@ -784,8 +959,34 @@ function Test-TaC9CleanupWorkspaceEntry {
     return $path
 }
 
+function Invoke-TaC9CleanupWorkspaceTemp {
+    param($Saved,$Category,[string]$LogRoot)
+    $root=Get-TaC9CleanupTempRoot $Category
+    if (-not $Saved.PSObject.Properties['tempRoot'] -or $null -eq $Saved.tempRoot -or $Saved.tempRoot.Path -ine $root.Path -or
+        $Saved.tempRoot.Identity -cne $root.Identity -or [long]$Saved.tempRoot.Created -ne $root.Created -or
+        @($Saved.paths).Count -ne 1 -or $Saved.paths[0] -ine $Category.Targets[0].Path) { throw 'The selected Temp location changed since the preview. Scan again.' }
+    $protected=@(Get-TaC9CleanupTempProtectedPaths $root.Path $LogRoot)
+    if (Test-TaC9CleanupProtectedPath $root.Path $protected) { throw 'The selected Temp location overlaps protected running work.' }
+    $clean=[TaC9CleanupV1.FileAccess]::CleanTemp($root.Path,$root.Identity,$root.Created,[string[]]$protected)
+    $result=New-TaC9CleanupResult
+    foreach ($name in @('DeletedFiles','DeletedDirectories','DeletedBytes','LockedFiles','FailedFiles')) { $result.$name=$clean.$name }
+    foreach ($name in @('AccessDeniedItems','ProtectedItems','LinkedItems','NonemptyDirectories')) { $result | Add-Member -NotePropertyName $name -NotePropertyValue $clean.$name }
+    $result.SkippedFiles=$clean.LockedFiles+$clean.AccessDeniedItems+$clean.ProtectedItems+$clean.LinkedItems+$clean.NonemptyDirectories+$clean.FailedFiles
+    $result.Details=@($clean.Details.ToArray())
+    $result.Status=if ($result.SkippedFiles -gt 0) { 'WARN' } else { 'OK' }
+    $result.Message='{0} files and {1} empty folders accepted for deletion ({2} bytes measured). Windows finishes deleting shared files when their last open handle closes.' -f $clean.DeletedFiles,$clean.DeletedDirectories,$clean.DeletedBytes
+    if ($result.SkippedFiles -gt 0) {
+        $result.Message+=' Retained: {0} locked, {1} access denied, {2} protected, {3} links, {4} nonempty folders, {5} other errors.' -f $clean.LockedFiles,$clean.AccessDeniedItems,$clean.ProtectedItems,$clean.LinkedItems,$clean.NonemptyDirectories,$clean.FailedFiles
+    }
+    return $result
+}
+
 function Invoke-TaC9CleanupWorkspaceFiles {
     param($Saved,$Category,[string]$LogRoot)
+    if ($Saved.PSObject.Properties['tempScope'] -and $Saved.tempScope) {
+        if ($Saved.tempScope -cne 'current-contents') { throw 'Unrecognized Temp cleanup scope. Scan again.' }
+        return (Invoke-TaC9CleanupWorkspaceTemp $Saved $Category $LogRoot)
+    }
     Initialize-TaC9CleanupFileAccess
     $result=New-TaC9CleanupResult; $result.SkippedFiles=[long]$Saved.skipped
     $metadata=[Collections.Generic.List[object]]::new()
@@ -902,7 +1103,7 @@ function Invoke-TaC9CleanupWorkspaceCore {
         } catch { $result=New-TaC9CleanupResult 'FAIL' $_.Exception.Message }
         if ($result.Status -eq 'FAIL' -and $result.FailedFiles -eq 0) { $result.FailedFiles=1 }
         $row=[pscustomobject]@{ Id=$id; Label=$category.Label; Status=$result.Status; Message=$result.Message; DeletedFiles=$result.DeletedFiles; DeletedDirectories=$result.DeletedDirectories; DeletedBytes=$result.DeletedBytes; SkippedFiles=$result.SkippedFiles; FailedFiles=$result.FailedFiles; BytesMeasured=($category.Mode -in @('Files','RecycleBin','Setup')); Details=@($result.Details) }
-        foreach ($name in @('RecycleBinScope','BeforeItemCount','RemainingItemCount','RemainingBytes','EmptyHResult','VerificationHResult')) { if ($result.PSObject.Properties[$name]) { $row | Add-Member -NotePropertyName $name -NotePropertyValue $result.$name } }
+        foreach ($name in @('RecycleBinScope','BeforeItemCount','RemainingItemCount','RemainingBytes','EmptyHResult','VerificationHResult','LockedFiles','AccessDeniedItems','ProtectedItems','LinkedItems','NonemptyDirectories')) { if ($result.PSObject.Properties[$name]) { $row | Add-Member -NotePropertyName $name -NotePropertyValue $result.$name } }
         $results.Add($row)
         if ($OnProgress) { & $OnProgress ([int](100*$step/$ids.Count)) ($category.Label+': '+$row.Message) $row.Status $step $ids.Count | Out-Null }
     }

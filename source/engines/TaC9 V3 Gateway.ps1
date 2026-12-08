@@ -121,7 +121,7 @@ Initialize-TaC9StableData
 
 $LicenseFile = $script:TaC9LicenseFile
 $Endpoint = "https://example.invalid/tac9/configure-locally"
-$Version = "13.0.29.2"
+$Version = "13.0.30.0"
 
 $script:Key = ""
 $InstallSavedMarker = Join-Path $script:TaC9LicenseRoot "customer_key_saved.flag"
@@ -449,7 +449,7 @@ function Start-TaC9CodConfigInstaller {
 }
                                                               # TAC9_VERIFIED_TOOL_UPDATER_BEGIN
 $script:TaC9ToolUpdaterSchema = 1
-$script:TaC9ToolUpdaterUserAgent = 'TaC9-PC-Optimization-Suite/13.0.29.2'
+$script:TaC9ToolUpdaterUserAgent = 'TaC9-PC-Optimization-Suite/13.0.30.0'
 $script:TaC9ToolUpdaterSevenZipExeHash = '83967F1B02B43C4EFEDA302795722C809E0E81B8307DE73558D10484D5676A7D'
 $script:TaC9ToolUpdaterSevenZipDllHash = '69FD4DF057985C40E510E2FAC182881C7F85E90AA13EC703F763A8FDB2CE61F8'
 $script:TaC9ToolUpdaterWebCache = @{}
@@ -1074,7 +1074,7 @@ function Invoke-TaC9ToolUpdateCheck {
 
 
 # TAC9_SIGNED_MANUAL_UPDATE_BEGIN
-$script:TaC9AppVersion = [version]'13.0.29.2'
+$script:TaC9AppVersion = [version]'13.0.30.0'
 $script:TaC9UpdatePublicKeyXml = @'
 <RSAKeyValue><Modulus>o/eq8qWnibwa1E+DpZdlI3ssXslY18+MgYMM5eRir3M8LG3iD70stzDYEzkyOZggHVdGgb7dH6j3eUAFFpITwqF5ygiSzxQvFji0hZoVFrzjHHwsNSt6Wivbs483gBgRoCbuynjjFWuoknIAoOdwkvNpS5xMNxTJOjSlBEQ/pYpUTLTQZYzBlsMNwpECs2pVO6Atw5/K/Q549vlduww9obNS4YQ4pr2ieVXN6foDJUxPhMnqN3u689+IVePmeixaszjjeNRZCEfKFmGjxtvurdbxhkKiex9y6SUfOvpHLy1l2QodJhZDITYStx1r8AwCAAVSoFRCpnEip3T9Ai6oTk84BbP7RBdlq97rVL1QIJ08wewqHsHmfGLojiAEmC/+K9qhLVVQZ/mmquAi+w6I3+L6HLSOoPK2kz8wADYlSIucYT1RlZfHbd/fR/j6s+dOrUFfiZ6+nmcfjgjEal3L61BqOTdd0d7Fk3ISqZb+9csqNNjVV3XeiZiWu1+P/zH1</Modulus><Exponent>AQAB</Exponent></RSAKeyValue>
 '@
@@ -3265,9 +3265,11 @@ function Invoke-TaC9PremiumDirectGpuOpen {
 function Get-TaC9WindowsFreeActionIdentity {
     param([string]$Action)
     switch -Exact ($Action) {
-        { $_ -in @('query-personal-tweaks','apply-personal-tweak','undo-personal-tweak',
+        { $_ -in @('query-personal-tweaks','apply-personal-tweak','reset-personal-tweak','undo-personal-tweak',
                 'query-startup-apps','set-startup-app','query-scheduled-tasks','set-scheduled-task',
-                'query-preferences','set-preference','query-cleanup-scan','cleanup-selected','cleanup-open-folder') } {
+                'query-preferences','set-preference','query-cleanup-scan','cleanup-selected','cleanup-open-folder',
+                'query-nic-game-session','query-nic-gaming','apply-nic-gaming','restore-nic-gaming','query-nic-connection',
+                'query-nic-path-test','enable-nic-teredo','restore-nic-teredo','launch-mw4') } {
             return ('windows_free_' + $Action.ToLowerInvariant())
         }
     }

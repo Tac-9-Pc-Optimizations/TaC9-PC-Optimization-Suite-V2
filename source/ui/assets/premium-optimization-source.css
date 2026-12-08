@@ -1,0 +1,89 @@
+.optimization-source-dialog {
+  width: min(980px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  color: var(--text, #e5edf6);
+  background: var(--surface, #090e14);
+  border: 1px solid #354153;
+  border-top: 2px solid var(--gold, #ffc400);
+  border-radius: 5px;
+  box-shadow: 0 22px 70px #000c;
+}
+.optimization-source-dialog::backdrop { background: rgb(0 0 0 / 76%); }
+.optimization-source-dialog [hidden] { display: none !important; }
+.optimization-source-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.optimization-source-head h2 {
+  min-width: 0;
+  margin: 0;
+  font: italic 900 24px "TaC9 Display", sans-serif;
+  color: var(--gold);
+  overflow-wrap: anywhere;
+}
+.optimization-source-head button { flex: none; }
+.optimization-source-content { padding: 16px 20px 20px; }
+#optimizationSourceDetail {
+  margin: 6px 0 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  max-height: 16dvh;
+  overflow: auto;
+}
+#optimizationSourceDetails { margin-top: 12px; }
+#optimizationSourceDetails summary { cursor: pointer; color: var(--blue); }
+#optimizationSourceStatus { margin: 0; }
+#optimizationSourceRetry { margin-top: 12px; }
+.optimization-source-picker { display: grid; gap: 5px; }
+.optimization-source-picker span { color: var(--muted); }
+#optimizationSourceGroup { margin-bottom: 10px; }
+.optimization-source-picker select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 36px;
+  padding: 4px 10px;
+  color-scheme: dark;
+  background: #080c10;
+  color: #e4edf5;
+  border: 1px solid #354153;
+  border-radius: 4px;
+}
+#optimizationSourceCaption {
+  margin: 12px 0 6px;
+  overflow-wrap: anywhere;
+  color: #9ecff6;
+}
+#optimizationSourceViewport {
+  box-sizing: border-box;
+  margin: 8px 0 0;
+  max-height: min(55dvh, 590px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  user-select: text;
+  padding: 12px;
+  border: 1px solid #354153;
+  border-radius: 3px;
+  color: #e0e6ec;
+  background: #05080b;
+  text-align: left;
+  white-space: pre;
+  tab-size: 4;
+}
+#optimizationSourceViewport code {
+  display: block;
+  font: 13px/1.55 "Cascadia Mono", Consolas, monospace;
+  user-select: text;
+}
+@media (max-width: 600px) {
+  .optimization-source-head { padding: 10px 12px; }
+  .optimization-source-content { padding: 12px; }
+}

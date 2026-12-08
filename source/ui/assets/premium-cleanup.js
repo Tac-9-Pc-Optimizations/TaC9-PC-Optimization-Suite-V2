@@ -5,6 +5,7 @@
   const count = value => Math.max(0, Number.isFinite(Number(value)) ? Number(value) : 0);
   const folderCount = value => count(value) ? ' · ' + count(value).toLocaleString() + (count(value) === 1 ? ' folder' : ' folders') : '';
   const wholeRecycleBin = row => row.id === 'recycle-bin' && row.recycleBinScope === 'current-user-all-drives';
+  const liveTemp = row => (row.id === 'user-temp' || row.id === 'windows-temp') && row.tempScope === 'current-contents';
   const inventoryCount = row => wholeRecycleBin(row)
     ? row.itemCountKnown === false ? 'Count unavailable' : count(row.itemCount).toLocaleString() + (count(row.itemCount) === 1 ? ' recycled item' : ' recycled items')
     : row.estimateKnown === false || row.fileCountKnown === false ? 'Count unavailable' : count(row.fileCount).toLocaleString() + ' files' + folderCount(row.directoryCount);
@@ -29,6 +30,7 @@
   }
   function availabilityLabel(row) {
     const state = availability(row);
+    if (state === 'limited' && row.available && liveTemp(row)) return 'Partial preview';
     return state === 'limited' && row.available === true ? 'Partial scan' : availabilityLabels[state];
   }
   function normalizeScan(raw) {
@@ -92,7 +94,7 @@
   function group(row) { return kind(row) === 'shader' ? ids[1] : recommendedCategory(row) ? ids[0] : ids[2]; }
   function scanNotes(row) {
     const notes = row.reason ? [row.reason] : [];
-    if (row.limited || row.availabilityState === 'limited') notes.push(row.available
+    if ((row.limited || row.availabilityState === 'limited') && !liveTemp(row)) notes.push(row.available
       ? 'Partial scan. Only the counted files' + (row.directoryCount ? ' and folders' : '') + ' are included; scan again after cleanup to review more.'
       : 'Scan incomplete. No verified files are available to clean; scan again to retry.');
     if (count(row.skippedFiles)) notes.push(count(row.skippedFiles).toLocaleString() + ' files skipped during scan.');
@@ -102,14 +104,16 @@
   function categoryCard(row) {
     const id = escape(row.id);
     const detailsKey = 'category-' + id;
+    const size = row.estimateKnown !== false ? bytes(row.bytes) : liveTemp(row) ? 'Size unavailable' : 'Windows manages size';
     return `<article class="cleanup-category" data-cleanup-state="${row.availabilityState}">
       <label class="cleanup-choice"><input type="checkbox" data-cleanup-id="${id}" ${state.selected.has(row.id) ? 'checked ' : ''}${row.available && !busy() ? '' : 'disabled '} aria-describedby="cleanup-detail-${id}"><span><b>${escape(row.label)}</b>
         ${row.id === 'recycle-bin' ? '<span>Permanently empties your entire Recycle Bin. Runs last.</span>' : ''}</span></label>
-      <div class="cleanup-category-meta"><span class="cleanup-availability" data-cleanup-availability="${row.availabilityState}">${escape(availabilityLabel(row))}</span><b>${row.estimateKnown === false ? 'Windows manages size' : bytes(row.bytes)}</b></div>
+      <div class="cleanup-category-meta"><span class="cleanup-availability" data-cleanup-availability="${row.availabilityState}">${escape(availabilityLabel(row))}</span><b>${size}</b></div>
       <details class="cleanup-paths" data-cleanup-disclosure="${detailsKey}" ${state.expanded.has(detailsKey) ? 'open' : ''}>
         <summary>Details</summary><div class="cleanup-detail-body">
           <p id="cleanup-detail-${id}">${escape(row.description || '')}</p><p>${escape(inventoryCount(row))}</p>${scanNotes(row)}
           ${row.paths.map(path => `<code dir="ltr" data-i18n-skip>${escape(path)}</code>`).join('')}
+          <button type="button" class="secondary-button optimization-source-link" data-optimization-source="cleanup:${id}" data-source-title="${escape(row.label)}" data-source-label="Cleanup details" data-source-fallback="${escape([row.description, ...row.paths].filter(Boolean).join('\n') || row.label)}" aria-label="View source for ${escape(row.label)}"><i data-lucide="code"></i> View source</button>
           ${row.paths.length ? `<button type="button" class="cleanup-folder" data-cleanup-folder="${id}" ${busy() ? 'disabled' : ''} aria-label="Open ${escape(row.label)} folder"><i data-lucide="folder-open"></i> Open folder</button>` : ''}
         </div>
       </details></article>`;
@@ -125,13 +129,20 @@
     return `<details class="cleanup-group cleanup-optional" data-cleanup-disclosure="${key}" ${state.expanded.has(key) ? 'open' : ''}>
       <summary>${title}<span><b id="cleanupGroupCount${index}"></b> <span>selected</span></span></summary>${info}${cards}</details>`;
   }
+  function tempResultDetails(row) {
+    if (row.Id !== 'user-temp' && row.Id !== 'windows-temp') return '';
+    const reasons = array(row.Details).filter(reason => typeof reason === 'string' && reason.trim());
+    if (!reasons.length) return '';
+    return '<details class="cleanup-result-details"><summary>Why items were kept</summary>' +
+      reasons.map(reason => '<p>' + escape(reason) + '</p>').join('') + '</details>';
+  }
   function renderResults() {
     if (!state.result) return '';
     const result = state.result;
     const rows = array(result.data.Results);
     const total = totals(rows);
     const recovered = `${bytes(total.bytes)} measured removal · ${total.files.toLocaleString()} counted files${folderCount(total.directories)}`;
-    return `<section class="cleanup-report panel ${result.success ? 'blue-edge' : 'gold-edge'}" aria-label="Last cleanup results"><div class="panel-head"><div class="panel-title"><i data-lucide="clipboard-check"></i> Last cleanup results</div></div><div class="cleanup-report-summary"><b>${escape(recovered)}</b><p>${escape(result.message)}</p><p>${total.skipped.toLocaleString()} skipped · ${total.failed.toLocaleString()} failed. Scan again to see what remains.</p>${total.directories ? '<p>Measured bytes count file data only; empty folders do not add bytes.</p>' : ''}${total.unmeasured ? '<p>Windows-managed cleanup does not report an exact byte total and is excluded from the measured removal above.</p>' : ''}</div>${rows.map(row => `<article class="cleanup-result"><div><b>${escape(row.Label || row.Id || 'Cleanup')}</b><p>${escape(row.Message || '')}</p></div><div class="cleanup-result-count"><span class="cleanup-result-state">${escape(row.Status || 'Recorded')}</span><span>${row.BytesMeasured === false || row.EstimateKnown === false ? 'Windows-managed cleanup' : bytes(row.DeletedBytes) + ' · ' + count(row.DeletedFiles).toLocaleString() + ' files' + folderCount(row.DeletedDirectories)}</span><span>${count(row.SkippedFiles).toLocaleString()} skipped · ${count(row.FailedFiles).toLocaleString()} failed</span></div></article>`).join('')}</section>`;
+return `<section class="cleanup-report panel ${result.success ? 'blue-edge' : 'gold-edge'}" aria-label="Last cleanup results"><div class="panel-head"><div class="panel-title"><i data-lucide="clipboard-check"></i> Last cleanup results</div></div><div class="cleanup-report-summary"><b>${escape(recovered)}</b><p>${escape(result.message)}</p><p>${total.skipped.toLocaleString()} skipped · ${total.failed.toLocaleString()} failed. Scan again to see what remains.</p>${total.directories ? '<p>Measured bytes count file data only; empty folders do not add bytes.</p>' : ''}${total.unmeasured ? '<p>Windows-managed cleanup does not report an exact byte total and is excluded from the measured removal above.</p>' : ''}</div>${rows.map(row => `<article class="cleanup-result"><div><b>${escape(row.Label || row.Id || 'Cleanup')}</b><p>${escape(row.Message || '')}</p>${tempResultDetails(row)}</div><div class="cleanup-result-count"><span class="cleanup-result-state">${escape(row.Status || 'Recorded')}</span><span>${row.BytesMeasured === false || row.EstimateKnown === false ? 'Windows-managed cleanup' : bytes(row.DeletedBytes) + ' · ' + count(row.DeletedFiles).toLocaleString() + ' files' + folderCount(row.DeletedDirectories)}</span><span>${count(row.SkippedFiles).toLocaleString()} skipped · ${count(row.FailedFiles).toLocaleString()} failed</span></div></article>`).join('')}</section>`;
   }
   function render() {
     const scan = state.scan;
@@ -166,7 +177,9 @@
     const known = selected.reduce((sum, row) => sum + row.bytes, 0);
     document.getElementById('cleanupSelectedSize').textContent = bytes(known);
     document.getElementById('cleanupSelectedCount').textContent = selected.length + ' selected ' + (selected.length === 1 ? 'category' : 'categories');
-    document.getElementById('cleanupSizeNote').textContent = selected.some(row => row.estimateKnown === false) ? 'Plus Windows-managed cleanup with no exact size preview. Measured results are reported after completion.' : 'Estimated eligible file size. Locked or changed files can reduce the amount removed.';
+    document.getElementById('cleanupSizeNote').textContent = selected.some(liveTemp)
+      ? 'Estimated size. Temp cleanup checks the current contents of each selected Temp folder.'
+      : selected.some(row => row.estimateKnown === false) ? 'Plus Windows-managed cleanup with no exact size preview. Measured results are reported after completion.' : 'Estimated eligible file size. Locked or changed files can reduce the amount removed.';
     document.getElementById('cleanupClean').disabled = !state.scan || !selected.length || busy();
     ids.slice(1).forEach((name, index) => {
       const label = document.getElementById('cleanupGroupCount' + (index + 1));
@@ -189,6 +202,7 @@
     try { state.pending = request(state.scan, state.selected); } catch (error) { state.error = error.message; render(); return; }
     const rows = selection(state.scan, state.selected);
     const notes = ['Only the selected categories will be processed. File-cache cleanup skips locked and protected files. Deleted items cannot be restored by the Suite.'];
+    if (rows.some(liveTemp)) notes.push('Temp cleanup includes eligible files added or changed since the scan.');
     if (state.pending.confirmRecycleBin) notes.push('Permanently empty your Windows account’s entire Recycle Bin across all drives, including items added since scanning.');
     if (state.pending.confirmShaderReset) notes.push('Shader reset: games will rebuild deleted cache; the next launch may take longer and temporarily stutter. Closing games can allow more cache files to be cleaned.');
     if (state.pending.confirmDeepCleanup) notes.push('Deep cleanup uses Windows servicing to remove superseded Windows component versions and can take several minutes. It does not use ResetBase.');

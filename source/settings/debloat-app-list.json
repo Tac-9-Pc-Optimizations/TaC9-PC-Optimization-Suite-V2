@@ -3,8 +3,9 @@
     {
       "DisplayName": "Copilot",
       "Patterns": [
-        "*Microsoft.Copilot*",
-        "*Copilot*"
+        "Microsoft.Copilot",
+        "Microsoft.Windows.Copilot",
+        "Microsoft.Windows.Ai.Copilot"
       ],
       "Risk": "Safe",
       "Category": "Gaming Debloat",
@@ -14,7 +15,7 @@
     {
       "DisplayName": "Calculator",
       "Patterns": [
-        "*Microsoft.WindowsCalculator*"
+        "Microsoft.WindowsCalculator"
       ],
       "Risk": "Safe",
       "Category": "Gaming Debloat",
@@ -24,29 +25,29 @@
     {
       "DisplayName": "ChatGPT",
       "Patterns": [
-        "*OpenAI.ChatGPT*",
-        "*ChatGPT*"
+        "OpenAI.ChatGPT-Desktop",
+        "OpenAI.ChatGPT",
+        "OpenAI.Codex"
       ],
       "Risk": "Optional",
       "Category": "Gaming Debloat",
       "DefaultSelected": false,
-      "Notes": "ChatGPT desktop/Store app. Optional cleanup target; left unchecked by default so users do not lose it accidentally."
+      "Notes": "Optional. Removing the current ChatGPT desktop package also removes its bundled Codex desktop tools."
     },
     {
       "DisplayName": "Clock",
       "Patterns": [
-        "*Microsoft.WindowsAlarms*"
+        "Microsoft.WindowsAlarms"
       ],
       "Risk": "Safe",
       "Category": "Gaming Debloat",
-      "DefaultSelected": false,
-      "Notes": "Windows Clock, alarms, timers, and focus sessions. Optional cleanup target; left unchecked by default."
+      "DefaultSelected": true,
+      "Notes": "Removes Windows Clock, including its alarms, timers and focus sessions."
     },
     {
       "DisplayName": "Cross Device Experience Host",
       "Patterns": [
-        "*MicrosoftWindows.CrossDevice*",
-        "*CrossDevice*"
+        "MicrosoftWindows.CrossDevice"
       ],
       "Risk": "Gaming",
       "Category": "Gaming Debloat",
@@ -56,20 +57,19 @@
     {
       "DisplayName": "Dev Home",
       "Patterns": [
-        "*Microsoft.DevHome*",
-        "*Microsoft.Windows.DevHome*",
-        "*MicrosoftWindows.DevHome*",
-        "*DevHome*"
+        "Microsoft.DevHome",
+        "Microsoft.Windows.DevHome",
+        "MicrosoftWindows.DevHome"
       ],
       "Risk": "Safe",
       "Category": "Gaming Debloat",
       "DefaultSelected": true,
-      "Notes": "Developer dashboard/background package. Safe gaming debloat target. Uses broader DevHome matching so it removes both Microsoft.DevHome and Microsoft.Windows.DevHome package names."
+      "Notes": "Microsoft developer dashboard. Removes the matching Dev Home package if installed."
     },
     {
       "DisplayName": "Feedback Hub",
       "Patterns": [
-        "*Microsoft.WindowsFeedbackHub*"
+        "Microsoft.WindowsFeedbackHub"
       ],
       "Risk": "Safe",
       "Category": "Gaming Debloat",
@@ -79,7 +79,7 @@
     {
       "DisplayName": "Game Bar",
       "Patterns": [
-        "*Microsoft.XboxGamingOverlay*"
+        "Microsoft.XboxGamingOverlay"
       ],
       "Risk": "Xbox",
       "Category": "Gaming Debloat - Optional Xbox",
@@ -89,7 +89,7 @@
     {
       "DisplayName": "Gaming Services",
       "Patterns": [
-        "*Microsoft.GamingServices*"
+        "Microsoft.GamingServices"
       ],
       "Category": "Gaming Debloat - Optional Xbox",
       "Risk": "Xbox",
@@ -99,7 +99,7 @@
     {
       "DisplayName": "Game Speech Window",
       "Patterns": [
-        "*Microsoft.XboxSpeechToTextOverlay*"
+        "Microsoft.XboxSpeechToTextOverlay"
       ],
       "Risk": "Xbox",
       "Category": "Gaming Debloat - Optional Xbox",
@@ -109,7 +109,7 @@
     {
       "DisplayName": "Get Help",
       "Patterns": [
-        "*Microsoft.GetHelp*"
+        "Microsoft.GetHelp"
       ],
       "Risk": "Safe",
       "Category": "Gaming Debloat",
@@ -119,8 +119,8 @@
     {
       "DisplayName": "LG Monitor App Installer",
       "Patterns": [
-        "*LGElectronics.LGMonitorAppInstaller*",
-        "*LGMonitorAppInstaller*"
+        "LGElectronics.LGMonitorApp",
+        "LGElectronics.LGMonitorAppInstaller"
       ],
       "Risk": "Optional",
       "Category": "Gaming Debloat",
@@ -130,7 +130,7 @@
     {
       "DisplayName": "Media Player",
       "Patterns": [
-        "*Microsoft.ZuneMusic*"
+        "Microsoft.ZuneMusic"
       ],
       "Risk": "Safe",
       "Category": "Gaming Debloat",
@@ -140,8 +140,8 @@
     {
       "DisplayName": "Microsoft Bing",
       "Patterns": [
-        "*Microsoft.BingSearch*",
-        "*Microsoft.Bing*"
+        "Microsoft.BingSearch",
+        "Microsoft.Bing"
       ],
       "Risk": "Gaming",
       "Category": "Gaming Debloat",
@@ -151,7 +151,7 @@
     {
       "DisplayName": "Microsoft Clipchamp",
       "Patterns": [
-        "*Clipchamp.Clipchamp*"
+        "Clipchamp.Clipchamp"
       ],
       "Risk": "Safe",
       "Category": "Gaming Debloat",
@@ -161,8 +161,7 @@
     {
       "DisplayName": "Microsoft Family",
       "Patterns": [
-        "*MicrosoftCorporationII.MicrosoftFamily*",
-        "*MicrosoftFamily*"
+        "MicrosoftCorporationII.MicrosoftFamily"
       ],
       "Risk": "Safe",
       "Category": "Gaming Debloat",
@@ -172,7 +171,7 @@
     {
       "DisplayName": "Microsoft News",
       "Patterns": [
-        "*Microsoft.BingNews*"
+        "Microsoft.BingNews"
       ],
       "Risk": "Safe",
       "Category": "Gaming Debloat",
@@ -182,8 +181,8 @@
     {
       "DisplayName": "Microsoft Teams",
       "Patterns": [
-        "*MSTeams*",
-        "*MicrosoftTeams*"
+        "MSTeams",
+        "MicrosoftTeams"
       ],
       "Risk": "Safe",
       "Category": "Gaming Debloat",
@@ -193,7 +192,7 @@
     {
       "DisplayName": "Microsoft To Do",
       "Patterns": [
-        "*Microsoft.Todos*"
+        "Microsoft.Todos"
       ],
       "Risk": "Safe",
       "Category": "Gaming Debloat",
@@ -203,7 +202,7 @@
     {
       "DisplayName": "Outlook for Windows",
       "Patterns": [
-        "*Microsoft.OutlookForWindows*"
+        "Microsoft.OutlookForWindows"
       ],
       "Risk": "Safe",
       "Category": "Gaming Debloat",
@@ -213,8 +212,8 @@
     {
       "DisplayName": "Paint",
       "Patterns": [
-        "*Microsoft.Paint*",
-        "*Microsoft.MSPaint*"
+        "Microsoft.Paint",
+        "Microsoft.MSPaint"
       ],
       "Risk": "Safe",
       "Category": "Gaming Debloat",
@@ -224,7 +223,7 @@
     {
       "DisplayName": "Phone Link",
       "Patterns": [
-        "*Microsoft.YourPhone*"
+        "Microsoft.YourPhone"
       ],
       "Risk": "Gaming",
       "Category": "Gaming Debloat",
@@ -234,7 +233,7 @@
     {
       "DisplayName": "Photos",
       "Patterns": [
-        "*Microsoft.Windows.Photos*"
+        "Microsoft.Windows.Photos"
       ],
       "Risk": "Safe",
       "Category": "Gaming Debloat",
@@ -244,7 +243,7 @@
     {
       "DisplayName": "Power Automate",
       "Patterns": [
-        "*Microsoft.PowerAutomateDesktop*"
+        "Microsoft.PowerAutomateDesktop"
       ],
       "Risk": "Safe",
       "Category": "Gaming Debloat",
@@ -254,8 +253,7 @@
     {
       "DisplayName": "Quick Assist",
       "Patterns": [
-        "*MicrosoftCorporationII.QuickAssist*",
-        "*QuickAssist*"
+        "MicrosoftCorporationII.QuickAssist"
       ],
       "Risk": "Safe",
       "Category": "Gaming Debloat",
@@ -265,7 +263,7 @@
     {
       "DisplayName": "Solitaire Casual Games",
       "Patterns": [
-        "*Microsoft.MicrosoftSolitaireCollection*"
+        "Microsoft.MicrosoftSolitaireCollection"
       ],
       "Risk": "Safe",
       "Category": "Gaming Debloat",
@@ -275,7 +273,7 @@
     {
       "DisplayName": "Sound Recorder",
       "Patterns": [
-        "*Microsoft.WindowsSoundRecorder*"
+        "Microsoft.WindowsSoundRecorder"
       ],
       "Risk": "Safe",
       "Category": "Gaming Debloat",
@@ -285,7 +283,7 @@
     {
       "DisplayName": "Sticky Notes",
       "Patterns": [
-        "*Microsoft.MicrosoftStickyNotes*"
+        "Microsoft.MicrosoftStickyNotes"
       ],
       "Risk": "Safe",
       "Category": "Gaming Debloat",
@@ -295,7 +293,7 @@
     {
       "DisplayName": "Weather",
       "Patterns": [
-        "*Microsoft.BingWeather*"
+        "Microsoft.BingWeather"
       ],
       "Risk": "Safe",
       "Category": "Gaming Debloat",
@@ -305,7 +303,7 @@
     {
       "DisplayName": "Web Media Extensions",
       "Patterns": [
-        "*Microsoft.WebMediaExtensions*"
+        "Microsoft.WebMediaExtensions"
       ],
       "Risk": "Optional",
       "Category": "Gaming Debloat",
@@ -315,7 +313,7 @@
     {
       "DisplayName": "Webp Image Extension",
       "Patterns": [
-        "*Microsoft.WebpImageExtension*"
+        "Microsoft.WebpImageExtension"
       ],
       "Risk": "Optional",
       "Category": "Gaming Debloat",
@@ -325,8 +323,7 @@
     {
       "DisplayName": "WidgetsPlatformRuntime",
       "Patterns": [
-        "*Microsoft.WidgetsPlatformRuntime*",
-        "*WidgetsPlatformRuntime*"
+        "Microsoft.WidgetsPlatformRuntime"
       ],
       "Risk": "Widgets",
       "Category": "Gaming Debloat",
@@ -336,7 +333,7 @@
     {
       "DisplayName": "Windows Camera",
       "Patterns": [
-        "*Microsoft.WindowsCamera*"
+        "Microsoft.WindowsCamera"
       ],
       "Risk": "Safe",
       "Category": "Gaming Debloat",
@@ -344,10 +341,19 @@
       "Notes": "Camera app. Safe to remove unless the user uses webcam/camera features."
     },
     {
+      "DisplayName": "Windows Copilot AI provider",
+      "Patterns": [
+        "Microsoft.Windows.Ai.Copilot.Provider"
+      ],
+      "Risk": "Gaming",
+      "Category": "Gaming Debloat",
+      "DefaultSelected": true,
+      "Notes": "Removes the Windows Copilot AI provider package where Windows permits removal."
+    },
+    {
       "DisplayName": "Windows Web Experience Pack",
       "Patterns": [
-        "*MicrosoftWindows.Client.WebExperience*",
-        "*WebExperience*"
+        "MicrosoftWindows.Client.WebExperience"
       ],
       "Risk": "Widgets",
       "Category": "Gaming Debloat",
@@ -357,7 +363,7 @@
     {
       "DisplayName": "Xbox",
       "Patterns": [
-        "*Microsoft.GamingApp*"
+        "Microsoft.GamingApp"
       ],
       "Risk": "Xbox",
       "Category": "Gaming Debloat - Optional Xbox",
@@ -367,7 +373,7 @@
     {
       "DisplayName": "Xbox Identity Provider",
       "Patterns": [
-        "*Microsoft.XboxIdentityProvider*"
+        "Microsoft.XboxIdentityProvider"
       ],
       "Risk": "Xbox",
       "Category": "Gaming Debloat - Optional Xbox",
@@ -377,9 +383,9 @@
     {
       "DisplayName": "Xbox Live",
       "Patterns": [
-        "*Microsoft.Xbox.TCUI*",
-        "*Microsoft.XboxGameOverlay*",
-        "*Microsoft.XboxApp*"
+        "Microsoft.Xbox.TCUI",
+        "Microsoft.XboxGameOverlay",
+        "Microsoft.XboxApp"
       ],
       "Risk": "Xbox",
       "Category": "Gaming Debloat - Optional Xbox",
@@ -389,14 +395,13 @@
     {
       "DisplayName": "Microsoft 365 / Office Hub",
       "Patterns": [
-        "*Microsoft.MicrosoftOfficeHub*",
-        "*OfficeHub*",
-        "*Microsoft.Office.OneNote*"
+        "Microsoft.MicrosoftOfficeHub",
+        "Microsoft.365Copilot"
       ],
       "Risk": "Safe",
       "Category": "Gaming Debloat",
       "DefaultSelected": true,
-      "Notes": "Microsoft 365/Office hub shortcuts and related Store app package. Remove on gaming builds unless the user uses Microsoft 365 app launcher."
+      "Notes": "Removes the Microsoft 365 Copilot app and Office Hub launcher when installed."
     }
   ]
 }
