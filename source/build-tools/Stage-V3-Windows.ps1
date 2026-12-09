@@ -27,6 +27,8 @@ foreach ($initializer in $uiStatements) {
 }
 $prepCalls = @($retainedAst.EndBlock.Statements | Where-Object { $_.Extent.Text.Trim() -eq 'Invoke-TaC9SilentRestoreProtectionPrep' })
 if ($prepCalls.Count -ne 1) { throw 'Windows restore protection startup boundary changed.' }
+$markerCalls = @($retainedAst.EndBlock.Statements | Where-Object { $_.Extent.Text.Trim() -eq 'Write-TaC9WindowsAppActiveMarker' })
+if ($markerCalls.Count -ne 1 -or $markerCalls[0].Extent.StartOffset -le $guardEnd) { throw 'Windows active marker startup boundary changed.' }
 $common = [IO.File]::ReadAllText((Join-Path $SourceRoot 'PremiumHeadlessCommon.ps1'))
 $adapter = [IO.File]::ReadAllText((Join-Path $SourceRoot 'PremiumWindowsAction.ps1'))
 $compatibility = [IO.File]::ReadAllText((Join-Path $SourceRoot 'PremiumValorantCompatibility.ps1'))
@@ -94,6 +96,13 @@ if ($script:TaC9PremiumStartupAction -eq 'apply-cards') {
 }
 if ($taC9PrepareRestoreProtection) { Invoke-TaC9SilentRestoreProtectionPrep }
 '@
+$markerGate = @'
+# These allowlisted routes already passed the scoped launcher ticket check.
+# They do not launch legacy components that consume the licensed active marker.
+if (!$taC9GuardIdentity.StartsWith('windows_free_query-',[StringComparison]::Ordinal) -and $taC9GuardIdentity -cne 'windows_free_set-preference') {
+    Write-TaC9WindowsAppActiveMarker
+}
+'@
 $changes=@(
     [pscustomobject]@{Start=$start;Length=($end-$start);Text=''},
     [pscustomobject]@{Start=$formStart;Length=0;Text=("# TAC9_PREMIUM_WINDOWS_EARLY_DISPATCH`r`n"+$protocolSource+"`r`n")},
@@ -102,6 +111,7 @@ $changes=@(
     [pscustomobject]@{Start=$advancedGenerator[0].Extent.StartOffset;Length=($advancedGenerator[0].Extent.EndOffset-$advancedGenerator[0].Extent.StartOffset);Text=$verifiedAdvancedGenerator},
     [pscustomobject]@{Start=$uiStart;Length=($uiEnd-$uiStart);Text=("if (-not `$script:TaC9PremiumCommandMode) {`r`n"+$text.Substring($uiStart,$uiEnd-$uiStart)+"}`r`n`r`n")},
     [pscustomobject]@{Start=$prepCalls[0].Extent.StartOffset;Length=($prepCalls[0].Extent.EndOffset-$prepCalls[0].Extent.StartOffset);Text=$prepGate},
+    [pscustomobject]@{Start=$markerCalls[0].Extent.StartOffset;Length=($markerCalls[0].Extent.EndOffset-$markerCalls[0].Extent.StartOffset);Text=$markerGate},
     [pscustomobject]@{Start=$guardEnd;Length=0;Text=$bootstrap}
 )
 foreach($change in @($changes | Sort-Object Start -Descending)) { $text=$text.Remove($change.Start,$change.Length).Insert($change.Start,$change.Text) }

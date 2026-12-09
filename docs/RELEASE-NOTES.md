@@ -1,5 +1,35 @@
 # Release Notes
 
+## V3 13.0.30.1 — December 8, 2026
+
+### Desktop icons
+
+In **Windows Settings → Desktop**, choose **Desktop icons → Off** to hide everything on the desktop, or **On** to show it again. The change takes effect in the current Explorer session. You can also change **This PC**, **Recycle Bin**, **User folder**, **Network**, and **Control Panel** individually. Turning all desktop icons back on respects those individual choices.
+
+If Explorer still shows an icon that the Suite previously saved as **Off**, the row now shows both states. Select **Off** again to apply it. Choose **Restore original** to bring back the saved preference when available.
+
+We verified the master switch, all five individual icons and Undo on a Windows 11 desktop. We also checked the Windows default choices for Recycle Bin and User folder.
+
+### Other Windows Settings changes
+
+- Windows Settings accepts inventory results that arrive after the first wait. Opening it during the Suite’s startup update check also gives that check time to finish.
+- **Notification banners** now changes the Windows notifications switch and verifies the active permission. Windows Settings may open briefly. If an earlier choice differs from Windows, selecting it again applies it. **Restore original** brings back the previous permission and registry values.
+- File Explorer controls for file extensions, hidden files, item checkboxes and the status bar now read Explorer’s active preference. You can reapply a saved choice if Explorer still has a different value.
+- The Widgets control explains when the Windows Web Experience Pack is unavailable or a Windows policy has turned Widgets off.
+- The Suite distinguishes settings it verified in Windows from settings it saved. We also checked Explorer’s start folder, compact row spacing, title-bar paths and visible taskbar clock seconds in a Windows 11 session.
+
+### Get the update
+
+Open the Suite. It checks for the update automatically and reopens after installation. The version shown in the Suite should be **13.0.30.1**. For a fresh install, download **TaC9-PC-Optimization-Suite-V3.exe** from this release.
+
+The Windows preference source and the operations shown by **View source** are available in the versioned repository. [Windows Settings source](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/blob/v13.0.30.1/source/src/PremiumWindowsPreferences.ps1) · [Explorer refresh code](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/blob/v13.0.30.1/source/src/PremiumPreferenceShellRefresh.ps1)
+
+### Download integrity
+
+- **Download** [TaC9 for Windows](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/download/v13.0.30.1/TaC9-PC-Optimization-Suite-V3.exe)
+- **Size** 275,742,672 bytes
+- **SHA-256** `8C54CB4FB6611F13A26EBCDED6DE71D9BF1CFF588ABCE87D650AB95CEC60D2FB`
+
 ## V3 13.0.30.0 - December 8, 2026
 
 ### Windows settings and optimization source

@@ -423,7 +423,11 @@ function Write-TaC9WindowsAppActiveMarker {
         } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $runtime "WindowsAppActive.json") -Encoding UTF8 -Force
     } catch {}
 }
-Write-TaC9WindowsAppActiveMarker
+# These allowlisted routes already passed the scoped launcher ticket check.
+# They do not launch legacy components that consume the licensed active marker.
+if (!$taC9GuardIdentity.StartsWith('windows_free_query-',[StringComparison]::Ordinal) -and $taC9GuardIdentity -cne 'windows_free_set-preference') {
+    Write-TaC9WindowsAppActiveMarker
+}
 
 # V73: root hint for hidden child tweak scripts extracted to ProgramData.
 # Embedded scripts cannot find the bundle root from ProgramData by walking parents, so child PowerShell processes inherit this.
@@ -9212,7 +9216,8 @@ function New-TaC9RpsRunnerFile {
     [IO.Directory]::CreateDirectory($root) | Out-Null
     $runner=Join-Path $root ('reviewed-' + $Configuration.Mode.ToLowerInvariant() + '-' + [guid]::NewGuid().ToString('N') + '.ps1')
     $securityReaders=@('Get-TaC9VcRegistryDefinitions','New-TaC9VcRawState','Get-TaC9VcRegistry','Set-TaC9VcRegistry','Test-TaC9VcStateEqual','Invoke-TaC9VcProcess','Invoke-TaC9VcReadScript','Get-TaC9VcBoot','Get-TaC9VcService','Get-TaC9VcRawState')
-    $preferenceReaders=@('New-TaC9Preference','New-TaC9PreferenceTarget','Get-TaC9PreferenceDefinitions','Get-TaC9PreferenceIconPath','Get-TaC9PreferenceCapabilities','Test-TaC9PreferenceHags','Get-TaC9PreferenceDesired','Set-TaC9PreferenceRegistryValue','Get-TaC9ClassicMenuOriginalKeys','Remove-TaC9ClassicMenuCreatedKeys','Initialize-TaC9PreferenceNumLock','Get-TaC9PreferenceNumLock','Set-TaC9PreferenceNumLock')
+    $preferenceReaders=@('New-TaC9Preference','New-TaC9PreferenceTarget','Get-TaC9PreferenceDefinitions','Get-TaC9PreferenceIconPath','Get-TaC9PreferenceCapabilities','Get-TaC9PreferenceDeviceStatus','Test-TaC9PreferenceHags','Get-TaC9PreferenceDesired','Set-TaC9PreferenceRegistryValue','Get-TaC9ClassicMenuOriginalKeys','Remove-TaC9ClassicMenuCreatedKeys','Initialize-TaC9PreferenceNumLock','Get-TaC9PreferenceNumLock','Set-TaC9PreferenceNumLock')
+    $preferenceReaders+=@('Get-TaC9PreferenceAppNotificationSetting','Get-TaC9PreferenceNotifications','Set-TaC9PreferenceNotifications')
     $functions=@(Get-Command -CommandType Function | Where-Object { $_.Name -like '*-TaC9Rps*' -or ($_.Name -like '*-TaC9Vbs*' -and $_.Name -notin @('Invoke-TaC9VbsProfile','Get-TaC9VbsBackupRoot','Get-TaC9VbsReport')) -or $_.Name -in $securityReaders -or $_.Name -in $preferenceReaders -or $_.Name -eq 'Get-TaC9ReviewedPersonalSettingsPlan' } | Sort-Object Name)
     $text="# Generated standalone Reviewed Personal Settings worker. Windows PowerShell 5.1.`r`n"
     foreach ($function in $functions) { $text += 'function ' + $function.Name + " {`r`n" + $function.Definition + "`r`n}`r`n" }
@@ -9920,7 +9925,7 @@ function Get-TaC9PreferenceDefinitions {
         New-TaC9PreferenceTarget $advanced 'TaskbarGlomLevel' $combine
         New-TaC9PreferenceTarget $advanced 'MMTaskbarGlomLevel' $combine
     ) -Gate Combine -Choices @('always','full','never') -Labels @('Always','When full','Never') -RecommendedChoice 'windows-default'
-    New-TaC9Preference 'widgets-button' 'Widgets button' $prefs 'Show or hide the Widgets entry on the Windows 11 taskbar.' (New-TaC9PreferenceTarget $advanced 'TaskbarDa' $enabled) -Gate Win11 -RecommendedChoice 'windows-default'
+    New-TaC9Preference 'widgets-button' 'Widgets button' $prefs 'Show or hide the Widgets entry on the Windows 11 taskbar.' (New-TaC9PreferenceTarget $advanced 'TaskbarDa' $enabled) -Gate Widgets -RecommendedChoice 'windows-default'
     New-TaC9Preference 'task-view' 'Task View button' $prefs 'Keep Task View accessible from the taskbar.' (New-TaC9PreferenceTarget $advanced 'ShowTaskViewButton' $enabled) -RecommendedChoice 'off'
     New-TaC9Preference 'end-task' 'End task in the taskbar menu' $prefs 'Add End task to the right-click menu for a running app.' (New-TaC9PreferenceTarget ($advanced+'\TaskbarDeveloperSettings') 'TaskbarEndTask' $enabled) -Gate EndTask -RecommendedChoice 'on'
     $theme=$ui+'\Themes\Personalize'
@@ -10014,6 +10019,153 @@ namespace TaC9 {
     }
     [TaC9.PreferencesGraphics]::SupportsScheduling()
 }
+function Get-TaC9PreferenceDeviceStatus {
+    param([ValidateSet('NVIDIA','Battery')][string]$Device)
+    if (!('TaC9.PreferenceDevices' -as [type])) {
+        Add-Type -ErrorAction Stop -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Threading;
+namespace TaC9 {
+    public static class PreferenceDevices {
+        [StructLayout(LayoutKind.Sequential)] struct Device {
+            public uint Size; public Guid Class; public uint Instance; public IntPtr Reserved;
+        }
+        [StructLayout(LayoutKind.Sequential)] struct PropertyKey { public Guid Format; public uint Id; }
+        [StructLayout(LayoutKind.Sequential)] struct PowerStatus {
+            public byte Supply, BatteryFlag, Percent, Saver; public uint Remaining, Full;
+        }
+        [DllImport("setupapi.dll", CharSet=CharSet.Unicode, SetLastError=true)] static extern IntPtr SetupDiGetClassDevs(ref Guid cls, string enumerator, IntPtr parent, uint flags);
+        [DllImport("setupapi.dll", SetLastError=true)] static extern bool SetupDiEnumDeviceInfo(IntPtr set, uint index, ref Device device);
+        [DllImport("setupapi.dll", CharSet=CharSet.Unicode)] static extern bool SetupDiGetDeviceInstanceId(IntPtr set, ref Device device, StringBuilder id, int size, out int needed);
+        [DllImport("setupapi.dll", CharSet=CharSet.Unicode)] static extern bool SetupDiGetDeviceProperty(IntPtr set, ref Device device, ref PropertyKey key, out uint type, byte[] data, uint size, out uint needed, uint flags);
+        [DllImport("setupapi.dll")] static extern bool SetupDiDestroyDeviceInfoList(IntPtr set);
+        [DllImport("cfgmgr32.dll")] static extern uint CM_Get_DevNode_Status(out uint status, out uint problem, uint instance, uint flags);
+        [DllImport("kernel32.dll")] static extern bool GetSystemPowerStatus(out PowerStatus power);
+
+        static string Battery() {
+            PowerStatus power;
+            if (!GetSystemPowerStatus(out power) || power.BatteryFlag==255) return "Unknown";
+            return (power.BatteryFlag & 128)==0 ? "Working" : "Absent";
+        }
+        static string Nvidia() {
+            var display=new Guid("4d36e968-e325-11ce-bfc1-08002be10318");
+            var set=SetupDiGetClassDevs(ref display,"PCI",IntPtr.Zero,2 /* DIGCF_PRESENT */);
+            if (set==new IntPtr(-1)) return "Unknown";
+            bool unknown=false, problem=false;
+            try {
+                var provider=new PropertyKey {Format=new Guid("a8b865dd-2e3d-4094-ad97-e593a70c75d6"),Id=9};
+                for (uint index=0; ; index++) {
+                    var device=new Device {Size=(uint)Marshal.SizeOf(typeof(Device))};
+                    if (!SetupDiEnumDeviceInfo(set,index,ref device)) {
+                        if (Marshal.GetLastWin32Error()!=259 /* ERROR_NO_MORE_ITEMS */) unknown=true;
+                        break;
+                    }
+                    var id=new StringBuilder(512); int chars;
+                    if (!SetupDiGetDeviceInstanceId(set,ref device,id,id.Capacity,out chars)) { unknown=true; continue; }
+                    if (!id.ToString().StartsWith(@"PCI\VEN_10DE&",StringComparison.OrdinalIgnoreCase)) continue;
+                    byte[] text=new byte[1024]; uint type,size;
+                    if (!SetupDiGetDeviceProperty(set,ref device,ref provider,out type,text,(uint)text.Length,out size,0) ||
+                        type!=18 /* DEVPROP_TYPE_STRING */ || size<2 || size>text.Length) { unknown=true; continue; }
+                    if (Encoding.Unicode.GetString(text,0,(int)size-2).IndexOf("NVIDIA",StringComparison.OrdinalIgnoreCase)<0) continue;
+                    uint status,code;
+                    if (CM_Get_DevNode_Status(out status,out code,device.Instance,0)!=0) { unknown=true; continue; }
+                    if ((status & 8)!=0 && (status & 0x400)==0) return "Working"; // DN_STARTED, no DN_HAS_PROBLEM
+                    problem=true;
+                }
+            } finally { SetupDiDestroyDeviceInfoList(set); }
+            return unknown ? "Unknown" : problem ? "DeviceError" : "Absent";
+        }
+        public static string Read(string kind) {
+            string answer="Unknown";
+            var worker=new Thread(delegate() {
+                try { answer=kind=="Battery" ? Battery() : Nvidia(); } catch (Exception) {}
+            });
+            worker.IsBackground=true; worker.Start();
+            return worker.Join(1500) ? answer : "Unknown";
+        }
+    }
+}
+'@
+    }
+    return [TaC9.PreferenceDevices]::Read($Device)
+}
+function Get-TaC9PreferenceAppNotificationSetting {
+    param([string]$Package,[string]$AppId)
+    $app=Get-AppxPackage -Name $Package -ErrorAction Stop | Where-Object Status -eq 'Ok' | Select-Object -First 1
+    if (!$app) {return}
+    $manager=[Windows.UI.Notifications.ToastNotificationManager,Windows.UI.Notifications,ContentType=WindowsRuntime]
+    return [string]$manager::CreateToastNotifier(($app.PackageFamilyName+'!'+$AppId)).Setting
+}
+function Get-TaC9PreferenceNotifications {
+    # App-level suppression does not establish the state of the user's global switch.
+    foreach ($probe in @(@('windows.immersivecontrolpanel','microsoft.windows.immersivecontrolpanel'),@('Microsoft.WindowsStore','App'),@('Microsoft.Windows.Photos','App'))) {
+        $state=try {Get-TaC9PreferenceAppNotificationSetting -Package $probe[0] -AppId $probe[1]} catch {$null}
+        switch ($state) {
+            'Enabled' {return $true}
+            'DisabledForUser' {return $false}
+            'DisabledByGroupPolicy' {throw 'Windows policy controls notifications for this user.'}
+        }
+    }
+    throw 'Windows could not verify the global notification permission for this user.'
+}
+function Set-TaC9PreferenceNotifications {
+    param([bool]$Enabled)
+    if ((Get-TaC9PreferenceNotifications) -eq $Enabled) {return}
+    if ((Get-Process -Id $PID).SessionId -eq 0) {throw 'Open Windows notification settings in the signed-in desktop to change this preference.'}
+    Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes -ErrorAction Stop
+    $root=[Windows.Automation.AutomationElement]::RootElement
+    $condition=[Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::AutomationIdProperty,'SystemSettings_Notifications_ShowAppNotifications_ToggleSwitch')
+    $session=(Get-Process -Id $PID).SessionId
+    $images=@((Join-Path $env:windir 'ImmersiveControlPanel\SystemSettings.exe'),(Join-Path $env:windir 'System32\ApplicationFrameHost.exe'))
+    $preexisting=@(Get-Process -Name SystemSettings -ErrorAction SilentlyContinue | Where-Object {$_.SessionId -eq $session -and $_.Path -ieq $images[0]})
+    $opened=$false
+    $lastOpen=[datetime]::MinValue
+    $settingsWindow=$null
+    $deadline=[datetime]::UtcNow.AddSeconds(45)
+    try {
+        do {
+            $control=$null
+            foreach ($window in $root.FindAll([Windows.Automation.TreeScope]::Children,[Windows.Automation.Condition]::TrueCondition)) {
+                $owner=Get-Process -Id $window.Current.ProcessId -ErrorAction SilentlyContinue
+                if (!$owner -or $owner.SessionId -ne $session -or $owner.Path -notin $images) {continue}
+                try {$control=$window.FindFirst([Windows.Automation.TreeScope]::Descendants,$condition)} catch [System.Windows.Automation.ElementNotAvailableException] {continue}
+                if ($control) {$settingsWindow=$window;break}
+            }
+            if ($control) {break}
+            if (([datetime]::UtcNow-$lastOpen).TotalSeconds -ge 12) {
+                Start-Process 'ms-settings:notifications' -ErrorAction Stop
+                $lastOpen=[datetime]::UtcNow
+                $opened=$true
+            }
+            Start-Sleep -Milliseconds 300
+        } while ([datetime]::UtcNow -lt $deadline)
+        if (!$control) {throw 'Windows Settings did not expose its Notifications switch. Open Settings > System > Notifications and check the setting.'}
+        $toggle=$null
+        if (!$control.Current.IsEnabled -or !$control.TryGetCurrentPattern([Windows.Automation.TogglePattern]::Pattern,[ref]$toggle)) {
+            throw 'Windows Settings did not allow the Notifications switch to be changed.'
+        }
+        $wanted=if ($Enabled) {'On'} else {'Off'}
+        $state=[string]$toggle.Current.ToggleState
+        if ($state -notin 'On','Off') {throw 'Windows Settings could not read its Notifications switch.'}
+        if ($state -ne $wanted) {$toggle.Toggle()}
+        $deadline=[datetime]::UtcNow.AddSeconds(8)
+        do {
+            if ((Get-TaC9PreferenceNotifications) -eq $Enabled) {return}
+            Start-Sleep -Milliseconds 300
+        } while ([datetime]::UtcNow -lt $deadline)
+        throw 'Windows did not confirm the requested notification permission. Check Settings > System > Notifications.'
+    } finally {
+        if ($opened -and !$preexisting.Count -and $settingsWindow) {
+            # Close only the newly opened Settings page, provided the user has not navigated away.
+            try {
+                $wp=$null
+                if ($settingsWindow.FindFirst([Windows.Automation.TreeScope]::Descendants,$condition) -and $settingsWindow.TryGetCurrentPattern([Windows.Automation.WindowPattern]::Pattern,[ref]$wp)) {$wp.Close()}
+            } catch {}
+        }
+    }
+}
 function Get-TaC9PreferenceCapabilities {
     param($Platform,[string[]]$Gates)
     $caps=@{}
@@ -10022,6 +10174,20 @@ function Get-TaC9PreferenceCapabilities {
     if ($Platform.Build -lt 14393) { $caps.Anniversary='Requires Windows 10 version 1607 or newer.' }
     if ($Platform.Build -lt 17763) { $caps.Clipboard='Requires Windows 10 version 1809 or newer.' }
     if (!$win11) { $caps.Win11='Requires the Windows 11 shell.' }
+    if ($Gates -contains 'Widgets') {
+        if (!$win11) { $caps.Widgets=$caps.Win11 }
+        else {
+            try {
+                $policy=Get-TaC9RpsRegistry 'HKLM:\SOFTWARE\Policies\Microsoft\Dsh' 'AllowNewsAndInterests'
+                if ($policy.Exists -and $policy.Kind -eq 'DWord' -and $policy.Value -eq 0) {
+                    $caps.Widgets='Windows policy has turned off Widgets for this PC.'
+                } else {
+                    $package=Get-AppxPackage -Name 'MicrosoftWindows.Client.WebExperience' -ErrorAction Stop | Select-Object -First 1
+                    if (!$package -or $package.Status -ne 'Ok') { $caps.Widgets='The Windows Web Experience Pack must be installed and available for this user.' }
+                }
+            } catch { $caps.Widgets='Windows could not check the Widgets policy or Web Experience Pack. Refresh to try again.' }
+        }
+    }
     if (!$grouping) { $caps.EndTask='Requires Windows 11 build 22621.2361 or newer.' }
     if ($win11 -and !$grouping) { $caps.Combine=$caps.EndTask }
     if ($win11 -and ($Platform.Build -lt 22621 -or ($Platform.Build -eq 22621 -and $Platform.Revision -lt 1778))) {
@@ -10033,20 +10199,25 @@ function Get-TaC9PreferenceCapabilities {
         if (!$supported) { $caps.HAGS='An active display driver must report support for hardware GPU scheduling.' }
     }
     if ($Gates -contains 'NVIDIA') {
-        $nvidia=@()
         try {
-            $nvidia=@(Get-CimInstance Win32_VideoController -Property Name,PNPDeviceID -OperationTimeoutSec 10 -ErrorAction Stop | Where-Object { $_.PNPDeviceID -match '^PCI\\VEN_10DE' -and $_.Name -match 'NVIDIA' })
-            if (!$nvidia.Count) { $caps.NVIDIA='Requires an active NVIDIA display driver.' }
+            switch (Get-TaC9PreferenceDeviceStatus NVIDIA) {
+                Working {}
+                Absent { $caps.NVIDIA='Requires an active NVIDIA display driver.' }
+                DeviceError { $caps.NVIDIA='Windows reports an NVIDIA display device error. Check Display adapters in Device Manager.' }
+                default { $caps.NVIDIA='Windows could not verify the NVIDIA display device status. Check Display adapters in Device Manager.' }
+            }
         } catch { $caps.NVIDIA='Windows could not check the display driver. Refresh to try again.' }
     }
     if ($Gates -contains 'Battery') {
         if ($Platform.Build -lt 26100 -or ($Platform.Build -in @(26100,26200) -and $Platform.Revision -lt 7019)) {
             $caps.Battery='Requires the Windows 11 taskbar battery percentage update.'
         } else {
-            $battery=@()
             try {
-                $battery=@(Get-CimInstance Win32_Battery -Property DeviceID -OperationTimeoutSec 10 -ErrorAction Stop)
-                if (!$battery.Count) { $caps.Battery='Windows did not report a battery for this PC.' }
+                switch (Get-TaC9PreferenceDeviceStatus Battery) {
+                    Working {}
+                    Absent { $caps.Battery='Windows did not report a battery for this PC.' }
+                    default { $caps.Battery='Windows could not check the battery. Refresh to try again.' }
+                }
             } catch { $caps.Battery='Windows could not check the battery. Refresh to try again.' }
         }
     }
@@ -10269,6 +10440,8 @@ function Get-TaC9WindowsPreferences {
     $defs=@(Get-TaC9PreferenceDefinitions $platform)
     $caps=Get-TaC9PreferenceCapabilities $platform @($defs.gate)
     $backup=Get-TaC9PreferenceBackupRoot
+    $desktop=$null
+    try { $desktop=Get-TaC9DesktopViewState -ReadItems } catch { }
     $items=foreach ($def in $defs) {
         $reason=if (!$platform.KnownWindows) { 'Requires Windows 10 or Windows 11.' } else { $caps[$def.gate] }
         $value=$null; $current='Windows default'; $canUndo=$false
@@ -10277,7 +10450,36 @@ function Get-TaC9WindowsPreferences {
             $canUndo=$null -ne $record
             $live=@(Get-TaC9RpsTweakLiveTargets $def)
             $anyPresent=@($live | Where-Object { $_.original.Exists }).Count -gt 0
-            if ($def.id -eq 'pointer-precision') {
+            if ($def.category -eq 'Desktop' -and $def.id -ne 'shortcut-arrow') {
+                if (!$desktop) { throw 'Windows Explorer could not report the active desktop.' }
+                $isMaster=$def.id -eq 'desktop-icons'
+                $raw=$live[0].original
+                $hasChoice=$raw.Exists -and $raw.Kind -eq 'DWord' -and $raw.Value -in 0,1
+                $visible=if ($isMaster) { !$desktop.Hidden } elseif (!$desktop.Hidden) { $desktop.Icons.Contains($def.targets[0].name) }
+                if ($hasChoice) {
+                    $saved=$raw.Value -eq 0
+                    if ($null -ne $visible -and $visible -ne $saved) {
+                        $current=if ($visible) { 'On in Windows (Off saved)' } else { 'Off in Windows (On saved)' }
+                    } else {
+                        $value=if ($saved) { 'on' } else { 'off' }
+                        $current=if ($saved) { 'On' } else { 'Off' }
+                    }
+                } elseif (!$raw.Exists -and $def.options.id -contains 'windows-default') {
+                    $value='windows-default'
+                    $current=if ($null -eq $visible) { 'Windows default' } elseif ($visible) { 'On (Windows default)' } else { 'Off (Windows default)' }
+                } elseif ($null -ne $visible) {
+                    $value=if ($visible) { 'on' } else { 'off' }
+                    $current=if ($visible) { 'On' } else { 'Off' }
+                }
+            } elseif ($flag=Get-TaC9PreferenceShellFlagInfo $def.id) {
+                $active=Get-TaC9PreferenceShellFlag $def.id
+                $raw=$live[0].original
+                $current=if ($active) { 'On' } else { 'Off' }
+                if (!$raw.Exists) { $current+=' (Windows default)' }
+                elseif ($raw.Kind -ne 'DWord' -or $raw.Value -notin $flag.enabled,$flag.disabled) { $current+=' in Windows (custom saved)' }
+                elseif ($active -eq ($raw.Value -eq $flag.enabled)) { $value=if ($active) { 'on' } else { 'off' } }
+                else { $current=if ($active) { 'On in Windows (Off saved)' } else { 'Off in Windows (On saved)' } }
+            } elseif ($def.id -eq 'pointer-precision') {
                 $mouse=@(Get-TaC9PreferenceMouseParameters)
                 if ($mouse.Count -ne 3 -or $mouse[2] -notin @(0,1,2)) { throw 'Windows could not read the active pointer acceleration setting.' }
                 # Windows can preserve custom thresholds while acceleration is off.
@@ -10314,7 +10516,15 @@ function Get-TaC9WindowsPreferences {
                     }
                 }
             }
-        } catch { $reason=$_.Exception.Message; $current='Unavailable' }
+            if ($def.id -eq 'notifications' -and !$reason) {
+                $enabled=Get-TaC9PreferenceNotifications
+                if (!$anyPresent) {$current=if ($enabled) {'On (Windows default)'} else {'Off (Windows default)'}}
+                elseif (!$value -or ($value -eq 'on') -ne $enabled) {
+                    $current=if ($enabled) {'On in Windows (custom saved)'} else {'Off in Windows (custom saved)'}
+                    $value=$null
+                }
+            }
+        } catch { $reason=$_.Exception.Message; $current='Unavailable'; $value=$null }
         $recommended=if (!$reason) { $def.recommendedChoice }
         [pscustomobject]@{
             id=$def.id;name=$def.name;category=$def.category;description=$def.description;effect=$def.effect
@@ -10340,8 +10550,16 @@ function Set-TaC9WindowsPreference {
         $backup=Get-TaC9PreferenceBackupRoot
         $record=Read-TaC9RpsTweakBackup $def $backup
         $live=@(Get-TaC9RpsTweakLiveTargets $def)
+        $isDesktop=$def.category -eq 'Desktop' -and $Id -ne 'shortcut-arrow'
+        $desktop=$null
+        if ($isDesktop) { $desktop=Get-TaC9DesktopViewState -ReadItems:($Id -ne 'desktop-icons') }
         $flag=Get-TaC9PreferenceShellFlagInfo $Id
         $originalFlag=$null
+        $originalIcon=$null
+        if ($record -and $record.PSObject.Properties['originalDesktopIcon']) {
+            if (!$isDesktop -or $Id -eq 'desktop-icons' -or $record.originalDesktopIcon -isnot [bool]) { throw 'Invalid saved desktop icon state.' }
+            $originalIcon=$record.originalDesktopIcon
+        }
         if ($record -and $record.PSObject.Properties['originalShellFlag']) {
             if (!$flag -or $record.originalShellFlag -isnot [bool]) { throw 'Invalid saved Explorer option state.' }
             $originalFlag=$record.originalShellFlag
@@ -10358,10 +10576,26 @@ function Set-TaC9WindowsPreference {
         }
         $changes=@(for ($i=0;$i -lt $def.targets.Count;$i++) { if (!(Test-TaC9RpsTweakStateEqual $live[$i].original $desired[$i])) { $i } })
         $interrupted=$record -and $record.phase -in @('Applying','Undoing')
-        # Explorer keeps its own option bits. Removing an already-absent registry
-        # override alone cannot restore a previously captured live shell setting.
-        $shellRetry=$restore -and $null -ne $originalFlag -and !$desired[0].Exists -and
-            (Get-TaC9PreferenceShellFlag $Id) -ne $originalFlag
+        $shellRetry=$false
+        $liveFolderFlag=$null
+        if ($flag -and !$isDesktop) {
+            $liveFolderFlag=Get-TaC9PreferenceShellFlag $Id
+            $raw=$desired[0]
+            $wantedFlag=if ($restore -and $null -ne $originalFlag) { $originalFlag }
+                elseif ($raw.Exists -and $raw.Kind -eq 'DWord' -and $raw.Value -in $flag.enabled,$flag.disabled) { $raw.Value -eq $flag.enabled }
+            $shellRetry=$null -ne $wantedFlag -and $liveFolderFlag -ne $wantedFlag
+        }
+        if ($isDesktop) {
+            $raw=$desired[0]
+            $explicit=$raw.Exists -and $raw.Kind -eq 'DWord' -and $raw.Value -in 0,1
+            if ($Id -eq 'desktop-icons') {
+                $wantedHidden=if ($restore -and $null -ne $originalFlag) { $originalFlag } elseif ($explicit) { $raw.Value -eq 1 }
+                $shellRetry=$null -ne $wantedHidden -and $desktop.Hidden -ne $wantedHidden
+            } elseif (!$desktop.Hidden) {
+                $wantedVisible=if ($explicit) { $raw.Value -eq 0 } elseif ($restore) { $originalIcon }
+                $shellRetry=$null -ne $wantedVisible -and $desktop.Icons.Contains($def.targets[0].name) -ne $wantedVisible
+            }
+        }
         $clipboardRetry=$false
         if ($Id -eq 'clipboard-history' -and !$changes.Count -and $desired[0].Exists -and $desired[0].Kind -eq 'DWord' -and $desired[0].Value -in @(0,1)) {
             $clipboardRetry=(Get-TaC9PreferenceClipboardHistory) -ne ($desired[0].Value -eq 1)
@@ -10398,19 +10632,47 @@ function Set-TaC9WindowsPreference {
                 $toggle=$liveToggle -ne $wantedToggle
             }
         }
-        $changed=$changes.Count -gt 0 -or $toggle -or $mouseChange
+        $notificationChange=$false
+        $verifyNotifications=$false
+        if ($Id -eq 'notifications') {
+            $hasOriginal=$record -and $record.PSObject.Properties['originalNotificationPermission']
+            if ($hasOriginal -and $record.originalNotificationPermission -isnot [bool]) {throw 'Invalid saved notification permission.'}
+            # A legacy receipt saved only registry values. That Suite never changed the
+            # active permission, so a direct Undo must leave it alone.
+            if (!$restore -or $hasOriginal) {
+                $notificationState=Get-TaC9PreferenceNotifications
+                $wantedNotification=if ($restore) {$record.originalNotificationPermission} else {$Choice -ceq 'on'}
+                $verifyNotifications=$true
+                $notificationChange=$notificationState -ne $wantedNotification
+            }
+        }
+        $changed=$changes.Count -gt 0 -or $toggle -or $mouseChange -or $shellRetry -or $notificationChange
         if ($changed) {
             if (!$record) {
                 $record=[pscustomobject]@{schema=1;id=$Id;phase='Applying';targets=$live}
-                if ($flag -and (!$live[0].original.Exists -or $live[0].original.Kind -ne 'DWord' -or $live[0].original.Value -notin $flag.enabled,$flag.disabled)) {
-                    $record | Add-Member -NotePropertyName originalShellFlag -NotePropertyValue (Get-TaC9PreferenceShellFlag $Id)
+                if ($Id -eq 'desktop-icons') {
+                    $record | Add-Member -NotePropertyName originalShellFlag -NotePropertyValue $desktop.Hidden
+                } elseif ($isDesktop -and !$desktop.Hidden) {
+                    $record | Add-Member -NotePropertyName originalDesktopIcon -NotePropertyValue $desktop.Icons.Contains($def.targets[0].name)
+                } elseif ($null -ne $liveFolderFlag) {
+                    $record | Add-Member -NotePropertyName originalShellFlag -NotePropertyValue $liveFolderFlag
                 }
                 if ($Id -eq 'classic-menu') { $record | Add-Member -NotePropertyName originalKeys -NotePropertyValue (Get-TaC9ClassicMenuOriginalKeys) }
                 if ($Id -eq 'pointer-precision') { $record | Add-Member -NotePropertyName originalMouseParameters -NotePropertyValue $liveMouse }
             }
             if ($Id -eq 'num-lock' -and !$restore -and !$record.PSObject.Properties['originalNumLock']) { $record | Add-Member -NotePropertyName originalNumLock -NotePropertyValue $liveToggle }
+            if ($Id -eq 'notifications' -and !$restore -and !$record.PSObject.Properties['originalNotificationPermission']) {
+                $record | Add-Member -NotePropertyName originalNotificationPermission -NotePropertyValue $notificationState
+            }
             $record.phase=if ($restore) { 'Undoing' } else { 'Applying' }
             Write-TaC9RpsTweakBackup $def $backup $record
+            if ($notificationChange) {
+                Set-TaC9PreferenceNotifications -Enabled $wantedNotification
+                # The native switch also writes ToastEnabled. Re-read every target so
+                # Restore faithfully recreates a previously absent or different value.
+                $live=@(Get-TaC9RpsTweakLiveTargets $def)
+                $changes=@(for ($i=0;$i -lt $def.targets.Count;$i++) {if (!(Test-TaC9RpsTweakStateEqual $live[$i].original $desired[$i])) {$i}})
+            }
             # This receipt precedes every write. It remains available for Restore if a
             # process exits or Windows refuses one member of a multi-value preference.
             foreach ($index in $changes) { Set-TaC9PreferenceRegistryValue $def.targets[$index] $desired[$index] }
@@ -10422,17 +10684,32 @@ function Set-TaC9WindowsPreference {
         $shellHint=$null
         if ($changed -or $interrupted -or $clipboardRetry -or $shellRetry) {
             $flagForRestore=if ($restore) { $originalFlag }
-            $shellHint=Invoke-TaC9PreferenceShellRefresh -Id $Id -State $desired[0] -OriginalFlag $flagForRestore
+            $iconForRestore=if ($restore) { $originalIcon }
+            $shellHint=Invoke-TaC9PreferenceShellRefresh -Id $Id -State $desired[0] -OriginalFlag $flagForRestore -Definition $def -OriginalIcon $iconForRestore
             $effect=(@($def.effect,$mouseHint,$shellHint) | Where-Object { $_ }) -join ' '
         }
+        if ($isDesktop -and $Id -ne 'desktop-icons' -and $desktop.Hidden) {
+            $effect='All desktop icons are hidden. This individual choice takes effect when desktop icons are shown.'
+        }
+        if ($verifyNotifications -and (Get-TaC9PreferenceNotifications) -ne $wantedNotification) {throw 'Windows did not confirm the requested notification permission. Check Settings > System > Notifications.'}
         if (!$shellHint) {
             if ($restore) { Write-TaC9RpsTweakBackup $def $backup $null }
             elseif ($record -and $record.phase -ne 'Applied') { $record.phase='Applied'; Write-TaC9RpsTweakBackup $def $backup $record }
         }
-        $status=if ($restore) { 'Original settings restored.' }
-        elseif (!$changed -and !$interrupted -and !$clipboardRetry) { 'Windows already has this choice.' }
-        elseif ($effect) { 'Choice saved.' }
-        else { 'Choice applied and verified.' }
+        # A successful registry readback or broadcast does not observe the
+        # taskbar, a running game or a driver after restart.
+        $observed=if ($isDesktop) {
+            $Id -eq 'desktop-icons' -or (!$desktop.Hidden -and ($explicit -or ($restore -and $null -ne $originalIcon)))
+        } elseif ($verifyNotifications) {$true}
+        elseif ($flag) { $null -ne $wantedFlag }
+        elseif ($Id -eq 'pointer-precision') { $wantedMouse.Count -eq 3 }
+        else { $Id -eq 'clipboard-history' -and $desired[0].Exists -and $desired[0].Kind -eq 'DWord' -and $desired[0].Value -in 0,1 }
+        $status=if ($restore) {
+            if ($observed -and !$effect) { 'Original settings restored.' } else { 'Original values restored.' }
+        } elseif (!$changed -and !$interrupted -and !$clipboardRetry) {
+            if ($observed) { 'Windows already has this choice.' } else { 'This choice is already saved.' }
+        } elseif ($observed -and !$effect) { 'Choice applied and verified.' }
+        else { 'Choice saved.' }
         return [pscustomobject]@{success=$true;id=$Id;choice=$Choice;status=$status;effect=$effect;message=($def.name+' - '+$status+' '+$effect).TrimEnd()}
     } finally { $lock.ReleaseMutex(); $lock.Dispose() }
 }
@@ -10481,6 +10758,105 @@ namespace TaC9 {
         [DllImport("user32.dll", CharSet=CharSet.Unicode)]
         private static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string name, string title);
 
+        // The desktop's "Show desktop icons" menu changes FWF_NOICONS on its
+        // active folder view. Updating the Explorer\Advanced preference alone
+        // does not change this view. SID_SFolderView returns that exact view.
+        [ComImport, Guid("6D5140C1-7436-11CE-8034-00AA006009FA"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        private interface IShellServices {
+            void QueryService(ref Guid service, ref Guid iid, [MarshalAs(UnmanagedType.Interface)] out IFolderView2 view);
+        }
+        [ComImport, Guid("1AF3A467-214F-4298-908E-06B03E0B39F9"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        private interface IFolderView2 {
+            // Methods before SetCurrentFolderFlags must retain their SDK vtable order.
+            void GetCurrentViewMode(); void SetCurrentViewMode(); void GetFolder(); void Item(); void ItemCount(uint flags, out int count);
+            void Items(uint flags, ref Guid iid, [MarshalAs(UnmanagedType.Interface)] out IEnumIDList items);
+            void GetSelectionMarkedItem(); void GetFocusedItem(); void GetItemPosition(); void GetSpacing();
+            void GetDefaultSpacing(); void GetAutoArrange(); void SelectItem(); void SelectAndPositionItems();
+            void SetGroupBy(); void GetGroupBy(); void SetViewProperty(); void GetViewProperty();
+            void SetTileViewProperties(); void SetExtendedTileViewProperties(); void SetText();
+            void SetCurrentFolderFlags(uint mask, uint flags);
+            void GetCurrentFolderFlags(out uint flags);
+        }
+        [ComImport, Guid("000214F2-0000-0000-C000-000000000046"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        private interface IEnumIDList {
+            [PreserveSig] int Next(uint count, [Out, MarshalAs(UnmanagedType.LPArray, SizeParamIndex=0)] IntPtr[] items, out uint fetched);
+        }
+        [StructLayout(LayoutKind.Sequential)]
+        private struct ShellDescriptionId { public uint kind; public Guid clsid; }
+        [DllImport("shell32.dll", ExactSpelling=true)]
+        private static extern int SHGetDesktopFolder(out IntPtr folder);
+        [DllImport("shell32.dll", ExactSpelling=true)]
+        private static extern int SHGetDataFromIDListW(IntPtr folder, IntPtr item, int format, out ShellDescriptionId data, int size);
+
+        public sealed class DesktopState {
+            public bool Hidden;
+            public readonly System.Collections.Generic.HashSet<string> Icons =
+                new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        }
+        public static DesktopState DesktopView(bool? setHidden, bool refresh, bool readItems) {
+            if (!Environment.UserInteractive || Process.GetCurrentProcess().SessionId == 0)
+                throw new InvalidOperationException("The interactive Windows desktop is unavailable.");
+            var type = Type.GetTypeFromCLSID(new Guid("9BA05972-F6A8-11CF-A442-00A0C90A8F39"));
+            object windows = null, desktop = null;
+            IFolderView2 view = null; IEnumIDList items = null;
+            IntPtr folder = IntPtr.Zero;
+            try {
+                windows = Activator.CreateInstance(type);
+                desktop = type.InvokeMember("Item", BindingFlags.InvokeMethod, null, windows, new object[]{(uint)8});
+                if (desktop == null) throw new InvalidOperationException("Explorer's desktop is unavailable.");
+                var service = new Guid("CDE725B0-CCC9-4519-917E-325D72FAB4CE");
+                var iid = typeof(IFolderView2).GUID;
+                ((IShellServices)desktop).QueryService(ref service, ref iid, out view);
+                const uint noIcons = 0x1000;
+                uint flags;
+                view.GetCurrentFolderFlags(out flags);
+                if (setHidden.HasValue && ((flags & noIcons) != 0) != setHidden.Value) {
+                    view.SetCurrentFolderFlags(noIcons, setHidden.Value ? noIcons : 0);
+                    view.GetCurrentFolderFlags(out flags);
+                }
+                if (refresh) {
+                    NotifyDesktop();
+                    desktop.GetType().InvokeMember("Refresh", BindingFlags.InvokeMethod, null, desktop, null);
+                }
+                var result = new DesktopState { Hidden = (flags & noIcons) != 0 };
+                if (!readItems || result.Hidden) return result;
+                // SVGIO_ALLVIEW enumerates Explorer's actual desktop view. A folder
+                // namespace query also contains items the user hid on the desktop.
+                int count;
+                view.ItemCount(2, out count);
+                if (count == 0) return result;
+                iid = typeof(IEnumIDList).GUID;
+                view.Items(2, ref iid, out items);
+                if (items == null) throw new COMException("Explorer's desktop items are being reloaded.", unchecked((int)0x80070490));
+                Marshal.ThrowExceptionForHR(SHGetDesktopFolder(out folder));
+                int size = Marshal.SizeOf(typeof(ShellDescriptionId));
+                IntPtr[] batch = new IntPtr[32];
+                uint fetched;
+                int hr, seen = 0;
+                do {
+                    hr = items.Next((uint)batch.Length, batch, out fetched);
+                    try {
+                        Marshal.ThrowExceptionForHR(hr);
+                        seen += (int)fetched;
+                        for (int n = 0; n < fetched; n++) {
+                            // A registered desktop item is identified by its CLSID even when
+                            // its parsing name resolves to a physical path (User Files).
+                            ShellDescriptionId item;
+                            if (SHGetDataFromIDListW(folder, batch[n], 3 /* SHGDFIL_DESCRIPTIONID */, out item, size) == 0 &&
+                                item.kind == 1 /* SHDID_ROOT_REGITEM */) result.Icons.Add(item.clsid.ToString("B"));
+                        }
+                    } finally {
+                        for (int n = 0; n < fetched; n++) Marshal.FreeCoTaskMem(batch[n]);
+                    }
+                } while (hr == 0 && fetched != 0);
+                if (seen != count) throw new COMException("Explorer's desktop contents changed during the read.", unchecked((int)0x80070490));
+                return result;
+            } finally {
+                if (folder != IntPtr.Zero) Marshal.Release(folder);
+                Release(items); Release(view); Release(desktop); Release(windows);
+            }
+        }
+
         public static bool ReadFlag(uint mask, uint first, uint last) {
             var observed = new ShellState();
             SHGetSetSettings(ref observed, mask, false);
@@ -10522,23 +10898,17 @@ namespace TaC9 {
         private static void Release(object obj) {
             if (obj != null && Marshal.IsComObject(obj)) Marshal.ReleaseComObject(obj);
         }
-        private static bool RefreshExplorerViews(bool desktopOnly) {
+        private static bool RefreshExplorerViews() {
             Type type = Type.GetTypeFromCLSID(new Guid("9BA05972-F6A8-11CF-A442-00A0C90A8F39"));
             object windows = Activator.CreateInstance(type);
             bool ok = true;
             try {
-                int count = desktopOnly ? 1 : (int)type.InvokeMember("Count", BindingFlags.GetProperty, null, windows, null);
+                int count = (int)type.InvokeMember("Count", BindingFlags.GetProperty, null, windows, null);
                 for (int i = 0; i < count; i++) {
                     object window = null;
                     try {
-                        // A VT_UI4 asks IShellWindows for a window of the given type
-                        // (SWC_DESKTOP = 8); a VT_I4 indexes its list of open windows.
-                        object index = desktopOnly ? (object)(uint)8 : i;
-                        window = type.InvokeMember("Item", BindingFlags.InvokeMethod, null, windows, new object[]{index});
-                        if (window == null) {
-                            if (desktopOnly) return false;
-                            continue;
-                        }
+                        window = type.InvokeMember("Item", BindingFlags.InvokeMethod, null, windows, new object[]{i});
+                        if (window == null) continue;
                         Type current = window.GetType();
                         // IShellWindows can also list web browsers. Refresh Explorer only.
                         string program = (string)current.InvokeMember("FullName", BindingFlags.GetProperty, null, window, null);
@@ -10564,17 +10934,10 @@ namespace TaC9 {
                         case "clipboard":
                             ok = NotifyWindow(broadcast, @"Software\Microsoft\Clipboard");
                             break;
-                        case "desktop":
-                            NotifyWindow(broadcast, "ShellState");
-                            ok = NotifyDesktop();
-                            // Desktop automation varies by shell version. A namespace
-                            // notification still reaches Explorer if automation is unavailable.
-                            ok = RefreshExplorerViews(true) || ok;
-                            break;
                         case "folders":
                             NotifyWindow(broadcast, "ShellState");
                             ok = NotifyDesktop();
-                            ok = RefreshExplorerViews(false) && ok;
+                            ok = RefreshExplorerViews() && ok;
                             break;
                         case "associations":
                             SHChangeNotify(0x08000000 /* SHCNE_ASSOCCHANGED */, 0, IntPtr.Zero, IntPtr.Zero);
@@ -10617,13 +10980,67 @@ function Get-TaC9PreferenceShellFlag {
     $flag=Get-TaC9PreferenceShellFlagInfo $Id
     if (!$flag) { return }
     Initialize-TaC9PreferenceShellRefresh
+    if ($Id -eq 'desktop-icons') { return (Get-TaC9DesktopViewState).Hidden }
     return [TaC9.PreferenceShell]::ReadFlag($flag.mask,$flag.first,$flag.last)
 }
 
+function Get-TaC9DesktopViewState {
+    param([switch]$ReadItems)
+    Initialize-TaC9PreferenceShellRefresh
+    for ($attempt=0; $attempt -lt 6; $attempt++) {
+        try { return [TaC9.PreferenceShell]::DesktopView($null,$false,$ReadItems.IsPresent) }
+        catch {
+            # Explorer can replace the folder view or its item collection during refresh.
+            if ($_.Exception.GetBaseException().HResult -ne -2147023728 -or $attempt -eq 5) { throw }
+            Start-Sleep -Milliseconds 100
+        }
+    }
+}
+
+function Sync-TaC9DesktopPreference {
+    param($Definition,$State,$OriginalFlag,$OriginalIcon)
+    Initialize-TaC9PreferenceShellRefresh
+    $target=$Definition.targets[0]
+    if ($Definition.id -eq 'desktop-icons') {
+        $explicit=$State.Exists -and $State.Kind -eq 'DWord' -and $State.Value -in 0,1
+        $hidden=if ($OriginalFlag -is [bool]) { $OriginalFlag } elseif ($explicit) { $State.Value -eq 1 } else { $false }
+        # Persist the shell setting and apply the same choice to Explorer's active view.
+        [void][TaC9.PreferenceShell]::SetFlag(0x4000,0x1000,0,$hidden)
+        $view=[TaC9.PreferenceShell]::DesktopView($hidden,$false,$false)
+        $raw=Get-TaC9RpsRegistry $target.path $target.name
+        if (!(Test-TaC9RpsTweakStateEqual $raw $State)) {
+            # Explorer may materialize HideIcons when an Undo restores an absent value.
+            if (!$raw.Exists -or $raw.Kind -ne 'DWord' -or $raw.Value -ne [int]$hidden) { throw 'Desktop icon settings changed during the update.' }
+            Set-TaC9RpsRegistry $target.path $target.name $State
+        }
+        if ((Get-TaC9DesktopViewState).Hidden -ne $hidden) { throw 'Explorer did not apply the requested desktop icon visibility.' }
+        return
+    }
+
+    $wanted=if ($State.Exists -and $State.Kind -eq 'DWord' -and $State.Value -in 0,1) { $State.Value -eq 0 } else { $OriginalIcon }
+    # A fresh instance of the live view is checked after its asynchronous refresh.
+    [void][TaC9.PreferenceShell]::DesktopView($null,$true,$false)
+    $previousMatch=$false
+    for ($attempt=0; $attempt -lt 20; $attempt++) {
+        Start-Sleep -Milliseconds 100
+        $view=Get-TaC9DesktopViewState -ReadItems
+        if ($view.Hidden) { return }
+        $choiceMatches=$null -eq $wanted -or $view.Icons.Contains($target.name) -eq $wanted
+        if ($choiceMatches -and $previousMatch) { return }
+        $previousMatch=$choiceMatches
+    }
+    throw ('Explorer did not confirm the requested change to '+$Definition.name+'.')
+}
+
 function Invoke-TaC9PreferenceShellRefresh {
-    param([string]$Id,$State,$OriginalFlag)
+    param([string]$Id,$State,$OriginalFlag,$Definition,$OriginalIcon)
     $kind = Get-TaC9PreferenceShellRefreshKind $Id
     if (!$kind) { return }
+    if ($kind -eq 'desktop') {
+        if (!$Definition -or $Definition.id -cne $Id) { throw 'The selected desktop preference is unavailable.' }
+        Sync-TaC9DesktopPreference $Definition $State $OriginalFlag $OriginalIcon
+        return
+    }
     try {
         Initialize-TaC9PreferenceShellRefresh
         $confirmed = $true
@@ -10631,14 +11048,14 @@ function Invoke-TaC9PreferenceShellRefresh {
         $wantedFlag = $null
         if ($flag) {
             $explicit = $State.Exists -and $State.Kind -eq 'DWord' -and $State.Value -in $flag.enabled,$flag.disabled
-            if ($explicit) { $wantedFlag = $State.Value -eq $flag.enabled }
-            elseif ($OriginalFlag -is [bool]) { $wantedFlag = $OriginalFlag }
+            if ($OriginalFlag -is [bool]) { $wantedFlag = $OriginalFlag }
+            elseif ($explicit) { $wantedFlag = $State.Value -eq $flag.enabled }
             elseif (!$State.Exists) { $wantedFlag = $flag.default } # Legacy receipt without a session snapshot.
             if ($null -ne $wantedFlag) {
                 try {
                     $confirmed = [TaC9.PreferenceShell]::SetFlag($flag.mask,$flag.first,$flag.last,$wantedFlag)
                 } finally {
-                    if (!$explicit) {
+                    if (!$explicit -or $wantedFlag -ne ($State.Value -eq $flag.enabled)) {
                         # The native setter can recreate a concrete DWORD. Restore the precise
                         # previous registry representation while retaining its live shell bit.
                         $path = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
@@ -10666,7 +11083,6 @@ function Invoke-TaC9PreferenceShellRefresh {
     } catch { }
     switch ($kind) {
         'theme'   { return 'If an open app still shows the previous theme, reopen that app.' }
-        'desktop' { return 'If the desktop still shows the previous icons, refresh the desktop.' }
         'folders' { return 'If an open folder still shows the previous setting, refresh or reopen that folder.' }
         'clipboard' { return 'Windows saved this choice. Check System > Clipboard to confirm whether clipboard history is available for this account.' }
         default   { return 'Windows saved this choice, but the shell did not confirm the refresh. Check the setting in Windows.' }
@@ -10714,6 +11130,7 @@ function Add-TaC9RpsReferencePreferences {
                 Choice=$def.recommendedChoice; Targets=$original; OriginalKeys=$keyState
             }
             if ($def.id -eq 'num-lock') { $operation | Add-Member -NotePropertyName originalNumLock -NotePropertyValue (Get-TaC9PreferenceNumLock) }
+            if ($def.id -eq 'notifications') { $operation | Add-Member -NotePropertyName originalNotificationPermission -NotePropertyValue (Get-TaC9PreferenceNotifications) }
             $Operations.Add($operation)
         } catch { $Warnings.Add(('Windows Settings - '+$def.name+': '+$_.Exception.Message)) }
     }
@@ -10737,6 +11154,7 @@ function Assert-TaC9RpsReferencePreference {
     }
     if ($Definition.id -eq 'classic-menu' -and ($Operation.OriginalKeys.clsid -isnot [bool] -or $Operation.OriginalKeys.inproc -isnot [bool])) { throw 'Missing original context-menu keys.' }
     if ($Operation.PSObject.Properties['originalNumLock'] -and ($Definition.id -ne 'num-lock' -or $Operation.originalNumLock -isnot [bool])) {throw 'Invalid original Num Lock state.'}
+    if ($Operation.PSObject.Properties['originalNotificationPermission'] -and ($Definition.id -ne 'notifications' -or $Operation.originalNotificationPermission -isnot [bool])) {throw 'Invalid original notification permission.'}
 }
 
 function Set-TaC9RpsReferencePreference {
@@ -10751,6 +11169,17 @@ function Set-TaC9RpsReferencePreference {
         else { Get-TaC9PreferenceDesired $def $def.targets[$i] $Operation.Choice $live[$i].original }
     })
     $changed=$false
+    $verifyNotifications=$def.id -eq 'notifications' -and $null -ne $Operation.PSObject.Properties['originalNotificationPermission']
+    if ($verifyNotifications) {
+        $wanted=if ($Restore) {$Operation.originalNotificationPermission} else {$Operation.Choice -ceq 'on'}
+        if ((Get-TaC9PreferenceNotifications) -ne $wanted) {
+            Set-TaC9PreferenceNotifications -Enabled $wanted
+            $live=@(Get-TaC9RpsTweakLiveTargets $def)
+            $changed=$true
+        }
+    } elseif ($def.id -eq 'notifications' -and !$Restore) {
+        throw 'Refresh the Personal Settings plan to capture the original notification permission.'
+    }
     for ($i=0;$i -lt $def.targets.Count;$i++) {
         if (Test-TaC9RpsTweakStateEqual $live[$i].original $desired[$i]) { continue }
         $target=$def.targets[$i]
@@ -10763,6 +11192,7 @@ function Set-TaC9RpsReferencePreference {
         $sessionTarget=if ($Restore) {$Operation.originalNumLock} else {$Operation.Choice -ceq 'on'}
         Set-TaC9PreferenceNumLock $sessionTarget
     }
+    if ($verifyNotifications -and (Get-TaC9PreferenceNotifications) -ne $wanted) {throw 'Windows did not confirm the requested notification permission. Check Settings > System > Notifications.'}
     [pscustomobject]@{Verified=$true;State='OK';RestartRequired=($changed -and $def.effect -eq 'Restart Windows to apply this setting.')}
 }
 

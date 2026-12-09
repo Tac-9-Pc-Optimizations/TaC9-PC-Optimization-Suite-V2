@@ -47,6 +47,13 @@ namespace TaC9.PremiumSuite
             RetryAtUtc = !success && retryable && RetryCount < 2
                 ? (DateTime?)now.AddSeconds(RetryCount == 0 ? 30 : 90) : null;
         }
+        internal async Task<bool> WaitForPreferenceReadAsync(Func<bool> canContinue, TimeSpan limit)
+        {
+            var elapsed = System.Diagnostics.Stopwatch.StartNew();
+            while (InProgress && canContinue() && elapsed.Elapsed < limit)
+                await Task.Delay(200);
+            return !InProgress && canContinue();
+        }
         internal static bool IsFreshReceipt(IDictionary<string, object> receipt, string attemptId, string version, DateTime startedUtc, DateTime now)
         {
             if (receipt == null) return false;
@@ -224,8 +231,8 @@ namespace TaC9.PremiumSuite
 
     internal sealed partial class PremiumShellWindow : Window
     {
-        private const string RuntimeVersion = "13.0.30.0";
-        private const string DisplayVersion = "13.0.30.0";
+        private const string RuntimeVersion = "13.0.30.1";
+        private const string DisplayVersion = "13.0.30.1";
         private const int WmGetMinMaxInfo = 0x0024;
         private const uint MonitorDefaultToNearest = 0x00000002;
         private readonly string[] arguments;
@@ -1053,6 +1060,7 @@ namespace TaC9.PremiumSuite
         }
 
         private Task<Dictionary<string, object>> dashboardRead;
+        private long preferenceInventorySequence;
 
         private async void BeginQuery(string key, object payload)
         {
@@ -1128,6 +1136,21 @@ namespace TaC9.PremiumSuite
                 {
                     await activeWarmup;
                     if (TrySendDebloatCatalogCache(false, includeProtected, out cacheAge)) return;
+                }
+            }
+            if (key == "windowsPreferences")
+            {
+                long sequence = ++preferenceInventorySequence;
+                if (updateRecovery.InProgress)
+                {
+                    Func<bool> current = () => sequence == preferenceInventorySequence && IsLoaded && !closingForUpdate;
+                    bool ready = await updateRecovery.WaitForPreferenceReadAsync(current, TimeSpan.FromSeconds(60));
+                    if (!current()) return;
+                    if (!ready)
+                    {
+                        SendEngineResult("query", key, false, "The Suite is checking for updates. Refresh Windows Settings when the update check finishes.", payload, 8);
+                        return;
+                    }
                 }
             }
             await RunEngineRouteAsync(key, route, payload, false, true);

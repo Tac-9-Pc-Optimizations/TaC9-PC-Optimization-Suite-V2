@@ -5,7 +5,7 @@
   const tr = word => global.TaC9I18n ? global.TaC9I18n.t(word) : word;
   let host, active = false, category = categories[0], search = '', sequence = 0;
   let recommendedOnly = false;
-  let pending = '', timeout = 0, saving = null, rows = [], problem = '', receipt = null;
+  let pending = '', lateRequest = '', timeout = 0, saving = null, rows = [], problem = '', receipt = null;
   let away = false, refreshAfterRead = false;
   const expanded = new Set();
   function element(tag, css, words, exact) {
@@ -17,6 +17,7 @@
   }
   function open(context) {
     host = context;
+    global.clearTimeout(timeout); pending = ''; lateRequest = ''; problem = '';
     active = true; category = categories[0]; search = ''; recommendedOnly = false; receipt = null; rows = [];
     away = document.hidden; refreshAfterRead = false;
     expanded.clear();
@@ -26,7 +27,7 @@
     if (saving) render(); else query();
   }
   function close() {
-    active = false; pending = ''; away = false; refreshAfterRead = false;
+    active = false; pending = ''; lateRequest = ''; away = false; refreshAfterRead = false;
     global.clearTimeout(timeout);
     el('workspaceLayer').classList.remove('windows-preferences');
     el('windowsSettingsShortcut').setAttribute('aria-expanded', 'false');
@@ -60,12 +61,12 @@
     if (!active || pending || saving) return;
     refreshAfterRead = false;
     const token = 'wp-query-' + (++sequence);
-    global.clearTimeout(timeout); pending = token; problem = '';
+    global.clearTimeout(timeout); pending = token; lateRequest = ''; problem = '';
     render();
     if (!host.core.nativeRuntime) { pending = ''; problem = 'Open the Windows Suite to see your current settings.'; render(); return; }
     timeout = global.setTimeout(() => {
       if (!active || token !== pending) return;
-      pending = ''; problem = 'Windows took too long to return these settings. Try refreshing.'; finishRead();
+      lateRequest = token; pending = ''; problem = 'Windows took too long to return these settings. Try refreshing.'; finishRead();
     }, 90000);
     try {
       if (host.core.postNative({ action:'query', key:'windowsPreferences', payload:{requestId:token} }) === false) throw new Error('Unable to connect to the Windows engine.');
@@ -93,8 +94,9 @@
   function handleQuery(message) {
     if (message.key !== 'windowsPreferences') return false;
     const data = message.data || {};
-    if (!active || !pending || String(data.requestId) !== pending) return true;
-    global.clearTimeout(timeout); pending = '';
+    const expected = pending || lateRequest;
+    if (!active || !expected || String(data.requestId) !== expected) return true;
+    global.clearTimeout(timeout); pending = ''; lateRequest = ''; problem = '';
     if (message.success !== true || !Array.isArray(data.items)) problem = String(data.message || message.message || 'Windows could not read the settings.');
     else {
       const ids = new Set();

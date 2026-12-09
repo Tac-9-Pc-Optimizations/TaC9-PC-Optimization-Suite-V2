@@ -2408,7 +2408,7 @@
           <div class="button-row"><button class="secondary-button" id="updateRecoveryRetry" type="button">Check for updates</button><button class="secondary-button" id="updateRecoveryDownload" type="button">Download latest</button></div>
         </div>
         <div class="status-left"><span class="status-ready"><span class="dot"></span> READY</span><span class="status-divider"></span><span id="statusText">Command Center loaded</span></div>
-        <div class="status-right"><span id="runtimeVersion">TaC9 V3 Runtime 13.0.30.0</span><span class="status-divider"></span><span id="runtimeMode">Native suite V3 runtime</span></div>
+        <div class="status-right"><span id="runtimeVersion">TaC9 V3 Runtime 13.0.30.1</span><span class="status-divider"></span><span id="runtimeMode">Native suite V3 runtime</span></div>
       </footer>
     </section>
   </div>
@@ -3462,7 +3462,7 @@ if(document.querySelector('.view.active[data-screen="socials"]')&&window.ensureT
       const runtimeLabel = mode && mode.standalone ? 'Native standalone runtime' : 'Native suite runtime';
       const buildId = mode && typeof mode.buildId === 'string' ? mode.buildId.replace(/[^a-fA-F0-9-]/g, '') : '';
       document.getElementById('runtimeMode').textContent = buildId ? `${runtimeLabel} | Build ${buildId.slice(0, 8).toUpperCase()}` : runtimeLabel;
-      document.getElementById('runtimeVersion').textContent = 'TaC9 V3 Runtime ' + ((mode && mode.version) || '13.0.30.0');
+      document.getElementById('runtimeVersion').textContent = 'TaC9 V3 Runtime ' + ((mode && mode.version) || '13.0.30.1');
       const fullVersion = mode && typeof mode.runtimeVersion === 'string' ? mode.runtimeVersion : '';
       const topBuildVersion = document.getElementById('topBuildVersion');
       // Show only the running native binary's full version, never a release label or cached value.

@@ -33,6 +33,9 @@ function Get-PreferenceCodeSections {
             $lines += '# Update and verify pointer acceleration in this Windows session (SPI_SETMOUSE).'
             $lines += '$Values = [int[]]@(' + ($values -join ', ') + ')'
             $lines += @($setter | ForEach-Object { $_.Extent.Text })
+        } elseif ($Definition.id -eq 'notifications') {
+            $lines += '# Apply the global switch for the signed-in user and verify the live notification permission.'
+            $lines += 'Set-TaC9PreferenceNotifications -Enabled $' + ($option.id -eq 'on').ToString().ToLowerInvariant()
         } elseif ($Definition.id -eq 'num-lock') {
             $setter=$windowsFunctions['Set-TaC9PreferenceNumLock'].Body.EndBlock.Statements
             $lines += '# Change the current keyboard toggle if needed.'
@@ -42,14 +45,39 @@ function Get-PreferenceCodeSections {
         if ($Definition.id -eq 'shortcut-arrow' -and $option.id -eq 'off') {
             $lines = @('Initialize-TaC9PreferenceIcon') + $lines
         }
-        if ($kind) {
+        if ($kind -eq 'desktop') {
+            $lines += 'Initialize-TaC9PreferenceShellRefresh'
+            $sync = $windowsFunctions['Sync-TaC9DesktopPreference'].Body.EndBlock.Statements
+            $master = @($sync | Where-Object { $_ -is [Management.Automation.Language.IfStatementAst] -and $_.Clauses[0].Item1.Extent.Text -eq '$Definition.id -eq ''desktop-icons''' })
+            if ($master.Count -ne 1) { throw 'Review the live desktop visibility source.' }
+            if ($Definition.id -eq 'desktop-icons') {
+                $lines += '$hidden = $' + ($option.id -eq 'off').ToString().ToLowerInvariant()
+                $operations = @($master[0].Clauses[0].Item2.Statements | Where-Object { $_.Extent.Text -match '^(\[void\]\[TaC9\.PreferenceShell\]::SetFlag|\$view=\[TaC9\.PreferenceShell\]::DesktopView|if \(\(Get-TaC9DesktopViewState\))' })
+                if ($operations.Count -lt 2) { throw 'Missing active desktop flag operation.' }
+                $lines += @($operations | ForEach-Object { $_.Extent.Text })
+            } else {
+                $desired = Get-TaC9PreferenceDesired $Definition $Definition.targets[0] $option.id @{Exists=$false}
+                $lines += if ($desired.Exists) { '$wanted = $' + ($desired.Value -eq 0).ToString().ToLowerInvariant() } else { '$wanted = $null' }
+                $steps = @($sync | Where-Object { $_.Extent.StartOffset -gt $master[0].Extent.EndOffset -and $_.Extent.Text -notmatch '^\$wanted\s*=' })
+                if (!($steps.Extent.Text -match 'DesktopView')) { throw 'Missing namespace icon refresh.' }
+                foreach ($step in $steps) {
+                    $lines += $step.Extent.Text.Replace('$target.name',("'" + $Definition.targets[0].name + "'")).Replace('$Definition.name',("'" + $Definition.name.Replace("'","''") + "'"))
+                }
+            }
+        } elseif ($kind) {
             $lines += 'Initialize-TaC9PreferenceShellRefresh'
             if ($flag) {
                 $state=Get-TaC9PreferenceDesired $Definition $Definition.targets[0] $option.id @{Exists=$false}
-                if ($state.Exists) {
-                    $enabled=($state.Value -eq $flag.enabled).ToString().ToLowerInvariant()
+                if ($state.Exists -or $flag.default -is [bool]) {
+                    $flagValue=if ($state.Exists) { $state.Value -eq $flag.enabled } else { $flag.default }
+                    $enabled=$flagValue.ToString().ToLowerInvariant()
                     $lines += '# Update the selected shell option with SHGetSetSettings.'
                     $lines += ('[TaC9.PreferenceShell]::SetFlag(0x{0:X}, 0x{1:X}, 0x{2:X}, ${3})' -f $flag.mask,$flag.first,$flag.last,$enabled)
+                    if (!$state.Exists) {
+                        $shellTarget=$Definition.targets[0]
+                        $lines += '# Keep the Windows default if Explorer recreated the value during the live update.'
+                        $lines += @(Format-TaC9RpsTweakWrite $shellTarget $state '')
+                    }
                 }
             }
             $lines += "[TaC9.PreferenceShell]::Refresh('$kind')"
@@ -59,6 +87,11 @@ function Get-PreferenceCodeSections {
             }
         }
         [ordered]@{label=$option.label; text=($lines -join [Environment]::NewLine)}
+    }
+    if ($Definition.id -eq 'notifications') {
+        $functions = 'Get-TaC9PreferenceAppNotificationSetting','Get-TaC9PreferenceNotifications','Set-TaC9PreferenceNotifications'
+        $code = foreach ($name in $functions) { $windowsFunctions[$name].Extent.Text }
+        [ordered]@{label='Windows notification switch and permission check'; text=($code -join ([Environment]::NewLine * 2))}
     }
     if ($Definition.id -eq 'shortcut-arrow') {
         [ordered]@{label='Transparent icon used by Off'; text=($windowsFunctions['Get-TaC9PreferenceIconPath'].Extent.Text + [Environment]::NewLine + $windowsFunctions['Initialize-TaC9PreferenceIcon'].Extent.Text)}

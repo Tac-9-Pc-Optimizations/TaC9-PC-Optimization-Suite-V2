@@ -42,6 +42,105 @@ namespace TaC9 {
         [DllImport("user32.dll", CharSet=CharSet.Unicode)]
         private static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string name, string title);
 
+        // The desktop's "Show desktop icons" menu changes FWF_NOICONS on its
+        // active folder view. Updating the Explorer\Advanced preference alone
+        // does not change this view. SID_SFolderView returns that exact view.
+        [ComImport, Guid("6D5140C1-7436-11CE-8034-00AA006009FA"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        private interface IShellServices {
+            void QueryService(ref Guid service, ref Guid iid, [MarshalAs(UnmanagedType.Interface)] out IFolderView2 view);
+        }
+        [ComImport, Guid("1AF3A467-214F-4298-908E-06B03E0B39F9"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        private interface IFolderView2 {
+            // Methods before SetCurrentFolderFlags must retain their SDK vtable order.
+            void GetCurrentViewMode(); void SetCurrentViewMode(); void GetFolder(); void Item(); void ItemCount(uint flags, out int count);
+            void Items(uint flags, ref Guid iid, [MarshalAs(UnmanagedType.Interface)] out IEnumIDList items);
+            void GetSelectionMarkedItem(); void GetFocusedItem(); void GetItemPosition(); void GetSpacing();
+            void GetDefaultSpacing(); void GetAutoArrange(); void SelectItem(); void SelectAndPositionItems();
+            void SetGroupBy(); void GetGroupBy(); void SetViewProperty(); void GetViewProperty();
+            void SetTileViewProperties(); void SetExtendedTileViewProperties(); void SetText();
+            void SetCurrentFolderFlags(uint mask, uint flags);
+            void GetCurrentFolderFlags(out uint flags);
+        }
+        [ComImport, Guid("000214F2-0000-0000-C000-000000000046"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        private interface IEnumIDList {
+            [PreserveSig] int Next(uint count, [Out, MarshalAs(UnmanagedType.LPArray, SizeParamIndex=0)] IntPtr[] items, out uint fetched);
+        }
+        [StructLayout(LayoutKind.Sequential)]
+        private struct ShellDescriptionId { public uint kind; public Guid clsid; }
+        [DllImport("shell32.dll", ExactSpelling=true)]
+        private static extern int SHGetDesktopFolder(out IntPtr folder);
+        [DllImport("shell32.dll", ExactSpelling=true)]
+        private static extern int SHGetDataFromIDListW(IntPtr folder, IntPtr item, int format, out ShellDescriptionId data, int size);
+
+        public sealed class DesktopState {
+            public bool Hidden;
+            public readonly System.Collections.Generic.HashSet<string> Icons =
+                new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        }
+        public static DesktopState DesktopView(bool? setHidden, bool refresh, bool readItems) {
+            if (!Environment.UserInteractive || Process.GetCurrentProcess().SessionId == 0)
+                throw new InvalidOperationException("The interactive Windows desktop is unavailable.");
+            var type = Type.GetTypeFromCLSID(new Guid("9BA05972-F6A8-11CF-A442-00A0C90A8F39"));
+            object windows = null, desktop = null;
+            IFolderView2 view = null; IEnumIDList items = null;
+            IntPtr folder = IntPtr.Zero;
+            try {
+                windows = Activator.CreateInstance(type);
+                desktop = type.InvokeMember("Item", BindingFlags.InvokeMethod, null, windows, new object[]{(uint)8});
+                if (desktop == null) throw new InvalidOperationException("Explorer's desktop is unavailable.");
+                var service = new Guid("CDE725B0-CCC9-4519-917E-325D72FAB4CE");
+                var iid = typeof(IFolderView2).GUID;
+                ((IShellServices)desktop).QueryService(ref service, ref iid, out view);
+                const uint noIcons = 0x1000;
+                uint flags;
+                view.GetCurrentFolderFlags(out flags);
+                if (setHidden.HasValue && ((flags & noIcons) != 0) != setHidden.Value) {
+                    view.SetCurrentFolderFlags(noIcons, setHidden.Value ? noIcons : 0);
+                    view.GetCurrentFolderFlags(out flags);
+                }
+                if (refresh) {
+                    NotifyDesktop();
+                    desktop.GetType().InvokeMember("Refresh", BindingFlags.InvokeMethod, null, desktop, null);
+                }
+                var result = new DesktopState { Hidden = (flags & noIcons) != 0 };
+                if (!readItems || result.Hidden) return result;
+                // SVGIO_ALLVIEW enumerates Explorer's actual desktop view. A folder
+                // namespace query also contains items the user hid on the desktop.
+                int count;
+                view.ItemCount(2, out count);
+                if (count == 0) return result;
+                iid = typeof(IEnumIDList).GUID;
+                view.Items(2, ref iid, out items);
+                if (items == null) throw new COMException("Explorer's desktop items are being reloaded.", unchecked((int)0x80070490));
+                Marshal.ThrowExceptionForHR(SHGetDesktopFolder(out folder));
+                int size = Marshal.SizeOf(typeof(ShellDescriptionId));
+                IntPtr[] batch = new IntPtr[32];
+                uint fetched;
+                int hr, seen = 0;
+                do {
+                    hr = items.Next((uint)batch.Length, batch, out fetched);
+                    try {
+                        Marshal.ThrowExceptionForHR(hr);
+                        seen += (int)fetched;
+                        for (int n = 0; n < fetched; n++) {
+                            // A registered desktop item is identified by its CLSID even when
+                            // its parsing name resolves to a physical path (User Files).
+                            ShellDescriptionId item;
+                            if (SHGetDataFromIDListW(folder, batch[n], 3 /* SHGDFIL_DESCRIPTIONID */, out item, size) == 0 &&
+                                item.kind == 1 /* SHDID_ROOT_REGITEM */) result.Icons.Add(item.clsid.ToString("B"));
+                        }
+                    } finally {
+                        for (int n = 0; n < fetched; n++) Marshal.FreeCoTaskMem(batch[n]);
+                    }
+                } while (hr == 0 && fetched != 0);
+                if (seen != count) throw new COMException("Explorer's desktop contents changed during the read.", unchecked((int)0x80070490));
+                return result;
+            } finally {
+                if (folder != IntPtr.Zero) Marshal.Release(folder);
+                Release(items); Release(view); Release(desktop); Release(windows);
+            }
+        }
+
         public static bool ReadFlag(uint mask, uint first, uint last) {
             var observed = new ShellState();
             SHGetSetSettings(ref observed, mask, false);
@@ -83,23 +182,17 @@ namespace TaC9 {
         private static void Release(object obj) {
             if (obj != null && Marshal.IsComObject(obj)) Marshal.ReleaseComObject(obj);
         }
-        private static bool RefreshExplorerViews(bool desktopOnly) {
+        private static bool RefreshExplorerViews() {
             Type type = Type.GetTypeFromCLSID(new Guid("9BA05972-F6A8-11CF-A442-00A0C90A8F39"));
             object windows = Activator.CreateInstance(type);
             bool ok = true;
             try {
-                int count = desktopOnly ? 1 : (int)type.InvokeMember("Count", BindingFlags.GetProperty, null, windows, null);
+                int count = (int)type.InvokeMember("Count", BindingFlags.GetProperty, null, windows, null);
                 for (int i = 0; i < count; i++) {
                     object window = null;
                     try {
-                        // A VT_UI4 asks IShellWindows for a window of the given type
-                        // (SWC_DESKTOP = 8); a VT_I4 indexes its list of open windows.
-                        object index = desktopOnly ? (object)(uint)8 : i;
-                        window = type.InvokeMember("Item", BindingFlags.InvokeMethod, null, windows, new object[]{index});
-                        if (window == null) {
-                            if (desktopOnly) return false;
-                            continue;
-                        }
+                        window = type.InvokeMember("Item", BindingFlags.InvokeMethod, null, windows, new object[]{i});
+                        if (window == null) continue;
                         Type current = window.GetType();
                         // IShellWindows can also list web browsers. Refresh Explorer only.
                         string program = (string)current.InvokeMember("FullName", BindingFlags.GetProperty, null, window, null);
@@ -125,17 +218,10 @@ namespace TaC9 {
                         case "clipboard":
                             ok = NotifyWindow(broadcast, @"Software\Microsoft\Clipboard");
                             break;
-                        case "desktop":
-                            NotifyWindow(broadcast, "ShellState");
-                            ok = NotifyDesktop();
-                            // Desktop automation varies by shell version. A namespace
-                            // notification still reaches Explorer if automation is unavailable.
-                            ok = RefreshExplorerViews(true) || ok;
-                            break;
                         case "folders":
                             NotifyWindow(broadcast, "ShellState");
                             ok = NotifyDesktop();
-                            ok = RefreshExplorerViews(false) && ok;
+                            ok = RefreshExplorerViews() && ok;
                             break;
                         case "associations":
                             SHChangeNotify(0x08000000 /* SHCNE_ASSOCCHANGED */, 0, IntPtr.Zero, IntPtr.Zero);
@@ -178,13 +264,67 @@ function Get-TaC9PreferenceShellFlag {
     $flag=Get-TaC9PreferenceShellFlagInfo $Id
     if (!$flag) { return }
     Initialize-TaC9PreferenceShellRefresh
+    if ($Id -eq 'desktop-icons') { return (Get-TaC9DesktopViewState).Hidden }
     return [TaC9.PreferenceShell]::ReadFlag($flag.mask,$flag.first,$flag.last)
 }
 
+function Get-TaC9DesktopViewState {
+    param([switch]$ReadItems)
+    Initialize-TaC9PreferenceShellRefresh
+    for ($attempt=0; $attempt -lt 6; $attempt++) {
+        try { return [TaC9.PreferenceShell]::DesktopView($null,$false,$ReadItems.IsPresent) }
+        catch {
+            # Explorer can replace the folder view or its item collection during refresh.
+            if ($_.Exception.GetBaseException().HResult -ne -2147023728 -or $attempt -eq 5) { throw }
+            Start-Sleep -Milliseconds 100
+        }
+    }
+}
+
+function Sync-TaC9DesktopPreference {
+    param($Definition,$State,$OriginalFlag,$OriginalIcon)
+    Initialize-TaC9PreferenceShellRefresh
+    $target=$Definition.targets[0]
+    if ($Definition.id -eq 'desktop-icons') {
+        $explicit=$State.Exists -and $State.Kind -eq 'DWord' -and $State.Value -in 0,1
+        $hidden=if ($OriginalFlag -is [bool]) { $OriginalFlag } elseif ($explicit) { $State.Value -eq 1 } else { $false }
+        # Persist the shell setting and apply the same choice to Explorer's active view.
+        [void][TaC9.PreferenceShell]::SetFlag(0x4000,0x1000,0,$hidden)
+        $view=[TaC9.PreferenceShell]::DesktopView($hidden,$false,$false)
+        $raw=Get-TaC9RpsRegistry $target.path $target.name
+        if (!(Test-TaC9RpsTweakStateEqual $raw $State)) {
+            # Explorer may materialize HideIcons when an Undo restores an absent value.
+            if (!$raw.Exists -or $raw.Kind -ne 'DWord' -or $raw.Value -ne [int]$hidden) { throw 'Desktop icon settings changed during the update.' }
+            Set-TaC9RpsRegistry $target.path $target.name $State
+        }
+        if ((Get-TaC9DesktopViewState).Hidden -ne $hidden) { throw 'Explorer did not apply the requested desktop icon visibility.' }
+        return
+    }
+
+    $wanted=if ($State.Exists -and $State.Kind -eq 'DWord' -and $State.Value -in 0,1) { $State.Value -eq 0 } else { $OriginalIcon }
+    # A fresh instance of the live view is checked after its asynchronous refresh.
+    [void][TaC9.PreferenceShell]::DesktopView($null,$true,$false)
+    $previousMatch=$false
+    for ($attempt=0; $attempt -lt 20; $attempt++) {
+        Start-Sleep -Milliseconds 100
+        $view=Get-TaC9DesktopViewState -ReadItems
+        if ($view.Hidden) { return }
+        $choiceMatches=$null -eq $wanted -or $view.Icons.Contains($target.name) -eq $wanted
+        if ($choiceMatches -and $previousMatch) { return }
+        $previousMatch=$choiceMatches
+    }
+    throw ('Explorer did not confirm the requested change to '+$Definition.name+'.')
+}
+
 function Invoke-TaC9PreferenceShellRefresh {
-    param([string]$Id,$State,$OriginalFlag)
+    param([string]$Id,$State,$OriginalFlag,$Definition,$OriginalIcon)
     $kind = Get-TaC9PreferenceShellRefreshKind $Id
     if (!$kind) { return }
+    if ($kind -eq 'desktop') {
+        if (!$Definition -or $Definition.id -cne $Id) { throw 'The selected desktop preference is unavailable.' }
+        Sync-TaC9DesktopPreference $Definition $State $OriginalFlag $OriginalIcon
+        return
+    }
     try {
         Initialize-TaC9PreferenceShellRefresh
         $confirmed = $true
@@ -192,14 +332,14 @@ function Invoke-TaC9PreferenceShellRefresh {
         $wantedFlag = $null
         if ($flag) {
             $explicit = $State.Exists -and $State.Kind -eq 'DWord' -and $State.Value -in $flag.enabled,$flag.disabled
-            if ($explicit) { $wantedFlag = $State.Value -eq $flag.enabled }
-            elseif ($OriginalFlag -is [bool]) { $wantedFlag = $OriginalFlag }
+            if ($OriginalFlag -is [bool]) { $wantedFlag = $OriginalFlag }
+            elseif ($explicit) { $wantedFlag = $State.Value -eq $flag.enabled }
             elseif (!$State.Exists) { $wantedFlag = $flag.default } # Legacy receipt without a session snapshot.
             if ($null -ne $wantedFlag) {
                 try {
                     $confirmed = [TaC9.PreferenceShell]::SetFlag($flag.mask,$flag.first,$flag.last,$wantedFlag)
                 } finally {
-                    if (!$explicit) {
+                    if (!$explicit -or $wantedFlag -ne ($State.Value -eq $flag.enabled)) {
                         # The native setter can recreate a concrete DWORD. Restore the precise
                         # previous registry representation while retaining its live shell bit.
                         $path = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
@@ -227,7 +367,6 @@ function Invoke-TaC9PreferenceShellRefresh {
     } catch { }
     switch ($kind) {
         'theme'   { return 'If an open app still shows the previous theme, reopen that app.' }
-        'desktop' { return 'If the desktop still shows the previous icons, refresh the desktop.' }
         'folders' { return 'If an open folder still shows the previous setting, refresh or reopen that folder.' }
         'clipboard' { return 'Windows saved this choice. Check System > Clipboard to confirm whether clipboard history is available for this account.' }
         default   { return 'Windows saved this choice, but the shell did not confirm the refresh. Check the setting in Windows.' }

@@ -2,8 +2,8 @@
 param([switch]$SkipStage, [switch]$SkipPackaging, [switch]$LocalTest, [ValidatePattern('^[a-z0-9-]*$')][string]$LocalTestLabel='')
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2.0
-$Version = '13.0.30.0'
-$ReleaseVersion = '13.0.30.0'
+$Version = '13.0.30.1'
+$ReleaseVersion = '13.0.30.1'
 $ProjectRoot = $PSScriptRoot
 $WorkspaceRoot = [IO.Path]::GetFullPath((Join-Path $ProjectRoot '..\..'))
 $WorkRoot = Join-Path $ProjectRoot 'build\v3'

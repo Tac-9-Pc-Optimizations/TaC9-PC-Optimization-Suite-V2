@@ -39,6 +39,7 @@ function Add-TaC9RpsReferencePreferences {
                 Choice=$def.recommendedChoice; Targets=$original; OriginalKeys=$keyState
             }
             if ($def.id -eq 'num-lock') { $operation | Add-Member -NotePropertyName originalNumLock -NotePropertyValue (Get-TaC9PreferenceNumLock) }
+            if ($def.id -eq 'notifications') { $operation | Add-Member -NotePropertyName originalNotificationPermission -NotePropertyValue (Get-TaC9PreferenceNotifications) }
             $Operations.Add($operation)
         } catch { $Warnings.Add(('Windows Settings - '+$def.name+': '+$_.Exception.Message)) }
     }
@@ -62,6 +63,7 @@ function Assert-TaC9RpsReferencePreference {
     }
     if ($Definition.id -eq 'classic-menu' -and ($Operation.OriginalKeys.clsid -isnot [bool] -or $Operation.OriginalKeys.inproc -isnot [bool])) { throw 'Missing original context-menu keys.' }
     if ($Operation.PSObject.Properties['originalNumLock'] -and ($Definition.id -ne 'num-lock' -or $Operation.originalNumLock -isnot [bool])) {throw 'Invalid original Num Lock state.'}
+    if ($Operation.PSObject.Properties['originalNotificationPermission'] -and ($Definition.id -ne 'notifications' -or $Operation.originalNotificationPermission -isnot [bool])) {throw 'Invalid original notification permission.'}
 }
 
 function Set-TaC9RpsReferencePreference {
@@ -76,6 +78,17 @@ function Set-TaC9RpsReferencePreference {
         else { Get-TaC9PreferenceDesired $def $def.targets[$i] $Operation.Choice $live[$i].original }
     })
     $changed=$false
+    $verifyNotifications=$def.id -eq 'notifications' -and $null -ne $Operation.PSObject.Properties['originalNotificationPermission']
+    if ($verifyNotifications) {
+        $wanted=if ($Restore) {$Operation.originalNotificationPermission} else {$Operation.Choice -ceq 'on'}
+        if ((Get-TaC9PreferenceNotifications) -ne $wanted) {
+            Set-TaC9PreferenceNotifications -Enabled $wanted
+            $live=@(Get-TaC9RpsTweakLiveTargets $def)
+            $changed=$true
+        }
+    } elseif ($def.id -eq 'notifications' -and !$Restore) {
+        throw 'Refresh the Personal Settings plan to capture the original notification permission.'
+    }
     for ($i=0;$i -lt $def.targets.Count;$i++) {
         if (Test-TaC9RpsTweakStateEqual $live[$i].original $desired[$i]) { continue }
         $target=$def.targets[$i]
@@ -88,5 +101,6 @@ function Set-TaC9RpsReferencePreference {
         $sessionTarget=if ($Restore) {$Operation.originalNumLock} else {$Operation.Choice -ceq 'on'}
         Set-TaC9PreferenceNumLock $sessionTarget
     }
+    if ($verifyNotifications -and (Get-TaC9PreferenceNotifications) -ne $wanted) {throw 'Windows did not confirm the requested notification permission. Check Settings > System > Notifications.'}
     [pscustomobject]@{Verified=$true;State='OK';RestartRequired=($changed -and $def.effect -eq 'Restart Windows to apply this setting.')}
 }

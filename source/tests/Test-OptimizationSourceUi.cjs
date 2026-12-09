@@ -62,6 +62,26 @@ function checkCatalog() {
   assert.deepEqual(groupKeys('services'), [...serviceKeys].sort());
   assert.deepEqual(groupKeys('registry'), inventory.advancedControls.map(row => 'registry:' + row.id).sort());
   assert.equal(groupKeys('windows-preferences').length, 47);
+  const desktopChoices = catalog.topics['preference:desktop-icons'];
+  for (const choice of desktopChoices.filter(section => /DesktopView/.test(section.text))) {
+    assert.match(choice.text, /::DesktopView\(\$hidden,/);
+    assert.match(choice.text, /Get-TaC9DesktopViewState/);
+  }
+  assert.ok(desktopChoices.some(section => /\$hidden = \$true/i.test(section.text)));
+  assert.ok(desktopChoices.some(section => /\$hidden = \$false/i.test(section.text)));
+  const notifications = catalog.topics['preference:notifications'];
+  for (const expected of ['true', 'false']) {
+    assert.ok(notifications.some(section => section.text.includes('Set-TaC9PreferenceNotifications -Enabled $' + expected)
+      && section.text.includes('ToastEnabled')));
+  }
+  assert.ok(notifications.some(section => section.text.includes('SystemSettings_Notifications_ShowAppNotifications_ToggleSwitch')
+    && section.text.includes('$toggle.Toggle()') && section.text.includes('::CreateToastNotifier(')));
+  for (const id of ['this-pc', 'recycle-bin', 'user-files', 'network', 'control-panel']) {
+    const choices = catalog.topics['preference:' + id];
+    assert.ok(choices.some(section => /::DesktopView\(\$null,\$true,\$false\)/.test(section.text)
+      && /Get-TaC9DesktopViewState -ReadItems/.test(section.text)),
+      'Missing live Explorer namespace refresh for ' + id);
+  }
   for (const [key, children] of Object.entries(catalog.groups)) {
     assert.equal(new Set(children.map(child => child.key)).size, children.length);
     for (const child of children) assert.ok(child.label && catalog.topics[child.key]?.length, 'Invalid group child: ' + child.key);
