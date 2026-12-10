@@ -141,7 +141,7 @@ namespace TaC9.PremiumSuite
                   if(video)video.addEventListener('playing',()=>setTimeout(()=>video.pause(),450));
                 });");
             await browser.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(@"(() => {
-              const audit=window.tac9V3Audit={frames:0,invalid:0,assembly:false,outro:false,waitingMotionFrames:0,idleCycles:0,fastBeforeReady:0,errors:[]};
+              const audit=window.tac9V3Audit={frames:0,invalid:0,assembly:false,outro:false,waitingMotionFrames:0,idleCycles:0,fastBeforeReady:0,glassHitTest:null,errors:[]};
               let previousIdleTime=-1;
               addEventListener('error',e=>audit.errors.push(e.message||'Asset failed: '+(e.target.src||e.target.href||'')),true);
               addEventListener('unhandledrejection',e=>audit.errors.push(String(e.reason)));
@@ -156,6 +156,23 @@ namespace TaC9.PremiumSuite
                   if(reveal==='charging' || reveal==='expanding') audit.outro=true;
                   const state=canvas.contentWindow?.TaC9HoneySplash?.state;
                   if(state&&state.time>3.65&&!window.TaC9Splash.state.runtimeReady)audit.fastBeforeReady++;
+                  if(!audit.glassHitTest && state?.time>=8.1 && window.TaC9Splash.state.handoff!==null){
+                    const home=document.querySelector('.nav-button[data-view=home]');
+                    const bounds=home?.getBoundingClientRect();
+                    const hit=bounds&&document.elementFromPoint(bounds.x+bounds.width/2,bounds.y+bounds.height/2);
+                    const glass=canvas.contentDocument.getElementById('glassHoney');
+                    let coveredPixels=0;
+                    if(glass?.width && glass.height){
+                      const probe=document.createElement('canvas');probe.width=48;probe.height=27;
+                      const context=probe.getContext('2d');
+                      context.drawImage(glass,0,0,48,27);
+                      const pixels=context.getImageData(0,0,48,27).data;
+                      for(let i=3;i<pixels.length;i+=4)if(pixels[i]>12)coveredPixels++;
+                    }
+                    audit.glassHitTest={mediaTime:state.time,homeReached:!!hit&&home.contains(hit),
+                      workspaceInteractive:document.querySelector('.app')?.inert===false,
+                      visibleHoneySamples:coveredPixels,glassPresent:coveredPixels>0&&canvas.contentWindow.getComputedStyle(glass).display!=='none'};
+                  }
                   if(state?.waitingForHost){
                     if(!state.activePaused&&state.idleTime!==previousIdleTime)audit.waitingMotionFrames++;
                     previousIdleTime=state.idleTime;audit.idleCycles=Math.max(audit.idleCycles,state.idleCycles);
@@ -218,6 +235,12 @@ namespace TaC9.PremiumSuite
                 await CaptureV3Async(directory, "honey-crossfade-start.png");
                 await Task.Delay(200);
                 await CaptureV3Async(directory, "honey-crossfade-middle.png");
+                if (!arguments.Contains("--honey-stall-smoke") && !arguments.Contains("--simple-splash"))
+                {
+                    await WaitV3Async("Boolean(window.tac9V3Audit?.glassHitTest)", 5000);
+                    if (await browser.CoreWebView2.ExecuteScriptAsync("(()=>{const hit=window.tac9V3Audit.glassHitTest;return hit.homeReached&&hit.workspaceInteractive&&hit.glassPresent})()") != "true")
+                        throw new Exception("The live Home control could not receive pointer input through the honey glass.");
+                }
                 await WaitV3Async("!document.querySelector('#bootSplash')", 40000);
                 if ((arguments.Contains("--honey-stall-smoke") || arguments.Contains("--simple-splash")) &&
                     await browser.CoreWebView2.ExecuteScriptAsync("window.TaC9Splash.state.failed") != "true")

@@ -1,8 +1,8 @@
 {
-  "version": "13.0.30.1",
-  "packagedBuildId": "dbd60d83-952d-4db2-966f-69660c3d9ba3",
+  "version": "13.0.30.2",
+  "packagedBuildId": "099a485d-204f-4517-9f80-81285f7230a9",
   "buildKind": "public release",
-  "sourceEntries": 487,
+  "sourceEntries": 512,
   "files": [
     {
       "file": "engines/embedded-windows/00_APPLY_ALL_IN_ORDER.ps1",
@@ -423,9 +423,9 @@
     {
       "file": "engines/TaC9 V3 Windows.ps1",
       "input": "suite/build/v3/prepared/TaC9 V3 Windows.ps1",
-      "originalSha256": "cdc7e34935f8223608ea54ba54c10909b6d4e8a8a61fb7585dc562453c46d120",
-      "sha256": "658f96b0129e38190fb447f48b11c582c3b27fc902ad14d57f41d6b9fbc239f8",
-      "bytes": 1128527,
+      "originalSha256": "2f43ffec0616e0c5aea17f7f07e3f69e69ce42d5274ace95405efe0eebc5c0e7",
+      "sha256": "323e7109ad30636ce6f3af818bc9e4dd3e7f8a9b89b7e96d07d3235aa4f08a0f",
+      "bytes": 1128707,
       "transformation": "reads the expanded and sanitized Windows sources and service catalog"
     },
     {
@@ -869,8 +869,8 @@
     {
       "file": "engines/TaC9 V3 Gateway.ps1",
       "input": "suite/build/v3/prepared/TaC9 V3 Gateway.ps1",
-      "originalSha256": "bee5f7e26d06943321fa98594fd615ebf2b6b3a3212da46181d53124327f6466",
-      "sha256": "ec7e5f9b77a366c4c7f5d36a1cc8a2c226b1f162602c79623e819c2204aa9c32",
+      "originalSha256": "0b9ba8bf61a516b9ddb5d07e78553885a136be299fa281f689881fbe63ac1837",
+      "sha256": "07310b3494755aa4e8da7d0dd9f1798731804b3a6d87f1f3223159810a38bad3",
       "bytes": 193446,
       "transformation": "public source redactions"
     },
@@ -948,8 +948,8 @@
     {
       "file": "launcher/ProtectedLauncher-V3.template.cs",
       "input": "suite/build/v3/prepared/ProtectedLauncher-V3.cs",
-      "originalSha256": "a70d1d9ce92b3b0f1e7dc669f2a385e00f70679d9e3de515a50869c3e0c41115",
-      "sha256": "471f1c7a5849775e020e7538377479543ab4b9da361eae827734b88154d16a85",
+      "originalSha256": "c0d0c1f035a4ca0e164ddd546719cf8e2b3e5e2ffb5a6021b19a4bb12de33b2a",
+      "sha256": "9600f73a7395e7ab011c584186f55bb922bd32ac51abe94cc3311d2057e0cf7c",
       "bytes": 43085,
       "transformation": "per-build accessor identifiers replaced by the original generation placeholders"
     },
@@ -1003,32 +1003,39 @@
       "bytes": 36372
     },
     {
+      "file": "src/honey-desktop-emblem/build-icons.py",
+      "input": "suite/src/honey-desktop-emblem/build-icons.py",
+      "originalSha256": "ff8bfbd69348ea06bb4aa1e7648074b20c8010d47773d89d89ec090faac4a159",
+      "sha256": "ff8bfbd69348ea06bb4aa1e7648074b20c8010d47773d89d89ec090faac4a159",
+      "bytes": 5447
+    },
+    {
       "file": "src/honey-startup.css",
       "input": "suite/src/honey-startup.css",
-      "originalSha256": "388a9479cbb479dcbd57f9e07dee7171aff3d0c6327be331161911dc562c1a4d",
-      "sha256": "388a9479cbb479dcbd57f9e07dee7171aff3d0c6327be331161911dc562c1a4d",
-      "bytes": 3043
+      "originalSha256": "2b89bde379cf7e8a46162ee0f972a264ccb6146f9b289daea2844f5d6a1f641a",
+      "sha256": "2b89bde379cf7e8a46162ee0f972a264ccb6146f9b289daea2844f5d6a1f641a",
+      "bytes": 5526
     },
     {
       "file": "src/honey-startup.js",
       "input": "suite/src/honey-startup.js",
-      "originalSha256": "8ec292b2e5ca9131aa87e18f492be4f35c6e282a64a7ec6b37018e925535a904",
-      "sha256": "8ec292b2e5ca9131aa87e18f492be4f35c6e282a64a7ec6b37018e925535a904",
-      "bytes": 5264
+      "originalSha256": "587af6856b8a1cebb06c7112702af5dd31864f17b9eb8492cdbc5f2b906ba3fe",
+      "sha256": "587af6856b8a1cebb06c7112702af5dd31864f17b9eb8492cdbc5f2b906ba3fe",
+      "bytes": 5417
     },
     {
       "file": "src/honey-video/index.html",
       "input": "suite/src/honey-video/index.html",
-      "originalSha256": "8e77d0034f4fa59bec323e876b7b139a903ed38dd1a1dd1bc3d37cb7984ce08f",
-      "sha256": "8e77d0034f4fa59bec323e876b7b139a903ed38dd1a1dd1bc3d37cb7984ce08f",
-      "bytes": 884
+      "originalSha256": "a08689ea82942380d18c32a6a64e8d1b5eb0db79651343f38df6ad49cd303a9a",
+      "sha256": "a08689ea82942380d18c32a6a64e8d1b5eb0db79651343f38df6ad49cd303a9a",
+      "bytes": 1126
     },
     {
       "file": "src/honey-video/player.js",
       "input": "suite/src/honey-video/player.js",
-      "originalSha256": "ea1ac903706f3d6a8f621b3fa29e77ccdcda61df430aa0b0f12db72402ef1eb0",
-      "sha256": "ea1ac903706f3d6a8f621b3fa29e77ccdcda61df430aa0b0f12db72402ef1eb0",
-      "bytes": 10047
+      "originalSha256": "70768095b424c69b557c2b67b8ef21edbcfa07581f22757e748df3c822ed8486",
+      "sha256": "70768095b424c69b557c2b67b8ef21edbcfa07581f22757e748df3c822ed8486",
+      "bytes": 11318
     },
     {
       "file": "src/PremiumAppUpdater.ps1",
@@ -1061,8 +1068,8 @@
     {
       "file": "src/PremiumAssemblyInfo.cs",
       "input": "suite/src/PremiumAssemblyInfo.cs",
-      "originalSha256": "67452ead89d363162220fff349a9a6d641dfa3876a9e2f53ae911260b8024bf4",
-      "sha256": "67452ead89d363162220fff349a9a6d641dfa3876a9e2f53ae911260b8024bf4",
+      "originalSha256": "0d5679a4c59e76c86f5cdf231e1e590e5a38eb05e37fba1d141e70a529dddd9a",
+      "sha256": "0d5679a4c59e76c86f5cdf231e1e590e5a38eb05e37fba1d141e70a529dddd9a",
       "bytes": 621
     },
     {
@@ -1439,9 +1446,9 @@
     {
       "file": "src/PremiumPersonalSettingsV2.ps1",
       "input": "suite/src/PremiumPersonalSettingsV2.ps1",
-      "originalSha256": "6215087a024b649630db309ba69c40a2b16773b3654b1821722138f7d28fb337",
-      "sha256": "6215087a024b649630db309ba69c40a2b16773b3654b1821722138f7d28fb337",
-      "bytes": 120265
+      "originalSha256": "05d53446f93e9ad37879d23c42f69ac8f170aa11354c7bd6678dd5c06e53cf9c",
+      "sha256": "05d53446f93e9ad37879d23c42f69ac8f170aa11354c7bd6678dd5c06e53cf9c",
+      "bytes": 120445
     },
     {
       "file": "src/PremiumPreferenceShellRefresh.ps1",
@@ -1467,8 +1474,8 @@
     {
       "file": "src/PremiumShell.cs",
       "input": "suite/src/PremiumShell.cs",
-      "originalSha256": "90c4099b036d4f405566d51576459157ba93c931bca9159541b3b89e2a80d467",
-      "sha256": "90c4099b036d4f405566d51576459157ba93c931bca9159541b3b89e2a80d467",
+      "originalSha256": "c72c9ef6ee2d4c8016115a2ba006e755ab1be0b0c4eede8d66c6a0357cf48f48",
+      "sha256": "c72c9ef6ee2d4c8016115a2ba006e755ab1be0b0c4eede8d66c6a0357cf48f48",
       "bytes": 166691
     },
     {
@@ -1495,9 +1502,9 @@
     {
       "file": "src/PremiumV3Startup.cs",
       "input": "suite/src/PremiumV3Startup.cs",
-      "originalSha256": "2afa3dd232f93480e4607805313d8f42f4355b226a4b246458b069f1ed2a8fac",
-      "sha256": "2afa3dd232f93480e4607805313d8f42f4355b226a4b246458b069f1ed2a8fac",
-      "bytes": 93883
+      "originalSha256": "76f4eabef7a36b9a6573ccb1feb8e669eba7a568bcc849c32f33cb14d795b31f",
+      "sha256": "76f4eabef7a36b9a6573ccb1feb8e669eba7a568bcc849c32f33cb14d795b31f",
+      "bytes": 95773
     },
     {
       "file": "src/PremiumValorantChecker.ps1",
@@ -1712,9 +1719,9 @@
     {
       "file": "build-tools/build-v3.ps1",
       "input": "suite/build-v3.ps1",
-      "originalSha256": "db7bea35f798d9e047bb0fe9906101380d8a1196d84fce4b4e5184f75d6a2c73",
-      "sha256": "db7bea35f798d9e047bb0fe9906101380d8a1196d84fce4b4e5184f75d6a2c73",
-      "bytes": 28682
+      "originalSha256": "407243992e49cd5cf06010eb5af543e0b28f8e6864e00f70ca78ae48d8cf8ab5",
+      "sha256": "407243992e49cd5cf06010eb5af543e0b28f8e6864e00f70ca78ae48d8cf8ab5",
+      "bytes": 29014
     },
     {
       "file": "build-tools/build-premium-release.ps1",
@@ -1796,16 +1803,16 @@
     {
       "file": "build-tools/Stage-V3-Honey-Video.cjs",
       "input": "suite/tools/Stage-V3-Honey-Video.cjs",
-      "originalSha256": "410950f7ff0ee7ebe28c6a0ca7731059b7f0dba3d2999c48129b4843fd86e9a2",
-      "sha256": "410950f7ff0ee7ebe28c6a0ca7731059b7f0dba3d2999c48129b4843fd86e9a2",
-      "bytes": 4471
+      "originalSha256": "13a9353b4cacc20af58224e66bf945a653284a04562dc5eb0a2f161063b69dea",
+      "sha256": "13a9353b4cacc20af58224e66bf945a653284a04562dc5eb0a2f161063b69dea",
+      "bytes": 5135
     },
     {
       "file": "build-tools/Stage-V3-Honey.cjs",
       "input": "suite/tools/Stage-V3-Honey.cjs",
-      "originalSha256": "6eddf14282b91ec5941750bfa88ae98f3ef29e758ad68eb1d4a65b8d36db7065",
-      "sha256": "94b6e5a1bc4c03b58ae10209b3537f1ed1d4d6d002565a9705e613ba7ddd07d3",
-      "bytes": 21050,
+      "originalSha256": "bdc1ba5952677e7360b7e3eea53e4cfe20b1a06e69109ba554dc8c3be0e3beb6",
+      "sha256": "06dc2aed83d1e6c857306261a014c02486e216c65a9da888835bd48a8f3f00ee",
+      "bytes": 21764,
       "transformation": "public source redactions"
     },
     {
@@ -1884,6 +1891,14 @@
       "originalSha256": "4684ead79b4165a4c15aa927f9fa5e9f69146c512400e67d7694552fb5151d40",
       "sha256": "4684ead79b4165a4c15aa927f9fa5e9f69146c512400e67d7694552fb5151d40",
       "bytes": 2104
+    },
+    {
+      "file": "build-tools/Export-Honey-Video.cjs",
+      "input": "suite/tools/Export-Honey-Video.cjs",
+      "originalSha256": "a5229ea4b3ba3efeb19037d6e4085b8e59a3c93fb74f67f7c08d4a9391a068d0",
+      "sha256": "fcdfb91221bfeb06848bdfdf4c4a17b626ceff0dcdbb5190b76f44b18943f852",
+      "bytes": 16352,
+      "transformation": "public source redactions"
     },
     {
       "file": "build-tools/Extract-SuiteLanguageCatalog.cjs",
@@ -2042,9 +2057,9 @@
     {
       "file": "ui/assets/optimization-source.json",
       "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/optimization-source.json",
-      "originalSha256": "51bca55f2d48977cbf4d50258453e61257bac1b0c6bfde136c200a434421d203",
-      "sha256": "51bca55f2d48977cbf4d50258453e61257bac1b0c6bfde136c200a434421d203",
-      "bytes": 412708
+      "originalSha256": "1aa6ab466d6f2ca5abd6906bb9af825a285ce6a6c1f913a8c4f68ccc1b7fb19a",
+      "sha256": "1aa6ab466d6f2ca5abd6906bb9af825a285ce6a6c1f913a8c4f68ccc1b7fb19a",
+      "bytes": 391581
     },
     {
       "file": "ui/assets/personal-tweak-languages.js",
@@ -2488,18 +2503,25 @@
       "bytes": 10983
     },
     {
+      "file": "ui/honey-splash/glass-honey.js",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/honey-splash/glass-honey.js",
+      "originalSha256": "97eafe142839f32f754f74dd99cb6db2a996f541bd2b70a054884703ef81315e",
+      "sha256": "97eafe142839f32f754f74dd99cb6db2a996f541bd2b70a054884703ef81315e",
+      "bytes": 8930
+    },
+    {
       "file": "ui/honey-splash/index.html",
       "input": "suite/build/v3/payload/TaC9/PremiumUI/honey-splash/index.html",
-      "originalSha256": "8e77d0034f4fa59bec323e876b7b139a903ed38dd1a1dd1bc3d37cb7984ce08f",
-      "sha256": "8e77d0034f4fa59bec323e876b7b139a903ed38dd1a1dd1bc3d37cb7984ce08f",
-      "bytes": 884
+      "originalSha256": "a08689ea82942380d18c32a6a64e8d1b5eb0db79651343f38df6ad49cd303a9a",
+      "sha256": "a08689ea82942380d18c32a6a64e8d1b5eb0db79651343f38df6ad49cd303a9a",
+      "bytes": 1126
     },
     {
       "file": "ui/honey-splash/player.js",
       "input": "suite/build/v3/payload/TaC9/PremiumUI/honey-splash/player.js",
-      "originalSha256": "ea1ac903706f3d6a8f621b3fa29e77ccdcda61df430aa0b0f12db72402ef1eb0",
-      "sha256": "ea1ac903706f3d6a8f621b3fa29e77ccdcda61df430aa0b0f12db72402ef1eb0",
-      "bytes": 10047
+      "originalSha256": "70768095b424c69b557c2b67b8ef21edbcfa07581f22757e748df3c822ed8486",
+      "sha256": "70768095b424c69b557c2b67b8ef21edbcfa07581f22757e748df3c822ed8486",
+      "bytes": 11318
     },
     {
       "file": "ui/honey-splash/timing.js",
@@ -2511,23 +2533,23 @@
     {
       "file": "ui/honey-startup.css",
       "input": "suite/build/v3/payload/TaC9/PremiumUI/honey-startup.css",
-      "originalSha256": "388a9479cbb479dcbd57f9e07dee7171aff3d0c6327be331161911dc562c1a4d",
-      "sha256": "388a9479cbb479dcbd57f9e07dee7171aff3d0c6327be331161911dc562c1a4d",
-      "bytes": 3043
+      "originalSha256": "2b89bde379cf7e8a46162ee0f972a264ccb6146f9b289daea2844f5d6a1f641a",
+      "sha256": "2b89bde379cf7e8a46162ee0f972a264ccb6146f9b289daea2844f5d6a1f641a",
+      "bytes": 5526
     },
     {
       "file": "ui/index.html",
       "input": "suite/build/v3/payload/TaC9/PremiumUI/index.html",
-      "originalSha256": "6833e2a2dabe5016a27864a102454031e7c9229cd7ecfef7259e6a10969be96b",
-      "sha256": "6833e2a2dabe5016a27864a102454031e7c9229cd7ecfef7259e6a10969be96b",
-      "bytes": 341689
+      "originalSha256": "9f17ef909e129eb094016ac760f171c3fb5778ea42539d1d22b7d6c117038b70",
+      "sha256": "9f17ef909e129eb094016ac760f171c3fb5778ea42539d1d22b7d6c117038b70",
+      "bytes": 433343
     },
     {
       "file": "ui/splash-startup.js",
       "input": "suite/build/v3/payload/TaC9/PremiumUI/splash-startup.js",
-      "originalSha256": "8ec292b2e5ca9131aa87e18f492be4f35c6e282a64a7ec6b37018e925535a904",
-      "sha256": "8ec292b2e5ca9131aa87e18f492be4f35c6e282a64a7ec6b37018e925535a904",
-      "bytes": 5264
+      "originalSha256": "587af6856b8a1cebb06c7112702af5dd31864f17b9eb8492cdbc5f2b906ba3fe",
+      "sha256": "587af6856b8a1cebb06c7112702af5dd31864f17b9eb8492cdbc5f2b906ba3fe",
+      "bytes": 5417
     },
     {
       "file": "ui/suite-readability.css",
@@ -2684,32 +2706,53 @@
       "bytes": 13609
     },
     {
+      "file": "ui-authoring/honey/cavity-surface.js",
+      "input": "workspace/design-mockups/tac9-honey-globe-splash/cavity-surface.js",
+      "originalSha256": "e262fc275f54dcf473a69041ccb826d5d88477626bf1d77aa5d7b7ea957d86a3",
+      "sha256": "e262fc275f54dcf473a69041ccb826d5d88477626bf1d77aa5d7b7ea957d86a3",
+      "bytes": 2304
+    },
+    {
       "file": "ui-authoring/honey/channel-honey.js",
       "input": "workspace/design-mockups/tac9-honey-globe-splash/channel-honey.js",
-      "originalSha256": "c7166b6483ef2877915474a00bae74724860b84aefd636327a8fb06faaad461d",
-      "sha256": "c7166b6483ef2877915474a00bae74724860b84aefd636327a8fb06faaad461d",
-      "bytes": 5690
+      "originalSha256": "295e89f274979a262f0a87549fe9d59ea6a7b8fb5857cd17a5a0af7e8afecfb1",
+      "sha256": "295e89f274979a262f0a87549fe9d59ea6a7b8fb5857cd17a5a0af7e8afecfb1",
+      "bytes": 4424
+    },
+    {
+      "file": "ui-authoring/honey/glass-honey.js",
+      "input": "workspace/design-mockups/tac9-honey-globe-splash/glass-honey.js",
+      "originalSha256": "97eafe142839f32f754f74dd99cb6db2a996f541bd2b70a054884703ef81315e",
+      "sha256": "97eafe142839f32f754f74dd99cb6db2a996f541bd2b70a054884703ef81315e",
+      "bytes": 8930
     },
     {
       "file": "ui-authoring/honey/globe-honey.js",
       "input": "workspace/design-mockups/tac9-honey-globe-splash/globe-honey.js",
-      "originalSha256": "8f226880524180932d32f1b90263e6ca558f6028ccc37994e5113e6b017d5af7",
-      "sha256": "8f226880524180932d32f1b90263e6ca558f6028ccc37994e5113e6b017d5af7",
-      "bytes": 4936
+      "originalSha256": "5c2cf23747b926e2a0d7a22ee60e2c6f00f3df59a7d9fe39a0bf73732dcc691a",
+      "sha256": "5c2cf23747b926e2a0d7a22ee60e2c6f00f3df59a7d9fe39a0bf73732dcc691a",
+      "bytes": 11419
     },
     {
       "file": "ui-authoring/honey/honey-liquid.js",
       "input": "workspace/design-mockups/tac9-honey-globe-splash/honey-liquid.js",
-      "originalSha256": "cf35b57dfbf4cdf520c282e81758e0942bfe69fcd9ed473244843943dc0013e2",
-      "sha256": "cf35b57dfbf4cdf520c282e81758e0942bfe69fcd9ed473244843943dc0013e2",
-      "bytes": 12519
+      "originalSha256": "68cefdbc4e5643693713561ca9bfa1f1b2337e319fe9235cde45eaed3cb8443e",
+      "sha256": "68cefdbc4e5643693713561ca9bfa1f1b2337e319fe9235cde45eaed3cb8443e",
+      "bytes": 9631
     },
     {
       "file": "ui-authoring/honey/index.html",
       "input": "workspace/design-mockups/tac9-honey-globe-splash/index.html",
-      "originalSha256": "17e88be3a3a8f499693360f997fa509bca0c8f67a180ce626d623536a73eba3d",
-      "sha256": "17e88be3a3a8f499693360f997fa509bca0c8f67a180ce626d623536a73eba3d",
-      "bytes": 1392
+      "originalSha256": "69328cccee2ccca61862f1dec9772ee84d11b6e80713e7a8578fc5f3b901ee06",
+      "sha256": "69328cccee2ccca61862f1dec9772ee84d11b6e80713e7a8578fc5f3b901ee06",
+      "bytes": 1387
+    },
+    {
+      "file": "ui-authoring/honey/pendant-forms.js",
+      "input": "workspace/design-mockups/tac9-honey-globe-splash/pendant-forms.js",
+      "originalSha256": "5f0d421cdade9b7984c2fe0a67a37f538975642f6ad22e315bffbd1e6e1f50f5",
+      "sha256": "5f0d421cdade9b7984c2fe0a67a37f538975642f6ad22e315bffbd1e6e1f50f5",
+      "bytes": 20232
     },
     {
       "file": "ui-authoring/honey/source-masks.js",
@@ -2728,9 +2771,9 @@
     {
       "file": "ui-authoring/honey/splash.js",
       "input": "workspace/design-mockups/tac9-honey-globe-splash/splash.js",
-      "originalSha256": "547d46082826bf8b8f013b065e158830b1ceb0ff62f195cb028903ebbe437cae",
-      "sha256": "547d46082826bf8b8f013b065e158830b1ceb0ff62f195cb028903ebbe437cae",
-      "bytes": 22657
+      "originalSha256": "ddfb62bdd20ef2929f43962f3979b88af681ef7c2d8e3cd30a38312847770dd1",
+      "sha256": "ddfb62bdd20ef2929f43962f3979b88af681ef7c2d8e3cd30a38312847770dd1",
+      "bytes": 26122
     },
     {
       "file": "ui-authoring/honey/timing.js",
@@ -2742,16 +2785,114 @@
     {
       "file": "ui-authoring/honey/viscous-streams.js",
       "input": "workspace/design-mockups/tac9-honey-globe-splash/viscous-streams.js",
-      "originalSha256": "88eab9311d08cdc3277fea7c45959929f96ef23a1ccfcc2d61480fc8dd1f4eb3",
-      "sha256": "88eab9311d08cdc3277fea7c45959929f96ef23a1ccfcc2d61480fc8dd1f4eb3",
-      "bytes": 7317
+      "originalSha256": "a850f4cc6316bfa35885767f1a23fb47cf81852792ee16fdc91f6456ae5dca1a",
+      "sha256": "a850f4cc6316bfa35885767f1a23fb47cf81852792ee16fdc91f6456ae5dca1a",
+      "bytes": 10962
+    },
+    {
+      "file": "ui-authoring/honey/blender/bake-suite-artwork.py",
+      "input": "workspace/design-mockups/tac9-honey-globe-splash/blender/bake-suite-artwork.py",
+      "originalSha256": "9e3ed9fa79fcba72c8e64eb7635309a87dde966acb4f88405c4a2309c738fbbd",
+      "sha256": "9e3ed9fa79fcba72c8e64eb7635309a87dde966acb4f88405c4a2309c738fbbd",
+      "bytes": 18009
+    },
+    {
+      "file": "ui-authoring/honey/blender/center_wordmark.py",
+      "input": "workspace/design-mockups/tac9-honey-globe-splash/blender/center_wordmark.py",
+      "originalSha256": "6d7f998f4974bd6bca4a9a262f0b39dbb9df7c894b7227531de0b145507bc6e6",
+      "sha256": "6d7f998f4974bd6bca4a9a262f0b39dbb9df7c894b7227531de0b145507bc6e6",
+      "bytes": 6846
+    },
+    {
+      "file": "ui-authoring/honey/blender/original_suite_word.py",
+      "input": "workspace/design-mockups/tac9-honey-globe-splash/blender/original_suite_word.py",
+      "originalSha256": "14cd9b47f98f1e646cc9f7f78088f745ccb736e237d153cccb5a93ddc13c0e46",
+      "sha256": "14cd9b47f98f1e646cc9f7f78088f745ccb736e237d153cccb5a93ddc13c0e46",
+      "bytes": 9096
+    },
+    {
+      "file": "ui-authoring/honey/blender/t_surface.py",
+      "input": "workspace/design-mockups/tac9-honey-globe-splash/blender/t_surface.py",
+      "originalSha256": "877937d120cc7f31bf29a90a8ff24ec682888d67ef88bc24f7cd16a01caa5846",
+      "sha256": "877937d120cc7f31bf29a90a8ff24ec682888d67ef88bc24f7cd16a01caa5846",
+      "bytes": 11989
+    },
+    {
+      "file": "ui-authoring/honey/blender/ie_optics.py",
+      "input": "workspace/design-mockups/tac9-honey-globe-splash/blender/ie_optics.py",
+      "originalSha256": "d0cf006ad60e3398dae100b1ad5f3ab3e0f978aae1d8d6b0460cbc8442bb83a9",
+      "sha256": "d0cf006ad60e3398dae100b1ad5f3ab3e0f978aae1d8d6b0460cbc8442bb83a9",
+      "bytes": 4706
+    },
+    {
+      "file": "ui-authoring/honey/blender/su_optics.py",
+      "input": "workspace/design-mockups/tac9-honey-globe-splash/blender/su_optics.py",
+      "originalSha256": "26cbf4e8d5007c97e279446cde0d72eb24cb882abcd8cac77d0e33e00ef1b0e3",
+      "sha256": "26cbf4e8d5007c97e279446cde0d72eb24cb882abcd8cac77d0e33e00ef1b0e3",
+      "bytes": 5933
+    },
+    {
+      "file": "ui-authoring/honey/blender/letter_joins.py",
+      "input": "workspace/design-mockups/tac9-honey-globe-splash/blender/letter_joins.py",
+      "originalSha256": "35b168c37cecfbae8a5bf4a8a5a4629d0b2d0b3eba916df6feea662ee7f97052",
+      "sha256": "35b168c37cecfbae8a5bf4a8a5a4629d0b2d0b3eba916df6feea662ee7f97052",
+      "bytes": 4413
+    },
+    {
+      "file": "ui-authoring/honey/blender/replace-cap.py",
+      "input": "workspace/design-mockups/tac9-honey-globe-splash/blender/replace-cap.py",
+      "originalSha256": "f84a2842fa2b91832fb6a76cba6b15fa6763a6ad3fdf78964181c38512bbc0c1",
+      "sha256": "f84a2842fa2b91832fb6a76cba6b15fa6763a6ad3fdf78964181c38512bbc0c1",
+      "bytes": 2332
+    },
+    {
+      "file": "ui-authoring/honey/blender/build-studio.py",
+      "input": "workspace/design-mockups/tac9-honey-globe-splash/blender/build-studio.py",
+      "originalSha256": "b06fbce13b901364d0d71f3d9503279da2420fcb7f907cd80c3eb0936752683b",
+      "sha256": "b06fbce13b901364d0d71f3d9503279da2420fcb7f907cd80c3eb0936752683b",
+      "bytes": 22678
+    },
+    {
+      "file": "ui-authoring/honey/blender/original_tip_motion.py",
+      "input": "workspace/design-mockups/tac9-honey-globe-splash/blender/original_tip_motion.py",
+      "originalSha256": "50e43b2576b79a2fd3ede9a9b52e21542e08b2dcb0a023c8421447a33fb4ef21",
+      "sha256": "50e43b2576b79a2fd3ede9a9b52e21542e08b2dcb0a023c8421447a33fb4ef21",
+      "bytes": 5918
+    },
+    {
+      "file": "ui-authoring/honey/blender/verify-master.py",
+      "input": "workspace/design-mockups/tac9-honey-globe-splash/blender/verify-master.py",
+      "originalSha256": "c2b48a8b53c2f509fbaf4ff9a77898caf2617cc69cabfa8effc78e797781989e",
+      "sha256": "c2b48a8b53c2f509fbaf4ff9a77898caf2617cc69cabfa8effc78e797781989e",
+      "bytes": 2378
+    },
+    {
+      "file": "ui-authoring/honey/blender/build-overflow-pendants.py",
+      "input": "workspace/design-mockups/tac9-honey-globe-splash/blender/build-overflow-pendants.py",
+      "originalSha256": "242735281f938e1b720fcd104181e12811ab9c3ba0428504d0bc15e44147ccb1",
+      "sha256": "242735281f938e1b720fcd104181e12811ab9c3ba0428504d0bc15e44147ccb1",
+      "bytes": 10007
+    },
+    {
+      "file": "ui-authoring/honey/bake-reservoirs.py",
+      "input": "workspace/design-mockups/tac9-honey-globe-splash/bake-reservoirs.py",
+      "originalSha256": "41c73aacd71c4bb172adf5a98f832fac41f0eef1f1fd4b0369cd6e22d50a57df",
+      "sha256": "41c73aacd71c4bb172adf5a98f832fac41f0eef1f1fd4b0369cd6e22d50a57df",
+      "bytes": 12936
+    },
+    {
+      "file": "ui-authoring/honey/bake-glass-honey.py",
+      "input": "workspace/design-mockups/tac9-honey-globe-splash/bake-glass-honey.py",
+      "originalSha256": "db169a30dd6564f37e2b0d55ed841e95c5b7489186de80fda413b436c092f75f",
+      "sha256": "db169a30dd6564f37e2b0d55ed841e95c5b7489186de80fda413b436c092f75f",
+      "bytes": 9025
     },
     {
       "file": "ui-authoring/honey/assets/design.json",
       "input": "workspace/design-mockups/tac9-honey-globe-splash/assets/design.json",
-      "originalSha256": "25922675f79014a4dfb727915e681d9f78765047efd764fdcf480be66127c010",
-      "sha256": "25922675f79014a4dfb727915e681d9f78765047efd764fdcf480be66127c010",
-      "bytes": 649
+      "originalSha256": "9d38542a4a516d68eda36f94cb7e47fe36bb9bdf39fb2865fd3a8f9b11c92710",
+      "sha256": "9d38542a4a516d68eda36f94cb7e47fe36bb9bdf39fb2865fd3a8f9b11c92710",
+      "bytes": 641
     },
     {
       "file": "ui-authoring/honey/assets/globe-honey-regions.json",
@@ -2761,11 +2902,18 @@
       "bytes": 28109
     },
     {
+      "file": "ui-authoring/honey/assets/globe-suite-relief.json",
+      "input": "workspace/design-mockups/tac9-honey-globe-splash/assets/globe-suite-relief.json",
+      "originalSha256": "ae70377dfc7a06c5faf941235d36deb353361008114316c320fb219aa67fe793",
+      "sha256": "ae70377dfc7a06c5faf941235d36deb353361008114316c320fb219aa67fe793",
+      "bytes": 67529
+    },
+    {
       "file": "ui-authoring/honey/assets/honey-premium-cells.json",
       "input": "workspace/design-mockups/tac9-honey-globe-splash/assets/honey-premium-cells.json",
-      "originalSha256": "c6645942b7c04a47de2cca47646b9d7e095c1c340a5c88617bd7a461d6b3cc9c",
-      "sha256": "c6645942b7c04a47de2cca47646b9d7e095c1c340a5c88617bd7a461d6b3cc9c",
-      "bytes": 919200
+      "originalSha256": "f41c6aa826c81d50ee90b736a05139b2d65d29f2695cdaaaa481be683c1c5a27",
+      "sha256": "f41c6aa826c81d50ee90b736a05139b2d65d29f2695cdaaaa481be683c1c5a27",
+      "bytes": 2035807
     },
     {
       "file": "ui-authoring/honey/assets/honeycomb-cells.json",
@@ -2784,16 +2932,26 @@
     {
       "file": "src/honey-assets/honey-idle-slow-1440p-video.json",
       "input": "suite/src/honey-assets/honey-idle-slow-1440p-video.json",
-      "originalSha256": "5257c8fb37721cca75316744748c11419f1a765ab772de441feb20ee650a0d37",
-      "sha256": "5257c8fb37721cca75316744748c11419f1a765ab772de441feb20ee650a0d37",
-      "bytes": 1212
+      "originalSha256": "d6b3162cc7168464ad84dfd92eadf3e20dff3df6abac6d6ea29b5c27d0fc84b5",
+      "sha256": "0d1d16d096f76815c9fa7142d4dfeba0139610b5b1605b6c73cc61e1bb2e2074",
+      "bytes": 441,
+      "transformation": "public source redactions"
+    },
+    {
+      "file": "src/honey-assets/honey-idle-slow-2160p-video.json",
+      "input": "suite/src/honey-assets/honey-idle-slow-2160p-video.json",
+      "originalSha256": "cfec41f2e5bcdcf2e7ebaad25bd8266a2b1b9629af97e09e023a299353f7c560",
+      "sha256": "e9bfe683b238b74ccdfbd243b15e53765a753a99bfbd11bba444fed0f15503bd",
+      "bytes": 440,
+      "transformation": "public source redactions"
     },
     {
       "file": "src/honey-assets/honey-idle-slow-video.json",
       "input": "suite/src/honey-assets/honey-idle-slow-video.json",
-      "originalSha256": "a7d52ab4d7c6c47889be39b78bb82190f2d68ad645a12b7a9b8545dd119add09",
-      "sha256": "a7d52ab4d7c6c47889be39b78bb82190f2d68ad645a12b7a9b8545dd119add09",
-      "bytes": 1212
+      "originalSha256": "bf6a9caf8b1e933be37ba6cdb31c71b9bb16a826ad541a8265472a02ce960805",
+      "sha256": "732d49aed6fe5a584afeab31fe04a6c069c082855710a002c431d2b1d3614a5f",
+      "bytes": 441,
+      "transformation": "public source redactions"
     },
     {
       "file": "src/honey-assets/honey-idle-video.json",
@@ -2805,16 +2963,26 @@
     {
       "file": "src/honey-assets/honey-startup-1440p-video.json",
       "input": "suite/src/honey-assets/honey-startup-1440p-video.json",
-      "originalSha256": "386e6ec7f35aaa08950a4a34b4ea991e3801ac82cf76bdae71dcdcbd5d5772f5",
-      "sha256": "386e6ec7f35aaa08950a4a34b4ea991e3801ac82cf76bdae71dcdcbd5d5772f5",
-      "bytes": 1217
+      "originalSha256": "427d1ba9a8904f7470508563fd4bd2bd6b8c7f71bde0c415def49f81e0c148c2",
+      "sha256": "284909b9c800bce2499ca3946494e3fa72ffad336d50b20e72d1f6fae51dc5f7",
+      "bytes": 445,
+      "transformation": "public source redactions"
+    },
+    {
+      "file": "src/honey-assets/honey-startup-2160p-video.json",
+      "input": "suite/src/honey-assets/honey-startup-2160p-video.json",
+      "originalSha256": "843ed308964fed36eb9527131125c45ea80bdf995f7d43ea2ab838558b83afa0",
+      "sha256": "63d435cc530354aa01d6b1aa7850db34fe01eb23d2f0b74a83bf3366d79fca1e",
+      "bytes": 444,
+      "transformation": "public source redactions"
     },
     {
       "file": "src/honey-assets/honey-startup-video.json",
       "input": "suite/src/honey-assets/honey-startup-video.json",
-      "originalSha256": "b32c7dcd04e0587806cb83224851996ecc4a6a593c5f04d69cfc897beb60c206",
-      "sha256": "b32c7dcd04e0587806cb83224851996ecc4a6a593c5f04d69cfc897beb60c206",
-      "bytes": 1217
+      "originalSha256": "9ece70686d915c2cedb76b152b7562cbc691f1c39d197587d5744c42b2b93308",
+      "sha256": "137ca73ffc1905f44ff443f2122063c08c028b20b2f69bc575aca69d862ae73a",
+      "bytes": 445,
+      "transformation": "public source redactions"
     },
     {
       "file": "settings/nvidia/621.24.txt",
@@ -3489,6 +3657,20 @@
       "bytes": 37714
     },
     {
+      "file": "tests/Test-ReviewedPersonalPerformancePreset.ps1",
+      "input": "suite/tests/Test-ReviewedPersonalPerformancePreset.ps1",
+      "originalSha256": "7c3fca30b66c0cc2f342b60fa4aca545cfa650b0345a99c7ffdf058207d4204b",
+      "sha256": "7c3fca30b66c0cc2f342b60fa4aca545cfa650b0345a99c7ffdf058207d4204b",
+      "bytes": 3698
+    },
+    {
+      "file": "tests/Test-ReviewedPersonalSettings.ps1",
+      "input": "suite/tests/Test-ReviewedPersonalSettings.ps1",
+      "originalSha256": "5e79e7a6c4a3d0e659d06f0c82377d4860173db1ed0a00c93d1fddfb83680cb1",
+      "sha256": "5e79e7a6c4a3d0e659d06f0c82377d4860173db1ed0a00c93d1fddfb83680cb1",
+      "bytes": 45913
+    },
+    {
       "file": "tests/Test-WindowsOptimizationControlDispatch.ps1",
       "input": "suite/tests/Test-WindowsOptimizationControlDispatch.ps1",
       "originalSha256": "4f3c4b8718fd932b909895299ec805abc8fa07e238a6a87d53b46728a821d79d",
@@ -3513,16 +3695,16 @@
     {
       "file": "visual-asset-inventory.json",
       "input": "public export index",
-      "originalSha256": "5030d11f9b0aefa4ee8eeea7afeeff06e2dbb84806edc41152fdfd52e4d737e7",
-      "sha256": "5030d11f9b0aefa4ee8eeea7afeeff06e2dbb84806edc41152fdfd52e4d737e7",
-      "bytes": 69874
+      "originalSha256": "2e687ee5207a92be93eb410a6191d44b495a59807c9e695a04fa9ce0d1a52a1a",
+      "sha256": "2e687ee5207a92be93eb410a6191d44b495a59807c9e695a04fa9ce0d1a52a1a",
+      "bytes": 73063
     },
     {
       "file": "redactions.json",
       "input": "public export index",
-      "originalSha256": "2dbdabd469c7e8bb696fa534fde146baf2513bf4e060264ef50e02b7fb515f1b",
-      "sha256": "2dbdabd469c7e8bb696fa534fde146baf2513bf4e060264ef50e02b7fb515f1b",
-      "bytes": 1819
+      "originalSha256": "8a221e23f7bccaaa4d42a1d7880f86502fa56ee531630fb08dc9daa33e1430ff",
+      "sha256": "8a221e23f7bccaaa4d42a1d7880f86502fa56ee531630fb08dc9daa33e1430ff",
+      "bytes": 2844
     }
   ]
 }

@@ -63,5 +63,40 @@
     "file": "build-tools/Stage-V3-Honey.cjs",
     "kind": "developer tooling paths made configurable",
     "count": 3
+  },
+  {
+    "file": "build-tools/Export-Honey-Video.cjs",
+    "kind": "developer tooling paths made configurable",
+    "count": 1
+  },
+  {
+    "file": "src/honey-assets/honey-idle-slow-1440p-video.json",
+    "kind": "render workstation and benchmark fields omitted",
+    "count": 2
+  },
+  {
+    "file": "src/honey-assets/honey-idle-slow-2160p-video.json",
+    "kind": "render workstation and benchmark fields omitted",
+    "count": 2
+  },
+  {
+    "file": "src/honey-assets/honey-idle-slow-video.json",
+    "kind": "render workstation and benchmark fields omitted",
+    "count": 2
+  },
+  {
+    "file": "src/honey-assets/honey-startup-1440p-video.json",
+    "kind": "render workstation and benchmark fields omitted",
+    "count": 2
+  },
+  {
+    "file": "src/honey-assets/honey-startup-2160p-video.json",
+    "kind": "render workstation and benchmark fields omitted",
+    "count": 2
+  },
+  {
+    "file": "src/honey-assets/honey-startup-video.json",
+    "kind": "render workstation and benchmark fields omitted",
+    "count": 2
   }
 ]

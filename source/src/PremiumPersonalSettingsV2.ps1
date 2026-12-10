@@ -10,6 +10,7 @@ function Get-TaC9ReviewedPersonalSettingsPlan {
         @{ Path='HKCU:\Software\Microsoft\GameBar'; Name='AllowAutoGameMode'; Value=1; Kind='DWord'; Label='Game Mode' }
         @{ Path='HKCU:\Software\Microsoft\GameBar'; Name='AutoGameModeEnabled'; Value=1; Kind='DWord'; Label='Game Mode' }
         @{ Path='HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Power'; Name='HiberbootEnabled'; Value=0; Kind='DWord'; Label='Fast Startup off' }
+        @{ Path='HKLM:\SYSTEM\CurrentControlSet\Control\PriorityControl'; Name='Win32PrioritySeparation'; Value=42; Kind='DWord'; Label='Quantum scheduler: 3:1 Fixed Short (42)' }
         @{ Path='HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile'; Name='SystemResponsiveness'; Value=10; Kind='DWord'; Label='System Responsiveness: 10' }
         @{ Path='HKLM:\SYSTEM\CurrentControlSet\Control\GraphicsDrivers'; Name='QueuedPresentLimit'; Value=1; Kind='DWord'; Label='Queued Present Limit: 1' }
         @{ Path='HKLM:\SYSTEM\CurrentControlSet\Services\storport\Parameters'; Name='IoLatencyCap'; Value=0; Kind='DWord'; Label='I/O Latency Cap: 0' }

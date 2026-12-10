@@ -1,16 +1,27 @@
 import {DURATION,storyTime,playbackTime} from './timing.js';
+import {createGlassHoney,GLASS_REVEAL_START} from './glass-honey.js';
 const video=document.getElementById('scene');
 const idle=document.getElementById('idleScene');
+const surface=document.getElementById('movieSurface');
+const glass=createGlassHoney(document.getElementById('glassHoney'));
+let glassAvailable=false, lastGlassTime=-1;
+glass.ready.then(()=>{glassAvailable=true;lastGlassTime=-1;update();}).catch(()=>{
+ video.dataset.glassUnavailable='true';
+});
 const WAIT_TIME=3.5;
 const params=new URLSearchParams(location.search);
 const embedded=params.has('suite');
 const physicalScale=Math.max(1,window.devicePixelRatio||1);
-let highResolution=innerWidth*physicalScale>1920||innerHeight*physicalScale>1080;
+const physicalWidth=innerWidth*physicalScale,physicalHeight=innerHeight*physicalScale;
+let quality=1080;
+if(physicalWidth>1920||physicalHeight>1080)quality=1440;
+if(physicalWidth>2560||physicalHeight>1440)quality=2160;
+const mediaName=(prefix,ext)=>prefix+(quality===1080?'':'-'+quality)+ext;
 let ready=false,announced=false,playing=false,completed=false,failed=false,disposed=false,hostReady=!embedded,waitingForHost=false;
 let handoffRequested=false,revealStarted=false,frames=0,lastTime=0,lastAdvance=performance.now(),idleCycles=0,previousIdle=0,resuming=false,launchMatched=false;
 let recovering=false,fallbackUsed=false,mediaGeneration=0;
 const callbacks=new Map();
-const renderMode=()=>highResolution?'pre-rendered-1440p60':'pre-rendered-1080p60';
+const renderMode=()=>'pre-rendered-'+quality+'p60';
 const activeVideo=()=>waitingForHost&&!resuming?idle:video;
 const notify=command=>{const message={source:'tac9-honey-globe',command};if(embedded)parent.postMessage(message,location.origin);};
 function cancelObservation(){for(const [media,id] of callbacks){media.cancelVideoFrameCallback?.(id);}callbacks.clear();}
@@ -19,15 +30,15 @@ function fail(reason){
 }
 function mediaFailure(reason){
  if(failed||disposed||recovering)return;
- if(highResolution&&!fallbackUsed){recoverAt1080(reason);return;}
+ if(quality>1080){recoverAtLowerQuality(reason);return;}
  fail(reason);
 }
-function loadAt(media,source,time){
+function loadAt(media,source,time,timeout){
  return new Promise((resolve,reject)=>{
   let timer;
   const clean=()=>{clearTimeout(timer);media.removeEventListener('loadeddata',loaded);media.removeEventListener('seeked',seeked);media.removeEventListener('error',error);};
   const done=()=>{clean();resolve();};
-  const error=()=>{clean();reject(new Error('1080p-media-unavailable'));};
+  const error=()=>{clean();reject(new Error('media-unavailable'));};
   const seeked=()=>done();
   const loaded=()=>{
    if(time<=0){done();return;}
@@ -35,20 +46,29 @@ function loadAt(media,source,time){
    media.currentTime=Math.min(time,Math.max(0,(media.duration||DURATION)-.03));
   };
   media.addEventListener('loadeddata',loaded,{once:true});media.addEventListener('error',error,{once:true});
-  timer=setTimeout(()=>{clean();reject(new Error('1080p-recovery-timeout'));},4000);
+  timer=setTimeout(()=>{clean();reject(new Error('media-recovery-timeout'));},timeout);
   media.src=source;media.load();
  });
 }
-async function recoverAt1080(reason){
- if(recovering||fallbackUsed||failed||disposed)return;
- recovering=true;fallbackUsed=true;highResolution=false;mediaGeneration++;
+async function recoverAtLowerQuality(reason){
+ if(recovering||quality===1080||failed||disposed)return;
+ recovering=true;fallbackUsed=true;mediaGeneration++;
  const mainTime=video.currentTime,idleTime=idle.currentTime;
  const mainRate=video.playbackRate,idleRate=idle.playbackRate;
  video.pause();idle.pause();cancelObservation();clearTimeout(loading);
- video.dataset.qualityFallback=reason;video.poster='poster.jpg';video.dataset.renderMode=renderMode();
- // Both movies share exactly the same timeline. Resume at the saved phase; never replay the opening.
+ video.dataset.qualityFallback=reason;
+ // All tiers share a timeline. Preserve the original times across multiple decoder failures.
  try{
-  await Promise.all([loadAt(video,'honey.mp4',mainTime),loadAt(idle,'idle.mp4',idleTime)]);
+  for(;;){
+   quality=quality===2160?1440:1080;
+   video.poster=mediaName('poster','.jpg');video.dataset.renderMode=renderMode();
+   const timeout=quality===1440&&!announced?1400:4000;
+   const loaded=await Promise.allSettled([loadAt(video,mediaName('honey','.mp4'),mainTime,timeout),loadAt(idle,mediaName('idle','.mp4'),idleTime,timeout)]);
+   if(disposed||failed)return;
+   const problem=loaded.find(result=>result.status==='rejected');
+   if(!problem)break;
+   if(quality===1080)throw problem.reason;
+  }
   if(disposed||failed)return;
   video.playbackRate=mainRate;idle.playbackRate=idleRate;resuming=false;
   previousIdle=idle.currentTime;lastTime=-1;lastAdvance=performance.now();recovering=false;
@@ -57,7 +77,12 @@ async function recoverAt1080(reason){
   if(playing)await activeVideo().play();
   if(waitingForHost&&hostReady)desktopReady();
   update();
- }catch(error){recovering=false;fail(error.message||'1080p-recovery-failed');}
+ }catch(error){
+  recovering=false;
+  const reason=error.message||'media-recovery-failed';
+  if(quality>1080&&!failed&&!disposed)await recoverAtLowerQuality(reason);
+  else fail(reason);
+ }
  finally{recovering=false;}
 }
 function complete(){if(completed||failed||disposed)return;completed=true;playing=false;notify('handoff-complete');}
@@ -103,7 +128,15 @@ function update(){
   previousIdle=idle.currentTime;
   if(hostReady&&wrapped)resume();
  }
- if(hostReady&&age>=12.2&&!revealStarted){revealStarted=true;notify('reveal-start');}
+ if(!waitingForHost&&glassAvailable&&video.currentTime!==lastGlassTime){
+  lastGlassTime=video.currentTime;
+  glass.draw(lastGlassTime);
+ }
+ if(hostReady&&video.currentTime>=GLASS_REVEAL_START){
+  if(!revealStarted){revealStarted=true;notify('reveal-start');}
+  const blend=Math.min(1,(video.currentTime-GLASS_REVEAL_START)/.85);
+  surface.style.opacity=String(1-blend*blend*(3-2*blend));
+ }
  if(!waitingForHost&&(video.ended||video.currentTime>=Math.min(video.duration||DURATION,DURATION)-.025))complete();
 }
 function observe(media){
@@ -118,7 +151,7 @@ async function play(){
  const generation=mediaGeneration;
  try{await video.play();}catch(error){if(generation===mediaGeneration)mediaFailure(error.name||'playback-blocked');}
 }
-function stop(){disposed=true;playing=false;mediaGeneration++;clearInterval(watchdog);clearTimeout(loading);cancelObservation();for(const media of [video,idle]){media.pause();media.removeAttribute('src');media.load();}}
+function stop(){disposed=true;playing=false;mediaGeneration++;clearInterval(watchdog);clearTimeout(loading);cancelObservation();glass.dispose();for(const media of [video,idle]){media.pause();media.removeAttribute('src');media.load();}}
 async function present(){
  if(announced||failed||disposed||recovering)return;ready=true;clearTimeout(loading);update();
  const generation=mediaGeneration;
@@ -131,9 +164,9 @@ video.addEventListener('timeupdate',update);
 idle.addEventListener('timeupdate',update);
 video.addEventListener('ended',()=>{if(!recovering){update();complete();}});
 video.addEventListener('error',()=>mediaFailure('media-unavailable'));
-idle.addEventListener('error',()=>{if(highResolution||waitingForHost)mediaFailure('idle-media-unavailable');});
+idle.addEventListener('error',()=>{if(quality>1080||waitingForHost)mediaFailure('idle-media-unavailable');});
 // Leave the 4-second compatibility reload and presentation inside the parent's 10-second startup bound.
-const loading=setTimeout(()=>mediaFailure('media-load-timeout'),5000);
+const loading=setTimeout(()=>mediaFailure('media-load-timeout'),quality===2160?3500:5000);
 const watchdog=setInterval(()=>{
  if(disposed||failed||recovering||document.hidden||!playing)return;
  if(performance.now()-lastAdvance>2500)mediaFailure('media-stalled');
@@ -165,8 +198,8 @@ window.TaC9HoneySplash={
  desktopReady,
  get state(){return {ready,playing,completed,failed,frames,time:video.currentTime,duration:DURATION,storyTime:storyTime(video.currentTime),autoReplay:false,renderMode:renderMode(),recovering,fallbackUsed,hostReady,waitingForHost,idleTime:idle.currentTime,idleCycles,spinMode:waitingForHost?(hostReady?'accelerating':'slow-wait'):hostReady&&video.currentTime>WAIT_TIME?'fast-sequence':'opening',activePaused:activeVideo().paused,errors:[]};}
 };
-video.poster=highResolution?'poster-1440.jpg':'poster.jpg';
-video.src=highResolution?'honey-1440.mp4':'honey.mp4';
-idle.src=highResolution?'idle-1440.mp4':'idle.mp4';
+video.poster=mediaName('poster','.jpg');
+video.src=mediaName('honey','.mp4');
+idle.src=mediaName('idle','.mp4');
 video.load();idle.load();
 if(video.readyState>=2)present();

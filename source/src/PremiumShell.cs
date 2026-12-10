@@ -231,8 +231,8 @@ namespace TaC9.PremiumSuite
 
     internal sealed partial class PremiumShellWindow : Window
     {
-        private const string RuntimeVersion = "13.0.30.1";
-        private const string DisplayVersion = "13.0.30.1";
+        private const string RuntimeVersion = "13.0.30.2";
+        private const string DisplayVersion = "13.0.30.2";
         private const int WmGetMinMaxInfo = 0x0024;
         private const uint MonitorDefaultToNearest = 0x00000002;
         private readonly string[] arguments;

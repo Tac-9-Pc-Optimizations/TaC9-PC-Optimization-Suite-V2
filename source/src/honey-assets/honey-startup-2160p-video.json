@@ -1,0 +1,21 @@
+﻿{
+  "width": 3840,
+  "height": 2160,
+  "fps": 60,
+  "frames": 591,
+  "durationSeconds": 9.85,
+  "renderWidth": 3840,
+  "renderHeight": 2160,
+  "downsampleFilter": "native",
+  "crf": 15,
+  "pixelFormat": "yuv420p",
+  "codec": "H.264",
+  "singlePlayback": true,
+  "seamlessRotationLoop": false,
+  "waitTime": null,
+  "productionCamera": true,
+  "productionReady": true,
+  "fullTimelineFrames": 591,
+  "sourceErrors": [],
+  "bytes": 56278472
+}

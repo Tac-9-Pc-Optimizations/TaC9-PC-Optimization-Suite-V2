@@ -13,7 +13,10 @@
   const send = command => frame.contentWindow?.postMessage({ source: 'tac9-suite-honey-host', command }, location.origin);
 
   function useFallback(reason) {
+    if (finished || failed) return;
     failed = true;
+    // Once the live workspace is visible, a decoder failure should simply clear the glass.
+    if (handoff) { send('dispose'); complete(); return; }
     splash.dataset.tac9Startup = 'fallback';
     splash.dataset.honeyFallback = reason;
     send('dispose');
@@ -58,7 +61,7 @@
     document.body.classList.remove('booting');
     document.body.classList.add('tac9-revealed');
     document.body.dataset.tac9Reveal = 'expanding';
-    fadeFinished = new Promise(resolve => {
+    if (failed) fadeFinished = new Promise(resolve => {
       const end = event => { if (event.target === splash && event.propertyName === 'opacity') { splash.removeEventListener('transitionend', end); resolve(); } };
       splash.addEventListener('transitionend', end);
       setTimeout(() => { splash.removeEventListener('transitionend', end); resolve(); }, 1000);
@@ -93,11 +96,7 @@
     } else {
       send('desktop-ready');
       // A stalled renderer must not keep a prepared native workspace covered forever.
-      const watchdog = setTimeout(() => {
-        failed = true;
-        beginReveal();
-        complete();
-      }, 14500);
+      const watchdog = setTimeout(() => useFallback('handoff-timeout'), 14500);
       await animationFinished;
       clearTimeout(watchdog);
     }

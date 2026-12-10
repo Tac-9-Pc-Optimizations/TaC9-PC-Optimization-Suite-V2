@@ -9,6 +9,7 @@ import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { createHoneyLiquid } from './honey-liquid.js';
 import { DURATION, storyTime, playbackTime } from './timing.js';
 import { CHANNELS, CHANNEL_MASK_GLSL, createChannelDrips } from './channel-honey.js';
+import { createGlassHoney, GLASS_REVEAL_START } from './glass-honey.js';
 import { createGlobeHoney } from './globe-honey.js';
 
 const canvas = document.getElementById('scene');
@@ -23,6 +24,16 @@ const testMode = params.has('test');
 // Customer startup continues to play video without building this WebGL scene.
 const exportMode = testMode && params.get('export') === '1';
 const emblemMode = params.has('emblem');
+let glass = null;
+if (!exportMode && !emblemMode) {
+  const overlay = document.createElement('canvas');
+  overlay.id = 'glassHoney';
+  overlay.setAttribute('aria-hidden', 'true');
+  overlay.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2';
+  canvas.after(overlay);
+  glass = createGlassHoney(overlay);
+  glass.ready.catch(error => console.warn('Honey glass unavailable:', error));
+}
 const smooth = (a, b, x) => THREE.MathUtils.smootherstep(x, a, b);
 const clamp = THREE.MathUtils.clamp;
 const errors = [];
@@ -46,7 +57,7 @@ scene.add(globe, corona, liquid);
 if(testMode)window.__honeyScene={scene,camera,globe,corona,liquid,channels:CHANNELS};
 const energyMaterials = [];
 let backdrop, backdropMaterial;
-let honeyRenderer,channelDrips,globeHoney;
+let honeyRenderer,channelDrips,letterHoney;
 const durations = [];
 
 function notify(command) { window.chrome?.webview?.postMessage({source:'tac9-honey-globe',command}); }
@@ -103,20 +114,42 @@ function buildBackdrop(texture,flowTexture) {
         vec2 direction=normalize(b-a),normal=vec2(-direction.y,direction.x);
         float along=dot(p-a,direction),across=dot(p-a,normal);
         if(along< -110.||along>length(b-a)+110.||abs(across)>halfWidth)return vec4(0.);
-        float wave=along-uTime*16.;
-        float lane=mix(-3.,3.,color)+4.*sin(wave*.013+phase)+2.*sin(wave*.029+phase*3.);
-        float width=halfWidth*3.1+5.*sin(wave*.019+phase);
-        float u=(across-lane)/width+.5+mix(.055,-.028,color);
-        if(u<.02||u>.98)return vec4(0.);
-        float travel=(along-uTime*(23.+color*2.)+phase*137.)/700.;
-        vec4 honey=texture2D(uHoseMap,vec2(color*.5+u*.5,travel));
-        honey.a=smoothstep(.08,.94,honey.a);
-        honey.rgb*=1.+.035*sin(along*.043-uTime*2.3+phase);
-        return honey;
+        float clock=uTime*.78539816;
+        float swell=sin(along*.009-clock+phase);
+        float fold=sin(along*.024-2.*clock+phase*2.+swell*.65);
+        float lane=halfWidth*(.07*swell+.045*fold);
+        float radius=halfWidth*(.52+.14*swell+.07*fold);
+        float crossSection=(across-lane)/radius;
+        float coverage=1.-smoothstep(.94,1.,abs(crossSection));
+        if(coverage<=.001)return vec4(0.);
+        float depth=sqrt(max(0.,1.-crossSection*crossSection));
+        vec3 normal3=normalize(vec3(normal*crossSection+direction*(.08*fold+.055*swell),depth));
+        // The thicker middle absorbs more blue light in amber honey. A low studio
+        // strip and a broad window reflect separately as the surface rolls.
+        float lamp=dot(normal3,normalize(vec3(-.52,-.43,.74)));
+        float strip=exp(-pow((lamp-.962)/.016,2.));
+        float edge=pow(1.-depth,2.1);
+        float t=(along+phase*137.)/236.+swell*.046+fold*.02-.035*sin(clock+phase);
+        float u=clamp(.5+crossSection*.41+fold*.045,.015,.985);
+        vec3 syrup=texture2D(uHoseMap,vec2((color+u)*.5,t)).rgb;
+        vec3 sheen=mix(vec3(1.,.65,.22),vec3(.38,.66,1.),color);
+        vec3 reflected=syrup*(.62+.35*depth)+sheen*(strip*.16+edge*.12);
+        return vec4(reflected,coverage*(.89+.10*depth));
       }
       vec3 channelFlow(vec3 base,vec2 p,vec2 a,vec2 b,float color,float phase,float halfWidth,float amount){
         vec4 honey=flowingHoney(p,a,b,color,phase,halfWidth);
         return mix(base,honey.rgb,honey.a*amount);
+      }
+      vec3 brushedMetal(vec2 uv,vec2 pixel,vec3 base) {
+        vec2 stepUV=.82/uImage;
+        vec3 neighbors=texture2D(uMap,uv+vec2(stepUV.x,0.)).rgb+texture2D(uMap,uv-vec2(stepUV.x,0.)).rgb+
+                       texture2D(uMap,uv+vec2(0.,stepUV.y)).rgb+texture2D(uMap,uv-vec2(0.,stepUV.y)).rgb;
+        vec3 raised=clamp(base-neighbors*.25,vec3(-.035),vec3(.035));
+        float metal=smoothstep(.035,.22,max(base.r,max(base.g,base.b)));
+        // Lock the fine brushed finish to the photographic plate, including on a camera move.
+        vec2 brush=floor(vec2(dot(pixel,vec2(.24,.97))*.23,dot(pixel,vec2(.97,-.24))*2.));
+        float grain=fract(sin(dot(brush,vec2(12.9898,78.233)))*43758.5453)-.5;
+        return max(vec3(0.),base*(1.+grain*metal*.075)+raised*(.26+.30*metal));
       }
       void main(){
         float screenAspect=uScreen.x/uScreen.y;float imageAspect=uImage.x/uImage.y;
@@ -124,9 +157,10 @@ function buildBackdrop(texture,flowTexture) {
         vec2 centered=vUv-.5;vec2 uv=centered*fit+.5;
         vec2 tunnel=centered*(1.-uDive*.16);
         uv=mix(uv,tunnel*fit+.5,uDive*.36);
-        vec3 col=texture2D(uMap,uv).rgb;
         vec2 pixel=vec2(uv.x,1.-uv.y)*uImage;
-        float mask=troughMask(pixel)*(1.-smoothstep(.055,.12,max(col.r,max(col.g,col.b))));
+        vec3 plate=texture2D(uMap,uv).rgb;
+        vec3 col=brushedMetal(uv,pixel,plate);
+        float mask=troughMask(pixel)*(1.-smoothstep(.055,.12,max(plate.r,max(plate.g,plate.b))));
         float amount=uFlowVisible*smoothstep(0.,.8,uTime)*(1.-uGather)*mask;
         if(amount>.001){
           ${CHANNELS.map((c,i)=>`col=channelFlow(col,pixel,uChannelA[${i}],uChannelB[${i}],${c.color.toFixed(1)},${c.phase.toFixed(1)},uChannelWidths[${i}],amount);`).join('\n')}
@@ -153,8 +187,8 @@ function screenPoint(x,y,z=0) {
   const direction=temp.clone().sub(camera.position).normalize();
   return camera.position.clone().addScaledVector(direction,(z-camera.position.z)/direction.z);
 }
-function updateDrops(age,gather,elapsed) {
-  const result=honeyRenderer?.update(age,gather,elapsed);
+function updateDrops(age,gather,elapsed,surfaceTime) {
+  const result=honeyRenderer?.update(age,gather,elapsed,surfaceTime);
   canvas.dataset.honeyRemaining=(result?.remaining||0).toFixed(3);
   canvas.dataset.flowDrops=String(result?.flowCount||0);
   canvas.dataset.channelDrips=String(channelDrips?.update(elapsed,gather)||0);
@@ -176,6 +210,13 @@ function cameraBase() { return Math.max(7.3,4.55/camera.aspect); }
 function renderScene(idlePhase) {
   if(!ready||disposed)return;
   const idle=Number.isFinite(idlePhase),motionTime=idle?time+idlePhase*8:time;
+  // Spin and falling honey move forward. Reflections sway about their entry
+  // phase so the same photographed surface meets itself at the loop boundary.
+  const turn=idle?idlePhase*Math.PI*2:0;
+  const swing=Math.sin(turn)/(2*Math.PI);
+  const surfaceTime=idle?time+8*swing:time;
+  const phaseClock=period=>idle?time+period*idlePhase+(8-period)*swing:time;
+  const lightTime=phaseClock(3*2*Math.PI/2.1);
   const age=storyTime(time);
   const arrive=emblemMode?1:smooth(0,1.65,age), gather=emblemMode?0:smooth(4.4,8.25,age), dive=emblemMode?0:smooth(10.2,13.25,age);
   const burst=emblemMode?0:smooth(8.6,9.4,age)*(1-smooth(9.4,11.8,age));
@@ -187,10 +228,15 @@ function renderScene(idlePhase) {
   const spinStart=playbackTime(4.4),spinEnd=playbackTime(8.6),brakeEnd=playbackTime(10.2);
   const spinTime=clamp(time-spinStart,0,spinEnd-spinStart),peakSpeed=10;
   const acceleration=(peakSpeed-.78)/(spinEnd-spinStart);
-  const endAngle=-spinEnd*.78-.5*acceleration*(spinEnd-spinStart)**2;
+  // Give the seated name a readable front-facing beat, then smoothly join the
+  // slow rotation before the native-ready acceleration.
+  const hold=.62,ramp=1.24;
+  const turnIn=clamp((time-hold)/ramp,0,1);
+  const openingTravel=ramp*(turnIn**3-.5*turnIn**4)+Math.max(0,time-hold-ramp);
+  const endAngle=-(spinEnd-hold-ramp/2)*.78-.5*acceleration*(spinEnd-spinStart)**2;
   const targetAngle=Math.round((endAngle-peakSpeed*(brakeEnd-spinEnd)*.5)/(Math.PI*2))*Math.PI*2;
   const brakeDuration=brakeEnd-spinEnd;
-  let angle=-time*.78-.5*acceleration*spinTime**2,speed=.78+acceleration*spinTime;
+  let angle=-openingTravel*.78-.5*acceleration*spinTime**2,speed=.78*(turnIn*turnIn*(3-2*turnIn))+acceleration*spinTime;
   if(time>spinEnd){
     const brake=clamp((time-spinEnd)/brakeDuration,0,1);
     const distance=endAngle-targetAngle;
@@ -204,15 +250,15 @@ function renderScene(idlePhase) {
   globe.rotation.set(emblemMode?0:-.035*(1-centered),angle,0);
   corona.rotation.z=-time*.22-spinTime*spinTime*.055;
   globe.position.y=corona.position.y=emblemMode?0:.018*Math.sin(time*.8)*(1-centered);
-  globeHoney?.update(motionTime,gather);
-  for(const material of energyMaterials) {material.uniforms.uTime.value=motionTime;material.uniforms.uCharge.value=gather;}
+  letterHoney?.update(motionTime);
+  for(const material of energyMaterials) {material.uniforms.uTime.value=lightTime;material.uniforms.uCharge.value=gather;}
   if(backdropMaterial) {
     backdropMaterial.uniforms.uTime.value=motionTime;
     backdropMaterial.uniforms.uGather.value=gather;
     backdropMaterial.uniforms.uDive.value=dive;
   }
   if(!failed) {
-    updateDrops(age,gather,motionTime);
+    updateDrops(age,gather,motionTime,surfaceTime);
     const before=performance.now();
     if(composer)composer.render();else renderer.render(scene,camera);
     const cost=performance.now()-before;
@@ -226,7 +272,7 @@ function renderScene(idlePhase) {
       queueMicrotask(resize);
     }
   }
-  const fade=smooth(.66,.97,dive);
+  const fade=emblemMode||exportMode?0:smooth(GLASS_REVEAL_START,GLASS_REVEAL_START+.62,time);
   canvas.style.opacity=String(1-fade);
   destination.style.opacity=String(fade);
   fallback.style.opacity=String(1-fade);
@@ -234,7 +280,7 @@ function renderScene(idlePhase) {
   canvas.dataset.spinSpeed=speed.toFixed(3);
   canvas.dataset.channelFlow='continuously-fed-honey-surface';
   canvas.dataset.cellAlignment='six-edge-outline-fit';
-  canvas.dataset.burstDrops=String(age>=8.6&&age<11.5?128:0);
+  canvas.dataset.burstDrops=String(glass?.draw(time) || 0);
   canvas.dataset.frontCentered=String((emblemMode||age>=10.2)&&Math.abs(Math.sin(angle/2))<.00001);
   canvas.dataset.storyTime=age.toFixed(3);
   canvas.dataset.frames=String(++frame);
@@ -290,7 +336,7 @@ function seek(value) {
 window.TaC9HoneySplash={
   replay,seek,seekStage:stage=>seek(playbackTime(stage)),pause:()=>setPaused(true),play:()=>setPaused(false),
   desktopReady(){hostReady=true;requestFrame();},
-  stop(){disposed=true;playing=false;cancelAnimationFrame(raf);honeyRenderer?.dispose();channelDrips?.dispose();globeHoney?.dispose();antialiasPass?.dispose();composer?.dispose();renderer?.dispose();environment?.dispose();},
+  stop(){disposed=true;playing=false;cancelAnimationFrame(raf);glass?.dispose();honeyRenderer?.dispose();channelDrips?.dispose();letterHoney?.dispose();antialiasPass?.dispose();composer?.dispose();renderer?.dispose();environment?.dispose();},
   get state(){return {ready,failed,time,duration:DURATION,storyTime:storyTime(time),autoReplay:false,phase:canvas.dataset.phase,frames:frame,playing,completed,globeRotation:globe.rotation.y,quality,errors:[...errors],meanRenderMs:durations.length?durations.reduce((a,b)=>a+b,0)/durations.length:0};}
 };
 document.getElementById('replay').addEventListener('click',()=>{replay();revealControls();});
@@ -331,37 +377,40 @@ async function initialize() {
   bloom=new UnrealBloomPass(new THREE.Vector2(1,1),.24,.38,1.4);composer.addPass(bloom);
   antialiasPass=new SMAAPass();composer.addPass(antialiasPass);composer.addPass(new OutputPass());
   const background=await loader.loadAsync('./assets/'+design.background);background.colorSpace=THREE.SRGBColorSpace;
-  const flowTexture=await loader.loadAsync('./assets/honey-continuous-flow.png');flowTexture.colorSpace=THREE.SRGBColorSpace;
+  const flowTexture=await loader.loadAsync('./assets/syrup-optics.webp');flowTexture.colorSpace=THREE.SRGBColorSpace;
   flowTexture.wrapT=THREE.MirroredRepeatWrapping;
   flowTexture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
   buildBackdrop(background,flowTexture);
   canvas.dataset.staticHoney='none';
   const cells=await fetch('./assets/'+design.cells).then(r=>{if(!r.ok)throw new Error('Cavity calibration unavailable');return r.json();});
   anchors=cells.anchors;
-  const liquidAtlas=await loader.loadAsync('./assets/honey-liquid-atlas.png');
-  liquidAtlas.colorSpace=THREE.SRGBColorSpace;
-  liquidAtlas.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
   const referenceTexture=await loader.loadAsync('./assets/'+design.liquid);referenceTexture.colorSpace=THREE.SRGBColorSpace;
   referenceTexture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
-  honeyRenderer=createHoneyLiquid({texture:liquidAtlas,referenceTexture,sourcePools:cells.sources,anchors,screenPoint,group:liquid});
-  channelDrips=createChannelDrips({texture:liquidAtlas,background,screenPoint,group:liquid});
+  const reservoirTexture=await loader.loadAsync('./assets/reservoir-cycles.webp');
+  reservoirTexture.colorSpace=THREE.SRGBColorSpace;
+  reservoirTexture.anisotropy=referenceTexture.anisotropy;
+  honeyRenderer=createHoneyLiquid({referenceTexture,opticalTexture:flowTexture,reservoirTexture,backgroundTexture:background,sourcePools:cells.sources,anchors,screenPoint,group:liquid});
+  channelDrips=createChannelDrips({opticalTexture:flowTexture,screenPoint,group:liquid});
   if(emblemMode){liquid.visible=false;backdropMaterial.uniforms.uFlowVisible.value=0;}
   canvas.dataset.honeySource='high-resolution-matched-honey';
   canvas.dataset.honeyResolution=referenceTexture.image.width+'x'+referenceTexture.image.height;
   canvas.dataset.dripConnection='continuous-cell-outlet';
   canvas.dataset.honeycombCount=String(anchors.length);
   canvas.dataset.suctionMode='rounded-refractive-source-honey';
-  const gltf=await new GLTFLoader().loadAsync('./assets/tac9-globe.glb');
+  const gltf=await new GLTFLoader().loadAsync('./assets/tac9-globe-studio.glb');
   const model=gltf.scene;
-  const texture=await loader.loadAsync('./assets/'+design.globe);
+  const [texture,sockets,tipUnderlay,originalGlobe,replacementMask]=await Promise.all([
+    design.globe,'globe-suite-sockets.png','globe-suite-drip-underlay.png','globe-emblem-honey-centered.png','globe-suite-replacement-mask.png'
+  ].map(name=>loader.loadAsync('./assets/'+name)));
   canvas.dataset.designBase=design.reference;
   canvas.dataset.globeArtwork=design.globe;
-  texture.colorSpace=THREE.SRGBColorSpace;texture.flipY=false;texture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
-  const honeyRegions=await fetch('./assets/globe-honey-regions.json').then(r=>{if(!r.ok)throw new Error('Globe honey attachment map unavailable');return r.json();});
-  globeHoney=createGlobeHoney(honeyRegions,liquidAtlas);
-  if(testMode)window.__honeyScene.globeHoney=globeHoney;
+  for(const layer of [texture,sockets,tipUnderlay,originalGlobe]){
+    layer.colorSpace=THREE.SRGBColorSpace;layer.flipY=false;layer.anisotropy=referenceTexture.anisotropy;
+  }
+  replacementMask.flipY=false;
+  replacementMask.anisotropy=texture.anisotropy;
   model.updateMatrixWorld(true);
-  const outer=[];
+  const outer=[],caps=[];
   model.traverse(object=>{
     if(!object.isMesh)return;
     if(object.userData.tac9EnergyTier) {
@@ -370,20 +419,26 @@ async function initialize() {
       if(object.userData.tac9EnergyOuter)outer.push(object);
     }else{
       object.material=object.material.clone();object.material.envMapIntensity=.45;
-      if(object.material.name.includes('artwork')||object.material.name.includes('graphite shell')) {
+      if(object.userData.tac9LetterRelief) {
+        object.visible=false;
+      }else if(object.material.name.includes('artwork')||object.material.name.includes('graphite shell')) {
         const previous=object.material;
-        object.material=new THREE.MeshBasicMaterial({name:previous.name,map:previous.name.includes('curved artwork')?texture:previous.map,color:0xffffff});
-        if(previous.name.includes('curved artwork'))globeHoney.apply(object.material);
+        const nativeCap=previous.name.includes('curved artwork');
+        object.material=new THREE.MeshBasicMaterial({name:previous.name,map:nativeCap?texture:previous.map,color:0xffffff});
+        if(nativeCap)caps.push(object);
       }
       if(object.material.map)object.material.map.anisotropy=texture.anisotropy;
     }
   });
+  const relief=await fetch('./assets/globe-suite-relief.json').then(r=>{if(!r.ok)throw Error('Letter tip registration unavailable');return r.json();});
+  letterHoney=createGlobeHoney({metadata:relief,artwork:texture,sockets,underlay:tipUnderlay,source:originalGlobe,mask:replacementMask,caps});
+  if(testMode)window.__honeyScene.globeHoney=letterHoney;
   const content=new THREE.Group();content.add(model);content.scale.setScalar(.5);globe.add(content);
   const outerGroup=new THREE.Group();outerGroup.scale.setScalar(.5);corona.add(outerGroup);
   for(const object of outer){const transform=object.matrixWorld.clone();object.removeFromParent();transform.decompose(object.position,object.quaternion,object.scale);outerGroup.add(object);}
   canvas.dataset.globeSource='original-tac9-blender-glb';
-  canvas.dataset.globeHoney='letter-attached-surface-drips';
-  canvas.dataset.globeDrips=String(globeHoney.regions.length);
+  canvas.dataset.globeHoney='animated-original-letter-tips';
+  canvas.dataset.globeTitle='TaC-_-9 SUITE';
   canvas.dataset.preview=emblemMode?'front-facing-emblem':'full-splash';
   document.body.dataset.renderMode='webgl';
   ready=true;started=true;resize();renderScene();notify('scene-ready');setPlayIcon();requestFrame();

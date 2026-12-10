@@ -2,7 +2,7 @@
 
 Start with the feature you use in the app. For a Windows change, the Optimization guide takes you from the button to the code that reads the current setting, saves its previous value where supported, and applies or restores it. [Optimization controls and scripts](OPTIMIZATION.md)
 
-This snapshot covers **TaC9 Suite 13.0.30.1** and package build ID `dbd60d83-952d-4db2-966f-69660c3d9ba3`. [GitHub release](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/tag/v13.0.30.1)
+This snapshot covers **TaC9 Suite 13.0.30.2** and package build ID `099a485d-204f-4517-9f80-81285f7230a9`. [GitHub release](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/tag/v13.0.30.2)
 
 | What you want to inspect | Where to look |
 | --- | --- |
@@ -15,6 +15,7 @@ This snapshot covers **TaC9 Suite 13.0.30.1** and package build ID `dbd60d83-952
 | ISLC setup | [ISLC action](src/PremiumIslcAction.ps1) · [ISLC engine](engines/TaC9%20ISLC%20Premium.ps1) |
 | Home, PC Health Center, hardware readings and the desktop interface | [Dashboard](src/PremiumDashboardSnapshot.cs) · [Health collector](src/HealthSnapshotCollector.cs) · [Branding and UI code](ui/) · [Native shell](src/PremiumShell.cs) |
 | Social links and wallpaper | [Socials](engines/TaC9%20Socials.ps1) · [Wallpaper](engines/TaC9%20Wallpaper.ps1) |
+| Honey-globe startup and desktop emblem | [Blender studio](ui-authoring/honey/blender/build-studio.py) · [Wordmark alignment](ui-authoring/honey/blender/center_wordmark.py) · [Animated honey](ui-authoring/honey/globe-honey.js) · [Startup player](src/honey-video/player.js) · [Desktop icon generator](src/honey-desktop-emblem/build-icons.py) |
 | Build scripts, launcher and test code | [Build tools](build-tools/) · [Launcher templates](launcher/) · [Tests](tests/) |
 
 The in-app source viewer uses an offline catalog of commands for individual actions. To see the example from Windows Repair, search the catalog for `card:17`. [Action source catalog](ui/assets/optimization-source.json) · [Windows Settings live refresh](src/PremiumPreferenceShellRefresh.ps1) · [MW4 network measurements](src/PremiumNicConnection.ps1)

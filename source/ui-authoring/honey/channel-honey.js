@@ -26,71 +26,67 @@ export const CHANNEL_MASK_GLSL=`
 
 const smooth=(a,b,x)=>THREE.MathUtils.smootherstep(x,a,b);
 
-export function createChannelDrips({texture,background,screenPoint,group}){
-  const sites=CHANNELS.flatMap(channel=>{
-    const delta=new THREE.Vector2(channel.b[0]-channel.a[0],channel.b[1]-channel.a[1]);
-    const length=delta.length(),direction=delta.normalize(),normal=new THREE.Vector2(-direction.y,direction.x);
-    const side=normal.y>=0?1:-1;
-    return [.14,.28,.43,.58,.73,.88].map(t=>({
-      x:channel.a[0]+direction.x*length*t+normal.x*side*channel.width*.4,
-      y:channel.a[1]+direction.y*length*t+normal.y*side*channel.width*.4,
-      color:channel.color,phase:channel.phase
-    }));
+export function createChannelDrips({opticalTexture,screenPoint,group}){
+  // Unequal spacing follows the low spots on each pictured rail.
+  const outlets=[[.18,.315,.73],[.37,.78],[.21,.69],[.31,.55,.82]];
+  const sites=CHANNELS.flatMap((channel,i)=>{
+    const a=new THREE.Vector2(...channel.a), b=new THREE.Vector2(...channel.b);
+    const d=b.clone().sub(a).normalize();
+    const down=new THREE.Vector2(-d.y,d.x).multiplyScalar(Math.sign(d.x));
+    return outlets[i].map(fraction=>{
+      const p=a.clone().lerp(b,fraction).addScaledVector(down,channel.width*.21);
+      return {x:p.x,y:p.y,color:channel.color};
+    });
   });
-  const count=sites.length*3,geometry=new THREE.PlaneGeometry(1,1,2,20);
-  const colors=new Float32Array(count),amounts=new Float32Array(count),pools=new Float32Array(count);
-  for(let i=0;i<sites.length;i++)pools[i]=1;
-  for(const [name,array] of [['aColor',colors],['aAmount',amounts],['aPool',pools]])geometry.setAttribute(name,new THREE.InstancedBufferAttribute(array,1));
+  const geometry=new THREE.PlaneGeometry(1,1);
+  const styles=new Float32Array(sites.length*3);
+  geometry.setAttribute('aStyle',new THREE.InstancedBufferAttribute(styles,3));
   const material=new THREE.ShaderMaterial({
-    transparent:true,depthWrite:false,depthTest:true,side:THREE.DoubleSide,
-    uniforms:{uAtlas:{value:texture},uDryMap:{value:background},uTime:{value:0},uAspect:{value:1},uChannelA:{value:CHANNELS.map(c=>new THREE.Vector2(...c.a))},uChannelB:{value:CHANNELS.map(c=>new THREE.Vector2(...c.b))},uChannelWidths:{value:CHANNELS.map(c=>c.width)}},
-    vertexShader:`attribute float aColor,aAmount,aPool;uniform float uTime;varying vec2 vUv,vScreen;varying float vColor,vAmount,vPool;
-      void main(){vec3 p=position;p.x+=sin(uTime*.7+uv.y*5.+aColor*3.)*.018*aPool*(1.-uv.y);vUv=uv;vColor=aColor;vAmount=aAmount;vPool=aPool;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(p,1.);vScreen=gl_Position.xy/gl_Position.w*.5+.5;}`,
-    fragmentShader:`uniform sampler2D uAtlas,uDryMap;uniform float uAspect;varying vec2 vUv,vScreen;varying float vColor,vAmount,vPool;
-      ${CHANNEL_MASK_GLSL}
+    transparent:true,depthWrite:false,
+    uniforms:{uMap:{value:opticalTexture},uTime:{value:0}},
+    vertexShader:`attribute vec3 aStyle;varying vec3 vStyle;varying vec2 vUv;
+      void main(){vStyle=aStyle;vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}`,
+    fragmentShader:`uniform sampler2D uMap;uniform float uTime;varying vec3 vStyle;varying vec2 vUv;
       void main(){
-        float imageAspect=1672./941.;
-        vec2 fit=uAspect>imageAspect?vec2(1.,imageAspect/uAspect):vec2(uAspect/imageAspect,1.);
-        vec2 imageUv=(vScreen-.5)*fit+.5;
-        vec2 pixel=vec2(imageUv.x,1.-imageUv.y)*vec2(1672.,941.);
-        vec3 dry=texture2D(uDryMap,imageUv).rgb;
-        float clip=troughMask(pixel)*(1.-smoothstep(.055,.12,max(dry.r,max(dry.g,dry.b))));
-        if(clip<.001)discard;
-        float row=vPool*.5;
-        vec4 gold=texture2D(uAtlas,vec2((vUv.x*.96+.02+.04)*.5,row+(vUv.y*.96+.02)*.5));
-        vec4 blue=texture2D(uAtlas,vec2(.5+(vUv.x*.96+.02-.032)*.5,row+(vUv.y*.96+.02)*.5));
-        float ga=gold.a*(1.-vColor),ba=blue.a*vColor,alpha=ga+ba;
-        if(alpha*vAmount*clip<.015)discard;
-        gl_FragColor=vec4((gold.rgb*ga+blue.rgb*ba)/max(.001,alpha)*1.08,alpha*vAmount*clip);
+        float q=1.-vUv.y,seed=vStyle.z;
+        float axis=.5+.055*sin(seed+q*3.)*q;
+        float neck=.075+.37*exp(-q*6.);
+        float nose=.22*sqrt(max(0.,1.-pow((q-.76)/.24,2.)));
+        float span=max(neck*(1.-smoothstep(.74,1.,q)),nose);
+        float x=(vUv.x-axis)/max(span,.001);
+        float alpha=(1.-smoothstep(.93,1.,abs(x)))*vStyle.y;
+        if(alpha<.005)discard;
+        float clock=uTime*.785398;
+        float u=clamp(.5+x*.35+.05*sin(seed+q*4.),.01,.99);
+        float v=q*.44+seed*.24+.025*sin(clock+seed);
+        vec3 syrup=texture2D(uMap,vec2((u+vStyle.x)*.5,v)).rgb;
+        float edge=exp(-pow((x+.76+.1*sin(q*7.+seed))/.105,2.));
+        vec3 glint=mix(vec3(.9,.6,.21),vec3(.32,.6,1.),vStyle.x);
+        gl_FragColor=vec4(syrup*(.84+.16*q)+glint*edge*.32,alpha);
       }`
   });
-  const mesh=new THREE.InstancedMesh(geometry,material,count);
-  mesh.name='channel-honey-drips';mesh.frustumCulled=false;mesh.renderOrder=3.5;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);group.add(mesh);
-  const dummy=new THREE.Object3D();
-  function write(index,x,y,width,height,amount,color){
-    const top=screenPoint(x/1672,y/941,-.065);
-    const unit=screenPoint((x+width)/1672,y/941,-.065).distanceTo(top);
-    const tall=screenPoint(x/1672,(y+height)/941,-.065).distanceTo(top);
-    dummy.position.copy(top);dummy.position.y-=tall*.425;dummy.rotation.set(0,0,0);
-    dummy.scale.set(unit,tall,1);if(amount<.001)dummy.scale.setScalar(.00001);
-    dummy.updateMatrix();mesh.setMatrixAt(index,dummy.matrix);colors[index]=color;amounts[index]=amount;
-  }
+  const mesh=new THREE.InstancedMesh(geometry,material,sites.length);
+  mesh.name='channel-honey-drips';mesh.frustumCulled=false;mesh.renderOrder=3.5;
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);group.add(mesh);
+  const transform=new THREE.Object3D();
   function update(elapsed,gather){
-    material.uniforms.uTime.value=elapsed;material.uniforms.uAspect.value=innerWidth/innerHeight;let visible=0;
-    sites.forEach((site,index)=>{
-      const color=site.color;
-      const width=35+(index%3)*3,height=width*(2.3+.25*Math.sin(elapsed*.33+index));
-      const amount=smooth(.15+index*.025,1.5+index*.025,elapsed)*(1-gather);
-      write(index,site.x,site.y,width,height,amount,color);
+    material.uniforms.uTime.value=elapsed;
+    let visible=0;
+    sites.forEach((site,i)=>{
+      const seed=i*2.39996;
+      const bulge=(1+Math.sin(elapsed*.785398+seed))*.5;
+      const width=11+5*(1+Math.cos(seed));
+      const height=width*(1.05+.68*bulge+.64*(1+Math.sin(seed)));
+      const top=screenPoint(site.x/1672,site.y/941,-.065);
+      const w=screenPoint((site.x+width)/1672,site.y/941,-.065).distanceTo(top);
+      const h=screenPoint(site.x/1672,(site.y+height)/941,-.065).distanceTo(top);
+      transform.position.copy(top);transform.position.y-=h*.5;
+      transform.scale.set(w,h,1);transform.updateMatrix();mesh.setMatrixAt(i,transform.matrix);
+      const amount=smooth(.2+.07*i,1.3+.09*i,elapsed)*(1-gather);
+      styles.set([site.color,amount,seed],3*i);
       if(amount>.01)visible++;
-      for(let lane=0;lane<2;lane++){
-        const age=elapsed-(.55+lane*1.65+(index%6)*.12);
-        const opacity=age>0&&age<2.3?smooth(0,.2,age)*(1-smooth(1.9,2.3,age))*(1-gather):0;
-        const fall=Math.max(0,age)*10+Math.max(0,age)**2*18;
-        write(sites.length*(lane+1)+index,site.x+Math.sin(index)*Math.max(0,age)*.8,site.y+height*.86+fall,13,23,opacity,color);
-      }
     });
-    mesh.instanceMatrix.needsUpdate=true;geometry.attributes.aColor.needsUpdate=true;geometry.attributes.aAmount.needsUpdate=true;
+    mesh.instanceMatrix.needsUpdate=true;geometry.attributes.aStyle.needsUpdate=true;
     return visible;
   }
   return {update,dispose(){mesh.removeFromParent();geometry.dispose();material.dispose();}};

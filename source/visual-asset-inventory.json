@@ -373,8 +373,8 @@
   },
   {
     "file": "ui/assets/TaC9_Emblem.png",
-    "sha256": "307864c94400c4bb90392a429547fbe7e54cebc6ff545588c25cb10fab719a54",
-    "bytes": 1887431,
+    "sha256": "6650f48034219b06ace017eba060371b17b03f56094c72cf59664149ddbaa0a4",
+    "bytes": 2386997,
     "reason": "Compiled design media supplied separately with the Suite"
   },
   {
@@ -702,6 +702,18 @@
     "reason": "Compiled design media supplied separately with the Suite"
   },
   {
+    "file": "ui/honey-splash/assets/glass-honey-atlas-2160.png",
+    "sha256": "341e27734dfad6a358f9695cf8f0e0d82a665c9a71e50b5d883326c58e586c59",
+    "bytes": 4496408,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/honey-splash/assets/glass-honey-atlas.png",
+    "sha256": "89f1e98d0f98f2f111d5e98b280a3e03d9519646a3866cdb8826c7b191cc44fb",
+    "bytes": 1403521,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
     "file": "ui/honey-splash/backdrop.png",
     "sha256": "2b3b45de8e9789e2589c5b2a96ad05c50b8291289ae2e99f11d050fb9715fda9",
     "bytes": 2507740,
@@ -709,38 +721,56 @@
   },
   {
     "file": "ui/honey-splash/honey-1440.mp4",
-    "sha256": "c98f9d49e25adb7d14aa4737963b9fa5514298c7ed9b09858d55af12b9943a43",
-    "bytes": 30306164,
+    "sha256": "9117ca67e63ccccef3d016963ab34c257c903ed8430731487f143c74addae894",
+    "bytes": 28703735,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/honey-splash/honey-2160.mp4",
+    "sha256": "e599bf3e63c64bec5814bdc70941edcaee34a6fc6d05019c0a27911f17a458be",
+    "bytes": 56278472,
     "reason": "Compiled design media supplied separately with the Suite"
   },
   {
     "file": "ui/honey-splash/honey.mp4",
-    "sha256": "174faa09b8d759f95843dbadd80c9658b2695b509a9670023fe383beb8b31c0d",
-    "bytes": 19126967,
+    "sha256": "2096e3c0722e30775eae73fda71bdb3694804a9403a68a419925d498d34fc75e",
+    "bytes": 18182577,
     "reason": "Compiled design media supplied separately with the Suite"
   },
   {
     "file": "ui/honey-splash/idle-1440.mp4",
-    "sha256": "178789a06cac62b1fc725fb299361631ab38860de2e269814b7f26cedcf52daf",
-    "bytes": 16924121,
+    "sha256": "498385a8c0042f5f92de2541a79b769b9ba8608037f03f3ec7ba96b190006667",
+    "bytes": 17740971,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/honey-splash/idle-2160.mp4",
+    "sha256": "09b02d06bb137b36c4878ba13b99bbc7da4eb7abec7992b5d00e54b6682b1f23",
+    "bytes": 37033045,
     "reason": "Compiled design media supplied separately with the Suite"
   },
   {
     "file": "ui/honey-splash/idle.mp4",
-    "sha256": "382674584fedfa61760d32792d691da07f927471c008bff8d44c6a207a08417a",
-    "bytes": 10346986,
+    "sha256": "421b6c27e73953290a1c6443f50c26e4ef4f2de3b3b05ecc6e35428d44809930",
+    "bytes": 10932028,
     "reason": "Compiled design media supplied separately with the Suite"
   },
   {
     "file": "ui/honey-splash/poster-1440.jpg",
-    "sha256": "6ea8830e56da807b4a2eab08a727712258fdccbd9b4e5e3bbbef4c4e4a656968",
-    "bytes": 1473897,
+    "sha256": "b0ba83106b064cd35e71750497ce494f3d486c2195c42046c89fef4e737534d3",
+    "bytes": 1519248,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/honey-splash/poster-2160.jpg",
+    "sha256": "f4ad8286bfc17bc8641fe0d90e8b47646ad6d6e5f9c88d1b44808d389757a463",
+    "bytes": 2832344,
     "reason": "Compiled design media supplied separately with the Suite"
   },
   {
     "file": "ui/honey-splash/poster.jpg",
-    "sha256": "48ce5b50d8188f6d0f98ef85c6be6f34ad977797898bd1dd9b9dbc9280b5c835",
-    "bytes": 952119,
+    "sha256": "b5bc8b23f84ea642cc18524a9876d6822aa1b1917f2181bf7bfdc88205516f58",
+    "bytes": 970758,
     "reason": "Compiled design media supplied separately with the Suite"
   },
   {
@@ -1494,6 +1524,36 @@
     "reason": "Compiled design media supplied separately with the Suite"
   },
   {
+    "file": "ui-authoring/honey/assets/globe-emblem-honey-centered.png",
+    "sha256": "1413e6b269ffc1b78f19d112ca97a4c53598b06d459e6059656cfa0ccc6242a0",
+    "bytes": 1924920,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/honey/assets/tac9-globe.glb",
+    "sha256": "818c1479d8e1c307ffb5c0e73ce78f9d2de4d2822a233dd3b0bcc09bfad0ed8f",
+    "bytes": 6658964,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/honey/assets/honeycomb-clean-v3.png",
+    "sha256": "2b3b45de8e9789e2589c5b2a96ad05c50b8291289ae2e99f11d050fb9715fda9",
+    "bytes": 2507740,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/honey/assets/reservoir-cycles.webp",
+    "sha256": "83333120d7ac46e2ce7abda5c705850b7f867ccc2da7ba784674945f735d2baf",
+    "bytes": 1024472,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/honey/assets/glass-honey-atlas-2160.png",
+    "sha256": "341e27734dfad6a358f9695cf8f0e0d82a665c9a71e50b5d883326c58e586c59",
+    "bytes": 4496408,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
     "file": "src/honey-assets/honey-idle-1080p60.mp4",
     "sha256": "075e6af0bf710a20d7b1c4dd9228cf3ea21b180e0ba849e0dadcafbdba3a078b",
     "bytes": 3657313,
@@ -1501,26 +1561,38 @@
   },
   {
     "file": "src/honey-assets/honey-idle-slow-1080p60.mp4",
-    "sha256": "382674584fedfa61760d32792d691da07f927471c008bff8d44c6a207a08417a",
-    "bytes": 10346986,
+    "sha256": "421b6c27e73953290a1c6443f50c26e4ef4f2de3b3b05ecc6e35428d44809930",
+    "bytes": 10932028,
     "reason": "Compiled design media supplied separately with the Suite"
   },
   {
     "file": "src/honey-assets/honey-idle-slow-1440p60.mp4",
-    "sha256": "178789a06cac62b1fc725fb299361631ab38860de2e269814b7f26cedcf52daf",
-    "bytes": 16924121,
+    "sha256": "498385a8c0042f5f92de2541a79b769b9ba8608037f03f3ec7ba96b190006667",
+    "bytes": 17740971,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "src/honey-assets/honey-idle-slow-2160p60.mp4",
+    "sha256": "09b02d06bb137b36c4878ba13b99bbc7da4eb7abec7992b5d00e54b6682b1f23",
+    "bytes": 37033045,
     "reason": "Compiled design media supplied separately with the Suite"
   },
   {
     "file": "src/honey-assets/honey-startup-1080p60.mp4",
-    "sha256": "174faa09b8d759f95843dbadd80c9658b2695b509a9670023fe383beb8b31c0d",
-    "bytes": 19126967,
+    "sha256": "2096e3c0722e30775eae73fda71bdb3694804a9403a68a419925d498d34fc75e",
+    "bytes": 18182577,
     "reason": "Compiled design media supplied separately with the Suite"
   },
   {
     "file": "src/honey-assets/honey-startup-1440p60.mp4",
-    "sha256": "c98f9d49e25adb7d14aa4737963b9fa5514298c7ed9b09858d55af12b9943a43",
-    "bytes": 30306164,
+    "sha256": "9117ca67e63ccccef3d016963ab34c257c903ed8430731487f143c74addae894",
+    "bytes": 28703735,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "src/honey-assets/honey-startup-2160p60.mp4",
+    "sha256": "e599bf3e63c64bec5814bdc70941edcaee34a6fc6d05019c0a27911f17a458be",
+    "bytes": 56278472,
     "reason": "Compiled design media supplied separately with the Suite"
   },
   {
@@ -1531,14 +1603,20 @@
   },
   {
     "file": "src/honey-assets/honey-startup-poster-1440.jpg",
-    "sha256": "6ea8830e56da807b4a2eab08a727712258fdccbd9b4e5e3bbbef4c4e4a656968",
-    "bytes": 1473897,
+    "sha256": "b0ba83106b064cd35e71750497ce494f3d486c2195c42046c89fef4e737534d3",
+    "bytes": 1519248,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "src/honey-assets/honey-startup-poster-2160.jpg",
+    "sha256": "f4ad8286bfc17bc8641fe0d90e8b47646ad6d6e5f9c88d1b44808d389757a463",
+    "bytes": 2832344,
     "reason": "Compiled design media supplied separately with the Suite"
   },
   {
     "file": "src/honey-assets/honey-startup-poster.jpg",
-    "sha256": "48ce5b50d8188f6d0f98ef85c6be6f34ad977797898bd1dd9b9dbc9280b5c835",
-    "bytes": 952119,
+    "sha256": "b5bc8b23f84ea642cc18524a9876d6822aa1b1917f2181bf7bfdc88205516f58",
+    "bytes": 970758,
     "reason": "Compiled design media supplied separately with the Suite"
   },
   {
@@ -1585,8 +1663,8 @@
   },
   {
     "file": "settings/suite-assets/TaC9_Emblem.png",
-    "sha256": "307864c94400c4bb90392a429547fbe7e54cebc6ff545588c25cb10fab719a54",
-    "bytes": 1887431,
+    "sha256": "6650f48034219b06ace017eba060371b17b03f56094c72cf59664149ddbaa0a4",
+    "bytes": 2386997,
     "reason": "Compiled design media supplied separately with the Suite"
   },
   {
@@ -1597,20 +1675,20 @@
   },
   {
     "file": "settings/suite-assets/TaC9_Launcher_Icon.ico",
-    "sha256": "75eb44a67807243a2500dda39db5c3f2427c587c001f35ff8a0de58893fd4d20",
-    "bytes": 193675,
+    "sha256": "8074f928cdce3240e772b9b59bd543226a4b6cd2cd3346105f913d02288643d0",
+    "bytes": 169739,
     "reason": "Compiled design media supplied separately with the Suite"
   },
   {
     "file": "settings/suite-assets/TaC9_Opti_App.ico",
-    "sha256": "75eb44a67807243a2500dda39db5c3f2427c587c001f35ff8a0de58893fd4d20",
-    "bytes": 193675,
+    "sha256": "8074f928cdce3240e772b9b59bd543226a4b6cd2cd3346105f913d02288643d0",
+    "bytes": 169739,
     "reason": "Compiled design media supplied separately with the Suite"
   },
   {
     "file": "settings/suite-assets/TaC9_Opti_App_Transparent.png",
-    "sha256": "307864c94400c4bb90392a429547fbe7e54cebc6ff545588c25cb10fab719a54",
-    "bytes": 1887431,
+    "sha256": "6650f48034219b06ace017eba060371b17b03f56094c72cf59664149ddbaa0a4",
+    "bytes": 2386997,
     "reason": "Compiled design media supplied separately with the Suite"
   },
   {

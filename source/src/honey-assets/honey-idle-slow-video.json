@@ -1,4 +1,4 @@
-{
+﻿{
   "width": 1920,
   "height": 1080,
   "fps": 60,
@@ -6,27 +6,6 @@
   "durationSeconds": 8,
   "renderWidth": 3840,
   "renderHeight": 2160,
-  "renderer": {
-    "vendor": "Google Inc. (NVIDIA)",
-    "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5090 (0x00002B85) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
-    "softwareRendering": false,
-    "browserVersion": "155.0.8059.80",
-    "browserChannel": "custom-chromium",
-    "browserExecutable": "C:\\Program Files\\BraveSoftware\\Brave-Browser\\Application\\brave.exe",
-    "requestedAngleBackend": "d3d11"
-  },
-  "benchmark": {
-    "initializationMilliseconds": 1169,
-    "elapsedMilliseconds": 91411,
-    "capturedFrames": 480,
-    "averageCaptureMilliseconds": 181,
-    "losslessCaptureOptimizedForSpeed": true,
-    "captureVerification": {
-      "identicalRgbaPixels": true,
-      "comparedBytes": 33177600
-    }
-  },
   "downsampleFilter": "Lanczos",
   "crf": 15,
   "pixelFormat": "yuv420p",
@@ -38,5 +17,5 @@
   "productionReady": true,
   "fullTimelineFrames": 480,
   "sourceErrors": [],
-  "bytes": 10346986
+  "bytes": 10932028
 }

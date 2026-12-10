@@ -1,6 +1,8 @@
 .boot-splash.honey-splash { background: transparent; --boot-hud-bottom: max(20px, 3%); }
 body.honey-workspace-ready .app { opacity: 1; transform: none; animation: none !important; transition: none; }
-.boot-splash.honey-splash.honey-crossfade { opacity: 0; transition: opacity 850ms cubic-bezier(.22,.72,.2,1); pointer-events: none; }
+.boot-splash.honey-splash.honey-crossfade { opacity: 1; background: transparent; pointer-events: none; }
+.boot-splash.honey-splash.honey-crossfade #bootHoneyFrame { pointer-events: none; }
+.boot-splash.honey-splash.honey-crossfade[data-tac9-startup="fallback"] { opacity: 0; transition: opacity 850ms cubic-bezier(.22,.72,.2,1); }
 .honey-splash::before, .honey-splash::after { display: none; }
 .honey-splash #bootHoneyFrame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; z-index: 0; background: transparent; }
 .honey-splash .honey-static-fallback { display: none; position: absolute; inset: 0; background: #040506 url('./assets/TaC9_Emblem.png') center 38% / min(45vh, 56vw) auto no-repeat; }
@@ -16,6 +18,38 @@ body.honey-workspace-ready .app { opacity: 1; transform: none; animation: none !
 .honey-caption .honey-trace-blue-core { stroke: #d8f6ff; stroke-width: .45; }
 .honey-caption .honey-trace-gold-core { stroke: #fff4a8; stroke-width: .45; }
 .honey-caption .honey-trace-gold, .honey-caption .honey-trace-gold-core { animation-name: honey-caption-gold; }
+.honey-caption .caption-assembly, .honey-caption .caption-polish { visibility: hidden; }
+.honey-caption .caption-polish { pointer-events: none; }
+.honey-caption .caption-letter, .honey-caption .caption-word { transform-box: view-box; }
+@media (prefers-reduced-motion:no-preference) {
+  .honey-splash[data-tac9-assembly="waiting"] .caption-original,
+  .honey-splash[data-tac9-assembly="waiting"] .caption-seated-trim { visibility: hidden; }
+  .honey-splash[data-tac9-assembly="assembling"] .caption-original,
+  .honey-splash[data-tac9-assembly="assembling"] .caption-seated-trim { animation: caption-seated 1.21s steps(1,end) both; }
+  .honey-splash[data-tac9-assembly="assembling"] .caption-assembly { animation: caption-pieces 1.21s steps(1,end) both; }
+  .honey-splash[data-tac9-assembly="assembling"] .caption-letter { animation: caption-letter-seat .70s cubic-bezier(.24,.73,.24,1) var(--caption-delay) both; }
+  .honey-splash[data-tac9-assembly="assembling"] .caption-word { animation: caption-word-seat .52s cubic-bezier(.22,.72,.22,1) var(--caption-delay) both; }
+  .honey-splash[data-tac9-assembly="assembling"] .caption-polish { visibility: visible; }
+  .honey-splash[data-tac9-assembly="assembling"] .caption-reflection { animation: caption-gold-reflection .69s cubic-bezier(.32,.08,.38,.99) 1.17s both; }
+}
+@keyframes caption-seated { from { visibility:hidden; } to { visibility:visible; } }
+@keyframes caption-pieces { from { visibility:visible; } to { visibility:hidden; } }
+@keyframes caption-letter-seat {
+  0% { opacity:0; transform:translateY(31%); filter:brightness(.18) drop-shadow(0 -6px 4px #02070c); }
+  22% { opacity:.83; filter:brightness(.36) drop-shadow(0 -5px 4px #02070c); }
+  61% { opacity:1; transform:translateY(-2%); filter:brightness(1.07) drop-shadow(0 -3px 3px #159cff); }
+  79% { opacity:1; transform:translateY(1.1%); filter:brightness(1.13) drop-shadow(0 -1.6px 2px #a8e7ff); }
+  100% { opacity:1; transform:none; filter:none; }
+}
+@keyframes caption-word-seat {
+  0% { opacity:0; transform:translateY(13%); filter:brightness(.34); }
+  100% { opacity:1; transform:none; filter:none; }
+}
+@keyframes caption-gold-reflection {
+  0% { opacity:0; transform:translateX(0); }
+  8%,86% { opacity:.80; }
+  100% { opacity:0; transform:translateX(2460px); }
+}
 .honey-splash .boot-status { min-height: 23px; margin: 0; font-size: 13px; line-height: 1.5; color: #e3e8ed; text-shadow: 0 1px 3px #000, 0 0 8px #000; }
 .honey-splash .boot-progress-hud { width: min(650px, calc(100% - 40px)); border-radius: 3px; padding: 8px 12px; }
 .honey-splash .boot-meta { font-size: 12px; }

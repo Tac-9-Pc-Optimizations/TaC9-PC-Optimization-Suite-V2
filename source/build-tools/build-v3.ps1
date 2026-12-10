@@ -1,9 +1,15 @@
 [CmdletBinding()]
-param([switch]$SkipStage, [switch]$SkipPackaging, [switch]$LocalTest, [ValidatePattern('^[a-z0-9-]*$')][string]$LocalTestLabel='')
+param(
+    [switch]$SkipStage,
+    [switch]$SkipPackaging,
+    [switch]$LocalTest,
+    [ValidatePattern('^[a-z0-9-]*$')][string]$LocalTestLabel='',
+    [ValidatePattern('^[a-z0-9][a-z0-9-]*$')][string]$CandidateLabel
+)
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2.0
-$Version = '13.0.30.1'
-$ReleaseVersion = '13.0.30.1'
+$Version = '13.0.30.2'
+$ReleaseVersion = '13.0.30.2'
 $ProjectRoot = $PSScriptRoot
 $WorkspaceRoot = [IO.Path]::GetFullPath((Join-Path $ProjectRoot '..\..'))
 $WorkRoot = Join-Path $ProjectRoot 'build\v3'
@@ -21,6 +27,10 @@ if ($LocalTest) { $outputName += '-local-test' }
 if ($LocalTestLabel) {
     if (-not $LocalTest) { throw 'A local-test label requires -LocalTest.' }
     $outputName += '-' + $LocalTestLabel
+}
+if ($CandidateLabel) {
+    if ($LocalTest) { throw 'A release candidate requires the production runtime.' }
+    $outputName += '-candidate-' + $CandidateLabel
 }
 $Output = Join-Path $WorkspaceRoot ("outputs\" + $outputName)
 $Csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
@@ -325,6 +335,7 @@ Run-Verified $exe @('--verify-extraction')
 $hash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash
 Write-Text (Join-Path $Output 'SHA256SUMS.txt') "$hash  TaC9-PC-Optimization-Suite-V3.exe`r`n"
 $manifest = [ordered]@{product='TaC9 PC Optimization Suite V3';edition='V3';version=$ReleaseVersion;file_version=$Version;built_at=[DateTimeOffset]::Now.ToString('O');uploaded=$false;local_test=[bool]$LocalTest;exe=$exe;sha256=$hash;bytes=(Get-Item -LiteralPath $exe).Length;container_verified=$true;extraction_verified=$true;integrity_build_id=$integrity.BuildId;protected_files=$integrity.ProtectedFileCount;secret_scan_passed=$scan.Passed;preview_runtime=$false;authenticode_status=[string](Get-AuthenticodeSignature -LiteralPath $exe).Status}
+if ($CandidateLabel) { $manifest['candidate_label'] = $CandidateLabel }
 Write-Text (Join-Path $Output 'build-manifest.json') ($manifest | ConvertTo-Json -Depth 4)
 Write-Host '[5/5] Local V3 package built. UI/runtime smoke verification is still required before delivery.'
 $manifest | ConvertTo-Json -Depth 4

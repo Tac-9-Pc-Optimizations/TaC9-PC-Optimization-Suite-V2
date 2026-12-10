@@ -126,23 +126,30 @@ async function exportCaption() {
   await sharp(original).extract({ left, top, width: right - left + 1, height: bottom - top + 1 }).extend({ top: 12, bottom: 12, left: 12, right: 12, background: '#0000' }).png().toFile(output);
 }
 async function stage() {
-  assert.ok(fs.existsSync(path.join(ui, 'index.html')), 'Run normal Suite staging first');
+  const sceneOnly = process.argv.includes('--scene-only');
+  assert.ok(!sceneOnly || rootArg >= 0, 'Pass an isolated --package-root for offline scene staging');
+  assert.ok(sceneOnly || fs.existsSync(path.join(ui, 'index.html')), 'Run normal Suite staging first');
   fs.mkdirSync(assets, { recursive: true });
-  for (const name of ['splash.js', 'splash.css', 'timing.js', 'honey-liquid.js', 'source-masks.js', 'viscous-streams.js', 'channel-honey.js', 'globe-honey.js']) copy(path.join(source, name), path.join(target, name));
-  for (const name of ['design.json', 'honey-premium-cells.json', 'globe-honey-regions.json', 'globe-emblem-honey-centered.png', 'honey-cell-premium.png', 'honey-continuous-flow.png', 'honey-liquid-atlas.png', 'honeycomb-clean-v3.png']) copy(path.join(source, 'assets', name), path.join(assets, name));
+  for (const name of ['splash.js', 'splash.css', 'timing.js', 'honey-liquid.js', 'cavity-surface.js', 'source-masks.js', 'viscous-streams.js', 'pendant-forms.js', 'channel-honey.js', 'globe-honey.js', 'glass-honey.js']) copy(path.join(source, name), path.join(target, name));
+  for (const name of [
+    'design.json', 'honey-premium-cells.json', 'globe-emblem-honey-centered.png', 'globe-suite-artwork.png', 'globe-suite-sockets.png',
+    'globe-suite-relief.json', 'globe-suite-drip-underlay.png', 'globe-suite-replacement-mask.png',
+    'honey-cell-premium.png', 'syrup-optics.webp',
+    'reservoir-cycles.webp', 'honeycomb-clean-v3.png', 'glass-honey-atlas.png'
+  ]) copy(path.join(source, 'assets', name), path.join(assets, name));
   const design = JSON.parse(fs.readFileSync(path.join(assets, 'design.json'), 'utf8'));
+  copy(path.join(source,'assets/glass-honey-atlas-2160.png'),path.join(assets,'glass-honey-atlas-2160.png'));
   delete design.reference;
   write(path.join(assets, 'design.json'), JSON.stringify(design));
   let runtime = fs.readFileSync(path.join(target, 'splash.js'), 'utf8');
   runtime = replace(runtime, "const native = Boolean(window.chrome?.webview);", "const embedded = params.has('suite');\nconst native = embedded || Boolean(window.chrome?.webview);");
   runtime = replace(runtime, 'let playing = !testMode,', 'let playing = !testMode && !embedded,');
   runtime = replace(runtime, "function notify(command) { window.chrome?.webview?.postMessage({source:'tac9-honey-globe',command}); }", "function notify(command) { const message={source:'tac9-honey-globe',command}; if(embedded)parent.postMessage(message,location.origin);else window.chrome?.webview?.postMessage(message); }");
-  runtime = replace(runtime, "  const fade=smooth(.66,.97,dive);", "  const fade=embedded?0:smooth(.66,.97,dive);");
   runtime = replace(runtime, 'dive*.965', 'dive*(embedded?.35:.965)');
-  runtime = replace(runtime, "  destination.style.opacity=String(fade);", "  destination.style.opacity=String(fade);\n  if(embedded&&age>=12.2&&!handoffStarted){handoffStarted=true;notify('reveal-start');}");
+  runtime = replace(runtime, "  destination.style.opacity=String(fade);", "  destination.style.opacity=String(fade);\n  if(embedded&&time>=GLASS_REVEAL_START&&!handoffStarted){handoffStarted=true;notify('reveal-start');}");
   runtime = replace(runtime, 'let hostWaitStarted = 0;', 'let hostWaitStarted = 0, handoffStarted = false;');
   runtime = replace(runtime, 'if(now-hostWaitStarted>6500)', 'if(!embedded&&now-hostWaitStarted>6500)');
-  runtime = replace(runtime, "'./assets/tac9-globe.glb'", "'../assets/tac9-globe.glb'");
+  copy(path.join(source,'assets/tac9-globe-studio.glb'),path.join(assets,'tac9-globe-studio.glb'));
   runtime = replace(runtime, 'initialize().catch(fail);', "addEventListener('message',event=>{if(!embedded||event.source!==parent||event.origin!==location.origin||event.data?.source!=='tac9-suite-honey-host')return;const command=event.data.command;if(command==='begin')window.TaC9HoneySplash.play();if(command==='desktop-ready')window.TaC9HoneySplash.desktopReady();if(command==='dispose')window.TaC9HoneySplash.stop();});\ninitialize().catch(fail);");
   write(path.join(target, 'splash.js'), runtime);
   let css = fs.readFileSync(path.join(target, 'splash.css'), 'utf8');
@@ -181,6 +188,9 @@ async function stage() {
   }
   visit(path.join(source, 'splash.js'));
   for (const file of visited) if (file.startsWith(path.join(source, 'assets/three') + path.sep)) copy(file, path.join(ui, 'assets/vendor/three', path.relative(path.join(source, 'assets/three'), file)));
+  if (sceneOnly) {
+    return;
+  }
   copy(path.join(project, 'src/honey-startup.js'), path.join(ui, 'splash-startup.js'));
   copy(path.join(project, 'src/honey-startup.css'), path.join(ui, 'honey-startup.css'));
   await exportCaption();
@@ -189,7 +199,7 @@ async function stage() {
     path.join(__dirname, 'build_trim_traces.py'),
     '--input', path.join(ui, 'assets'), '--output', traceFile, '--pattern', 'honey-caption.png', '--min-edges', '36'
   ]);
-  const emblem = path.join(workspace, 'outputs/TaC9-Honey-Emblem-v1-20261015');
+  const emblem = path.join(project, 'src/honey-desktop-emblem');
   const oldEmblem = hash(path.join(ui, 'assets/TaC9_Emblem.png'));
   const oldIcon = hash(path.join(packageRoot, 'Assets/TaC9_Launcher_Icon.ico'));
   function updateEmblems(directory) {
@@ -198,12 +208,13 @@ async function stage() {
       if (entry.isDirectory()) updateEmblems(full);
       else if (/\.(png|ico)$/i.test(entry.name)) {
         const digest = hash(full);
-        if (digest === oldEmblem) { records.push({ replaced: path.relative(packageRoot, full), oldSHA256: digest }); copy(path.join(emblem, 'TaC9-Honey-Emblem.png'), full); }
-        else if (digest === oldIcon) { records.push({ replaced: path.relative(packageRoot, full), oldSHA256: digest }); copy(path.join(emblem, 'TaC9-Honey-Desktop.ico'), full); }
+        if (digest === oldEmblem || /^TaC9_Emblem\.png$/i.test(entry.name)) { records.push({ replaced: path.relative(packageRoot, full), oldSHA256: digest }); copy(path.join(emblem, 'TaC9-Suite-Emblem.png'), full); }
+        else if (digest === oldIcon || /^TaC9_(?:Launcher_Icon|Opti_App)\.ico$/i.test(entry.name)) { records.push({ replaced: path.relative(packageRoot, full), oldSHA256: digest }); copy(path.join(emblem, 'TaC9-Suite-Desktop.ico'), full); }
       }
     }
   }
   updateEmblems(packageRoot);
+  assert.equal(hash(path.join(packageRoot,'Assets/TaC9_Launcher_Icon.ico')),hash(path.join(emblem,'TaC9-Suite-Desktop.ico')),'The native compiler must receive the new Suite desktop icon');
   externalizeGlobeImages();
   let html = fs.readFileSync(path.join(ui, 'index.html'), 'utf8');
   if (!html.includes('id="bootHoneyFrame"')) {
@@ -256,9 +267,15 @@ if(document.querySelector('.view.active[data-screen="socials"]')&&window.ensureT
     }
   }
   const trace = JSON.parse(fs.readFileSync(traceFile, 'utf8'))['honey-caption'];
-  const svg = '<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="0 0 ' + trace.width + ' ' + trace.height + '">' + trace.paths.map(d => ['blue', 'blue-core', 'gold', 'gold-core'].map(color => '<path class="honey-trace honey-trace-' + color + '" pathLength="100" vector-effect="non-scaling-stroke" d="' + d + '"/>').join('')).join('') + '</svg>';
-  html = html.replace(/<svg[^>]*data-honey-caption-trace[^>]*>[\s\S]*?<\/svg>/g, '');
-  html = replace(html, '<img src="./assets/honey-caption.png" alt="TAC9 SYSTEM PREPARATION">', '<img src="./assets/honey-caption.png" alt="TAC9 SYSTEM PREPARATION">' + svg.replace('<svg ', '<svg data-honey-caption-trace="1" '));
+  const captionSource = PNG.sync.read(fs.readFileSync(path.join(ui,'assets/honey-caption.png')));
+  const caption = require('./honey-caption-assembly.cjs').createCaption(captionSource,trace);
+  const captionLocations = [];
+  walk(htmlParser.parse(html,{sourceCodeLocationInfo:true}),node => {
+    if (node.tagName === 'div' && (attr(node,'class') || '').split(/\s+/).includes('honey-caption')) captionLocations.push(node.sourceCodeLocation);
+  });
+  assert.equal(captionLocations.length,1,'Expected a single accessible preparation caption');
+  const location = captionLocations[0];
+  html = html.slice(0,location.startOffset) + caption + html.slice(location.endOffset);
   write(path.join(ui, 'index.html'), html);
   let visual = fs.readFileSync(path.join(ui, 'visual-upgrades.js'), 'utf8');
   visual = visual.replace("import { createSplashChamber } from './splash-chamber.js';", '');

@@ -248,7 +248,7 @@ $AppRoot = Get-AppRoot
 # They extract to a hidden ProgramData runtime folder instead.
 $RuntimeBase = Join-Path $env:ProgramData "TaC9\WindowsRuntime"
 if ([string]::IsNullOrWhiteSpace($env:ProgramData)) { $RuntimeBase = Join-Path $env:LOCALAPPDATA "TaC9\WindowsRuntime" }
-$ScriptsDir = Join-Path $RuntimeBase "Scripts_v3_7e78824e9e074928"
+$ScriptsDir = Join-Path $RuntimeBase "Scripts_v3_45a38d644254fa04"
 $LogsDir = if (-not [string]::IsNullOrWhiteSpace($env:ProgramData)) {
     Join-Path $env:ProgramData 'TaC9\Logs\Windows'
 } else {
@@ -324,11 +324,11 @@ if ($taC9PrepareRestoreProtection) { Invoke-TaC9SilentRestoreProtectionPrep }
 function Expand-TaC9EmbeddedWindowsScripts {
     # Each payload has its own cache. An old release's marker cannot select an
     # old DISM/SFC script, and missing or modified repair files are refreshed.
-    $expectedDirectory = Join-Path $RuntimeBase 'Scripts_v3_7e78824e9e074928'
+    $expectedDirectory = Join-Path $RuntimeBase 'Scripts_v3_45a38d644254fa04'
     if ([IO.Path]::GetFullPath($ScriptsDir) -ne [IO.Path]::GetFullPath($expectedDirectory)) {
         throw 'Windows repair cache path does not match this Suite payload.'
     }
-    $marker=Join-Path $ScriptsDir '.tac9_7e78824e9e07492848362d727b1c4ceb7cc8b38561bc4dbec841a389bd0c829b.marker'
+    $marker=Join-Path $ScriptsDir '.tac9_45a38d644254fa04e6b450035b14ed8981c3de5cbc29bbbe8cc94d55007e1a68.marker'
     $expected=@{
             '_Common.ps1' = 'C96C7562FCD6D21C5ABC7DEB49A2AE97C0C5BC272AED788F9910FBF82922EAFC'
             '18_Dism_RestoreHealth_SOLO.ps1' = 'DC535ED80220DDEA86A0C40C4EC25504DB5ED76EBEBC6605845CE7D809709DF4'
@@ -391,7 +391,7 @@ function Expand-TaC9EmbeddedWindowsScripts {
         if ((Test-Path -LiteralPath $dstIncluded) -and (([IO.File]::GetAttributes($dstIncluded) -band [IO.FileAttributes]::ReparsePoint) -ne 0)) { throw 'Included Files cache must be a regular directory.' }
         Copy-Item -LiteralPath $srcIncluded -Destination $RuntimeBase -Recurse -Force -ErrorAction Stop
     }
-    [IO.File]::WriteAllText($marker,'7e78824e9e07492848362d727b1c4ceb7cc8b38561bc4dbec841a389bd0c829b')
+    [IO.File]::WriteAllText($marker,'45a38d644254fa04e6b450035b14ed8981c3de5cbc29bbbe8cc94d55007e1a68')
     try { [IO.File]::SetAttributes($ScriptsDir,([IO.File]::GetAttributes($ScriptsDir) -bor [IO.FileAttributes]::Hidden -bor [IO.FileAttributes]::System)) } catch {}
 }
 Expand-TaC9EmbeddedWindowsScripts
@@ -7506,6 +7506,7 @@ function Get-TaC9ReviewedPersonalSettingsPlan {
         @{ Path='HKCU:\Software\Microsoft\GameBar'; Name='AllowAutoGameMode'; Value=1; Kind='DWord'; Label='Game Mode' }
         @{ Path='HKCU:\Software\Microsoft\GameBar'; Name='AutoGameModeEnabled'; Value=1; Kind='DWord'; Label='Game Mode' }
         @{ Path='HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Power'; Name='HiberbootEnabled'; Value=0; Kind='DWord'; Label='Fast Startup off' }
+        @{ Path='HKLM:\SYSTEM\CurrentControlSet\Control\PriorityControl'; Name='Win32PrioritySeparation'; Value=42; Kind='DWord'; Label='Quantum scheduler: 3:1 Fixed Short (42)' }
         @{ Path='HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile'; Name='SystemResponsiveness'; Value=10; Kind='DWord'; Label='System Responsiveness: 10' }
         @{ Path='HKLM:\SYSTEM\CurrentControlSet\Control\GraphicsDrivers'; Name='QueuedPresentLimit'; Value=1; Kind='DWord'; Label='Queued Present Limit: 1' }
         @{ Path='HKLM:\SYSTEM\CurrentControlSet\Services\storport\Parameters'; Name='IoLatencyCap'; Value=0; Kind='DWord'; Label='I/O Latency Cap: 0' }
