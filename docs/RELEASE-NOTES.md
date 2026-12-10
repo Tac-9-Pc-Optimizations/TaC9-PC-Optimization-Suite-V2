@@ -1,5 +1,23 @@
 # Release Notes
 
+## V3 13.0.30.2 — December 10, 2026
+
+### New startup animation and desktop icon
+
+The startup globe now reads **TaC-_-9 SUITE**. The two lines are centered around a gold divider, with white chrome lettering and animated blue and gold honey. The globe spins slowly while the Suite loads, then accelerates and clears to reveal the workspace. The desktop icon uses the same emblem.
+
+### Personal Settings
+
+Applying **TaC9 Personal Settings** now sets the Windows CPU scheduling value `Win32PrioritySeparation` to `42` (`0x2A`), including when the streaming option is selected. **Restore** brings back the value saved before Apply.
+
+### Get the release
+
+Existing installations check for the update automatically when the Suite opens. For a fresh install, download the Windows executable. [Download TaC9 Suite 13.0.30.2](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/download/v13.0.30.2/TaC9-PC-Optimization-Suite-V3.exe)
+
+### Download integrity
+
+The Windows executable is 379,785,808 bytes. Its SHA-256 is `4E4CF1730F5A2F7422E04A94DCE066F16D27BA4C51B7965FA16B565E9E06F964`.
+
 ## V3 13.0.30.1 — December 8, 2026
 
 ### Desktop icons
