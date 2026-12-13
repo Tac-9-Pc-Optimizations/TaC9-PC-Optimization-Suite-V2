@@ -3,6 +3,8 @@
 html[data-tac9-theme="christmas"] #homeChristmasTicket:not([hidden]) {
   border-color:#ba985f; color:#fff3ce; background:linear-gradient(115deg,#314835,#3d242b);
 }
+.home-gift-status { color:#f1dfbd; font-size:14px; }
+.home-gift-status[hidden] { display:none; }
 #homeChristmasTicket:focus-visible { outline:2px solid #ffe6a6; outline-offset:3px; }
 #christmasGift[hidden], html:not([data-tac9-theme="christmas"]) #christmasGift { display: none; }
 #christmasGift {

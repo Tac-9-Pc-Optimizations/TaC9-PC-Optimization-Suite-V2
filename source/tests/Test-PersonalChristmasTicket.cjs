@@ -6,6 +6,7 @@ const assets = path.join(path.resolve(process.argv[2]), 'assets');
 const html = fs.readFileSync(path.join(assets, '..', 'index.html'), 'utf8');
 const ticket = html.match(/<aside id="christmasGift"[\s\S]*?<\/aside>/)[0];
 const homeButton=html.match(/<button type="button" id="homeChristmasTicket"[\s\S]*?<\/button>/)[0];
+const homeStatus=html.match(/<span id="homeChristmasTicketStatus"[^>]*><\/span>/)[0];
 const campaign = 'christmas-2026-round-2';
 const offer = (winner=false, redeemed=false)=>({campaign,type:'christmasGiftDraw',status:'ok',gift:'evergreen',
   prize:winner?'free-opti':'discount',redeemed,claimCode:(winner?'TAC9-R2-WIN-':'TAC9-R2-50-')+'1'.repeat(32)});
@@ -16,7 +17,7 @@ const offer = (winner=false, redeemed=false)=>({campaign,type:'christmasGiftDraw
     const page=await context.newPage();
     await page.context().route('http://suite.test/**',route=>{
       const u=new URL(route.request().url());
-      if (u.pathname==='/') return route.fulfill({contentType:'text/html',body:'<html data-tac9-theme="christmas"><link rel="stylesheet" href="assets/christmas-gift.css"><body><button id="notificationsButton"></button>'+homeButton+ticket+'</body></html>'});
+      if (u.pathname==='/') return route.fulfill({contentType:'text/html',body:'<html data-tac9-theme="christmas"><link rel="stylesheet" href="assets/christmas-gift.css"><body><button id="notificationsButton"></button>'+homeButton+homeStatus+ticket+'</body></html>'});
       const name=path.basename(u.pathname);
       return route.fulfill({path:path.join(assets,name)});
     });
@@ -31,7 +32,7 @@ const offer = (winner=false, redeemed=false)=>({campaign,type:'christmasGiftDraw
     await page.addScriptTag({url:'http://suite.test/assets/christmas-gift.js'});
     const home=page.getByRole('button',{name:'View my Christmas ticket',includeHidden:true});
     const code=page.locator('.gift-code code'), stamp=page.locator('[data-gift-code-overlay]'), claim=page.locator('[data-gift-claim]');
-    assert.equal(await code.textContent(),'');assert.equal(await claim.isVisible(),false);assert.equal(await page.locator('#homeChristmasTicket').isVisible(),false);
+    assert.equal(await code.textContent(),'');assert.equal(await claim.isVisible(),false);assert.equal(await page.locator('#homeChristmasTicket').isVisible(),true,'saved pick exposes recovery once Home is ready');
     for(const status of ['unavailable','preview']){
       await page.evaluate(s=>window.receiveGift({type:'christmasGiftDraw',status:s}),status);
       assert.equal(await code.textContent(),'');assert.equal(await stamp.isVisible(),false);
@@ -106,7 +107,7 @@ const offer = (winner=false, redeemed=false)=>({campaign,type:'christmasGiftDraw
       assert.equal(await giftOpen(),['fast-draw','late-draw','arrive-before-ready','other-view'].includes(scenario),scenario+' after landing and receipt');
       if(scenario==='returning') {
         assert.equal(await tab.evaluate(()=>window.TaC9GiftState.claimed),true);
-        assert.equal(await tab.locator('#homeChristmasTicket').isVisible(),false);
+        assert.equal(await tab.locator('#homeChristmasTicket').isVisible(),true);
         await tab.evaluate(v=>window.receiveGift(v),offer());
         assert.equal(await giftOpen(),false,'receipt recovery never auto-opens returning ticket');
         await tab.getByRole('button',{name:'View my Christmas ticket'}).click();
@@ -118,7 +119,8 @@ const offer = (winner=false, redeemed=false)=>({campaign,type:'christmasGiftDraw
         assert.equal(await tab.locator('[data-gift-draw-retry]').isVisible(),true);
         assert.equal(await tab.locator('code').textContent(),'');
       }
-      if(['offline','skip'].includes(scenario))assert.equal(await tab.locator('#homeChristmasTicket').isVisible(),false);
+      if(scenario==='skip')assert.equal(await tab.locator('#homeChristmasTicket').isVisible(),false);
+      if(scenario==='offline')assert.equal(await tab.locator('#homeChristmasTicket').isVisible(),true);
       await tab.close();
     }
     // Each returned server ticket survives a page restart. Opening or reopening does not post another draw.
@@ -136,7 +138,7 @@ const offer = (winner=false, redeemed=false)=>({campaign,type:'christmasGiftDraw
         if(!launch)await tab.evaluate(()=>{window.TaC9GiftState.begin();window.TaC9GiftState.select('evergreen');});
         await tab.addScriptTag({url:'http://suite.test/assets/christmas-gift.js'});
         assert.deepEqual(await tab.evaluate(()=>window.draws),['evergreen']);
-        assert.equal(await tab.locator('#homeChristmasTicket').isVisible(),false);
+        assert.equal(await tab.locator('#homeChristmasTicket').isVisible(),true);
         await tab.evaluate(v=>window.receiveGift(v),receipt);
         const button=tab.getByRole('button',{name:'View my Christmas ticket'});
         assert.equal(await button.isVisible(),true);
@@ -149,6 +151,60 @@ const offer = (winner=false, redeemed=false)=>({campaign,type:'christmasGiftDraw
       }
       await tab.close();
     }
-    console.log('PASS verified Home button across discount/winner reload, keyboard focus and no reroll; seven Home handoff / arrival paths, returning bell, authoritative ticket art, overlay fits three display sizes, personal code/copy, used status, wrong prefix, offline, prior cache and preview');
+    // A .2 user already picked but never received a code. Preserve that single choice
+    // across interruption before paint, network errors, manual retry and subsequent reopen.
+    for(const firstError of ['connection','busy','timeout','service','verification']) {
+      const tab=await context.newPage();
+      const receipt=offer(firstError==='busy');
+      const storage='tac9.christmasGift.2026.round2.pick';
+      const phase=()=>tab.evaluate(key=>JSON.parse(localStorage.getItem(key)).phase,storage);
+      const bridge=async()=>{
+        await tab.evaluate(()=>{window.chrome=window.chrome||{};window.draws=[];window.chrome.webview={
+          addEventListener:(_,fn)=>window.receiveGift=data=>fn({data}),
+          postMessage:s=>window.draws.push(JSON.parse(s))
+        };});
+        await tab.addScriptTag({url:'http://suite.test/assets/christmas-gift-state.js'});
+        await tab.addScriptTag({url:'http://suite.test/assets/christmas-gift.js'});
+      };
+      await tab.goto('http://suite.test/');
+      await tab.evaluate(key=>{localStorage.clear();localStorage.setItem(key,JSON.stringify({phase:'picked',gift:'evergreen'}));
+        const splash=document.createElement('div');splash.id='bootSplash';document.body.append(splash);
+        window.TaC9ChristmasHomeArrival=new Promise(()=>{});
+      },storage);
+      await bridge();await tab.evaluate(()=>window.dispatchEvent(new Event('tac9:workspace-reveal')));
+      await tab.evaluate(v=>window.receiveGift(v),receipt);
+      assert.equal(await phase(),'picked','a result before visible Home is still pending presentation');
+      assert.equal(await tab.locator('#christmasGift').isVisible(),false);
+      await tab.reload();await bridge();
+      assert.equal(await phase(),'picked');
+      await tab.evaluate(reason=>window.receiveGift({type:'christmasGiftDraw',status:'unavailable',reason}),firstError);
+      assert.equal(await tab.locator('#homeChristmasTicketStatus').isVisible(),true);
+      assert.match(await tab.locator('#homeChristmasTicketStatus').innerText(),/present is saved/i);
+      assert.equal(await tab.locator('.gift-code code').textContent(),'');
+      assert.equal(await tab.locator('#christmasGift').isVisible(),false);
+      const button=tab.getByRole('button',{name:'View my Christmas ticket'});
+      await button.click();assert.equal(await phase(),'picked','error panel is not an award');
+      const retry=tab.locator('[data-gift-draw-retry]');
+      assert.equal(await retry.isVisible(),true);await retry.click();
+      assert.equal(await phase(),'picked');assert.equal(await retry.isVisible(),false);
+      assert.deepEqual(await tab.evaluate(()=>window.draws),[{action:'christmasGiftDraw',gift:'evergreen'},{action:'christmasGiftDraw',gift:'evergreen'}]);
+      await tab.evaluate(v=>window.receiveGift(v),receipt);
+      await tab.waitForFunction(key=>JSON.parse(localStorage.getItem(key)).phase==='presented',storage);
+      assert.equal(await tab.locator('[data-gift-code-overlay]').textContent(),receipt.claimCode);
+      await tab.reload();await bridge();await tab.evaluate(v=>window.receiveGift(v),receipt);
+      assert.equal(await phase(),'presented');
+      assert.equal(await tab.locator('#christmasGift').isVisible(),false,'already seen but unclaimed stays manual');
+      await button.click();assert.equal(await tab.locator('[data-gift-code-overlay]').textContent(),receipt.claimCode);
+      await tab.close();
+    }
+    // Direct recovery with no manual click when the following launch succeeds.
+    const resumed=await context.newPage();await resumed.goto('http://suite.test/');
+    await resumed.evaluate(()=>{localStorage.setItem('tac9.christmasGift.2026.round2.pick',JSON.stringify({phase:'picked',gift:'evergreen'}));window.chrome=window.chrome||{};window.chrome.webview={addEventListener:(_,fn)=>window.receiveGift=data=>fn({data}),postMessage:()=>{}};});
+    await resumed.addScriptTag({url:'http://suite.test/assets/christmas-gift-state.js'});
+    await resumed.addScriptTag({url:'http://suite.test/assets/christmas-gift.js'});
+    await resumed.evaluate(v=>window.receiveGift(v),offer());await resumed.locator('#christmasGift').waitFor({state:'visible'});
+    await resumed.waitForFunction(()=>JSON.parse(localStorage.getItem('tac9.christmasGift.2026.round2.pick')).phase==='presented');
+    await resumed.close();
+    console.log('PASS .2 interrupted and offline pick recovery, keyboard/manual retry, same choice across requests, presentation acknowledgement after visibility, returning seen/claimed behavior; verified Home button across discount/winner reload, keyboard focus and no reroll; seven Home handoff / arrival paths, returning bell, authoritative ticket art, overlay fits three display sizes, personal code/copy, used status, wrong prefix, offline, prior cache and preview');
   } finally {await browser.close();}
 })().catch(err=>{console.error(err);process.exitCode=1;});

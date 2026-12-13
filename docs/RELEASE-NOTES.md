@@ -1,5 +1,19 @@
 # Release Notes
 
+## TaC9 Suite 13.0.31.3
+
+### Christmas tickets
+
+Open **Home → View my Christmas ticket** to see your Round 2 prize and its unique code. This update repairs the secure connection that prevented some PCs from retrieving their tickets. If your first request failed, the Suite automatically retries your saved box at startup and opens the ticket on Home once it verifies the prize. If your gift was already recorded, the Suite retrieves that original prize. You can also select **Retry prize check**.
+
+The picker opens your selected present, including when Windows uses the fallback artwork. To redeem, copy the code from your ticket and open a private ticket in the [official TaC9 Discord](https://discord.gg/3nrUffpVzt).
+
+### Personal Settings
+
+Select **View source** in Personal Settings or beside its action in Optimization Suite. You can read or copy the launcher, Apply and Restore logic, Windows and service settings, Recommended Debloat, and Recommended Cleanup. The viewer opens with the complete code and lets you jump to individual sections.
+
+For a fresh install, [download TaC9 Suite 13.0.31.3 for Windows](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/download/v13.0.31.3/TaC9-PC-Optimization-Suite-V3.exe). The executable is 677,399,744 bytes. Its SHA-256 is `261A2633647F9C8E05F3E92307BC3FC04FF72C3F98C6B05F3B6ACB6CD4891CE2`.
+
 ## TaC9 Suite 13.0.31.2 · Christmas Gift Round 2
 
 **Everyone starts fresh. All Christmas gift results and coupons from the previous round are void, including previous free Level 3 Opti tickets. Only a ticket from Round 2 can be claimed.**

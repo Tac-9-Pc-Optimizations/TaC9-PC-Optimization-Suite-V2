@@ -22,6 +22,11 @@
     get savedGift() { return ids.includes(stored?.gift) ? stored.gift : ''; },
     get selectedThisLaunch() { return selectedThisLaunch; },
     get claimed() { return stored?.phase === 'claimed'; },
+    get awaitingPresentation() { return stored?.phase === 'picked' && ids.includes(stored.gift); },
+    acknowledgePresentation() {
+      if (!this.awaitingPresentation) return;
+      write('presented', this.savedGift);
+    },
     begin() {
       refresh();
       if (!undecided()) return false;

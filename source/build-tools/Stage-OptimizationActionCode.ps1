@@ -163,25 +163,5 @@ function Get-TaC9OptimizationActionCode {
         SourceBlock 'Remove a selected provisioned package' (Commands 'recommendedDebloat' 'Remove-AppxProvisionedPackage')
         SourceBlock 'Run the registered desktop app uninstaller' (Commands 'interactiveDebloat' 'Start-Process')
     )+$result['debloat-ai-settings']
-    $power=FunctionText 'Set-TaC9RpsPower'
-    $result['personal']=@(
-        SourceBlock 'Configure mouse, keyboard and menu response' (Excerpt (FunctionText 'New-TaC9RpsSnapshot') '$after.Mouse=' 'foreach ($name in @(')
-        SourceBlock 'Import the profile power plan' (Excerpt $power '$null=Invoke-TaC9RpsNative ''powercfg.exe'' @(''/import'',$Operation.Source,$guid)' '$target=$guid')
-        SourceBlock 'Activate the selected or restored plan' (Excerpt $power '$null=Invoke-TaC9RpsNative ''powercfg.exe'' @(''/setactive'',$target)' 'if ($check -notmatch')
-        SourceBlock 'Windows service reference (2 = Automatic, 3 = Manual, 4 = Disabled)' (FunctionText 'Get-TaC9RpsServiceReference')
-        SourceBlock 'Choose the startup mode for this PC and its VALORANT settings' (FunctionText 'Get-TaC9RpsServiceStartupTarget')
-        SourceBlock 'Apply or restore the startup mode for a matching Windows service' (FunctionText 'Write-TaC9RpsServiceStartupState')
-        SourceBlock 'Windows commands for startup type and delayed start' ((Excerpt (FunctionText 'Initialize-TaC9RpsServiceStartupApi') 'public void SetStart(int start)' '}')+[char]10+(Excerpt (FunctionText 'Initialize-TaC9RpsServiceStartupApi') 'public void SetDelayed(bool enabled)' '}'))
-        SourceBlock 'VALORANT security settings and their registry paths' (FunctionText 'Get-TaC9VcRegistryDefinitions')
-        SourceBlock 'Allow an installed Vanguard service to start on demand' (Excerpt (FunctionText 'Set-TaC9VcService') '$mode=@{' 'if($result.ExitCode')
-        SourceBlock 'Select VALORANT repairs supported by this PC' (Excerpt (FunctionText 'Get-TaC9RpsValorantChanges') '$securityEligible=' '$changes.ToArray()')
-        SourceBlock 'Apply or restore a verified VALORANT setting' (Excerpt (FunctionText 'Set-TaC9RpsValorantOperation') 'if ($type -eq ''VsmBoot'') { Set-TaC9VbsBoot' 'else { Set-TaC9VcOperation')
-        SourceBlock 'Set or restore RSS for the verified adapter' (Commands 'PremiumPersonalSettingsV2' 'Set-NetAdapterRss')
-        SourceBlock 'Set or restore the IPv6 adapter binding' (Commands 'PremiumPersonalIpv6' 'Set-NetAdapterBinding')
-        SourceBlock 'Apply the TRIM setting for the chosen file system' (Excerpt (SourceText 'PremiumPersonalSettingsV2') '$null=Invoke-TaC9RpsNative ''fsutil.exe'' @(''behavior'',''set''')
-        SourceBlock 'Write or remove a Windows preference' (Conditional 'Set-TaC9RpsRegistry' '$State.Exists')
-        $result['debloat'][0]
-        $temp
-    )
     return $result
 }

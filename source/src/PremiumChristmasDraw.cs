@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Management;
 using System.Net;
+using System.Net.Http;
+using System.Security.Authentication;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -18,6 +20,7 @@ namespace TaC9.PremiumSuite
         private const string Endpoint = "https://example.invalid/tac9/configure-locally";
         private const int Limit = 4096;
         private static readonly Encoding Utf8 = new UTF8Encoding(false, true);
+        private static readonly Lazy<HttpClient> GiftClient = new Lazy<HttpClient>(CreateGiftClient);
 
         private static bool Enabled(bool smoke)
         {
@@ -62,6 +65,13 @@ namespace TaC9.PremiumSuite
             return new Dictionary<string, object> { { "type", "christmasGiftDraw" }, { "campaign", Campaign }, { "status", status } };
         }
 
+        private static Dictionary<string, object> Unavailable(string reason)
+        {
+            var result = Result("unavailable");
+            result["reason"] = reason;
+            return result;
+        }
+
         private static Dictionary<string, object> ReadResponse(string token, Func<string,string> post)
         {
             if (token == null || !Regex.IsMatch(token, @"\A[0-9a-f]{64}\z")) return null;
@@ -74,7 +84,7 @@ namespace TaC9.PremiumSuite
         internal static Dictionary<string, object> Resolve(bool enabled, string selection, Func<string> identity,
             Func<string, string> post, Func<string> desktop)
         {
-            if (!IsGift(selection)) return Result("unavailable");
+            if (!IsGift(selection)) return Unavailable("verification");
             if (!enabled) return Result("preview");
             try
             {
@@ -84,11 +94,11 @@ namespace TaC9.PremiumSuite
                     !parsed.TryGetValue("gift", out gift) || !IsGift(gift as string) ||
                     !parsed.TryGetValue("prize", out prize) || !parsed.TryGetValue("claimCode", out code) ||
                     !parsed.TryGetValue("redeemed", out redeemed) || !(redeemed is bool) || !(code is string))
-                    return Result("unavailable");
+                    return Unavailable("verification");
                 bool free = "free-opti".Equals(prize);
-                if (!free && !"discount".Equals(prize)) return Result("unavailable");
+                if (!free && !"discount".Equals(prize)) return Unavailable("verification");
                 if (!Regex.IsMatch((string)code, free ? @"\ATAC9-R2-WIN-[0-9A-F]{32}\z" : @"\ATAC9-R2-50-[0-9A-F]{32}\z"))
-                    return Result("unavailable");
+                    return Unavailable("verification");
                 var reply = Result("ok");
                 reply["gift"] = gift;
                 reply["prize"] = prize;
@@ -101,7 +111,11 @@ namespace TaC9.PremiumSuite
                 }
                 return reply;
             }
-            catch (Exception) { return Result("unavailable"); }
+            catch (GiftServiceException error) { return Unavailable(error.Reason); }
+            catch (OperationCanceledException) { return Unavailable("timeout"); }
+            catch (HttpRequestException) { return Unavailable("connection"); }
+            catch (IOException) { return Unavailable("connection"); }
+            catch (Exception) { return Unavailable("verification"); }
         }
 
         internal static string Payload(string token, string gift)
@@ -111,40 +125,67 @@ namespace TaC9.PremiumSuite
             return new JavaScriptSerializer().Serialize(data);
         }
 
+        private sealed class GiftServiceException : Exception
+        {
+            internal readonly string Reason;
+            internal GiftServiceException(string reason) { Reason = reason; }
+        }
+
+        private static HttpClient CreateGiftClient()
+        {
+            var handler = new HttpClientHandler {
+                AllowAutoRedirect = false, UseDefaultCredentials = false, UseCookies = false,
+                MaxResponseHeadersLength = 16
+            };
+            // The legacy Framework host defaults to SSL3/TLS 1.0 even on Windows 11.
+            // Scope modern Schannel negotiation to this client and retain OS certificate checks.
+            const SslProtocols tls13 = (SslProtocols)12288;
+            try { handler.SslProtocols = SslProtocols.Tls12 | tls13; }
+            catch (NotSupportedException) { handler.SslProtocols = SslProtocols.Tls12; }
+            catch (ArgumentException) { handler.SslProtocols = SslProtocols.Tls12; }
+            return new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan };
+        }
+
         private static string Post(string token, string gift)
         {
-            var request = (HttpWebRequest)WebRequest.Create(Endpoint);
-            request.Method = "POST";
-            request.ContentType = "application/json; charset=utf-8";
-            request.Accept = "application/json";
-            request.AllowAutoRedirect = false;
-            request.UseDefaultCredentials = false;
-            request.Timeout = 8000;
-            request.ReadWriteTimeout = 3000;
-            request.MaximumResponseHeadersLength = 16;
-            byte[] payload = Utf8.GetBytes(Payload(token, gift));
-            request.ContentLength = payload.Length;
-            using (new Timer(_ => request.Abort(), null, 10000, Timeout.Infinite))
+            using (var request = new HttpRequestMessage(HttpMethod.Post, Endpoint))
+            using (var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10)))
             {
-                using (var stream = request.GetRequestStream()) stream.Write(payload, 0, payload.Length);
-                using (var response = (HttpWebResponse)request.GetResponse())
+                request.Headers.Accept.ParseAdd("application/json");
+                request.Content = new StringContent(Payload(token, gift), Utf8, "application/json");
+                try
                 {
-                    if (response.StatusCode != HttpStatusCode.OK || response.ResponseUri.AbsoluteUri != Endpoint ||
-                        !String.Equals(response.ContentType.Split(';')[0].Trim(), "application/json", StringComparison.OrdinalIgnoreCase) ||
-                        response.ContentLength > Limit) return null;
-                    using (var stream = response.GetResponseStream())
-                    using (var buffer = new MemoryStream())
-                    {
-                        var chunk = new byte[512];
-                        int count;
-                        while ((count = stream.Read(chunk, 0, chunk.Length)) > 0)
-                        {
-                            if (buffer.Length + count > Limit) return null;
-                            buffer.Write(chunk, 0, count);
-                        }
-                        return Utf8.GetString(buffer.ToArray());
-                    }
+                    using (var response = GiftClient.Value.SendAsync(request, HttpCompletionOption.ResponseHeadersRead,
+                        deadline.Token).GetAwaiter().GetResult())
+                        return ReadReply(response, deadline.Token);
                 }
+                catch (Exception) { deadline.Token.ThrowIfCancellationRequested(); throw; }
+            }
+        }
+
+        internal static string ReadReply(HttpResponseMessage response, CancellationToken cancellation)
+        {
+            int status = (int)response.StatusCode;
+            if (status == 429) throw new GiftServiceException("busy");
+            if (status == 408 || status == 504) throw new GiftServiceException("timeout");
+            if (status >= 500) throw new GiftServiceException("service");
+            if (response.StatusCode != HttpStatusCode.OK || response.RequestMessage.RequestUri.AbsoluteUri != Endpoint ||
+                response.Content == null || response.Content.Headers.ContentType == null ||
+                !String.Equals(response.Content.Headers.ContentType.MediaType, "application/json", StringComparison.OrdinalIgnoreCase) ||
+                response.Content.Headers.ContentLength > Limit) return null;
+            using (var stream = response.Content.ReadAsStreamAsync().GetAwaiter().GetResult())
+            using (cancellation.Register(stream.Dispose))
+            using (var buffer = new MemoryStream())
+            {
+                var chunk = new byte[512];
+                int count;
+                while ((count = stream.Read(chunk, 0, chunk.Length)) > 0)
+                {
+                    if (buffer.Length + count > Limit) return null;
+                    buffer.Write(chunk, 0, count);
+                }
+                cancellation.ThrowIfCancellationRequested();
+                return Utf8.GetString(buffer.ToArray());
             }
         }
 

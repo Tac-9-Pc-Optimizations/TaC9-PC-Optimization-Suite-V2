@@ -9,6 +9,10 @@
   const retry = document.getElementById('optimizationSourceRetry');
   const panel = document.getElementById('optimizationSourcePanel');
   const files = document.getElementById('optimizationSourceFile');
+  const pickerLabel = document.getElementById('optimizationSourcePickerLabel');
+  const copyBar = document.getElementById('optimizationSourceCopyBar');
+  const copyButton = document.getElementById('optimizationSourceCopy');
+  const copyStatus = document.getElementById('optimizationSourceCopyStatus');
   const group = document.getElementById('optimizationSourceGroup');
   const controls = document.getElementById('optimizationSourceControl');
   const caption = document.getElementById('optimizationSourceCaption');
@@ -21,7 +25,7 @@
 
   function loadCatalog() {
     if (!catalogRequest) {
-      catalogRequest = fetch('./assets/optimization-source.json?v=2', { mode: 'same-origin' })
+      catalogRequest = fetch('./assets/optimization-source.json?v=3', { mode: 'same-origin' })
         .then(async response => {
           if (!response.ok) throw new Error('Source unavailable');
           const catalog = await response.json();
@@ -37,10 +41,16 @@
   }
 
   function renderExcerpt() {
-    const entry = current?.entries?.[files.selectedIndex];
-    if (!entry) return;
-    code.textContent = entry.text;
-    caption.textContent = translate(entry.label);
+    if (!current?.entries?.length) return;
+    const entry = current.entries[Number(files.value)];
+    if (files.value === 'all') {
+      code.textContent = current.entries.map(section => '===== ' + section.label + ' =====\n' + section.text).join('\n\n');
+    } else {
+      if (!entry) return;
+      code.textContent = entry.text;
+      caption.textContent = translate(entry.label);
+    }
+    copyStatus.textContent = '';
     viewport.scrollTo(0, 0);
   }
   function sections(catalog, key) {
@@ -60,11 +70,15 @@
       return;
     }
     files.replaceChildren();
+    const fullProfile = key === 'personal';
+    copyBar.hidden = !fullProfile;
+    pickerLabel.textContent = translate(fullProfile ? 'Source section' : 'Action');
+    if (fullProfile) files.add(new Option(translate('All source'), 'all'));
     view.entries.forEach((entry, index) => {
       files.add(new Option(translate(entry.label), String(index)));
     });
-    files.parentElement.hidden = view.entries.length === 1;
-    caption.hidden = view.entries.length > 1;
+    files.parentElement.hidden = files.length === 1;
+    caption.hidden = files.length > 1;
     status.hidden = true;
     panel.hidden = false;
     renderExcerpt();
@@ -172,6 +186,28 @@
       fallback: trigger.dataset.sourceFallback && {label:trigger.dataset.sourceLabel, text:trigger.dataset.sourceFallback}
     }, local);
   }, true);
+  copyButton.addEventListener('click', async () => {
+    const view = current;
+    const selection = files.value;
+    if (!view || copyBar.hidden || !code.textContent) return;
+    let copied = false;
+    const stillOpen = () => dialog.open && current === view && files.value === selection;
+    try {
+      await navigator.clipboard.writeText(code.textContent);
+      copied = true;
+    } catch {
+      if (!stillOpen()) return;
+      viewport.focus();
+      const range = document.createRange();
+      range.selectNodeContents(code);
+      const selected = window.getSelection();
+      selected.removeAllRanges();
+      selected.addRange(range);
+      try { copied = document.execCommand('copy'); } catch { /* Leave the source selected for Ctrl+C. */ }
+      if (copied) copyButton.focus();
+    }
+    if (stillOpen()) copyStatus.textContent = translate(copied ? 'Source copied.' : 'Source selected. Press Ctrl+C to copy.');
+  });
   files.addEventListener('change', renderExcerpt);
   controls.addEventListener('change', () => { if (current) showTopic(current, controls.value); });
   retry.addEventListener('click', () => { if (current) loadTopic(current); });

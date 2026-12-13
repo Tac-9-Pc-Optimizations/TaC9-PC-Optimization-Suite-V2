@@ -17,7 +17,7 @@
   const timeout = setTimeout(() => useFallback('startup-timeout'), 10000);
   const send = (command, fields = {}) => frame.contentWindow?.postMessage({ source: 'tac9-suite-honey-host', command, ...fields }, location.origin);
 
-  let settleHome, ticket, giftAnchor;
+  let settleHome, ticket, giftAnchor, fallbackOpening;
   global.TaC9ChristmasHomeArrival = new Promise(resolve => { settleHome = resolve; });
   function finishHomeArrival() {
     if (ticket) { cancelAnimationFrame(ticket.frame); ticket.el.remove(); ticket=null; }
@@ -34,7 +34,7 @@
     return {x:(box.left+box.width*.5-stage.left)/stage.width,y:(box.top+box.height*.40-stage.top)/stage.height};
   }
   function liftTicket(gift) {
-    if (!settleHome || !flight || !giftAnchor || decision !== gift || ticket || failed || handoff) return;
+    if (!settleHome || !flight || !giftAnchor || decision !== gift || ticket || (failed && !fallbackOpening) || handoff) return;
     const el=document.createElement('div');
     el.className='santa-ticket-flight'; el.dataset.gift=gift; el.dataset.stage='lift'; el.setAttribute('aria-hidden','true'); el.inert=true;
     const envelope=document.createElement('div'); envelope.className='santa-ticket-envelope';
@@ -134,7 +134,7 @@
   }
   function returnChristmasFlight() {
     if (!flight || flight.phase !== 'offscreen' || performance.now()+5 < flight.turnAt ||
-        !workspacePainted || (firstChristmas && !decision) || (firstChristmas && decision !== 'skip' && !ticket && !failed)) return;
+        !workspacePainted || (firstChristmas && !decision) || (firstChristmas && decision !== 'skip' && !ticket)) return;
     flight.phase = 'back';
     flight.layer.dataset.flightPhase = 'back';
     setFlightPlate('back',false);
@@ -155,7 +155,7 @@
     };
   }
   function landChristmasFlight() {
-    if (!flight || failed || decision === 'skip' || flight.phase !== 'away') { finishHomeArrival(); removeFlight(); return; }
+    if (!flight || (failed && !ticket) || decision === 'skip' || flight.phase !== 'away') { finishHomeArrival(); removeFlight(); return; }
     const {layer,carrier,motion} = flight;
     flight.phase='landing';layer.dataset.flightPhase='landing';
     const current = getComputedStyle(carrier).transform;
@@ -282,6 +282,28 @@
     if (event.key === 'Escape') { event.preventDefault(); gifts.skip(); decide(''); }
   });
 
+  // The fallback uses the same chosen-only lid poses as the MP4. It works even when the movie decoder fails.
+  function openFallbackGift() {
+    if (fallbackOpening || !giftAnchor || ticket || handoff) return fallbackOpening;
+    const plate = document.createElement('img');
+    plate.className = 'christmas-fallback-opening';
+    plate.alt = '';
+    plate.dataset.gift = decision;
+    const loaded = new Promise(resolve => {
+      plate.onload = () => resolve(true);
+      plate.onerror = () => resolve(false);
+      setTimeout(() => resolve(false), 1200);
+    });
+    plate.src = './honey-splash/christmas-open-' + decision + '.webp';
+    splash.querySelector('.honey-static-fallback').append(plate);
+    fallbackOpening = (async () => {
+      if (await loaded) await new Promise(resolve => setTimeout(resolve, 850));
+      else plate.remove();
+      if (!flight) startChristmasFlight();
+      liftTicket(decision);
+    })();
+    return fallbackOpening;
+  }
   function useFallback(reason) {
     if (finished || failed) return;
     // The customer can spend as long as needed making a first-run choice. The
@@ -331,7 +353,7 @@
   }
   function beginReveal() {
     if (!runtimeReady || !workspacePainted || handoff) return;
-    if (flight && !failed && decision !== 'skip' && flight.phase !== 'away') {
+    if (flight && (!failed || ticket) && decision !== 'skip' && flight.phase !== 'away') {
       const team = flight;
       returnChristmasFlight();
       if (!team.revealPending) {
@@ -366,6 +388,7 @@
     if (firstChristmas && !decision) return;
     clearTimeout(watchdog);
     completing = true;
+    if (failed && firstChristmas && decision !== 'skip') await openFallbackGift();
     await beginReveal();
     await fadeFinished;
     finished = true;
@@ -404,7 +427,7 @@
       case 'fallback-ready': useFallback('media-unavailable-or-stalled'); break;
       case 'gift-choices-ready': offerChoices(); break;
       case 'coupon-emerging': liftTicket(event.data.gift); break;
-      case 'reveal-start': if (!firstChristmas || decision) beginReveal(); break;
+      case 'reveal-start': if (!failed && (!firstChristmas || decision)) beginReveal(); break;
       case 'handoff-complete': complete(); break;
     }
   }

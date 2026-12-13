@@ -41,6 +41,8 @@
 #optimizationSourceDetails { margin-top: 12px; }
 #optimizationSourceDetails summary { cursor: pointer; color: var(--blue); }
 #optimizationSourceStatus { margin: 0; }
+#optimizationSourceCopyBar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+#optimizationSourceCopyStatus { color: var(--text); }
 #optimizationSourceRetry { margin-top: 12px; }
 .optimization-source-picker { display: grid; gap: 5px; }
 .optimization-source-picker span { color: var(--muted); }

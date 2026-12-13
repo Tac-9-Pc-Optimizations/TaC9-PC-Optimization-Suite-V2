@@ -1,6 +1,6 @@
 # Optimization Suite source guide
 
-Start with the Windows command center to see which page each button opens. Follow the corresponding handler below to read the actual PowerShell implementation, Windows setting, or embedded card script. Line links work on GitHub. When reading the downloaded source locally, open the linked file and search for the named function or use the line number in the link target. [Windows command center](ui/index.html#L2072) · [Workspace routing](ui/assets/premium-workspaces.js#L60) · [Native action routes](src/PremiumShell.cs#L2515) · [Native query routes](src/PremiumShell.cs#L2576)
+Start with the Windows command center to see which page each button opens. Follow the corresponding handler below to read the actual PowerShell implementation, Windows setting, or embedded card script. Line links work on GitHub. When reading the downloaded source locally, open the linked file and search for the named function or use the line number in the link target. [Windows command center](ui/index.html#L2073) · [Workspace routing](ui/assets/premium-workspaces.js#L60) · [Native action routes](src/PremiumShell.cs#L2515) · [Native query routes](src/PremiumShell.cs#L2576)
 
 Browse the machine-readable catalog for every card, its tracked settings, the 168 eligible service targets and the 35 advanced choices. [Optimization control inventory](settings/optimization-control-inventory.json)
 
@@ -9,6 +9,8 @@ The **View source** dialog opens to the selected operation, such as the three co
 Personal Settings writes the DWORD value 42 (0x2A) to `Win32PrioritySeparation` under `HKLM\SYSTEM\CurrentControlSet\Control\PriorityControl`. The profile uses this value for both gaming and streaming. Restore uses the value saved before Apply. [Personal Settings targets](src/PremiumPersonalSettingsV2.ps1#L47) · [Apply and Restore fixture](tests/Test-ReviewedPersonalPerformancePreset.ps1)
 
 Personal Settings looks up eligible Windows services, applies their reviewed startup types, and saves the previous configuration for Restore. Choosing Xbox compatibility preserves the existing Xbox sign-in, game capture, controller, and Store download service settings. The VALORANT option checks Windows security prerequisites and the installed Vanguard user service before proposing repairs. [Service reference](src/PremiumPersonalServiceReference.ps1) · [Startup configuration and Restore](src/PremiumPersonalServiceStartup.ps1) · [VALORANT settings](src/PremiumPersonalValorant.ps1)
+
+Personal Settings offers **View source** inside its workspace and beside its Optimization Suite action. The viewer includes the launcher, the complete reviewed Apply and Restore workers, Recommended Debloat and Recommended Cleanup. [Source catalog builder](build-tools/Stage-OptimizationSource.ps1).
 
 ## Buttons and handlers
 

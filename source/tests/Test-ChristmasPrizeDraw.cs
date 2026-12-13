@@ -2,6 +2,11 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Net;
+using System.Net.Http;
+using System.Reflection;
+using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 using TaC9.PremiumSuite;
@@ -61,7 +66,32 @@ internal static class TestChristmasPrizeDraw
             Raw("free-opti",Winner,true).Replace("christmas-2026-round-2","other-campaign"),
             Raw("free-opti",Winner,false).Replace("false","0"), new string('A',4097), "{\"error\":\"campaign_unavailable\"}" })
             Check("unavailable".Equals(reply(invalid)["status"]) && !File.Exists(path), "invalid body must not produce a draw or receipt");
-        Check("unavailable".Equals(ChristmasDraw.Resolve(true,"claret", () => token, k => { throw new IOException(); }, () => desktop)["status"]), "transport failure remains retryable");
+        foreach (var error in new Exception[] { new IOException(), new HttpRequestException(), new OperationCanceledException() })
+        {
+            var failed = ChristmasDraw.Resolve(true,"claret", () => token, k => { throw error; }, () => desktop);
+            Check("unavailable".Equals(failed["status"]) && (error is OperationCanceledException ? "timeout" : "connection").Equals(failed["reason"]) &&
+                !failed.ContainsKey("claimCode"), "transport errors expose only a safe retry reason");
+        }
+        string endpoint = (string)typeof(ChristmasDraw).GetField("Endpoint", BindingFlags.NonPublic | BindingFlags.Static).GetRawConstantValue();
+        foreach (int status in new[] { 302, 400, 408, 429, 500, 503, 504 })
+        {
+            using (var response = new HttpResponseMessage((HttpStatusCode)status) { RequestMessage = new HttpRequestMessage(HttpMethod.Post, endpoint) })
+            {
+                var failed = ChristmasDraw.Resolve(true,"claret", () => token, k => ChristmasDraw.ReadReply(response, CancellationToken.None), () => desktop);
+                string reason = status == 408 || status == 504 ? "timeout" : status == 429 ? "busy" : status >= 500 ? "service" : "verification";
+                Check("unavailable".Equals(failed["status"]) && reason.Equals(failed["reason"]) && !failed.ContainsKey("claimCode"),
+                    "a non-successful HTTP response cannot award a ticket");
+            }
+        }
+        foreach (var body in new[] { Raw("discount", Discount, false), new string('x',4097) })
+        {
+            using (var response = new HttpResponseMessage(HttpStatusCode.OK) { RequestMessage = new HttpRequestMessage(HttpMethod.Post, endpoint),
+                Content = new StringContent(body, Encoding.UTF8, "application/json") })
+            {
+                var result = ChristmasDraw.Resolve(true,"claret", () => token, k => ChristmasDraw.ReadReply(response, CancellationToken.None), () => desktop);
+                Check((body.Length > 4096 ? "unavailable" : "ok").Equals(result["status"]), "HTTP receipts remain size bounded");
+            }
+        }
         Check("discount".Equals(reply(Raw("discount",Discount,false))["prize"]) && !Directory.Exists(Path.GetDirectoryName(path)), "discount does not create winner directory or file");
         Check((bool)reply(Raw("discount",Discount,true))["redeemed"],"used discount lookups return the original ticket");
         var won = Raw("free-opti",Winner,false);

@@ -145,8 +145,11 @@ namespace TaC9.PremiumSuite
                   // Stall every source, including the 1080p recovery, to exercise the final static fallback.
                   for(const video of document.querySelectorAll('video'))video.addEventListener('playing',()=>setTimeout(()=>video.pause(),450));
                 });");
+            string gift = arguments.Contains("--honey-delay-smoke") ? "evergreen"
+                : arguments.Contains("--honey-stall-smoke") || arguments.Contains("--simple-splash") ? "tartan" : "claret";
             await browser.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(@"(() => {
               const audit=window.tac9V3Audit={frames:0,invalid:0,assembly:false,outro:false,waitingMotionFrames:0,idleCycles:0,fastBeforeReady:0,glassHitTest:null,errors:[]};
+              audit.expectedGift='" + gift + @"';
               let previousIdleTime=-1;
               audit.christmasPlayback={};
               audit.santaInvitation={cues:[],audioSeconds:0,audibleElement:false};
@@ -154,6 +157,7 @@ namespace TaC9.PremiumSuite
               addEventListener('tac9:christmas-home-arrival',event=>{
                 audit.giftDelivery.arrived=true;
                 audit.giftDelivery.selected=event.detail?.selected===true;
+                audit.giftDelivery.gift=event.detail?.gift;
                 audit.giftDelivery.teamGone=!document.querySelector('.christmas-sleigh-flight,.santa-ticket-flight');
               },{once:true});
               const watchGift=new MutationObserver(()=>{
@@ -196,7 +200,7 @@ namespace TaC9.PremiumSuite
                     if(c && !narration.cues.includes(c.textContent))narration.cues.push(c.textContent);
                     if(a && a.currentTime>0){narration.audioSeconds=Math.max(narration.audioSeconds,a.currentTime);narration.audibleElement ||= !a.muted && a.volume>0;}
                     if(window.TaC9Splash?.state.runtimeReady && (narration.cues.length>=3 || performance.now()-narration.beginMs>9000))
-                      document.querySelector('#christmasGiftChoices [data-gift-choice=claret]')?.click();
+                      document.querySelector('#christmasGiftChoices [data-gift-choice='+audit.expectedGift+']')?.click();
                   }
                   if(splash.dataset.tac9Assembly==='assembling') audit.assembly=true;
                   if(reveal==='charging' || reveal==='expanding') audit.outro=true;
@@ -231,8 +235,8 @@ namespace TaC9.PremiumSuite
                       giftMode:holiday?state.mode:null,
                       holidayFilm:holiday&&!glass&&player.documentElement.dataset.tac9Theme==='christmas'&&
                         (state.selectedGift===
-                          window.TaC9GiftState.savedGift && state.selectedGift==='claret' &&
-                          /\/christmas-pick-claret(?:-1440|-2160)?\.mp4$/.test(new URL(player.getElementById('scene').currentSrc).pathname)
+                          window.TaC9GiftState.savedGift && state.selectedGift===audit.expectedGift &&
+                          ['','-1440','-2160'].some(tier=>new URL(player.getElementById('scene').currentSrc).pathname.endsWith('/christmas-pick-'+audit.expectedGift+tier+'.mp4'))
                           || state.mode==='returning' && /\/christmas-idle(?:-1440|-2160)?\.mp4$/.test(new URL(player.getElementById('idleScene').currentSrc).pathname)),
                       visibleHoneySamples:coveredPixels,glassPresent:coveredPixels>0&&canvas.contentWindow.getComputedStyle(glass).display!=='none'};
                   }
@@ -354,7 +358,7 @@ namespace TaC9.PremiumSuite
                 }
                 if (arguments.Contains("--christmas-first-smoke"))
                 {
-                    await WaitV3Async("window.TaC9GiftState.savedGift==='claret' && !document.querySelector('#christmasGift').hidden && !document.querySelector('[data-gift-claim]').disabled", 9000);
+                    await WaitV3Async("window.TaC9GiftState.savedGift===window.tac9V3Audit.expectedGift && window.tac9V3Audit.giftDelivery.gift===window.tac9V3Audit.expectedGift && !document.querySelector('#christmasGift').hidden && !document.querySelector('[data-gift-claim]').disabled", 9000);
                     if (await browser.CoreWebView2.ExecuteScriptAsync("window.tac9V3Audit.giftDelivery.arrived && !window.tac9V3Audit.giftDelivery.overlap && !document.querySelector('#bootSplash,.christmas-sleigh-flight,.santa-ticket-flight')") != "true")
                         throw new Exception("The Home coupon appeared before the Christmas delivery finished.");
                     await browser.CoreWebView2.ExecuteScriptAsync("document.querySelector('[data-gift-claim]').click()");
@@ -645,7 +649,15 @@ namespace TaC9.PremiumSuite
         {
             int start = smokeMessages.Count;
             await browser.CoreWebView2.ExecuteScriptAsync("document.querySelector('[data-screen=suite] [data-optimization-source=personal]').click()");
-            await WaitV3Async("document.querySelector('#optimizationSourceDialog').open && document.querySelector('#optimizationSourceCode').textContent.trim().length > 0", 10000);
+            await WaitV3Async(@"(() => {
+                const source = document.querySelector('#optimizationSourceCode').textContent;
+                const files = document.querySelector('#optimizationSourceFile');
+                return document.querySelector('#optimizationSourceDialog').open && files.value === 'all'
+                    && files.options.length > 2 && !document.querySelector('#optimizationSourceCopy').hidden
+                    && ['Invoke-TaC9RpsWorker','New-TaC9ReviewedPersonalSettingsRunner',
+                        'New-TaC9ReviewedPersonalRestoreRunner','Invoke-TaC9PersonalRecommendedCleanup']
+                        .every(name => source.includes('function ' + name + ' '));
+            })()", 15000);
             await browser.CoreWebView2.ExecuteScriptAsync("document.querySelector('#optimizationSourceClose').click();document.querySelector('[data-screen=suite] [data-optimization-source=cards]').click()");
             await WaitV3Async("!document.querySelector('#optimizationSourceGroup').hidden && document.querySelector('#optimizationSourceControl option[value=\"card:17\"]') !== null", 10000);
             await browser.CoreWebView2.ExecuteScriptAsync("const sourcePicker=document.querySelector('#optimizationSourceControl');sourcePicker.value='card:18';sourcePicker.dispatchEvent(new Event('change'));");
@@ -663,7 +675,7 @@ namespace TaC9.PremiumSuite
             if (smokeMessages.Skip(start).Any(message => message.StartsWith("run:") || message.StartsWith("license:")))
                 throw new Exception("Viewing Optimization source requested an operation or license.");
             File.WriteAllText(Path.Combine(directory, "v3-optimization-source.json"), json.Serialize(new {
-                passed=true, personalOpened=true, repairSourceOpenedFromCatalog=true, combinedRepairCommandsInOrder=true, nativeActionsRequested=false
+                passed=true, personalOpened=true, completePersonalSourceOpened=true, repairSourceOpenedFromCatalog=true, combinedRepairCommandsInOrder=true, nativeActionsRequested=false
             }));
         }
 

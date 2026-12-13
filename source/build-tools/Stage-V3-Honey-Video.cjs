@@ -28,6 +28,7 @@ for(const file of ['honey-startup-poster.jpg','honey-startup-poster-1440.jpg','h
 const christmasSource=path.join(project,'src/christmas-media');
 const christmasFiles=[
  'christmas-santa-invitation.wav','christmas-santa-invitation.json',
+ 'christmas-open-claret.webp','christmas-open-evergreen.webp','christmas-open-tartan.webp',
  'christmas-sleigh-team.webp','christmas-sleigh-back.webp','christmas-sleigh-away.webp',
  'christmas-sleigh-out.webm','christmas-sleigh-back.webm','christmas-sleigh-away.webm',
 ].map(name=>[name,name]);

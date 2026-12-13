@@ -1,8 +1,8 @@
 {
-  "version": "13.0.31.2",
-  "packagedBuildId": "1bb836cc-447d-4512-b084-cf35dd3f5956",
+  "version": "13.0.31.3",
+  "packagedBuildId": "6cb00701-c082-4395-b807-96a7360a840d",
   "buildKind": "public release",
-  "sourceEntries": 597,
+  "sourceEntries": 600,
   "files": [
     {
       "file": "engines/embedded-windows/01_Gaming_Optimizations.ps1",
@@ -869,8 +869,8 @@
     {
       "file": "engines/TaC9 V3 Gateway.ps1",
       "input": "suite/build/v3/prepared/TaC9 V3 Gateway.ps1",
-      "originalSha256": "4a693a8f9f2cf6fa8eb6ac0ae5dfa5bb8e8c5845c627ec699c3010e1f442fc44",
-      "sha256": "8bc912663a173fc8f67fa6b5f35f6d10db6f0de2eeeeacec2b8891eeaec93a30",
+      "originalSha256": "5c8a3e9473511e11d3afa663953991e6660de0f44d9adc0017e888d675e344d2",
+      "sha256": "86caa421bde78339d7339c160b4164f5314a13d6d2c7c9b8ae1fadbef7910ea3",
       "bytes": 194495,
       "transformation": "public source redactions"
     },
@@ -948,8 +948,8 @@
     {
       "file": "launcher/ProtectedLauncher-V3.template.cs",
       "input": "suite/build/v3/prepared/ProtectedLauncher-V3.cs",
-      "originalSha256": "ee070e5561f4b24cf08308f34f0e7b8eb9ed7b8eeb977bb1564d027064ae26a3",
-      "sha256": "b34a66388a3ad0d8058a1e23945ba9ee5db983787a03316e07ebfe418964f9a7",
+      "originalSha256": "3888afa5e52ea4d766539b809f416a7bc914cbe61481a281aae9493a8c9b9cf4",
+      "sha256": "922295a5d88f724bbbb72f185ba2b60d4fe23a6337547cd78eadc34a3fd52abc",
       "bytes": 43085,
       "transformation": "per-build accessor identifiers replaced by the original generation placeholders"
     },
@@ -1248,16 +1248,16 @@
     {
       "file": "src/honey-startup.css",
       "input": "suite/src/honey-startup.css",
-      "originalSha256": "f631734cbd724e43f1c328c0efa95eb858a63ea2286de8e7df4c9328a5a1d60a",
-      "sha256": "f631734cbd724e43f1c328c0efa95eb858a63ea2286de8e7df4c9328a5a1d60a",
-      "bytes": 13457
+      "originalSha256": "7deedb511d9751f98532d42a09caa7a7ee56c76f862c7b21b02f0fcfe5eef9d9",
+      "sha256": "7deedb511d9751f98532d42a09caa7a7ee56c76f862c7b21b02f0fcfe5eef9d9",
+      "bytes": 13570
     },
     {
       "file": "src/honey-startup.js",
       "input": "suite/src/honey-startup.js",
-      "originalSha256": "c1464b74273d53b56d59a9bed80b4499036ac146de85c2e333b3ae254596362c",
-      "sha256": "c1464b74273d53b56d59a9bed80b4499036ac146de85c2e333b3ae254596362c",
-      "bytes": 20648
+      "originalSha256": "8c66bd1fc88ed58b3ddec26ce0f37e6e15df27874f0ef6e319dd958d9e7d2e22",
+      "sha256": "8c66bd1fc88ed58b3ddec26ce0f37e6e15df27874f0ef6e319dd958d9e7d2e22",
+      "bytes": 21781
     },
     {
       "file": "src/honey-video/christmas-player.js",
@@ -1311,8 +1311,8 @@
     {
       "file": "src/PremiumAssemblyInfo.cs",
       "input": "suite/src/PremiumAssemblyInfo.cs",
-      "originalSha256": "049277874d5788b35781ad1dad279790d1d91667d2abd6634dd13ce94523f2d4",
-      "sha256": "049277874d5788b35781ad1dad279790d1d91667d2abd6634dd13ce94523f2d4",
+      "originalSha256": "f52edfa2556438252700dd9e12e9e6939815c554713e5e60662594ae5539c4cd",
+      "sha256": "f52edfa2556438252700dd9e12e9e6939815c554713e5e60662594ae5539c4cd",
       "bytes": 621
     },
     {
@@ -1332,9 +1332,9 @@
     {
       "file": "src/PremiumChristmasDraw.cs",
       "input": "suite/src/PremiumChristmasDraw.cs",
-      "originalSha256": "7ebaabaff83ae0679b21fd964a7b8976b60827dfd865c7d68cd7e27410be969e",
-      "sha256": "a02ea1ba80bb45c0f0132fb06416c4216043889355723ab5612f398383a479b7",
-      "bytes": 13027,
+      "originalSha256": "43d6e701bd5d2f12fa470ae84a2a7204ac4706c36b742233ce452e058c261acd",
+      "sha256": "4c840337a16bdaa2d606c1e1604ffc63893516348dea9306fef60bec7e805823",
+      "bytes": 15239,
       "transformation": "public source redactions"
     },
     {
@@ -1753,8 +1753,8 @@
     {
       "file": "src/PremiumShell.cs",
       "input": "suite/src/PremiumShell.cs",
-      "originalSha256": "368ba89491f82c2b57e50017fc8d9f71c460a67cdecbcb752a55699b3eb0bc15",
-      "sha256": "368ba89491f82c2b57e50017fc8d9f71c460a67cdecbcb752a55699b3eb0bc15",
+      "originalSha256": "5f215fd782136890164f509ee1fb3a4f677726d6efd06e8fa6671baaaf9e034a",
+      "sha256": "5f215fd782136890164f509ee1fb3a4f677726d6efd06e8fa6671baaaf9e034a",
       "bytes": 172492
     },
     {
@@ -1781,9 +1781,9 @@
     {
       "file": "src/PremiumV3Startup.cs",
       "input": "suite/src/PremiumV3Startup.cs",
-      "originalSha256": "8de5033a07c7dee07b9dfa84d285f18e4986da9c764687f4d037a913d536a506",
-      "sha256": "8de5033a07c7dee07b9dfa84d285f18e4986da9c764687f4d037a913d536a506",
-      "bytes": 110564
+      "originalSha256": "7ce93eb2278c3f46f9cf013f8034da9751e887175b1d0980bad7738a74a7abc3",
+      "sha256": "7ce93eb2278c3f46f9cf013f8034da9751e887175b1d0980bad7738a74a7abc3",
+      "bytes": 111642
     },
     {
       "file": "src/PremiumValorantChecker.ps1",
@@ -2026,9 +2026,9 @@
     {
       "file": "build-tools/build-v3.ps1",
       "input": "suite/build-v3.ps1",
-      "originalSha256": "3afc0907804c82e24b5d0db6c19d41eb3f6ba3179dac13c62f4bf04dce762d2b",
-      "sha256": "3afc0907804c82e24b5d0db6c19d41eb3f6ba3179dac13c62f4bf04dce762d2b",
-      "bytes": 30757
+      "originalSha256": "3ff5826552694972ff8f7dc5d4a0ba50cbe325c451caca22e2bdc72a8763afee",
+      "sha256": "3ff5826552694972ff8f7dc5d4a0ba50cbe325c451caca22e2bdc72a8763afee",
+      "bytes": 30779
     },
     {
       "file": "build-tools/build-premium-release.ps1",
@@ -2047,9 +2047,9 @@
     {
       "file": "build-tools/Stage-OptimizationActionCode.ps1",
       "input": "suite/tools/Stage-OptimizationActionCode.ps1",
-      "originalSha256": "f49c5574efe3b8d33ad23e28fbed86441b2bcaa40d16b3aa7613bdc1ab131d38",
-      "sha256": "f49c5574efe3b8d33ad23e28fbed86441b2bcaa40d16b3aa7613bdc1ab131d38",
-      "bytes": 15210
+      "originalSha256": "ea706e2189fb24295d1b1756d7007d1f13a43f6f736fbce7e885cfe6a1d10bf0",
+      "sha256": "ea706e2189fb24295d1b1756d7007d1f13a43f6f736fbce7e885cfe6a1d10bf0",
+      "bytes": 12715
     },
     {
       "file": "build-tools/Stage-OptimizationCardCode.ps1",
@@ -2068,9 +2068,23 @@
     {
       "file": "build-tools/Stage-OptimizationSource.ps1",
       "input": "suite/tools/Stage-OptimizationSource.ps1",
-      "originalSha256": "4cc3f5ec9f661cba3327cc0122dfe6fdd8fcffffcfe52affd57b7d1b75534157",
-      "sha256": "4cc3f5ec9f661cba3327cc0122dfe6fdd8fcffffcfe52affd57b7d1b75534157",
-      "bytes": 16081
+      "originalSha256": "2aba13d6eb7580c2f26a4f8c4fd16a8d08d999926eb9e8db63bb3d43ec95a302",
+      "sha256": "2aba13d6eb7580c2f26a4f8c4fd16a8d08d999926eb9e8db63bb3d43ec95a302",
+      "bytes": 17027
+    },
+    {
+      "file": "build-tools/Stage-PersonalLauncherSource.ps1",
+      "input": "suite/tools/Stage-PersonalLauncherSource.ps1",
+      "originalSha256": "8db1f4be8a86fdcf241a131557646cd022cbcca1cfbf777fa80689191bdbcc54",
+      "sha256": "8db1f4be8a86fdcf241a131557646cd022cbcca1cfbf777fa80689191bdbcc54",
+      "bytes": 5245
+    },
+    {
+      "file": "build-tools/Stage-PersonalWorkerSource.ps1",
+      "input": "suite/tools/Stage-PersonalWorkerSource.ps1",
+      "originalSha256": "9fecd7820acc2711093d58331f5959f9dc29a54e425a5dfa06a7ae060b1ba50c",
+      "sha256": "9fecd7820acc2711093d58331f5959f9dc29a54e425a5dfa06a7ae060b1ba50c",
+      "bytes": 7698
     },
     {
       "file": "build-tools/Stage-V3-AppUpdater.ps1",
@@ -2117,9 +2131,9 @@
     {
       "file": "build-tools/Stage-V3-Honey-Video.cjs",
       "input": "suite/tools/Stage-V3-Honey-Video.cjs",
-      "originalSha256": "cb42f4d4c4c508f610013cccf2f687f96a879e143f975ff589c425746314f70e",
-      "sha256": "cb42f4d4c4c508f610013cccf2f687f96a879e143f975ff589c425746314f70e",
-      "bytes": 12087
+      "originalSha256": "0f8bb74e457a4d261eddd9b3130ae8c8f322ac026552181ef6bfde99eac0d50e",
+      "sha256": "0f8bb74e457a4d261eddd9b3130ae8c8f322ac026552181ef6bfde99eac0d50e",
+      "bytes": 12179
     },
     {
       "file": "build-tools/Stage-V3-Honey.cjs",
@@ -2414,23 +2428,23 @@
     {
       "file": "ui/assets/christmas-gift-state.js",
       "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/christmas-gift-state.js",
-      "originalSha256": "d81989e966fcd80edfe6683bb10fb69edf87cb0a87276e2a335ad4453a031503",
-      "sha256": "d81989e966fcd80edfe6683bb10fb69edf87cb0a87276e2a335ad4453a031503",
-      "bytes": 2149
+      "originalSha256": "70e4ab77d36612b1334b2145ff5a9ed7174a69ae0967786faa5f8d1b0f2c6696",
+      "sha256": "70e4ab77d36612b1334b2145ff5a9ed7174a69ae0967786faa5f8d1b0f2c6696",
+      "bytes": 2376
     },
     {
       "file": "ui/assets/christmas-gift.css",
       "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/christmas-gift.css",
-      "originalSha256": "92830cf2ae7fe634cad9b8debe72ade9e09aa1b52f879b2a336569dd6f329926",
-      "sha256": "92830cf2ae7fe634cad9b8debe72ade9e09aa1b52f879b2a336569dd6f329926",
-      "bytes": 4354
+      "originalSha256": "59618ee1c3545b7f225c22adc11bc2eacda773fe45de6a0e82e896563347f277",
+      "sha256": "59618ee1c3545b7f225c22adc11bc2eacda773fe45de6a0e82e896563347f277",
+      "bytes": 4451
     },
     {
       "file": "ui/assets/christmas-gift.js",
       "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/christmas-gift.js",
-      "originalSha256": "1ceb09c15d8cf38cf96f1b4951876789f3c49863095a7bd00b9778a620c49259",
-      "sha256": "1ceb09c15d8cf38cf96f1b4951876789f3c49863095a7bd00b9778a620c49259",
-      "bytes": 9460
+      "originalSha256": "dcf4e644bf7e241761ea5f7e5454a80baacfe2d6332289bf1fe4580f9aa26ec8",
+      "sha256": "dcf4e644bf7e241761ea5f7e5454a80baacfe2d6332289bf1fe4580f9aa26ec8",
+      "bytes": 11589
     },
     {
       "file": "ui/assets/christmas-theme.css",
@@ -2526,9 +2540,9 @@
     {
       "file": "ui/assets/optimization-source.json",
       "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/optimization-source.json",
-      "originalSha256": "da8ffbbe7c23996a867ed900c8a824b31260b285dcaac2d19e3f0dc187ade542",
-      "sha256": "da8ffbbe7c23996a867ed900c8a824b31260b285dcaac2d19e3f0dc187ade542",
-      "bytes": 439581
+      "originalSha256": "6d557d48b7a123bfc7016b66a89656361d84987e5b0231e80b4b735e0c8207da",
+      "sha256": "6d557d48b7a123bfc7016b66a89656361d84987e5b0231e80b4b735e0c8207da",
+      "bytes": 1030247
     },
     {
       "file": "ui/assets/personal-tweak-languages.js",
@@ -2666,16 +2680,16 @@
     {
       "file": "ui/assets/premium-optimization-source.css",
       "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/premium-optimization-source.css",
-      "originalSha256": "70db05e5fd27271e8a5fc849dd7b0a993e40e081cfa3bcfecb4893addc4de6d2",
-      "sha256": "70db05e5fd27271e8a5fc849dd7b0a993e40e081cfa3bcfecb4893addc4de6d2",
-      "bytes": 2432
+      "originalSha256": "5ed75e0ffc6450980f986b852426f5b9216568d551e32944114e5627fd952f92",
+      "sha256": "5ed75e0ffc6450980f986b852426f5b9216568d551e32944114e5627fd952f92",
+      "bytes": 2599
     },
     {
       "file": "ui/assets/premium-optimization-source.js",
       "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/premium-optimization-source.js",
-      "originalSha256": "576943e17be65b6bbcd9d31ff97706c65f9af9f09174eee509af6160c926f415",
-      "sha256": "576943e17be65b6bbcd9d31ff97706c65f9af9f09174eee509af6160c926f415",
-      "bytes": 8675
+      "originalSha256": "206010c8605f1e83fa99c21b0292110604119c6a778afd72493391de20c89a55",
+      "sha256": "206010c8605f1e83fa99c21b0292110604119c6a778afd72493391de20c89a55",
+      "bytes": 10387
     },
     {
       "file": "ui/assets/premium-startup-manager.css",
@@ -3044,23 +3058,23 @@
     {
       "file": "ui/honey-startup.css",
       "input": "suite/build/v3/payload/TaC9/PremiumUI/honey-startup.css",
-      "originalSha256": "f631734cbd724e43f1c328c0efa95eb858a63ea2286de8e7df4c9328a5a1d60a",
-      "sha256": "f631734cbd724e43f1c328c0efa95eb858a63ea2286de8e7df4c9328a5a1d60a",
-      "bytes": 13457
+      "originalSha256": "7deedb511d9751f98532d42a09caa7a7ee56c76f862c7b21b02f0fcfe5eef9d9",
+      "sha256": "7deedb511d9751f98532d42a09caa7a7ee56c76f862c7b21b02f0fcfe5eef9d9",
+      "bytes": 13570
     },
     {
       "file": "ui/index.html",
       "input": "suite/build/v3/payload/TaC9/PremiumUI/index.html",
-      "originalSha256": "1c0e3e548b6a44319b4496dcdf9a17f57e110745fb549c35fd56d3491d23d3eb",
-      "sha256": "1c0e3e548b6a44319b4496dcdf9a17f57e110745fb549c35fd56d3491d23d3eb",
-      "bytes": 437940
+      "originalSha256": "5987f678a4dcf8f0ee237d1ccf8180e2bc733811dedd2dae82631a36a708891d",
+      "sha256": "5987f678a4dcf8f0ee237d1ccf8180e2bc733811dedd2dae82631a36a708891d",
+      "bytes": 438423
     },
     {
       "file": "ui/splash-startup.js",
       "input": "suite/build/v3/payload/TaC9/PremiumUI/splash-startup.js",
-      "originalSha256": "c1464b74273d53b56d59a9bed80b4499036ac146de85c2e333b3ae254596362c",
-      "sha256": "c1464b74273d53b56d59a9bed80b4499036ac146de85c2e333b3ae254596362c",
-      "bytes": 20648
+      "originalSha256": "8c66bd1fc88ed58b3ddec26ce0f37e6e15df27874f0ef6e319dd958d9e7d2e22",
+      "sha256": "8c66bd1fc88ed58b3ddec26ce0f37e6e15df27874f0ef6e319dd958d9e7d2e22",
+      "bytes": 21781
     },
     {
       "file": "ui/suite-readability.css",
@@ -3149,9 +3163,9 @@
     {
       "file": "ui-authoring/index.html",
       "input": "workspace/design-mockups/tac9-blender-ui-test/index.html",
-      "originalSha256": "1c374738af2a0e089b7c4c60119f744f4951e413e56b5f281ecfa28143a4e926",
-      "sha256": "1c374738af2a0e089b7c4c60119f744f4951e413e56b5f281ecfa28143a4e926",
-      "bytes": 286526
+      "originalSha256": "ef1a362e901beb4c45edbe4b38e76a2b814937251aa033e4b99865695db09f7b",
+      "sha256": "ef1a362e901beb4c45edbe4b38e76a2b814937251aa033e4b99865695db09f7b",
+      "bytes": 287009
     },
     {
       "file": "ui-authoring/README.md",
@@ -4065,9 +4079,9 @@
     {
       "file": "tests/Test-ChristmasPrizeDraw.cs",
       "input": "suite/tests/Test-ChristmasPrizeDraw.cs",
-      "originalSha256": "8be6af8f3fd169814314f693d95057279d2324d4640ae68b2f981b6927ba8632",
-      "sha256": "588ec9b9f90fc8bd7922b038e84a840fc3b2b47d9e83853ccc701f4cde0763d2",
-      "bytes": 9125,
+      "originalSha256": "6572b1af6e81361e487648e637941912886a1a6270a41daa9d4d6b62554c82cc",
+      "sha256": "6295dcad8990c5926e53b31b85693ef3525a889d08b96f4d3729403cec1c6492",
+      "bytes": 11174,
       "transformation": "public source redactions"
     },
     {
@@ -4171,9 +4185,9 @@
     {
       "file": "tests/Test-OptimizationSourceUi.cjs",
       "input": "suite/tests/Test-OptimizationSourceUi.cjs",
-      "originalSha256": "c094ed1f09d65e613059ccc5f29909a45135f5aaa15cd5ad39bd955b5cd6b610",
-      "sha256": "c094ed1f09d65e613059ccc5f29909a45135f5aaa15cd5ad39bd955b5cd6b610",
-      "bytes": 34418
+      "originalSha256": "774ed8215159022284f15581b620eaafa350a79be07a00e6e89392cbbb21c6c1",
+      "sha256": "774ed8215159022284f15581b620eaafa350a79be07a00e6e89392cbbb21c6c1",
+      "bytes": 38968
     },
     {
       "file": "tests/Test-PersonalChoiceMatrix.cjs",
@@ -4185,9 +4199,9 @@
     {
       "file": "tests/Test-PersonalChristmasTicket.cjs",
       "input": "suite/tests/Test-PersonalChristmasTicket.cjs",
-      "originalSha256": "1feab9a56748b8df6d9b1a1149dc2d66f27f6565f2e6bfb24b580360f1b134cf",
-      "sha256": "1feab9a56748b8df6d9b1a1149dc2d66f27f6565f2e6bfb24b580360f1b134cf",
-      "bytes": 11789
+      "originalSha256": "45bfd21cb10fff75f73ee443220b95311be3ef8299910579d16f203da7b4a7fd",
+      "sha256": "45bfd21cb10fff75f73ee443220b95311be3ef8299910579d16f203da7b4a7fd",
+      "bytes": 16528
     },
     {
       "file": "tests/Test-PersonalSettingsServiceTimeout.ps1",
@@ -4195,6 +4209,13 @@
       "originalSha256": "290583b157ad6f8014284c0f1664bc2ceed36f78fab9612b2b1dd3f7b14a8744",
       "sha256": "290583b157ad6f8014284c0f1664bc2ceed36f78fab9612b2b1dd3f7b14a8744",
       "bytes": 3367
+    },
+    {
+      "file": "tests/Test-PersonalSourceCoverage.ps1",
+      "input": "suite/tests/Test-PersonalSourceCoverage.ps1",
+      "originalSha256": "ee0a34f679adc05f2bb7f79a36bca8d55c3a6552fc25fce32e5db3a1cbb33164",
+      "sha256": "ee0a34f679adc05f2bb7f79a36bca8d55c3a6552fc25fce32e5db3a1cbb33164",
+      "bytes": 3618
     },
     {
       "file": "tests/Test-PreferenceShellRefresh.ps1",
@@ -4305,9 +4326,9 @@
     {
       "file": "visual-asset-inventory.json",
       "input": "public export index",
-      "originalSha256": "0ab614c7bb90cc012c8493e56f2297ed6605a21d01624c0635acaca4800971e5",
-      "sha256": "0ab614c7bb90cc012c8493e56f2297ed6605a21d01624c0635acaca4800971e5",
-      "bytes": 104382
+      "originalSha256": "d96c6ad47c60da1dc5d8ffd09375bcf80a04ec0a26a19c6544f78a95272e002e",
+      "sha256": "d96c6ad47c60da1dc5d8ffd09375bcf80a04ec0a26a19c6544f78a95272e002e",
+      "bytes": 105864
     },
     {
       "file": "redactions.json",

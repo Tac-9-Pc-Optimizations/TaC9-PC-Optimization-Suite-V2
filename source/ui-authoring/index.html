@@ -2041,7 +2041,8 @@
                   <a href="https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2" target="_blank" rel="noopener noreferrer" aria-label="Suite repository"><i data-lucide="github" aria-hidden="true"></i><span class="dashboard-link-label" aria-hidden="true">Suite repository</span></a>
                   <a href="https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/pulls" target="_blank" rel="noopener noreferrer" aria-label="Contribute on GitHub"><i data-lucide="git-pull-request" aria-hidden="true"></i><span class="dashboard-link-label" aria-hidden="true">Contribute on GitHub</span></a>
                 </nav>
-                <button type="button" id="homeChristmasTicket" class="secondary-button" aria-controls="christmasGift" aria-expanded="false" hidden><i data-lucide="ticket" aria-hidden="true"></i> View my Christmas ticket</button>
+                <button type="button" id="homeChristmasTicket" class="secondary-button" aria-controls="christmasGift" aria-expanded="false" aria-describedby="homeChristmasTicketStatus" hidden><i data-lucide="ticket" aria-hidden="true"></i> View my Christmas ticket</button>
+                <span id="homeChristmasTicketStatus" class="home-gift-status" role="status" hidden></span>
                 </div>
                 <p id="dashboardStatus" role="status" class="dashboard-status"></p>
                 <div id="dashboardFacts" class="dashboard-facts" hidden></div>
@@ -2524,8 +2525,12 @@
       <button id="optimizationSourceRetry" class="secondary-button" type="button" hidden>Retry</button>
       <div id="optimizationSourcePanel" hidden>
         <label class="optimization-source-picker" for="optimizationSourceFile">
-          <span>Action</span><select id="optimizationSourceFile"></select>
+          <span id="optimizationSourcePickerLabel">Action</span><select id="optimizationSourceFile"></select>
         </label>
+        <div id="optimizationSourceCopyBar" hidden>
+          <button type="button" id="optimizationSourceCopy" class="secondary-button"><i data-lucide="copy"></i> Copy source</button>
+          <span id="optimizationSourceCopyStatus" role="status" aria-live="polite"></span>
+        </div>
         <p id="optimizationSourceCaption"></p>
         <pre id="optimizationSourceViewport" dir="ltr" data-i18n-skip tabindex="0" aria-labelledby="optimizationSourceTitle"><code id="optimizationSourceCode"></code></pre>
       </div>
@@ -4353,8 +4358,8 @@
     window.TaC9Core = { nativeRuntime, postNative, runPreviewOperation, operationProfiles, isBusy: () => activeOperation || updateRecoveryBusy };
   </script>
   <link rel="stylesheet" href="./assets/premium-startup-manager.css?v=1">
-  <link rel="stylesheet" href="./assets/premium-optimization-source.css?v=2">
-  <script src="./assets/premium-optimization-source.js?v=2"></script>
+  <link rel="stylesheet" href="./assets/premium-optimization-source.css?v=3">
+  <script src="./assets/premium-optimization-source.js?v=3"></script>
   <script src="./assets/premium-startup-manager.js?v=1"></script>
   <script src="./assets/premium-windows-preferences.js?v=1"></script>
   <link rel="stylesheet" href="./assets/premium-nic-gaming.css?v=1">

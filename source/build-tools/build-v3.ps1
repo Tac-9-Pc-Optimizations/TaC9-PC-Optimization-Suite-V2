@@ -12,8 +12,8 @@ param(
 $ErrorActionPreference = 'Stop'
 if ($LocalTest -and $EnableChristmasPrizeDraw) { throw 'Local test builds cannot enter the live Christmas prize draw.' }
 Set-StrictMode -Version 2.0
-$Version = '13.0.31.2'
-$ReleaseVersion = '13.0.31.2'
+$Version = '13.0.31.3'
+$ReleaseVersion = '13.0.31.3'
 $ProjectRoot = $PSScriptRoot
 $WorkspaceRoot = [IO.Path]::GetFullPath((Join-Path $ProjectRoot '..\..'))
 $WorkRoot = Join-Path $ProjectRoot 'build\v3'
@@ -267,7 +267,7 @@ $integritySource = Join-Path $PreparedRoot 'PremiumPackageIntegrity.g.cs'
 # The ownership protocol identity stays compatible with the retained COD/child guards.
 $null = New-TaC9GeneratedIntegritySource -TemplatePath (Join-Path $ProjectRoot 'src\PremiumPackageIntegrity.cs') -PublicKeyPath $PublicKey -OutputPath $integritySource
 $shell = Join-Path $PackageRoot 'TaC-_-9s Opti.exe'
-$references = @('System.dll','System.Core.dll','System.Drawing.dll','System.Management.dll','System.Web.Extensions.dll','System.IO.Compression.dll','System.IO.Compression.FileSystem.dll',
+$references = @('System.dll','System.Core.dll','System.Drawing.dll','System.Management.dll','System.Net.Http.dll','System.Web.Extensions.dll','System.IO.Compression.dll','System.IO.Compression.FileSystem.dll',
     (Join-Path $Framework 'WPF\WindowsBase.dll'),(Join-Path $Framework 'WPF\PresentationCore.dll'),(Join-Path $Framework 'WPF\PresentationFramework.dll'),(Join-Path $Framework 'System.Xaml.dll'),
     (Join-Path $Vendor 'lib\net462\Microsoft.Web.WebView2.Core.dll'),(Join-Path $Vendor 'lib\net462\Microsoft.Web.WebView2.Wpf.dll'),(Join-Path $Hardware 'LibreHardwareMonitorLib.dll'))
 $sources = @('PremiumShell.cs','PremiumDesktopIcons.cs','PremiumChristmasDraw.cs','PremiumAppUpdaterForeground.cs','PremiumV3Startup.cs','HealthSnapshotCollector.cs','PremiumDashboardSnapshot.cs','PremiumAssemblyInfo.cs','HardwareMonitorService.cs','HealthSensorMonitor.cs','HealthSensorSupport.cs','CpuSensorAccess.cs') | ForEach-Object { Join-Path $ProjectRoot "src\$_" }

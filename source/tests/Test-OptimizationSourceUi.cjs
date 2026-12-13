@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
+const { createHash } = require('node:crypto');
 const path = require('node:path');
 const { chromium } = require('playwright');
 
@@ -46,6 +47,10 @@ function readPersonalTweakFixture() {
 
 function normalizedLines(text) {
   return text.replace(/\r\n/g, '\n');
+}
+
+function fullPersonalSource(entries) {
+  return entries.map(entry => '===== ' + entry.label + ' =====\n' + entry.text).join('\n\n');
 }
 
 function checkCatalog() {
@@ -165,7 +170,8 @@ async function view(page, button, key, options = {}) {
   const rendered = await page.locator('#optimizationSourceCode').textContent();
   const entries = catalog.topics[key]?.length ? catalog.topics[key] : catalog.topics[catalog.groups[key]?.[0]?.key];
   if (options.inline !== undefined) assert.equal(normalizedLines(rendered), normalizedLines(options.inline));
-  else assert.equal(rendered, entries[0].text, 'Wrong source for ' + key);
+  else assert.equal(rendered, key === 'personal' ? fullPersonalSource(entries) : entries[0].text, 'Wrong source for ' + key);
+  assert.equal(await dialog.locator('#optimizationSourceCopy').isVisible(), key === 'personal');
   if (!catalog.groups[key]?.length) assert.ok(await page.locator('#optimizationSourceGroup').isHidden());
   if (options.registry) {
     const details = dialog.locator('#optimizationSourceDetails');
@@ -178,10 +184,11 @@ async function view(page, button, key, options = {}) {
   if (options.files) {
     const select = page.locator('#optimizationSourceFile');
     const files = entries;
-    assert.equal(await select.locator('option').count(), files.length);
-    assert.equal(await select.isVisible(), files.length > 1);
+    const fullProfile = key === 'personal';
+    assert.equal(await select.locator('option').count(), files.length + (fullProfile ? 1 : 0));
+    assert.equal(await select.isVisible(), fullProfile || files.length > 1);
     for (let n = 0; n < files.length; n++) {
-      if (files.length > 1) await select.selectOption({ index: n });
+      if (fullProfile || files.length > 1) await select.selectOption(String(n));
       assert.equal(await page.locator('#optimizationSourceCode').textContent(),files[n].text, 'Incorrect excerpt for ' + key);
     }
   }
@@ -396,6 +403,7 @@ async function verifyMainAndCards(page) {
 async function verifyOtherWorkspaces(page) {
   await openWorkspace(page, 'personal');
   await deliver(page, 'windowsPersonal', { backupAvailable: true, windowsSearch: 'Enable' });
+  await view(page, page.locator('#workspaceSourceButton'), 'personal', {key:'Enter',files:true});
   for (const key of ['debloat', 'cache-cleanup']) {
     await view(page, page.locator('#workspaceBody ' + selector(key)), key);
   }
@@ -537,8 +545,7 @@ async function verifySwitchedTopicAndUnknown(browser) {
     release();
     await page.locator('#optimizationSourcePanel').waitFor({ state:'visible' });
     const src = await page.locator('#optimizationSourceCode').textContent();
-    const expected = catalog.topics.personal?.[0] || catalog.topics[catalog.groups.personal[0].key][0];
-    assert.equal(src, expected.text, 'Stale first request replaced the current topic');
+    assert.equal(src, fullPersonalSource(catalog.topics.personal), 'Stale first request replaced the current topic');
     assert.equal(fixture.dataRequests.length, sourceRequests);
     await page.keyboard.press('Escape');
     await page.evaluate(() => window.TaC9OptimizationSource.open('__missing_topic__', document.activeElement,
@@ -556,11 +563,52 @@ async function verifySwitchedTopicAndUnknown(browser) {
   }
 }
 
+async function verifyFullPersonalSource(browser) {
+  const fixture = await attachBrowser(browser);
+  try {
+    const entries = catalog.topics.personal;
+    const all = fullPersonalSource(entries);
+    const digest = text => createHash('sha256').update(text,'utf8').digest('hex');
+    assert.equal(new Set(entries.map(entry=>entry.id)).size,entries.length);
+    for (const entry of entries) { assert.ok(entry.id,entry.label); assert.equal(digest(entry.text),entry.sha256.toLowerCase(),entry.label); }
+    for (const marker of ['New-TaC9RpsRunnerFile','Invoke-TaC9RpsWorker','Add-TaC9RpsServiceStartupOperations','Invoke-TaC9PremiumPersonalDebloat','Invoke-TaC9PersonalRecommendedCleanup','cleanup-recommended-personal','uninstall-recommended','XboxCompatible','WindowsSearch','Restore','Apply']) assert.ok(all.toLowerCase().includes(marker.toLowerCase()),'Missing operation '+marker);
+    const {page}=fixture;
+    await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.fixtureCopied=text;}}}));
+    for (const origin of ['Optimization Suite','Personal Settings']) {
+      if (origin==='Personal Settings') await openWorkspace(page,'personal');
+      const trigger=origin==='Personal Settings'?page.locator('#workspaceSourceButton'):page.locator('.command-catalog '+selector('personal'));
+      await trigger.focus(); await page.keyboard.press('Enter');
+      const dialog=page.locator('#optimizationSourceDialog');
+      const picker=dialog.getByRole('combobox',{name:'Source section'}), copy=dialog.getByRole('button',{name:'Copy source'});
+      await picker.waitFor(); assert.equal(await picker.inputValue(),'all');
+      assert.deepEqual(await picker.locator('option').allTextContents(),['All source',...entries.map(entry=>entry.label)]);
+      assert.equal(await dialog.locator('#optimizationSourceCode').textContent(),all);
+      await copy.focus(); await page.keyboard.press('Enter'); await dialog.getByText('Source copied.',{exact:true}).waitFor();
+      assert.equal(await page.evaluate(()=>window.fixtureCopied),all);
+      for (let i=0;i<entries.length;i++) {await picker.selectOption(String(i));assert.equal(await dialog.locator('#optimizationSourceCode').textContent(),entries[i].text);}
+      await copy.click(); await dialog.getByText('Source copied.',{exact:true}).waitFor(); assert.equal(await page.evaluate(()=>window.fixtureCopied),entries.at(-1).text);
+      if(origin==='Personal Settings') {
+        await picker.selectOption('0');
+        await page.evaluate(()=>{navigator.clipboard.writeText=async()=>{throw Error('blocked');};document.execCommand=()=>false;});
+        await copy.click(); await dialog.getByText('Source selected. Press Ctrl+C to copy.',{exact:true}).waitFor();
+        assert.equal(await page.evaluate(()=>window.getSelection().getRangeAt(0).cloneContents().textContent),entries[0].text);
+      }
+      await page.keyboard.press('Escape'); assert.ok(await trigger.evaluate(el=>el===document.activeElement));
+    }
+    assert.equal(fixture.dataRequests.length,1);assert.deepEqual(fixture.errors,[]);assert.deepEqual(fixture.offsite,[]);
+    assert.ok(await page.evaluate(()=>window.testNativeMessages.every(m=>!['run','license','openUrl','openExternal'].includes(m.action))));
+    const receipt={passed:true,ui,entries:entries.length,sourceBytes:Buffer.byteLength(all,'utf8'),sha256:digest(all),entryPoints:['Optimization Suite','Personal Settings'],keyboard:true,copyAll:true,copySection:true,manualCopyFallback:true,sections:entries.map(({id,label,text})=>({id,label,bytes:Buffer.byteLength(text,'utf8'),sha256:digest(text)}))};
+    fs.mkdirSync(resultsDir,{recursive:true});fs.writeFileSync(path.join(resultsDir,'personal-source.json'),JSON.stringify(receipt,null,2));
+    console.log(JSON.stringify({passed:true,sections:receipt.entries,bytes:receipt.sourceBytes,sha256:receipt.sha256}));
+  } finally {await fixture.context.close();}
+}
+
 (async () => {
-  checkCatalog();
+  if (!process.argv.includes('--personal-source')) checkCatalog();
   const executablePath = process.env.TAC9_TEST_BROWSER || 'C:/Program Files/BraveSoftware/Brave-Browser/Application/brave.exe';
   const browser = await chromium.launch({ headless:true, executablePath });
   try {
+    if(process.argv.includes('--personal-source')) return await verifyFullPersonalSource(browser);
     const {page, dataRequests, offsite, errors} = await attachBrowser(browser);
     await verifyPersonalRegistryRows(page);
     assert.equal(dataRequests.length, 0, 'Viewing an individual row fetched the category catalog');

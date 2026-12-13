@@ -14,6 +14,8 @@ $groups = [ordered]@{}
 . (Join-Path $PSScriptRoot 'Stage-OptimizationSettingCode.ps1')
 . (Join-Path $PSScriptRoot 'Stage-OptimizationCardCode.ps1')
 . (Join-Path $PSScriptRoot 'Stage-OptimizationActionCode.ps1')
+. (Join-Path $PSScriptRoot 'Stage-PersonalWorkerSource.ps1')
+. (Join-Path $PSScriptRoot 'Stage-PersonalLauncherSource.ps1')
 
 function Read-Source([string]$Path) {
     [IO.File]::ReadAllText($Path).Replace(([string][char]13 + [char]10),[string][char]10)
@@ -246,6 +248,20 @@ foreach ($part in @((Get-TaC9OptimizationCardCode -Files $files -CardRows $cards
         $topics[$entry.Key] = $entry.Value
     }
 }
+$personal=@(Get-TaC9PersonalLauncherSections -ProjectRoot $ProjectRoot -PackageRoot $PackageRoot -PreparedRoot $PreparedRoot)
+$personal+=@(Get-TaC9PersonalWorkerSections $ProjectRoot $PreparedRoot $PackageRoot)
+$personalIds=@{}
+$digest=[Security.Cryptography.SHA256]::Create()
+try {
+    foreach ($entry in $personal) {
+        if ($personalIds.ContainsKey($entry.id)) { throw "Duplicate Personal Settings source ID $($entry.id)" }
+        $personalIds[$entry.id]=$true
+        $hash=[BitConverter]::ToString($digest.ComputeHash([Text.Encoding]::UTF8.GetBytes($entry.text))).Replace('-','')
+        if ($entry -is [Collections.IDictionary]) { $entry['sha256']=$hash }
+        else { $entry | Add-Member -NotePropertyName sha256 -NotePropertyValue $hash }
+    }
+} finally { $digest.Dispose() }
+$topics['personal']=$personal
 foreach ($group in $groups.Values) {
     foreach ($item in $group) {
         if (!$topics.Contains($item.key)) { throw "Missing action source for $($item.key)." }

@@ -96,6 +96,24 @@
     "reason": "Compiled design media supplied separately with the Suite"
   },
   {
+    "file": "src/christmas-media/christmas-open-claret.webp",
+    "sha256": "d426f632f8ea54e1703d0bf480af7e4b6167205a32dc82b6b1d563164e72337c",
+    "bytes": 2998370,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "src/christmas-media/christmas-open-evergreen.webp",
+    "sha256": "f86b3f4402c546f9e2b6192711754a12f7fa818a91cfc706646180bf6a8aa69e",
+    "bytes": 2994772,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "src/christmas-media/christmas-open-tartan.webp",
+    "sha256": "4c4668c2cc456a8289629d79cc80ed71c43c1fe2fdf32cef788d289ab0c9afdd",
+    "bytes": 3009996,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
     "file": "src/christmas-media/christmas-pick-claret-1080p60.mp4",
     "sha256": "62e311764c750a1927fbc3072208dbf7a90436adbb2117f7c8d96cf6e60ba4f7",
     "bytes": 10298952,
@@ -1131,6 +1149,24 @@
     "file": "ui/honey-splash/christmas-idle.mp4",
     "sha256": "512a2e74c18146b18e1648dc1b720999498cfe979d5fbf55531cc0fdf2b58593",
     "bytes": 17013687,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/honey-splash/christmas-open-claret.webp",
+    "sha256": "d426f632f8ea54e1703d0bf480af7e4b6167205a32dc82b6b1d563164e72337c",
+    "bytes": 2998370,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/honey-splash/christmas-open-evergreen.webp",
+    "sha256": "f86b3f4402c546f9e2b6192711754a12f7fa818a91cfc706646180bf6a8aa69e",
+    "bytes": 2994772,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/honey-splash/christmas-open-tartan.webp",
+    "sha256": "4c4668c2cc456a8289629d79cc80ed71c43c1fe2fdf32cef788d289ab0c9afdd",
+    "bytes": 3009996,
     "reason": "Compiled design media supplied separately with the Suite"
   },
   {
