@@ -125,3 +125,63 @@ html[data-tac9-theme="christmas"] body.booting .app *::after { animation-play-st
 .honey-splash:is([data-choosing-gift],[data-opening-gift]) :is(.boot-center,.boot-progress-hud) { visibility:hidden; }
 html[data-tac9-theme="christmas"] .honey-splash .honey-static-fallback { background-size:contain; }
 @media(max-width:540px) { #christmasGiftChoices [data-gift-skip] { top:auto; bottom:1%; right:1%; min-height:32px; } }
+
+.christmas-sleigh-flight {
+  position:fixed; inset:0; z-index:2147483000; overflow:hidden; pointer-events:none; user-select:none;
+}
+.christmas-sleigh-flight * { pointer-events:none; }
+.honey-splash > .christmas-sleigh-flight { z-index:2; }
+.christmas-sleigh-flight .sleigh-path { position:absolute; top:0; left:0; width:0; height:0; will-change:transform; }
+.christmas-sleigh-flight .sleigh-team {
+  position:absolute; width:clamp(270px,min(82vw,164vh),2900px); aspect-ratio:1536 / 634;
+  transform:translate(-50%,-50%); background:center / contain no-repeat;
+}
+.christmas-sleigh-flight .sleigh-team[data-angle="out"] { background-image:url('./honey-splash/christmas-sleigh-team.webp'); }
+.christmas-sleigh-flight .sleigh-team[data-angle="back"] { background-image:url('./honey-splash/christmas-sleigh-back.webp'); }
+.christmas-sleigh-flight .sleigh-team[data-angle="away"] { background-image:url('./honey-splash/christmas-sleigh-away.webp'); }
+.christmas-sleigh-flight .sleigh-team video { display:block; width:100%; height:100%; object-fit:contain; opacity:0; }
+.christmas-sleigh-flight .sleigh-team video.decoded { opacity:1; }
+.christmas-sleigh-flight .sleigh-team:has(video.decoded) { background-image:none; }
+
+.santa-ticket-flight {
+  position:fixed; left:0; top:0; z-index:2147483001; pointer-events:none; user-select:none;
+  width:clamp(46px,5.2vw,108px); aspect-ratio:1.65; will-change:transform,opacity;
+  filter:drop-shadow(0 3px 4px #211508b0);
+}
+.honey-splash > .santa-ticket-flight { z-index:3; }
+.santa-ticket-envelope {
+  position:absolute; inset:0; border:1px solid #d3ac6d; border-radius:5% 5% 4% 4%;
+  background:linear-gradient(35deg,transparent 48.7%,#b47a36 49%,#ffe8a1 50%,transparent 51%) left bottom / 51% 85% no-repeat,
+    linear-gradient(-35deg,transparent 48.7%,#b47a36 49%,#ffe8a1 50%,transparent 51%) right bottom / 51% 85% no-repeat,
+    repeating-linear-gradient(114deg,#fff0 0 1px,#3e260b12 1px 2px,#fff0 2px 4px),
+    linear-gradient(123deg,#ab7b3e,#f2d998 26%,#ffebab 48%,#d3a45d 83%,#ac7a3f);
+  box-shadow:inset 0 0 0 1px #fff0bd,inset 0 0 3px 2px #925e28aa;
+}
+.santa-ticket-envelope::before,.santa-ticket-envelope::after {
+  content:''; position:absolute; inset:0; clip-path:polygon(0 0,100% 0,53% 65%,47% 65%);
+}
+.santa-ticket-envelope::before { background:#90602a; transform:translateY(1px); }
+.santa-ticket-envelope::after {
+  background:repeating-linear-gradient(135deg,#fff0 0 3px,#44280012 4px,#fff0 5px),
+    linear-gradient(110deg,#bd9457,#f9df9f 35%,#fff2bf 55%,#d9ac68);
+}
+.santa-ticket-seal {
+  position:absolute; z-index:1; left:41%; top:42%; width:18%; aspect-ratio:.93;
+  border-radius:42% 52% 40% 53%; background:radial-gradient(ellipse at 36% 31%,#ec6f59,#942b34 42%,#651522 67%,#b74438 77%,#51101c);
+  box-shadow:0 1px 2px #58230f, inset 1px 1px 1px #f89975;
+}
+.santa-ticket-seal::after {
+  content:''; position:absolute; inset:21%; background:linear-gradient(140deg,#fff3ac,#dbb35b 60%,#a06d2a);
+  clip-path:polygon(50% 0,61% 36%,93% 18%,73% 47%,100% 53%,64% 62%,74% 95%,50% 74%,28% 100%,36% 65%,1% 55%,29% 46%,10% 18%,41% 36%);
+}
+
+#christmasGiftChoices .santa-invitation {
+  position: absolute; z-index: 1; top: 65%; left: 50%; transform: translate(-50%, -50%);
+  display: flex; align-items: baseline; justify-content: center; gap: .55em; width: max-content;
+  max-width: min(85%, 46rem); padding: .45em .95em; border: 1px solid #a89159;
+  border-radius: 5px; background: #101c17f5; color: #fff2d3; text-align: center;
+  font: inherit; font-size: clamp(16px,1.5vw,30px); line-height: 1.25;
+  box-shadow: 0 3px 16px #0009; pointer-events: none;
+}
+#christmasGiftChoices .santa-invitation b { color: #ffbfaf; }
+#christmasGiftChoices .santa-invitation[hidden] { display: none; }

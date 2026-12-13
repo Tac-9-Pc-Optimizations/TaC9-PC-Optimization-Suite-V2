@@ -1,0 +1,20 @@
+{
+  "duration": 5.782,
+  "cues": [
+    {
+      "start": 0.0,
+      "end": 1.412,
+      "text": "Pick your present!"
+    },
+    {
+      "start": 1.632,
+      "end": 4.545,
+      "text": "One might have a free optimization in it."
+    },
+    {
+      "start": 4.765,
+      "end": 5.682,
+      "text": "Good luck!"
+    }
+  ]
+}

@@ -13,7 +13,7 @@ function Get-TaC9RpsReferenceCatalog {
 }
 
 function Add-TaC9RpsReferencePreferences {
-    param($Operations,$Warnings)
+    param($Operations,$Warnings,[bool]$XboxCompatible=$false)
     $platform=Get-TaC9RpsPlatform
     if (!$platform.KnownWindows) { $Warnings.Add('Windows Settings reference skipped because the Windows client version could not be confirmed.'); return }
     $catalog=Get-TaC9RpsReferenceCatalog $platform
@@ -24,6 +24,7 @@ function Add-TaC9RpsReferencePreferences {
         # Respect this preference's capability/read checks even if an older
         # group included the same registry target using a different probe.
         foreach ($target in $def.targets) { $replaced[$target.path+'|'+$target.name]=$true }
+        if ($XboxCompatible -and @($def.targets | Where-Object { Test-TaC9RpsXboxProtectedTarget $_ }).Count) { continue }
         $reason=$caps[$def.gate]
         if (!$reason -and !$def.recommendedChoice) { $reason='This Windows build does not offer the saved TaC9 choice.' }
         if ($reason) { $Warnings.Add(('Windows Settings - '+$def.name+': '+$reason)); continue }

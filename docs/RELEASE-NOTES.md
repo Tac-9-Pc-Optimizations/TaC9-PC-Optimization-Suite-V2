@@ -1,5 +1,30 @@
 # Release Notes
 
+## TaC9 Suite 13.0.31.2 · Christmas Gift Round 2
+
+**Everyone starts fresh. All Christmas gift results and coupons from the previous round are void, including previous free Level 3 Opti tickets. Only a ticket from Round 2 can be claimed.**
+
+1. Open the updated Suite and choose one of the three presents.
+2. Your present reveals either **$50 off a TaC9 OS Level 3 Opti** or **a free TaC9 OS Level 3 Opti**.
+3. On Home, select **View my Christmas ticket** to reopen your coupon, copy your unique claim code, and share it in a private support ticket in the [official TaC9 Discord](https://discord.gg/3nrUffpVzt). Free Level 3 Opti tickets have a **WIN** code. Support verifies the prize and checks whether the code has already been redeemed.
+
+### Christmas opening
+
+On your first pick, Santa invites you to choose a present. His voice plays locally with timed captions. Six shapes of ice crystals drift and tumble at different depths as Rudolph leads Santa's 3D sleigh and four pairs of reindeer into Home on first and repeat launches. A rotating Christmas globe appears in the upper-left corner of the Suite. If you close the Suite before choosing a present, the gift picker reopens on your next launch.
+
+### Personal Settings
+
+- Personal Settings now applies the reviewed startup configuration to eligible Windows services, records their previous values for Restore, and leaves their running state alone. Services already configured as requested are skipped.
+- Windows Search shows its current service state next to your choice. **On** starts indexing immediately and sets automatic startup, with delayed startup where supported. **Off** stops indexing and disables startup. Restore brings back the original startup mode and running state. If Windows Search is missing or Windows rejects the change, Personal Settings reports the failed choice. These choices work independently of the Xbox and VALORANT options.
+- If you use Xbox or Game Pass, choose **Yes** for Xbox in Personal Settings. This keeps Xbox apps, Game Bar, and your existing Xbox sign-in, controller, capture and Store download settings. It also preserves IPv6 and Teredo. During this flow, Recommended Cleanup targets eligible browser caches and Suite setup files and preserves shared caches and the Recycle Bin. You can choose Xbox and VALORANT together.
+- Choosing **Yes** for VALORANT checks the Windows virtualization and Memory Integrity prerequisites. On supported PCs it can restore the required settings and return a disabled, verified Riot Vanguard user service to Manual. The Suite reports prerequisites that need attention, including firmware or driver compatibility.
+
+### Desktop icon and update
+
+The Suite refreshes its Christmas desktop icon when the update opens, including existing Suite shortcuts. Installed copies check for updates at startup. All Suite workspaces remain free.
+
+For a fresh install, [download TaC9 Suite 13.0.31.2 for Windows](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/download/v13.0.31.2/TaC9-PC-Optimization-Suite-V3.exe). The Windows executable is 668,258,160 bytes. Its SHA-256 is `EF5FAED0D9E52661BBFB42524617760814750583BB67C11D60C105001BB6E8D0`.
+
 ## TaC9 Suite 13.0.31.0 · Christmas Edition
 
 **Every Suite workspace is free to use.** Open the Suite and choose a tool. Windows optimization, repair, GPU Studio, Debloat, ISLC, and the other workspaces all work without entering a license key. The TaC9 OS Level 3 Opti is a separate service.

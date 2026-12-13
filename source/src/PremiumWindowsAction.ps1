@@ -47,11 +47,25 @@ function Save-TaC9PremiumPersonalPreferences {
 
 function Get-TaC9PremiumReviewedPersonalPreferences {
     $root = if ([string]::IsNullOrWhiteSpace($env:ProgramData)) { Join-Path $env:LOCALAPPDATA 'TaC9\ReviewedPersonalSettings' } else { Join-Path $env:ProgramData 'TaC9\ReviewedPersonalSettings' }
-    $preferences = [ordered]@{ windowsSearch=$null; valorant=$null; securityEdition=(Test-TaC9SecurityEdition) }
+    $preferences = [ordered]@{ windowsSearch=$null; windowsSearchState='Unavailable'; valorant=$null; xboxCompatible=$false; securityEdition=(Test-TaC9SecurityEdition) }
     try {
         $start = Get-ItemPropertyValue -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Services\WSearch' -Name Start -ErrorAction Stop
         if ($start -eq 4) { $preferences.windowsSearch='Disable' }
         elseif ($start -in @(2,3)) { $preferences.windowsSearch='Enable' }
+        $service=Get-Service -Name WSearch -ErrorAction Stop
+        $startup=switch ($start) {
+            2 {
+                try { if (Get-TaC9RpsSearchDelayedStart) { 'Automatic (Delayed Start)' } else { 'Automatic' } }
+                catch {
+                    $cause=$_.Exception.GetBaseException()
+                    if ($cause -is [ComponentModel.Win32Exception] -and $cause.NativeErrorCode -in @(50,124)) { 'Automatic' }
+                    else { 'Automatic (delay unknown)' }
+                }
+            }
+            3 { 'Manual' }
+            4 { 'Disabled' }
+        }
+        if ($startup) { $preferences.windowsSearchState=('{0} · {1}' -f $service.Status,$startup) }
     } catch {}
     try {
         $path = Join-Path $root 'premium-preferences.json'
@@ -59,6 +73,7 @@ function Get-TaC9PremiumReviewedPersonalPreferences {
             $saved = [IO.File]::ReadAllText($path) | ConvertFrom-Json -ErrorAction Stop
             if ($saved.PSObject.Properties.Name -contains 'windowsSearch' -and [string]$saved.windowsSearch -in @('Enable','Disable')) { $preferences.windowsSearch=[string]$saved.windowsSearch }
             if ($saved.PSObject.Properties.Name -contains 'valorant' -and $saved.valorant -is [bool]) { $preferences.valorant = $saved.valorant }
+            if ($saved.PSObject.Properties.Name -contains 'xboxCompatible' -and $saved.xboxCompatible -is [bool]) { $preferences.xboxCompatible = $saved.xboxCompatible }
         }
     } catch {}
     if ($preferences.securityEdition -and $null -eq $preferences.valorant) { $preferences.valorant = $true }
@@ -66,12 +81,12 @@ function Get-TaC9PremiumReviewedPersonalPreferences {
 }
 
 function Save-TaC9PremiumReviewedPersonalPreferences {
-    param([bool]$Valorant,[ValidateSet('Enable','Disable')][string]$WindowsSearch='Enable')
+    param([bool]$Valorant,[ValidateSet('Enable','Disable')][string]$WindowsSearch='Enable',[bool]$XboxCompatible=$false)
     $root = if ([string]::IsNullOrWhiteSpace($env:ProgramData)) { Join-Path $env:LOCALAPPDATA 'TaC9\ReviewedPersonalSettings' } else { Join-Path $env:ProgramData 'TaC9\ReviewedPersonalSettings' }
     New-Item -ItemType Directory -Path $root -Force | Out-Null
     $path = Join-Path $root 'premium-preferences.json'
     $temporary = $path + '.tmp'
-    [pscustomobject]@{ schema=2; profile='ReviewedPersonalSettingsV2'; windowsSearch=$WindowsSearch; valorant=$Valorant; savedAt=(Get-Date).ToString('o') } |
+    [pscustomobject]@{ schema=2; profile='ReviewedPersonalSettingsV2'; windowsSearch=$WindowsSearch; valorant=$Valorant; xboxCompatible=$XboxCompatible; savedAt=(Get-Date).ToString('o') } |
         ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $temporary -Encoding UTF8 -Force
     Move-Item -LiteralPath $temporary -Destination $path -Force
 }
@@ -544,7 +559,9 @@ if (-not [string]::IsNullOrWhiteSpace($premiumAction)) {
             'cleanup-recommended-personal' {
                 if ($request.confirmRecommendedMaintenance -isnot [bool] -or -not $request.confirmRecommendedMaintenance) { throw 'Open Personal Settings and confirm Recommended Cleanup before removing files.' }
                 Write-TaC9PremiumChildProgress 3 'Recommended Cleanup' 'Scanning current cleanup categories.'
-                $outcome=Invoke-TaC9PersonalRecommendedCleanup -LogRoot (Join-Path $LogsDir 'Cleanup') -OnProgress {
+                $xbox=$request.PSObject.Properties['xboxCompatible']
+                if ($null -ne $xbox -and $xbox.Value -isnot [bool]) { throw 'Invalid Xbox user choice.' }
+                $outcome=Invoke-TaC9PersonalRecommendedCleanup -XboxCompatible ($null -ne $xbox -and $xbox.Value) -LogRoot (Join-Path $LogsDir 'Cleanup') -OnProgress {
                     param($percent,$detail,$state,$step,$total)
                     Write-TaC9PremiumChildProgress $percent 'Recommended Cleanup' $detail $state $step $total
                 }
@@ -642,6 +659,8 @@ if (-not [string]::IsNullOrWhiteSpace($premiumAction)) {
                 Write-TaC9PremiumResult $true 'Personal Settings loaded.' ([pscustomobject]@{
                     profile = 'ReviewedPersonalSettingsV2'
                     windowsSearch = [string]$preferences.windowsSearch
+                    windowsSearchState = [string]$preferences.windowsSearchState
+                    xboxCompatible = [bool]$preferences.xboxCompatible
                     valorant = $preferences.valorant
                     securityEdition = [bool]$preferences.securityEdition
                     backupAvailable = ($null -ne $latest)
@@ -720,18 +739,34 @@ if (-not [string]::IsNullOrWhiteSpace($premiumAction)) {
             'apply-personal' {
                 if ($request.confirmRecommendedMaintenance -isnot [bool] -or -not $request.confirmRecommendedMaintenance) { throw 'Reopen Personal Settings and review the updated preset before applying it.' }
                 $valorant = Resolve-TaC9ValorantChoice -Request $request -SecurityEdition (Test-TaC9SecurityEdition) -AllowProfileSelection
+                $xbox=Get-TaC9RpsXboxChoice $request
                 $search=[string]$request.windowsSearch
                 if ($search -notin @('Enable','Disable')) { throw 'Choose Enable or Disable for Windows Search before applying Personal Settings.' }
-                $retained = Join-Path $LogsDir ('TaC9_PREMIUM_REVIEWED_PERSONAL_' + (Get-Date -Format 'yyyyMMdd_HHmmss') + '.progress')
-                $runner = New-TaC9ReviewedPersonalSettingsRunner -ProgressPath $retained -ValorantCompatible $valorant -WindowsSearchChoice $search
+                $retained = Join-Path $LogsDir ('TaC9_PREMIUM_REVIEWED_PERSONAL_' + (Get-Date -Format 'yyyyMMdd_HHmmss') + '_' + [guid]::NewGuid().ToString('N') + '.progress')
+                $runner = New-TaC9ReviewedPersonalSettingsRunner -ProgressPath $retained -ValorantCompatible $valorant -WindowsSearchChoice $search -XboxCompatible $xbox
                 if (-not $runner) { throw 'The Personal Settings runner could not be created.' }
                 $process = Start-TaC9ApplyProcessHidden -RunnerPath $runner
                 $exitCode = Wait-TaC9PremiumProcess -Process $process -RetainedProgressPath $retained -StartStage 'Applying Personal Settings' -StartDetail 'Saving a separate backup before applying the reviewed settings.'
-                if ($exitCode -ne 0) { throw "Personal Settings exited with code $exitCode. Check the activity log before retrying." }
-                Save-TaC9PremiumReviewedPersonalPreferences -Valorant $valorant -WindowsSearch $search
+                if ($exitCode -ne 0) {
+                    $searchFailure=Get-Content -LiteralPath $retained -Encoding UTF8 -ErrorAction SilentlyContinue | Where-Object { $_ -match '^FAIL\|\d+\|\d+\|Windows Search' } | Select-Object -First 1
+                    if ($searchFailure) { throw (($searchFailure -split '\|',4)[3]) }
+                    throw "Personal Settings exited with code $exitCode. Check the activity log before retrying."
+                }
+                Save-TaC9PremiumReviewedPersonalPreferences -Valorant $valorant -WindowsSearch $search -XboxCompatible $xbox
                 $message = 'Personal Settings run finished. Review the activity log for skipped settings and pending changes, then restart Windows to finish applying the profile.'
-                if ($valorant) { $message += ' VALORANT compatibility mode was selected; game launch has not been tested.' }
-                Write-TaC9PremiumResult $true $message ([pscustomobject]@{ profile='ReviewedPersonalSettingsV2'; valorant=$valorant; windowsSearch=$search }) 0
+                $windowsNotes = (Test-Path -LiteralPath $retained -PathType Leaf) -and ((Get-Content -LiteralPath $retained -Tail 1) -match '^DONE_WARN\|')
+                if ($valorant) {
+                    if ($windowsNotes) {
+                        foreach ($line in Get-Content -Encoding UTF8 -LiteralPath $retained) {
+                            if ($line -match '^(?:WARN|SKIP)\|\d+\|\d+\|(VALORANT: .+)$') {
+                                $message += ' ' + $Matches[1]
+                                break
+                            }
+                        }
+                    }
+                    $message += ' After restarting, open VALORANT Checker and run a fresh check to verify the active protections and see any remaining firmware or Vanguard requirements.'
+                }
+                Write-TaC9PremiumResult $true $message ([pscustomobject]@{ profile='ReviewedPersonalSettingsV2'; valorant=$valorant; xboxCompatible=$xbox; windowsSearch=$search; windowsNotes=[bool]$windowsNotes }) 0
             }
             'restore-personal' {
                 $latest = Get-TaC9ReviewedPersonalBackup

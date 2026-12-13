@@ -2,7 +2,7 @@
 
 Start with the feature you use in the app. For a Windows change, the Optimization guide takes you from the button to the code that reads the current setting, saves its previous value where supported, and applies or restores it. [Optimization controls and scripts](OPTIMIZATION.md)
 
-This snapshot covers **TaC9 Suite 13.0.31.0** and package build ID `588a12bb-b527-4e70-a7ca-c34458e7f50f`. [GitHub release](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/tag/v13.0.31.0)
+This snapshot covers **TaC9 Suite 13.0.31.2** and package build ID `1bb836cc-447d-4512-b084-cf35dd3f5956`. [GitHub release](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/tag/v13.0.31.2)
 
 | What you want to inspect | Where to look |
 | --- | --- |
@@ -16,9 +16,12 @@ This snapshot covers **TaC9 Suite 13.0.31.0** and package build ID `588a12bb-b52
 | Home, PC Health Center, hardware readings and the desktop interface | [Dashboard](src/PremiumDashboardSnapshot.cs) · [Health collector](src/HealthSnapshotCollector.cs) · [Branding and UI code](ui/) · [Native shell](src/PremiumShell.cs) |
 | Social links and wallpaper | [Socials](engines/TaC9%20Socials.ps1) · [Wallpaper](engines/TaC9%20Wallpaper.ps1) |
 | Honey-globe startup and desktop emblem | [Blender studio](ui-authoring/honey/blender/build-studio.py) · [Wordmark alignment](ui-authoring/honey/blender/center_wordmark.py) · [Animated honey](ui-authoring/honey/globe-honey.js) · [Startup player](src/honey-video/player.js) · [Desktop icon generator](src/honey-desktop-emblem/build-icons.py) |
+| Round 2 gift selection, desktop presentation, and redemption | [Studio and gift picker](src/christmas-studio/) · [Snow crystal artwork and motion](src/snow/) · [Native gift ticket](src/PremiumChristmasDraw.cs) · [Desktop shortcut icons](src/PremiumDesktopIcons.cs) · [Santa voice generator](build-tools/Render-Christmas-Santa-Invitation.py) · [Caption timing](src/christmas-media/christmas-santa-invitation.json) |
 | Build scripts, launcher and test code | [Build tools](build-tools/) · [Launcher templates](launcher/) · [Tests](tests/) |
 
 The in-app source viewer uses an offline catalog of commands for individual actions. To see the example from Windows Repair, search the catalog for `card:17`. [Action source catalog](ui/assets/optimization-source.json) · [Windows Settings live refresh](src/PremiumPreferenceShellRefresh.ps1) · [MW4 network measurements](src/PremiumNicConnection.ps1)
+
+Live Christmas claim codes are issued separately for each gift. The public snapshot shows how the app reads a ticket. The inventory identifies any substitutions in exported files and records the original and public file hashes. [Export transformations](redactions.json)
 
 ## How the snapshot was prepared
 

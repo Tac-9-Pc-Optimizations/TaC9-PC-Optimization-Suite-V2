@@ -66,6 +66,12 @@
     "reason": "Compiled design media supplied separately with the Suite"
   },
   {
+    "file": "src/christmas-studio/flight-source/christmas-reindeer.glb",
+    "sha256": "81d9fd4181167e8888d1e243ed6752b54bf516d574a9cb1811a36c070a459b7b",
+    "bytes": 1943044,
+    "reason": "CC0 Blender input. Download and attribution are in flight-source/README.md."
+  },
+  {
     "file": "src/christmas-studio/ornament-filigree.glb",
     "sha256": "24099af2196997e205d3bb8adeaf0adcd8081e29c7acadda5c95fbe2d6196792",
     "bytes": 3404024,
@@ -91,56 +97,116 @@
   },
   {
     "file": "src/christmas-media/christmas-pick-claret-1080p60.mp4",
-    "sha256": "9b0bee30748ec5117b7dec273ca635e328ba7f795671e27e5b02e28b631c4c2d",
-    "bytes": 9612688,
+    "sha256": "62e311764c750a1927fbc3072208dbf7a90436adbb2117f7c8d96cf6e60ba4f7",
+    "bytes": 10298952,
     "reason": "Compiled design media supplied separately with the Suite"
   },
   {
     "file": "src/christmas-media/christmas-pick-claret-1440p60.mp4",
-    "sha256": "0342fd8e54997641292a2e71b2c0088972433412b5b580cee4f70aab23b4d453",
-    "bytes": 15490596,
+    "sha256": "49568c3c3a22e6e7fdd57f7d4d735d3080f2a07494a647b86f1ff589a73f471c",
+    "bytes": 16638913,
     "reason": "Compiled design media supplied separately with the Suite"
   },
   {
     "file": "src/christmas-media/christmas-pick-claret-2160p60.mp4",
-    "sha256": "fa407d411327532f3ba769ef50b5221206e4267c04885806b7e3c62c43240495",
-    "bytes": 27413015,
+    "sha256": "d525a8c7015121a896647a82bc1258275295cd4b401a861f69040ec2cf865ecd",
+    "bytes": 28625717,
     "reason": "Compiled design media supplied separately with the Suite"
   },
   {
     "file": "src/christmas-media/christmas-pick-evergreen-1080p60.mp4",
-    "sha256": "1c0f583cc20a7037600606f9ec02d0566ce91e9633f75c77824483e143be1d1e",
-    "bytes": 9704383,
+    "sha256": "8921ccc429813db4f611b1d57c8db451cccbf2090a5d9e4a1dff5d183ea772c1",
+    "bytes": 10289178,
     "reason": "Compiled design media supplied separately with the Suite"
   },
   {
     "file": "src/christmas-media/christmas-pick-evergreen-1440p60.mp4",
-    "sha256": "34eed59e55ebb990cfb9589a5fb1d4a02bb88e3461afe5a9926d4329c28b1c8e",
-    "bytes": 15482244,
+    "sha256": "1701f56731d10d55c3f7336ff5b330a260b3b8077b0ee22a38575e1e64904ef8",
+    "bytes": 16642851,
     "reason": "Compiled design media supplied separately with the Suite"
   },
   {
     "file": "src/christmas-media/christmas-pick-evergreen-2160p60.mp4",
-    "sha256": "f351df694b607d7d143fe9a37fe53cf37fd8d012b4ee834f05111226752a5e4f",
-    "bytes": 27439335,
+    "sha256": "c4fbc4943a17b6e417c18d0c0e7e8a31f1a5d603d52d7ca577de525652d848a1",
+    "bytes": 28595658,
     "reason": "Compiled design media supplied separately with the Suite"
   },
   {
     "file": "src/christmas-media/christmas-pick-tartan-1080p60.mp4",
-    "sha256": "f158f41d5ac39ec209f22b433adaec90dcaa6ef1572761355fc9fb1366dd3128",
-    "bytes": 9692040,
+    "sha256": "e615bd12b19e61f380193dbf75f3896f9f16a94326def7ebc74be711c8602537",
+    "bytes": 10293171,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "src/christmas-media/christmas-pick-tartan-1080p60.partial-25808.mp4",
+    "sha256": "4fcf9159af68f4b840b2225b7c312fd5d67baf9f6705c5330f84eb7fa47fc785",
+    "bytes": 1572912,
     "reason": "Compiled design media supplied separately with the Suite"
   },
   {
     "file": "src/christmas-media/christmas-pick-tartan-1440p60.mp4",
-    "sha256": "d56052cb02f059e4f5c807649dc9e771b36957c25e7c458239536634201f29af",
-    "bytes": 15662539,
+    "sha256": "d67816154f20be4a8147434f5818ce0af2384e378f6844a40795163a893f1024",
+    "bytes": 16639920,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "src/christmas-media/christmas-pick-tartan-1440p60.partial-25808.mp4",
+    "sha256": "88c704a965b473f45c5e872a31a5f30e6606fc9d74e6d12bb4461db648645892",
+    "bytes": 1572912,
     "reason": "Compiled design media supplied separately with the Suite"
   },
   {
     "file": "src/christmas-media/christmas-pick-tartan-2160p60.mp4",
-    "sha256": "7af9b31277778da14c206f13c5032e0467a176a44d8e9ada44b3b722f2fe063b",
-    "bytes": 27149726,
+    "sha256": "6569c30746b9e48086a2012c746347ca53391e520cf97d8f4a1583af7dc16eea",
+    "bytes": 28638860,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "src/christmas-media/christmas-pick-tartan-2160p60.partial-25808.mp4",
+    "sha256": "719036dbe86e00d6883c012c04ff2a5dc9e1976c3b328a4328e9076771061068",
+    "bytes": 2097200,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "src/christmas-media/christmas-santa-invitation.wav",
+    "sha256": "4d0abd07e6d3da86a945b77ad779308b2aad162a9948b2e08aa6366a36f7231b",
+    "bytes": 277584,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "src/christmas-media/christmas-sleigh-away.webm",
+    "sha256": "fe42e971d08bca07f9ac38718fefa95e660b92cd21f8414c000050b665c94611",
+    "bytes": 4212448,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "src/christmas-media/christmas-sleigh-away.webp",
+    "sha256": "2730b032be7009a68efd1026e3460de97cbbb48d9fa87a47b58b2d422185cf31",
+    "bytes": 51350,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "src/christmas-media/christmas-sleigh-back.webm",
+    "sha256": "fbd9c92555828fc7bcd8dc62009e1248af135c3f49cbbbd556577746ac832207",
+    "bytes": 8896028,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "src/christmas-media/christmas-sleigh-back.webp",
+    "sha256": "8742c5b3e7f215a0debafc0ca256c44fc81e348be4b2abb38295bd017a54988a",
+    "bytes": 157746,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "src/christmas-media/christmas-sleigh-out.webm",
+    "sha256": "e7ea9d43ff2179e061e22ccba946488f022b5f11d6c07acb5ac63bfc6d84e878",
+    "bytes": 14415567,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "src/christmas-media/christmas-sleigh-team.webp",
+    "sha256": "c911682e12f65e28992ca2ca3ee88b203722afb4304c90971038a0550e0cea38",
+    "bytes": 175310,
     "reason": "Compiled design media supplied separately with the Suite"
   },
   {
@@ -163,8 +229,14 @@
   },
   {
     "file": "ui/assets/christmas-coupon.webp",
-    "sha256": "fb06cdbc08a69113301c31c08ce528dece51a3e1a3772f4cb2b8ff537fe3e3e2",
-    "bytes": 50476,
+    "sha256": "d983da3c2b83db144f6c434a679fa9bedd8674fcf68bc038d7b3dfe5351966c8",
+    "bytes": 54036,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/christmas-discount.webp",
+    "sha256": "5cf476b109dff5cfc94854a1cd30ab44794b1ad1c8ac75f0cd8d257534faab2c",
+    "bytes": 45202,
     "reason": "Compiled design media supplied separately with the Suite"
   },
   {
@@ -181,8 +253,8 @@
   },
   {
     "file": "ui/assets/christmas-free-opti.webp",
-    "sha256": "ce9cb30068eb821869c23b1b354ed13104272bc40b37c3672af37c76c39fc332",
-    "bytes": 49348,
+    "sha256": "239e3a211aca65b2bb67e83fcb555a63e052f77902e772d45ce091bd863243f7",
+    "bytes": 43796,
     "reason": "Compiled design media supplied separately with the Suite"
   },
   {
@@ -231,6 +303,18 @@
     "file": "ui/assets/christmas-socials/youtube.webp",
     "sha256": "dc3c6b1ff9ecb75e2094884e38069c29c24e9a674a98ce2b1d2ad1792d1df663",
     "bytes": 69576,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/christmas-title-poster.webp",
+    "sha256": "d6e751b729398d680598e02e63f288abb79fbb5e7eb39f040a4ad93e9e171459",
+    "bytes": 45976,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/christmas-title-turntable.webm",
+    "sha256": "4bded9f5ec87cca1e9b609656c31bfaa7af27a81ff7cc4160e195285320bbae9",
+    "bytes": 4249412,
     "reason": "Compiled design media supplied separately with the Suite"
   },
   {
@@ -1051,56 +1135,56 @@
   },
   {
     "file": "ui/honey-splash/christmas-pick-claret-1440.mp4",
-    "sha256": "0342fd8e54997641292a2e71b2c0088972433412b5b580cee4f70aab23b4d453",
-    "bytes": 15490596,
+    "sha256": "49568c3c3a22e6e7fdd57f7d4d735d3080f2a07494a647b86f1ff589a73f471c",
+    "bytes": 16638913,
     "reason": "Compiled design media supplied separately with the Suite"
   },
   {
     "file": "ui/honey-splash/christmas-pick-claret-2160.mp4",
-    "sha256": "fa407d411327532f3ba769ef50b5221206e4267c04885806b7e3c62c43240495",
-    "bytes": 27413015,
+    "sha256": "d525a8c7015121a896647a82bc1258275295cd4b401a861f69040ec2cf865ecd",
+    "bytes": 28625717,
     "reason": "Compiled design media supplied separately with the Suite"
   },
   {
     "file": "ui/honey-splash/christmas-pick-claret.mp4",
-    "sha256": "9b0bee30748ec5117b7dec273ca635e328ba7f795671e27e5b02e28b631c4c2d",
-    "bytes": 9612688,
+    "sha256": "62e311764c750a1927fbc3072208dbf7a90436adbb2117f7c8d96cf6e60ba4f7",
+    "bytes": 10298952,
     "reason": "Compiled design media supplied separately with the Suite"
   },
   {
     "file": "ui/honey-splash/christmas-pick-evergreen-1440.mp4",
-    "sha256": "34eed59e55ebb990cfb9589a5fb1d4a02bb88e3461afe5a9926d4329c28b1c8e",
-    "bytes": 15482244,
+    "sha256": "1701f56731d10d55c3f7336ff5b330a260b3b8077b0ee22a38575e1e64904ef8",
+    "bytes": 16642851,
     "reason": "Compiled design media supplied separately with the Suite"
   },
   {
     "file": "ui/honey-splash/christmas-pick-evergreen-2160.mp4",
-    "sha256": "f351df694b607d7d143fe9a37fe53cf37fd8d012b4ee834f05111226752a5e4f",
-    "bytes": 27439335,
+    "sha256": "c4fbc4943a17b6e417c18d0c0e7e8a31f1a5d603d52d7ca577de525652d848a1",
+    "bytes": 28595658,
     "reason": "Compiled design media supplied separately with the Suite"
   },
   {
     "file": "ui/honey-splash/christmas-pick-evergreen.mp4",
-    "sha256": "1c0f583cc20a7037600606f9ec02d0566ce91e9633f75c77824483e143be1d1e",
-    "bytes": 9704383,
+    "sha256": "8921ccc429813db4f611b1d57c8db451cccbf2090a5d9e4a1dff5d183ea772c1",
+    "bytes": 10289178,
     "reason": "Compiled design media supplied separately with the Suite"
   },
   {
     "file": "ui/honey-splash/christmas-pick-tartan-1440.mp4",
-    "sha256": "d56052cb02f059e4f5c807649dc9e771b36957c25e7c458239536634201f29af",
-    "bytes": 15662539,
+    "sha256": "d67816154f20be4a8147434f5818ce0af2384e378f6844a40795163a893f1024",
+    "bytes": 16639920,
     "reason": "Compiled design media supplied separately with the Suite"
   },
   {
     "file": "ui/honey-splash/christmas-pick-tartan-2160.mp4",
-    "sha256": "7af9b31277778da14c206f13c5032e0467a176a44d8e9ada44b3b722f2fe063b",
-    "bytes": 27149726,
+    "sha256": "6569c30746b9e48086a2012c746347ca53391e520cf97d8f4a1583af7dc16eea",
+    "bytes": 28638860,
     "reason": "Compiled design media supplied separately with the Suite"
   },
   {
     "file": "ui/honey-splash/christmas-pick-tartan.mp4",
-    "sha256": "f158f41d5ac39ec209f22b433adaec90dcaa6ef1572761355fc9fb1366dd3128",
-    "bytes": 9692040,
+    "sha256": "e615bd12b19e61f380193dbf75f3896f9f16a94326def7ebc74be711c8602537",
+    "bytes": 10293171,
     "reason": "Compiled design media supplied separately with the Suite"
   },
   {
@@ -1119,6 +1203,48 @@
     "file": "ui/honey-splash/christmas-poster.jpg",
     "sha256": "478ee3ec17b42ea2724b155149c4bd3604bab359920a6c55076ad0f2c4576b49",
     "bytes": 1641310,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/honey-splash/christmas-santa-invitation.wav",
+    "sha256": "4d0abd07e6d3da86a945b77ad779308b2aad162a9948b2e08aa6366a36f7231b",
+    "bytes": 277584,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/honey-splash/christmas-sleigh-away.webm",
+    "sha256": "fe42e971d08bca07f9ac38718fefa95e660b92cd21f8414c000050b665c94611",
+    "bytes": 4212448,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/honey-splash/christmas-sleigh-away.webp",
+    "sha256": "2730b032be7009a68efd1026e3460de97cbbb48d9fa87a47b58b2d422185cf31",
+    "bytes": 51350,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/honey-splash/christmas-sleigh-back.webm",
+    "sha256": "fbd9c92555828fc7bcd8dc62009e1248af135c3f49cbbbd556577746ac832207",
+    "bytes": 8896028,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/honey-splash/christmas-sleigh-back.webp",
+    "sha256": "8742c5b3e7f215a0debafc0ca256c44fc81e348be4b2abb38295bd017a54988a",
+    "bytes": 157746,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/honey-splash/christmas-sleigh-out.webm",
+    "sha256": "e7ea9d43ff2179e061e22ccba946488f022b5f11d6c07acb5ac63bfc6d84e878",
+    "bytes": 14415567,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/honey-splash/christmas-sleigh-team.webp",
+    "sha256": "c911682e12f65e28992ca2ca3ee88b203722afb4304c90971038a0550e0cea38",
+    "bytes": 175310,
     "reason": "Compiled design media supplied separately with the Suite"
   },
   {
@@ -1176,6 +1302,12 @@
     "reason": "Compiled design media supplied separately with the Suite"
   },
   {
+    "file": "ui/honey-splash/snow/ice-crystals.webp",
+    "sha256": "16a081fbf9ecd7bad0ac905be2c0aa6696c47c203dd87e09088043477a46e7b5",
+    "bytes": 178634,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
     "file": "ui-authoring/assets/chamber-poster.png",
     "sha256": "bcb82fceab90d2519f7d1178de7d46e2cf316f7d4baf07e1c411d2bce98c9bfa",
     "bytes": 2819152,
@@ -1201,8 +1333,14 @@
   },
   {
     "file": "ui-authoring/assets/christmas-coupon.webp",
-    "sha256": "fb06cdbc08a69113301c31c08ce528dece51a3e1a3772f4cb2b8ff537fe3e3e2",
-    "bytes": 50476,
+    "sha256": "d983da3c2b83db144f6c434a679fa9bedd8674fcf68bc038d7b3dfe5351966c8",
+    "bytes": 54036,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/christmas-discount.webp",
+    "sha256": "5cf476b109dff5cfc94854a1cd30ab44794b1ad1c8ac75f0cd8d257534faab2c",
+    "bytes": 45202,
     "reason": "Compiled design media supplied separately with the Suite"
   },
   {
@@ -1219,8 +1357,8 @@
   },
   {
     "file": "ui-authoring/assets/christmas-free-opti.webp",
-    "sha256": "ce9cb30068eb821869c23b1b354ed13104272bc40b37c3672af37c76c39fc332",
-    "bytes": 49348,
+    "sha256": "239e3a211aca65b2bb67e83fcb555a63e052f77902e772d45ce091bd863243f7",
+    "bytes": 43796,
     "reason": "Compiled design media supplied separately with the Suite"
   },
   {
@@ -1269,6 +1407,18 @@
     "file": "ui-authoring/assets/christmas-socials/youtube.webp",
     "sha256": "dc3c6b1ff9ecb75e2094884e38069c29c24e9a674a98ce2b1d2ad1792d1df663",
     "bytes": 69576,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/christmas-title-poster.webp",
+    "sha256": "d6e751b729398d680598e02e63f288abb79fbb5e7eb39f040a4ad93e9e171459",
+    "bytes": 45976,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/christmas-title-turntable.webm",
+    "sha256": "4bded9f5ec87cca1e9b609656c31bfaa7af27a81ff7cc4160e195285320bbae9",
+    "bytes": 4249412,
     "reason": "Compiled design media supplied separately with the Suite"
   },
   {

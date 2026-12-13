@@ -215,7 +215,7 @@ async function verifyEntries(page, wrapper, keys) {
 
 async function verifyPersonalRegistryRows(page) {
   const catalog = readPersonalTweakFixture();
-  assert.equal(catalog.items.length, 33);
+  assert.equal(catalog.items.length, 34);
   await openWorkspace(page, 'personal-tweaks');
   await deliver(page, 'windowsPersonalTweaks', catalog);
   const list = page.locator('#workspaceBody .personal-tweak-list');

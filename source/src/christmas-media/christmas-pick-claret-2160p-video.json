@@ -6,12 +6,13 @@
     "homeAt": 3.55,
     "artworkDigest": "08ad0c2bcc68022a5a4450f03baedc503f468a9a06997f7d6da756291ec0d879"
   },
+  "awardSurface": "home",
   "scene": "christmas",
   "inlay": "candy",
   "ornamentRenderer": "Blender Cycles turntable",
   "backdropDigest": "05de395b28e3d2b9ddd28aae0004b2ba7d47e6701942b25bc2d9fe18b7761e67",
-  "couponDigest": "fb06cdbc08a69113301c31c08ce528dece51a3e1a3772f4cb2b8ff537fe3e3e2",
-  "claimCode": "TaC-_-9 Christmas23",
+  "couponDigest": null,
+  "claimCode": null,
   "selectedGift": "claret",
   "openedGifts": [
     "claret"
@@ -23,8 +24,8 @@
   "observedGiftOpenTimes": [
     0.4666666666666667
   ],
-  "couponLeftGiftAt": 1.2333333333333334,
-  "couponCenteredAt": 3.5,
+  "couponLeftGiftAt": null,
+  "couponCenteredAt": null,
   "giftRenderer": "Blender Cycles gift passes",
   "giftArtworkDigest": "6a2ba78b2eeff3cf4b2790e43ae0c75a955cfb9ad3459cd0a2f3f468f9fb4303",
   "angularSamples": 360,
@@ -49,5 +50,5 @@
   "productionReady": true,
   "fullTimelineFrames": 288,
   "sourceErrors": [],
-  "bytes": 27413015
+  "bytes": 28625717
 }

@@ -330,7 +330,7 @@ export function pointOnDepth(u,v,z,camera){
   const point=new THREE.Vector3(u*2-1,1-v*2,0).unproject(camera),delta=point.sub(camera.position);
   return camera.position.clone().addScaledVector(delta,(z-camera.position.z)/delta.z);
 }
-export async function placeGifts(scene){
+export async function placeGifts(scene,showStudioCoupon){
   // A low warm room key casts bow, lid, and contact shadows onto the photographed velvet skirt.
   const lamp=new THREE.DirectionalLight(0xffdcad,2.25);lamp.position.set(-2.4,2.3,2.6);lamp.target.position.set(0,-1.22,.45);
   lamp.castShadow=true;lamp.shadow.mapSize.set(2048,2048);lamp.shadow.bias=-.00012;lamp.shadow.normalBias=.002;
@@ -342,10 +342,13 @@ export async function placeGifts(scene){
     wrapping(scene,2,[.68,.29,.48],shadow)
   ];
   const places=[[.335,.887,.39,-.24],[.66,.879,.39,.27],[.5,.945,.64,-.09]];
-  const couponMap=await new THREE.TextureLoader().loadAsync('/christmas-coupon.webp');
-  couponMap.colorSpace=THREE.SRGBColorSpace;couponMap.anisotropy=8;
-  const coupon=new THREE.Mesh(new THREE.PlaneGeometry(1,.5),new THREE.MeshBasicMaterial({map:couponMap,alphaTest:.45,toneMapped:false,side:THREE.DoubleSide}));
-  coupon.name='claimCoupon';scene.add(coupon);
+  let coupon;
+  if(showStudioCoupon){
+    const couponMap=await new THREE.TextureLoader().loadAsync('/christmas-coupon.webp');
+    couponMap.colorSpace=THREE.SRGBColorSpace;couponMap.anisotropy=8;
+    coupon=new THREE.Mesh(new THREE.PlaneGeometry(1,.5),new THREE.MeshBasicMaterial({map:couponMap,alphaTest:.45,toneMapped:false,side:THREE.DoubleSide}));
+    coupon.name='claimCoupon';scene.add(coupon);
+  }
   function pose(time,idle,camera,room,selection){
     const openness=[];
     for(let i=0;i<items.length;i++){
@@ -361,9 +364,9 @@ export async function placeGifts(scene){
       tissue.scale.y=.42+.63*progress+.035*Math.sin(time*6+i)*progress;
       root.updateMatrixWorld(true);
     }
-    const t=idle?0:smooth(selection?1.23:couponCue.emergesAt,selection?3.50:couponCue.centeredAt,time);
+    const t=idle||!coupon?0:smooth(selection?1.23:couponCue.emergesAt,selection?3.50:couponCue.centeredAt,time);
     const gift=items[selection?giftIds.indexOf(selection):2];
-    coupon.visible=t>0;
+    if(coupon)coupon.visible=t>0;
     if(t>0){
       const lift=smooth(0,.32,t),travel=smooth(.24,1,t);
       const start=gift.root.localToWorld(new THREE.Vector3(0,gift.h*.63+lift*.29,0));

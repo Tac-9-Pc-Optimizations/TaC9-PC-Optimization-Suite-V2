@@ -7,8 +7,11 @@ from PIL import Image, ImageDraw, ImageFont
 project = Path(__file__).resolve().parents[1]
 assets = project.parents[1] / "design-mockups/tac9-blender-ui-test/assets"
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument("--upgrade", action="store_true", help="Render the free Level 3 winner ticket.")
-upgrade = parser.parse_args().upgrade
+offers = parser.add_mutually_exclusive_group()
+offers.add_argument("--upgrade", action="store_true", help="Render the free Level 3 winner ticket.")
+offers.add_argument("--discount", action="store_true", help="Render the $50 discount ticket.")
+args = parser.parse_args()
+issued = args.upgrade or args.discount
 w, h = 1536, 768
 art = Image.new("RGBA", (w, h))
 draw = ImageDraw.Draw(art)
@@ -51,15 +54,20 @@ def face(text,size,y,fill,outline=None,stroke=0):
     left,top,right,bottom=draw.textbbox((0,0),text,font=font,stroke_width=stroke)
     draw.text(((w-(right-left))/2-left,y),text,anchor='lt',fill=fill,font=font,stroke_width=stroke,stroke_fill=outline)
 face("TaC9 SUITE",61,66,'#edd3a0')
-offer = "FREE OPTI" if upgrade else "$50 OFF"
-face(offer,246,155,'#492c1c','#201e16',9)
-face(offer,246,148,'#fff0c9','#b39559',4)
+offer = "FREE OPTI" if args.upgrade else "$50 OFF" if args.discount else "CHRISTMAS GIFT"
+size = 246 if issued else 174
+y = 148 if issued else 178
+face(offer,size,y+7,'#492c1c','#201e16',9)
+face(offer,size,y,'#fff0c9','#b39559',4)
 for left,right in [(300,740),(796,w-300)]:
     draw.line((left,385,right,385),fill='#d5b779',width=3)
 draw.polygon([(768,370),(784,385),(768,400),(752,385)],fill='#ac1b35',outline='#f0cf8c',width=3)
 face("TaC9 OS LEVEL 3 OPTI",91,417,'#fae6bd')
 draw.rounded_rectangle((278,530,1258,685),radius=22,fill='#0c2f29',outline='#9b8155',width=3)
-face("CHRISTMAS GIFT" if upgrade else "CLAIM CODE",34,551,'#d2b580')
-face("FREE LEVEL 3 UPGRADE" if upgrade else "TaC-_-9 Christmas23",77,594,'#fff0cf')
+face("YOUR CLAIM CODE" if issued else "CHRISTMAS ROUND 2",34,551,'#d2b580')
+# The app prints the issued code here after the server returns this PC's ticket.
+if not issued:
+    face("OPEN YOUR TICKET ON HOME",66,594,'#fff0cf')
 art.putalpha(mask)
-art.save(assets/('christmas-free-opti.webp' if upgrade else 'christmas-coupon.webp'),lossless=True,method=6)
+filename = "christmas-free-opti.webp" if args.upgrade else "christmas-discount.webp" if args.discount else "christmas-coupon.webp"
+art.save(assets/filename,lossless=True,method=6)

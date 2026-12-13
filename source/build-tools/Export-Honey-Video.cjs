@@ -108,7 +108,7 @@ function makeServer(root, vendor, turntable,couponArt,giftPasses) {
 }
 
 function encoderArgs(outputs, christmas) {
-  const args = ['-hide_banner', '-loglevel', 'warning', '-f', 'image2pipe', '-vcodec', 'png', '-framerate', String(fps), '-i', 'pipe:0'];
+  const args = ['-hide_banner', '-loglevel', 'warning', '-filter_complex_threads', '3', '-f', 'image2pipe', '-threads', '2', '-vcodec', 'png', '-framerate', String(fps), '-i', 'pipe:0'];
   if (outputs.length > 1) {
     const split = '[0:v]split=' + outputs.length + outputs.map(o => '[source' + o.height + ']').join('');
     const scales = outputs.map(o => '[source' + o.height + ']' +
@@ -118,7 +118,7 @@ function encoderArgs(outputs, christmas) {
   for (const output of outputs) {
     if (outputs.length > 1) args.push('-map', '[v' + output.height + ']');
     else args.push('-vf', 'scale=' + output.width + ':' + output.height + ':flags=lanczos');
-    args.push('-an', '-c:v', 'libx264', '-preset', 'slow', '-crf', christmas?'17':'15');
+    args.push('-an', '-c:v', 'libx264', '-threads', '6', '-preset', 'slow', '-crf', christmas?'17':'15');
     if(christmas){
       const maxMbps={1080:16,1440:28,2160:50}[output.height];
       args.push('-profile:v','high','-refs','3','-bf','2','-g','60','-keyint_min','60','-sc_threshold','0',
@@ -156,7 +156,6 @@ async function main() {
   const tableMeta=config.turntable && JSON.parse(fs.readFileSync(path.join(config.turntable,'turntable.json'),'utf8'));
   const backdropDigest=config.christmas&&!config.emblem&&!config.snowStudy&&!config.model?crypto.createHash('sha256').update(fs.readFileSync(path.join(ui,'christmas-gift-tree-4k.webp'))).digest('hex'):undefined;
   const couponArt=config.christmas?fs.readFileSync(path.join(workspace,'design-mockups/tac9-blender-ui-test/assets/christmas-coupon.webp')):null;
-  const couponDigest=couponArt&&crypto.createHash('sha256').update(couponArt).digest('hex');
   let finale;
   if(config.christmas&&config.gift){
     const digest=crypto.createHash('sha256');
@@ -238,7 +237,7 @@ async function main() {
     assert.deepEqual(initial.state.errors, []);
     if(backdropDigest)assert.equal(initial.state.backdropDigest,backdropDigest,'Rendered room differs from its source photograph');
     if(finale)assert.equal(initial.state.finaleArtworkDigest,finale.artworkDigest,'Selected gift missed the photographic Christmas finale');
-    if(backdropDigest)assert.ok(await page.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.endsWith('/christmas-coupon.webp'))),'Gift did not load the shared Home coupon');
+    if(config.gift&&!config.giftStudy)assert.equal(await page.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.endsWith('/christmas-coupon.webp'))),false,'The selected gift film loaded the Home coupon');
     assert.equal(initial.canvasWidth, renderWidth, 'Source must enable full-resolution offline rendering with export=1');
     assert.equal(initial.canvasHeight, renderHeight);
     assert.equal(initial.idleFrame, 'function');
@@ -370,15 +369,16 @@ async function main() {
       else{
         assert.deepEqual(giftIds.filter((_,i)=>giftOpenTimes[i]!==undefined),[config.gift],'A different box opened');
         assert.ok(Math.abs(giftOpenTimes[giftIds.indexOf(config.gift)]-.45)<=1/fps+.0001,'Gift opening missed its cue');
-        assert.ok(couponLeftGiftAt>.45&&couponCenteredAt<=3.52,'Coupon failed its selected gift reveal');
+        assert.equal(couponLeftGiftAt,null,'A full coupon appeared in the gift film');
+        assert.equal(couponCenteredAt,null);
       }
     }
     for (const output of outputs) {
       assertWritable(output.movie, config.overwrite);
       fs.renameSync(output.temporary, output.movie);
       const result = {
-        ...(finale?{finale}:{}),
-        ...(config.christmas ? {scene:'christmas',inlay:config.letterStyle||'candy',ornamentRenderer:config.turntable?'Blender Cycles turntable':'WebGL studio',backdropDigest,couponDigest,claimCode:'TaC-_-9 Christmas23',selectedGift:config.gift||null,openedGifts:giftIds.filter((_,i)=>giftOpenTimes[i]!==undefined),giftsClosedDuringWait,giftOpenTimes:config.idle?[]:[.45],observedGiftOpenTimes:giftOpenTimes.filter(x=>x!==undefined),couponLeftGiftAt,couponCenteredAt,...(config.giftPasses?{giftRenderer:'Blender Cycles gift passes',giftArtworkDigest}:{}),...(tableMeta?{angularSamples:tableMeta.count,turntableResolution:tableMeta.width,snowBehindLettering:true,artworkDigest}: {})} : {}),
+        ...(finale?{finale,awardSurface:'home'}:{}),
+        ...(config.christmas ? {scene:'christmas',inlay:config.letterStyle||'candy',ornamentRenderer:config.turntable?'Blender Cycles turntable':'WebGL studio',backdropDigest,couponDigest:null,claimCode:null,selectedGift:config.gift||null,openedGifts:giftIds.filter((_,i)=>giftOpenTimes[i]!==undefined),giftsClosedDuringWait,giftOpenTimes:config.idle?[]:[.45],observedGiftOpenTimes:giftOpenTimes.filter(x=>x!==undefined),couponLeftGiftAt,couponCenteredAt,...(config.giftPasses?{giftRenderer:'Blender Cycles gift passes',giftArtworkDigest}:{}),...(tableMeta?{angularSamples:tableMeta.count,turntableResolution:tableMeta.width,snowBehindLettering:true,artworkDigest}: {})} : {}),
         width: output.width, height: output.height, fps, frames: frameCount, durationSeconds: frameCount / fps,
         renderWidth, renderHeight, renderer: rendererInfo, benchmark: benchmark(), downsampleFilter: output.height === renderHeight ? 'native' : 'Lanczos', crf: config.christmas?17:15, pixelFormat: 'yuv420p', codec: 'H.264',
         singlePlayback: !config.idle, seamlessRotationLoop: config.idle && !preview, waitTime: config.idle ? waitTime : null,

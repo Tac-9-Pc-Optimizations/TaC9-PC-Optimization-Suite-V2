@@ -1149,23 +1149,29 @@ function Invoke-TaC9CleanupWorkspace {
 }
 
 function Invoke-TaC9PersonalRecommendedCleanup {
-    param([string]$LogRoot,[scriptblock]$OnProgress)
+    param([string]$LogRoot,[scriptblock]$OnProgress,[bool]$XboxCompatible=$false)
     $scan=Get-TaC9CleanupWorkspaceScan -LogRoot $LogRoot
     if ($scan.scanId -notmatch '^[a-f0-9]{32}$' -or -not @($scan.categories).Count) { throw 'The recommended cleanup scan did not return a verified inventory.' }
-    $selected=@($scan.categories | Where-Object {
+    # Mixed-owner caches, Temp and the Recycle Bin can hold Xbox downloads or files.
+    # A Windows whole-cache clear cannot exempt an individual game or its files.
+    $categories=@($scan.categories)
+    if ($XboxCompatible) {
+        $categories=@($categories | Where-Object id -in @('brave-cache','chrome-cache','edge-cache','firefox-cache','tac9-setup'))
+    }
+    $selected=@($categories | Where-Object {
         $_.available -is [bool] -and $_.available -and $_.selectedByDefault -is [bool] -and $_.selectedByDefault -and
         (-not $_.confirmKind -or ($_.id -ceq 'recycle-bin' -and $_.confirmKind -ceq 'recycle'))
     } | ForEach-Object { [string]$_.id })
     # An unavailable category falls out of the UI selection. Distinguish zero
     # eligible files from a partial/blocked scan, including with no work to run.
-    $deferred=@(foreach ($row in $scan.categories) {
+    $deferred=@(foreach ($row in $categories) {
         if (!$row.recommended -or $row.available) { continue }
         if ($row.availabilityState -in @('limited','busy','unsupported') -or [long]$row.skippedFiles -gt 0 -or @($row.notes | Where-Object { $_ }).Count -gt 0) {
             [pscustomobject]@{ Id=$row.id; Label=$row.label; Reason=$row.reason; SkippedFiles=[long]$row.skippedFiles }
         }
     })
     if (-not $selected.Count) {
-        $message='Recommended Cleanup: no eligible recommended items in this scan.'
+        $message=if ($XboxCompatible) { 'Recommended Cleanup: no eligible browser cache or Suite setup files. Shared caches and the Recycle Bin were preserved for Xbox.' } else { 'Recommended Cleanup: no eligible recommended items in this scan.' }
         if ($deferred.Count) { $message+=' Recommended categories skipped during the scan: '+($deferred.Label -join ', ')+'.' }
         $skipped=($deferred | Measure-Object -Property SkippedFiles -Sum).Sum
         return [pscustomobject]@{ Success=$true; ExitCode=0; Warning=($deferred.Count -gt 0); Message=$message; DeletedBytes=[long]0; DeletedFiles=[long]0; SkippedFiles=[long]$skipped; DeferredCategories=$deferred; Results=@() }
@@ -1174,6 +1180,7 @@ function Invoke-TaC9PersonalRecommendedCleanup {
     # the current user's entire Recycle Bin last, including newly recycled items.
     $result=Invoke-TaC9CleanupWorkspace -ScanId $scan.scanId -SelectedIds $selected -ConfirmRecycleBin ($selected -ccontains 'recycle-bin') -LogRoot $LogRoot -OnProgress $OnProgress -DeferredCategories $deferred
     $result.Message=('Recommended Cleanup: {0:N0} bytes removed where measured. {1}' -f $result.DeletedBytes,$result.Message)
+    if ($XboxCompatible) { $result.Message+=' Shared caches and the Recycle Bin were preserved for Xbox.' }
     return $result
 }
 

@@ -14,8 +14,7 @@ namespace TaC9.PremiumSuite
 {
     internal static class ChristmasDraw
     {
-        internal const string Campaign = "christmas-2026";
-        internal const string DiscountCode = "TaC-_-9 Christmas23";
+        internal const string Campaign = "christmas-2026-round-2";
         private const string Endpoint = "https://example.invalid/tac9/configure-locally";
         private const int Limit = 4096;
         private static readonly Encoding Utf8 = new UTF8Encoding(false, true);
@@ -33,13 +32,16 @@ namespace TaC9.PremiumSuite
 
         internal static Dictionary<string, object> Request(bool smoke, string gift)
         {
+            if (smoke && IsGift(gift)) return Result("smoke");
             return Resolve(Enabled(smoke), gift, ReadDeviceToken, token => Post(token, gift),
                 () => Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory));
         }
 
         internal static void Prepare(bool smoke)
         {
-            PrepareBoard(Enabled(smoke), ReadDeviceToken, token => Post(token, null));
+            if (!Enabled(smoke)) return;
+            ArchiveRetiredReceipt(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory));
+            PrepareBoard(true, ReadDeviceToken, token => Post(token, null));
         }
 
         internal static bool PrepareBoard(bool enabled, Func<string> identity, Func<string, string> post)
@@ -84,8 +86,9 @@ namespace TaC9.PremiumSuite
                     !parsed.TryGetValue("redeemed", out redeemed) || !(redeemed is bool) || !(code is string))
                     return Result("unavailable");
                 bool free = "free-opti".Equals(prize);
-                if (free ? !Regex.IsMatch((string)code, @"\ATAC9-GIFT-[0-9A-F]{32}\z") :
-                    !("discount".Equals(prize) && DiscountCode.Equals(code) && !(bool)redeemed)) return Result("unavailable");
+                if (!free && !"discount".Equals(prize)) return Result("unavailable");
+                if (!Regex.IsMatch((string)code, free ? @"\ATAC9-R2-WIN-[0-9A-F]{32}\z" : @"\ATAC9-R2-50-[0-9A-F]{32}\z"))
+                    return Result("unavailable");
                 var reply = Result("ok");
                 reply["gift"] = gift;
                 reply["prize"] = prize;
@@ -203,6 +206,38 @@ namespace TaC9.PremiumSuite
             catch (IOException) { return false; }
         }
 
+        private static string ReceiptText(string code, string campaign)
+        {
+            return String.Join("\r\n", new[] {
+                "TaC9 Christmas Giveaway 2026", "", "Prize: One free TaC9 OS Level 3 Opti",
+                "Claim code: " + code, "Campaign: " + campaign, "",
+                "To check or redeem this prize, open a private Discord support ticket and include this code.",
+                "TaC9 Discord: https://discord.gg/3nrUffpVzt", ""
+            });
+        }
+
+        internal static void ArchiveRetiredReceipt(string desktop)
+        {
+            if (String.IsNullOrWhiteSpace(desktop) || !Path.IsPathRooted(desktop)) return;
+            try
+            {
+                string folder = Path.Combine(desktop, "TaC-_-9s Opti Folder");
+                if (!Directory.Exists(folder) || (File.GetAttributes(folder) & FileAttributes.ReparsePoint) != 0) return;
+                string original = Path.Combine(folder, "Winner Free Opti.txt");
+                var info = new FileInfo(original);
+                if (!info.Exists || (info.Attributes & FileAttributes.ReparsePoint) != 0 || info.Length > 4096) return;
+                string content = File.ReadAllText(original, Utf8);
+                var code = Regex.Match(content, @"TAC9-GIFT-[0-9A-F]{32}");
+                if (!code.Success || content != ReceiptText(code.Value, "christmas-2026")) return;
+                string archive = Path.Combine(folder, "Winner Free Opti (VOID - Christmas Round 1).txt");
+                if (File.Exists(archive))
+                    archive = Path.Combine(folder, "Winner Free Opti (VOID - Christmas Round 1 " + Guid.NewGuid().ToString("N") + ").txt");
+                File.Move(original, archive);
+            }
+            catch (IOException) { /* A locked receipt stays available for the next attempt. */ }
+            catch (UnauthorizedAccessException) { /* The active round can still return the code in the Suite. */ }
+        }
+
         private static string SaveReceipt(string desktop, string code)
         {
             if (String.IsNullOrWhiteSpace(desktop) || !Path.IsPathRooted(desktop) || !Directory.Exists(desktop))
@@ -210,12 +245,8 @@ namespace TaC9.PremiumSuite
             string folder = Path.Combine(desktop, "TaC-_-9s Opti Folder");
             Directory.CreateDirectory(folder);
             string file = Path.Combine(folder, "Winner Free Opti.txt");
-            string text = String.Join("\r\n", new[] {
-                "TaC9 Christmas Giveaway 2026", "", "Prize: One free TaC9 OS Level 3 Opti",
-                "Claim code: " + code, "Campaign: " + Campaign, "",
-                "To check or redeem this prize, open a private Discord support ticket and include this code.",
-                "TaC9 Discord: https://discord.gg/3nrUffpVzt", ""
-            });
+            ArchiveRetiredReceipt(desktop);
+            string text = ReceiptText(code, Campaign);
             if (MatchesReceipt(file, text)) return file;
             string temporary = Path.Combine(folder, Path.GetRandomFileName());
             bool created = false;

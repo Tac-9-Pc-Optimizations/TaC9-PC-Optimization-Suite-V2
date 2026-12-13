@@ -298,7 +298,7 @@ $AppRoot = Get-AppRoot
 # They extract to a hidden ProgramData runtime folder instead.
 $RuntimeBase = Join-Path $env:ProgramData "TaC9\WindowsRuntime"
 if ([string]::IsNullOrWhiteSpace($env:ProgramData)) { $RuntimeBase = Join-Path $env:LOCALAPPDATA "TaC9\WindowsRuntime" }
-$ScriptsDir = Join-Path $RuntimeBase "Scripts_v3_6d953e10f117330a"
+$ScriptsDir = Join-Path $RuntimeBase "Scripts_v3_b5c32373d2c4b2a4"
 $LogsDir = if (-not [string]::IsNullOrWhiteSpace($env:ProgramData)) {
     Join-Path $env:ProgramData 'TaC9\Logs\Windows'
 } else {
@@ -374,11 +374,11 @@ if ($taC9PrepareRestoreProtection) { Invoke-TaC9SilentRestoreProtectionPrep }
 function Expand-TaC9EmbeddedWindowsScripts {
     # Each payload has its own cache. An old release's marker cannot select an
     # old DISM/SFC script, and missing or modified repair files are refreshed.
-    $expectedDirectory = Join-Path $RuntimeBase 'Scripts_v3_6d953e10f117330a'
+    $expectedDirectory = Join-Path $RuntimeBase 'Scripts_v3_b5c32373d2c4b2a4'
     if ([IO.Path]::GetFullPath($ScriptsDir) -ne [IO.Path]::GetFullPath($expectedDirectory)) {
         throw 'Windows repair cache path does not match this Suite payload.'
     }
-    $marker=Join-Path $ScriptsDir '.tac9_6d953e10f117330adfee76e053903e1066cfef814b951043c45c66900a558e7d.marker'
+    $marker=Join-Path $ScriptsDir '.tac9_b5c32373d2c4b2a4376d7cfbc0de0ceffe8124f0e43f25f0b510b2d18f4d4779.marker'
     $expected=@{
             '_Common.ps1' = 'F737C616FC8B38AC3281F28B2E7327F65BF8AA16BBCC1975A619C38D630C43E2'
             '18_Dism_RestoreHealth_SOLO.ps1' = 'DC535ED80220DDEA86A0C40C4EC25504DB5ED76EBEBC6605845CE7D809709DF4'
@@ -441,7 +441,7 @@ function Expand-TaC9EmbeddedWindowsScripts {
         if ((Test-Path -LiteralPath $dstIncluded) -and (([IO.File]::GetAttributes($dstIncluded) -band [IO.FileAttributes]::ReparsePoint) -ne 0)) { throw 'Included Files cache must be a regular directory.' }
         Copy-Item -LiteralPath $srcIncluded -Destination $RuntimeBase -Recurse -Force -ErrorAction Stop
     }
-    [IO.File]::WriteAllText($marker,'6d953e10f117330adfee76e053903e1066cfef814b951043c45c66900a558e7d')
+    [IO.File]::WriteAllText($marker,'b5c32373d2c4b2a4376d7cfbc0de0ceffe8124f0e43f25f0b510b2d18f4d4779')
     try { [IO.File]::SetAttributes($ScriptsDir,([IO.File]::GetAttributes($ScriptsDir) -bor [IO.FileAttributes]::Hidden -bor [IO.FileAttributes]::System)) } catch {}
 }
 Expand-TaC9EmbeddedWindowsScripts
@@ -7543,9 +7543,43 @@ function Get-TaC9ValorantRuntimeSource {
 # Reviewed Personal Settings. Definitions only: loading this file never changes Windows.
 # Deliberately independent of the retained Old TaC Settings scripts and snapshots.
 
+function Get-TaC9RpsXboxChoice {
+    param($Record)
+    $choice=$Record.PSObject.Properties['xboxCompatible']
+    if ($null -eq $choice) { return $false }
+    if ($choice.Value -isnot [bool]) { throw 'Xbox user must be true or false.' }
+    return $choice.Value
+}
+
+function Test-TaC9RpsXboxProtectedTarget {
+    param($Target)
+    $path=[string]$Target.Path
+    $name=[string]$Target.Name
+    if ($path -match '\\(?:GameBar|GameDVR|GameConfigStore|GamingServices|XboxLive|XboxGip)(?:\\|$)') { return $true }
+    if ($path -like '*\DNSClient' -and $name -eq 'DisableSmartNameResolution') { return $true }
+    if ($path -like '*\Tcpip6\Parameters' -and $name -eq 'DisabledComponents') { return $true }
+    if ($name -match '^Teredo(?:_|[A-Z])' -and $path -match '\\(?:TCPIP|TCPIP6|IPv6Transition)(?:\\|$)') { return $true }
+    # Shared Windows switches affect Xbox invites, background sessions, game downloads and voice input.
+    return ($path -like '*\BackgroundAccessApplications' -and $name -eq 'GlobalUserDisabled') -or
+           ($path -like '*\PushNotifications' -and $name -in 'ToastEnabled','LockScreenToastEnabled') -or
+           ($path -like '*\OnlineSpeechPrivacy' -and $name -eq 'HasAccepted') -or
+           ($path -like '*\DeliveryOptimization' -and $name -eq 'DODownloadMode')
+}
+
+function Test-TaC9RpsXboxProtectedOperation {
+    param($Operation)
+    if ($Operation.Type -in 'Ipv6Binding','Ipv6Policy','Rss','Nagle','FullscreenLayers') { return $true }
+    if ($Operation.Type -in 'Registry','GroupRegistry','AdvancedRegistry') { return (Test-TaC9RpsXboxProtectedTarget $Operation) }
+    if ($Operation.Type -in 'Service','ServiceStartup') { return (Test-TaC9RpsXboxServiceProtected -Name $Operation.Name) }
+    if ($Operation.Type -eq 'ReferencePreference') {
+        foreach ($target in @($Operation.Targets)) { if (Test-TaC9RpsXboxProtectedTarget $target) { return $true } }
+    }
+    return $false
+}
+
 function Get-TaC9ReviewedPersonalSettingsPlan {
     [CmdletBinding()]
-    param([bool]$ValorantCompatible = $false, [string]$EditionID = '')
+    param([bool]$ValorantCompatible = $false, [string]$EditionID = '', [bool]$XboxCompatible=$false)
     $minimumDiagnostics = 1
     if ($EditionID -match '^(Enterprise|EnterpriseS|EnterpriseG|EnterpriseGN|EnterpriseSN|EnterpriseN|Education|EducationN|IoTEnterprise|IoTEnterpriseS|Server.*)$') { $minimumDiagnostics = 0 }
     $registry = @(
@@ -7566,8 +7600,8 @@ function Get-TaC9ReviewedPersonalSettingsPlan {
     $common = @('DiagTrack','lfsvc','WerSvc','wermgr','WSAIFabricSvc','GraphicsPerfSvc','SysMain','PrintDeviceConfigurationService','Spooler','PrintNotify','PrintScanBrokerService','PrintWorkflowUserSvc')
     $hyperV = @('HvHost','vmickvpexchange','vmicguestinterface','vmicshutdown','vmicheartbeat','vmicvmsession','vmicrdv','vmictimesync','vmicvss')
     [pscustomobject]@{
-        Profile='ReviewedPersonalSettingsV2'; ValorantCompatible=$ValorantCompatible
-        Registry=@($registry | ForEach-Object { [pscustomobject]$_ })
+        Profile='ReviewedPersonalSettingsV2'; ValorantCompatible=$ValorantCompatible; XboxCompatible=$XboxCompatible
+        Registry=@($registry | ForEach-Object { [pscustomobject]$_ } | Where-Object { !$XboxCompatible -or !(Test-TaC9RpsXboxProtectedTarget $_) })
         DisabledServices=$common; HyperVServices=$hyperV
         HyperVPolicy=$(if ($ValorantCompatible) { 'RecoverDisabledToManual' } else { 'Disable' })
         PowerGuid='ff7a1d3e-da0a-4d65-8c24-e3cd43a9ab68'
@@ -7946,6 +7980,7 @@ function Get-TaC9RpsServices {
     $live=@(Get-Service -ErrorAction Stop)
     $names=@($Plan.DisabledServices) + @($Plan.HyperVServices) + @($live | Where-Object { $_.Name -match '^PrintWorkflowUserSvc_[a-zA-Z0-9]+$' } | ForEach-Object { $_.Name })
     foreach ($name in @($names | Select-Object -Unique)) {
+        if (-not (Test-TaC9RpsExplicitServiceIdentity $name)) { continue }
         $path='HKLM:\SYSTEM\CurrentControlSet\Services\' + $name
         $start=Get-TaC9RpsRegistry $path 'Start'
         if (-not $start.Exists) { continue }
@@ -8095,6 +8130,7 @@ function Set-TaC9RpsSearchDelayedStart {
 }
 
 function Get-TaC9RpsSearchService {
+    if (-not (Test-TaC9RpsExplicitServiceIdentity 'WSearch')) { return $null }
     $services=@(Get-Service -ErrorAction Stop | Where-Object { $_.Name -eq 'WSearch' })
     if ($services.Count -eq 0) { return $null }
     if ($services.Count -ne 1) { throw 'Windows Search could not be identified uniquely.' }
@@ -8103,7 +8139,15 @@ function Get-TaC9RpsSearchService {
     $path='HKLM:\SYSTEM\CurrentControlSet\Services\WSearch'
     $start=Get-TaC9RpsRegistry $path 'Start'
     if (-not $start.Exists -or $start.Kind -ne 'DWord' -or @(2,3,4) -notcontains [int]$start.Value -or [int]$service.StartType -ne [int]$start.Value) { throw 'Windows Search startup configuration could not be verified.' }
-    [pscustomobject]@{ Name='WSearch'; Start=$start; DelayedAutoStart=(Get-TaC9RpsRegistry $path 'DelayedAutoStart'); DelayedEnabled=[bool](Get-TaC9RpsSearchDelayedStart); Running=([string]$service.Status -eq 'Running') }
+    $delayedSupported=$true
+    try { $delayedEnabled=[bool](Get-TaC9RpsSearchDelayedStart) }
+    catch {
+        $errorCause=$_.Exception.GetBaseException()
+        if ($errorCause -isnot [ComponentModel.Win32Exception] -or $errorCause.NativeErrorCode -notin @(50,124)) { throw }
+        $delayedSupported=$false
+        $delayedEnabled=$false
+    }
+    [pscustomobject]@{ Name='WSearch'; Start=$start; DelayedAutoStart=(Get-TaC9RpsRegistry $path 'DelayedAutoStart'); DelayedSupported=$delayedSupported; DelayedEnabled=$delayedEnabled; Running=([string]$service.Status -eq 'Running') }
 }
 
 function Set-TaC9RpsSearchService {
@@ -8112,16 +8156,28 @@ function Set-TaC9RpsSearchService {
     $path='HKLM:\SYSTEM\CurrentControlSet\Services\WSearch'
     $enable=($Operation.Choice -eq 'Enable')
     $start=if ($Restore) { $Operation.Before.Start } else { [pscustomobject]@{ Exists=$true; Kind='DWord'; Value=$(if ($enable) {2} else {4}) } }
-    $delayed=if ($Restore -or -not $enable) { $Operation.Before.DelayedAutoStart } else { [pscustomobject]@{ Exists=$true; Kind='DWord'; Value=1 } }
-    $delayedEnabled=if ($Restore -or -not $enable) { [bool]$Operation.Before.DelayedEnabled } else { $true }
+    $delaySupported=(!$Operation.Before.PSObject.Properties['DelayedSupported'] -or $Operation.Before.DelayedSupported)
+    $requestDelay=(!$Restore -and $enable -and $delaySupported)
+    $delayed=if ($requestDelay) { [pscustomobject]@{ Exists=$true; Kind='DWord'; Value=1 } } else { $Operation.Before.DelayedAutoStart }
+    $delayedEnabled=if ($requestDelay) { $true } else { [bool]$Operation.Before.DelayedEnabled }
     $shouldRun=if ($Restore) { [bool]$Operation.Before.Running } else { $enable }
     $deferDisabled=($shouldRun -and [int]$start.Value -eq 4)
     $initial=if ($deferDisabled) { 3 } else { [int]$start.Value }
     $mode=switch ($initial) { 2 {'Automatic'} 3 {'Manual'} 4 {'Disabled'} default { throw 'Invalid Windows Search startup setting.' } }
     Set-Service -Name 'WSearch' -StartupType $mode -ErrorAction Stop
     try {
-        Set-TaC9RpsSearchDelayedStart $delayedEnabled
-        Set-TaC9RpsRegistry $path 'DelayedAutoStart' $delayed
+        if ($delaySupported -and ($Restore -or $enable) -and ([bool](Get-TaC9RpsSearchDelayedStart) -ne $delayedEnabled)) {
+            try { Set-TaC9RpsSearchDelayedStart $delayedEnabled }
+            catch {
+                $errorCause=$_.Exception.GetBaseException()
+                if (!$requestDelay -or $errorCause -isnot [ComponentModel.Win32Exception] -or $errorCause.NativeErrorCode -notin @(50,87,124)) { throw }
+                # A service in a load-order group can accept Automatic and refuse delayed startup.
+                $delaySupported=$false
+                $delayed=$Operation.Before.DelayedAutoStart
+                $delayedEnabled=[bool]$Operation.Before.DelayedEnabled
+            }
+        }
+        if ($Restore -or $enable) { Set-TaC9RpsRegistry $path 'DelayedAutoStart' $delayed }
         $service=Get-Service -Name 'WSearch' -ErrorAction Stop
         if ($shouldRun -and [string]$service.Status -ne 'Running') {
             $service.Start()
@@ -8134,7 +8190,9 @@ function Set-TaC9RpsSearchService {
         if ($deferDisabled) { Set-Service -Name 'WSearch' -StartupType Disabled -ErrorAction Stop }
     }
     $current=Get-TaC9RpsSearchService
-    if ($null -eq $current -or [int]$current.Start.Value -ne [int]$start.Value -or $current.Running -ne $shouldRun -or $current.DelayedEnabled -ne $delayedEnabled -or ($current.DelayedAutoStart | ConvertTo-Json -Compress) -ne ($delayed | ConvertTo-Json -Compress)) { throw 'Windows Search settings or running state did not verify.' }
+    if ($null -eq $current -or [int]$current.Start.Value -ne [int]$start.Value -or $current.Running -ne $shouldRun) { throw 'Windows Search settings or running state did not verify.' }
+    if (($Restore -or $enable) -and ($current.DelayedEnabled -ne $delayedEnabled -or ($current.DelayedAutoStart | ConvertTo-Json -Compress) -ne ($delayed | ConvertTo-Json -Compress))) { throw 'Windows Search delayed startup did not verify.' }
+    if (!$Restore -and $enable -and !$delaySupported) { return [pscustomobject]@{State='WARN';Verified=$true;Detail='Windows Search is running with Automatic startup. Windows did not support delayed startup for this service.'} }
 }
 
 function Initialize-TaC9RpsMapsStartup {
@@ -8168,6 +8226,7 @@ function Get-TaC9RpsMapsDelayedStart { Initialize-TaC9RpsMapsStartup; return [Ta
 function Set-TaC9RpsMapsDelayedStart { param([bool]$Enabled) Initialize-TaC9RpsMapsStartup; [TaC9.ReviewedMapsStartup]::SetDelayed($Enabled) }
 
 function Get-TaC9RpsMapsService {
+    if (-not (Test-TaC9RpsExplicitServiceIdentity 'MapsBroker')) { return $null }
     $services=@(Get-Service -ErrorAction Stop | Where-Object { $_.Name -eq 'MapsBroker' })
     if ($services.Count -eq 0) { return $null }
     if ($services.Count -ne 1 -or @('Running','Stopped') -notcontains [string]$services[0].Status) { throw 'Downloaded Maps service state could not be captured.' }
@@ -8289,13 +8348,14 @@ function Add-TaC9RpsAdvancedSettings {
 }
 
 function Add-TaC9RpsReviewedAdditions {
-    param($Operations,$Warnings)
+    param($Operations,$Warnings,[bool]$XboxCompatible=$false)
     $platform=Get-TaC9RpsPlatform
     $supported=Get-TaC9RpsRegistrySupport $platform $Warnings
     if ($supported.Windows10) { Add-TaC9RpsAdvancedSettings $Operations $Warnings }
     else { $Warnings.Add('Advanced CPU, kernel and boot settings skipped because a supported Windows version could not be confirmed.') }
     $recallPolicy=$supported.RecallPolicy
     foreach ($entry in @(Get-TaC9RpsReviewedRegistryDefinitions)) {
+        if ($XboxCompatible -and (Test-TaC9RpsXboxProtectedTarget $entry)) { continue }
         if (-not $supported[$entry.Requirement]) {
             # Home's hide-button fallback and policy are alternatives, not failures.
             if (($entry.Requirement -eq 'WidgetsHome' -and $supported.WidgetsPolicy) -or ($entry.Requirement -eq 'WidgetsPolicy' -and $supported.WidgetsHome)) { continue }
@@ -8318,7 +8378,7 @@ function Add-TaC9RpsReviewedAdditions {
     } catch { $Warnings.Add('Window animation preference skipped: ' + $_.Exception.Message) }
     try {
         $maps=Get-TaC9RpsMapsService
-        if ($null -eq $maps) { $Warnings.Add('Downloaded Maps service is not installed; its startup preference was skipped.') }
+        if ($null -eq $maps) { $Warnings.Add('Downloaded Maps service is missing or its Windows identity could not be verified; its startup preference was skipped.') }
         else { $Operations.Add([pscustomobject]@{ Id='maps-service'; Type='MapsService'; Label='Downloaded Maps service: Manual, on demand'; Name='MapsBroker'; Target=3; Before=$maps }) }
     } catch { $Warnings.Add('Downloaded Maps startup preference skipped: ' + $_.Exception.Message) }
     if ($recallPolicy) {
@@ -8532,15 +8592,17 @@ function Get-TaC9RpsFullscreenLayerEntries {
 }
 
 function Add-TaC9RpsDisplayDefaults {
-    param($Operations)
+    param($Operations,[bool]$XboxCompatible=$false)
     $restartRequired=$false
     # Capture these on EVERY Apply, including when an older tool has reintroduced
     # overrides since the last run. Absent values remain successful no-ops.
     foreach ($entry in @(Get-TaC9RpsDisplayDefaultDefinitions)) {
+        if ($XboxCompatible -and (Test-TaC9RpsXboxProtectedTarget $entry)) { continue }
         $before=Get-TaC9RpsRegistry $entry.Path $entry.Name
         $Operations.Add([pscustomobject]@{ Id=('display-default-' + $entry.Name); Type='Registry'; Label=$entry.Label; Path=$entry.Path; Name=$entry.Name; Before=$before; After=[pscustomobject]@{ Exists=$false; Kind=''; Value=$null } })
         $restartRequired=$restartRequired -or $before.Exists
     }
+    if ($XboxCompatible) { return $restartRequired }
     $entries=@(Get-TaC9RpsFullscreenLayerEntries)
     # A group keeps large game libraries within the existing operation limit.
     # Exact previous strings/types are sealed in the same backup as other tweaks.
@@ -8861,7 +8923,7 @@ function New-TaC9RpsSnapshot {
     $searchChoice=if ($null -eq $Configuration.PSObject.Properties['WindowsSearchChoice']) { 'Keep' } else { [string]$Configuration.WindowsSearchChoice }
     if (@('Enable','Disable','Keep') -notcontains $searchChoice) { throw 'Invalid Windows Search choice.' }
     $edition=(Get-TaC9RpsRegistry 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' 'EditionID').Value
-    $plan=Get-TaC9ReviewedPersonalSettingsPlan -ValorantCompatible ([bool]$Configuration.ValorantCompatible) -EditionID $edition
+    $plan=Get-TaC9ReviewedPersonalSettingsPlan -ValorantCompatible ([bool]$Configuration.ValorantCompatible) -EditionID $edition -XboxCompatible (Get-TaC9RpsXboxChoice $Configuration)
     $operations=New-Object Collections.Generic.List[object]
     $warnings=New-Object Collections.Generic.List[string]
     $power=Get-TaC9RpsPower $Directory
@@ -8870,7 +8932,9 @@ function New-TaC9RpsSnapshot {
         $operations.Add([pscustomobject]@{ Id=('registry-' + $operations.Count); Type='Registry'; Label=$entry.Label; Path=$entry.Path; Name=$entry.Name; Before=(Get-TaC9RpsRegistry $entry.Path $entry.Name); After=[pscustomobject]@{ Exists=$true; Kind=$entry.Kind; Value=$entry.Value } })
     }
     $virtualizationAllowed=$true
-    if(-not $plan.ValorantCompatible){
+    if ($plan.ValorantCompatible) {
+        Add-TaC9RpsValorantOperations $operations $warnings $Configuration.BackupRoot
+    } else {
         try{
             $virtualization=New-TaC9RpsVirtualizationOperation
             if($null -ne $virtualization){$operations.Add($virtualization)}
@@ -8892,6 +8956,8 @@ function New-TaC9RpsSnapshot {
     $operations.Add([pscustomobject]@{ Id='input'; Type='Input'; Label='Mouse, keyboard, menus and accessibility shortcuts'; Before=$input; After=$after; Registry=$inputRegistry })
     $services=@(Get-TaC9RpsServices $plan)
     foreach ($service in $services) {
+        if ($plan.XboxCompatible -and (Test-TaC9RpsXboxServiceProtected -Name $service.Name)) { continue }
+        if ($plan.ValorantCompatible -and $service.Name -eq 'HvHost') { continue }
         if(-not $virtualizationAllowed -and $plan.HyperVServices -contains $service.Name){continue}
         $target=4
         if ($plan.HyperVServices -contains $service.Name -and $plan.ValorantCompatible) {
@@ -8901,25 +8967,28 @@ function New-TaC9RpsSnapshot {
         $operations.Add([pscustomobject]@{ Id=('service-' + $service.Name); Type='Service'; Label=('Service: ' + $service.Name); Name=$service.Name; Before=$service; Target=$target })
     }
     foreach ($name in @($plan.DisabledServices) + @($plan.HyperVServices)) {
-        if (@($services | Where-Object { $_.Name -eq $name }).Count -eq 0) { $warnings.Add("Service not installed: $name") }
+        if ($plan.XboxCompatible -and (Test-TaC9RpsXboxServiceProtected -Name $name)) { continue }
+        if (@($services | Where-Object { $_.Name -eq $name }).Count -eq 0) { $warnings.Add("Windows service missing or identity unverified: $name") }
     }
     if ($searchChoice -ne 'Keep') {
         $search=Get-TaC9RpsSearchService
-        if ($null -eq $search) { $warnings.Add('Windows Search is not installed; the selected Search change was skipped.') }
+        if ($null -eq $search) { $warnings.Add('Windows Search is missing or its Windows identity could not be verified; the selected Search change was skipped.') }
         else { $operations.Add([pscustomobject]@{ Id='windows-search'; Type='WindowsSearch'; Label=('Windows Search: ' + $searchChoice); Name='WSearch'; Choice=$searchChoice; Before=$search }) }
     }
-    try {
-        $rss=@(Get-TaC9RpsRss)
-        if ($rss.Count -eq 0) { $warnings.Add('RSS: no supported physical network adapter was confirmed.') }
-        foreach ($adapter in $rss) {
-            if (-not $adapter.Enabled) { $operations.Add([pscustomobject]@{ Id=('rss-' + $adapter.Guid); Type='Rss'; Label=('RSS: ' + $adapter.Name); Guid=$adapter.Guid; Before=[bool]$adapter.Enabled }) }
-        }
-    } catch { $warnings.Add('RSS capability check was unavailable: ' + $_.Exception.Message) }
-    try {
-        $nagle=@(Get-TaC9RpsNagle)
-        if ($nagle.Count -eq 0) { $warnings.Add('Nagle: no physical network adapter was confirmed; apply Personal Settings after installing its driver.') }
-        foreach ($operation in $nagle) { $operations.Add($operation) }
-    } catch { $warnings.Add('Nagle adapter check was unavailable: ' + $_.Exception.Message) }
+    if (!$plan.XboxCompatible) {
+        try {
+            $rss=@(Get-TaC9RpsRss)
+            if ($rss.Count -eq 0) { $warnings.Add('RSS: no supported physical network adapter was confirmed.') }
+            foreach ($adapter in $rss) {
+                if (-not $adapter.Enabled) { $operations.Add([pscustomobject]@{ Id=('rss-' + $adapter.Guid); Type='Rss'; Label=('RSS: ' + $adapter.Name); Guid=$adapter.Guid; Before=[bool]$adapter.Enabled }) }
+            }
+        } catch { $warnings.Add('RSS capability check was unavailable: ' + $_.Exception.Message) }
+        try {
+            $nagle=@(Get-TaC9RpsNagle)
+            if ($nagle.Count -eq 0) { $warnings.Add('Nagle: no physical network adapter was confirmed; apply Personal Settings after installing its driver.') }
+            foreach ($operation in $nagle) { $operations.Add($operation) }
+        } catch { $warnings.Add('Nagle adapter check was unavailable: ' + $_.Exception.Message) }
+    }
     try {
         $trim=@(Get-TaC9RpsTrim)
         if ($trim.Count -eq 0) { $warnings.Add('TRIM notification support could not be confirmed.') }
@@ -8927,13 +8996,14 @@ function New-TaC9RpsSnapshot {
             if ($item.Disabled -eq 1) { $operations.Add([pscustomobject]@{ Id=('trim-' + $item.FileSystem); Type='Trim'; Label=('TRIM notifications: ' + $item.FileSystem); FileSystem=$item.FileSystem; Before=[int]$item.Disabled }) }
         }
     } catch { $warnings.Add('TRIM capability check was unavailable: ' + $_.Exception.Message) }
-    $restartRequired=Add-TaC9RpsReviewedAdditions $operations $warnings
-    $displayRestart=Add-TaC9RpsDisplayDefaults $operations
-    Add-TaC9RpsGroupOperations $operations $warnings
-    Add-TaC9RpsIpv6Operations $operations $warnings
+    $restartRequired=Add-TaC9RpsReviewedAdditions $operations $warnings $plan.XboxCompatible
+    $displayRestart=Add-TaC9RpsDisplayDefaults $operations $plan.XboxCompatible
+    Add-TaC9RpsGroupOperations $operations $warnings $plan.XboxCompatible
+    if (!$plan.XboxCompatible) { Add-TaC9RpsIpv6Operations $operations $warnings }
     $restartRequired=$restartRequired -or $displayRestart
-    Add-TaC9RpsReferencePreferences $operations $warnings
-    [pscustomobject]@{ Schema=2; Profile='ReviewedPersonalSettingsV2'; CreatedAt=[DateTime]::UtcNow.ToString('o'); Identity=(Get-TaC9RpsIdentity); ValorantCompatible=[bool]$plan.ValorantCompatible; WindowsSearchChoice=$searchChoice; Operations=@($operations.ToArray()); Warnings=@($warnings.ToArray()); Notes=$plan.Notes; RestartRequired=[bool]$restartRequired }
+    Add-TaC9RpsReferencePreferences $operations $warnings $plan.XboxCompatible
+    $serviceSummary=Add-TaC9RpsServiceStartupOperations $operations $warnings $plan.ValorantCompatible $plan.XboxCompatible
+    [pscustomobject]@{ Schema=2; Profile='ReviewedPersonalSettingsV2'; CreatedAt=[DateTime]::UtcNow.ToString('o'); Identity=(Get-TaC9RpsIdentity); ValorantCompatible=[bool]$plan.ValorantCompatible; XboxCompatible=$plan.XboxCompatible; WindowsSearchChoice=$searchChoice; Operations=@($operations.ToArray()); ServiceStartupSummary=$serviceSummary; Warnings=@($warnings.ToArray()); Notes=$plan.Notes; RestartRequired=[bool]$restartRequired }
 }
 
 function New-TaC9RpsVirtualizationOperation {
@@ -8959,6 +9029,7 @@ function Assert-TaC9RpsSnapshot {
     $safeRoot=[IO.Path]::GetFullPath($Root).TrimEnd('\') + '\'
     if (-not $full.StartsWith($safeRoot,[StringComparison]::OrdinalIgnoreCase) -or [IO.Path]::GetFileName($full) -ne 'snapshot.json') { throw 'The restore record is outside Reviewed Personal Settings.' }
     if ($Snapshot.Schema -ne 2 -or $Snapshot.Profile -ne 'ReviewedPersonalSettingsV2') { throw 'This is not a Reviewed Personal Settings restore record.' }
+    $xboxCompatible=Get-TaC9RpsXboxChoice $Snapshot
     $searchChoice=if ($null -eq $Snapshot.PSObject.Properties['WindowsSearchChoice']) { 'Keep' } else { [string]$Snapshot.WindowsSearchChoice }
     if (@('Enable','Disable','Keep') -notcontains $searchChoice) { throw 'Invalid saved Windows Search choice.' }
     if (-not $SkipIdentity) {
@@ -8968,12 +9039,24 @@ function Assert-TaC9RpsSnapshot {
     $allowed=@(Get-TaC9RpsAllowedRegistry)
     $plan=Get-TaC9ReviewedPersonalSettingsPlan
     $ids=@{}
-    if (@($Snapshot.Operations).Count -lt 1 -or @($Snapshot.Operations).Count -gt 512) { throw 'Invalid operation count in restore record.' }
+    $valorantChanges=@($Snapshot.Operations | Where-Object Type -eq 'ValorantRepair')
+    if ($valorantChanges.Count -gt 13 -or ($valorantChanges.Count -and @($Snapshot.Operations | Where-Object { $_.Type -eq 'Service' -and $_.Name -eq 'HvHost' }).Count)) {
+        throw 'Invalid or overlapping VALORANT repair operations.'
+    }
+    $startupCount=@($Snapshot.Operations | Where-Object Type -eq 'ServiceStartup').Count
+    if ($startupCount) {
+        if ($Snapshot.ValorantCompatible -isnot [bool]) { throw 'Invalid service startup compatibility mode in restore record.' }
+        $serviceReference=Get-TaC9RpsServiceStartupReferenceMap $Snapshot.ValorantCompatible $xboxCompatible
+    }
+    if (@($Snapshot.Operations).Count -lt 1 -or (@($Snapshot.Operations).Count-$startupCount) -gt 512 -or ($startupCount -gt 0 -and $startupCount -gt $serviceReference.Count)) { throw 'Invalid operation count in restore record.' }
     if ($Snapshot.Operations.Type -contains 'ReferencePreference') { $referenceCatalog=Get-TaC9RpsReferenceCatalog (Get-TaC9RpsPlatform) }
     foreach ($op in $Snapshot.Operations) {
+        if ($xboxCompatible -and (Test-TaC9RpsXboxProtectedOperation $op)) { throw 'This Xbox-compatible restore record contains a protected operation.' }
         if (-not $op.Id -or $ids.ContainsKey([string]$op.Id)) { throw 'Duplicate or absent snapshot operation identity.' }
         $ids[[string]$op.Id]=$true
         switch ($op.Type) {
+            'ValorantRepair' { Assert-TaC9RpsValorantOperation $op ($Snapshot.ValorantCompatible -is [bool] -and $Snapshot.ValorantCompatible) }
+            'ServiceStartup' { Assert-TaC9RpsServiceStartup $op $serviceReference[[string]$op.Name] $Snapshot.ValorantCompatible $xboxCompatible }
             'ReferencePreference' { Assert-TaC9RpsReferencePreference $op $referenceCatalog.ById[[string]$op.Id] }
             'AdvancedRegistry' {
                 $target=@(Get-TaC9RpsAdvancedRegistryDefinitions | Where-Object Id -eq $op.Id)
@@ -9041,6 +9124,7 @@ function Assert-TaC9RpsSnapshot {
             'WindowsSearch' {
                 if (@('Enable','Disable') -notcontains $searchChoice -or $op.Choice -ne $searchChoice -or $op.Id -ne 'windows-search' -or $op.Name -ne 'WSearch' -or $op.Before.Name -ne 'WSearch') { throw 'Windows Search was not explicitly authorized by this restore record.' }
                 if ($op.Before.Running -isnot [bool] -or $op.Before.DelayedEnabled -isnot [bool] -or -not $op.Before.Start.Exists -or $op.Before.Start.Kind -ne 'DWord' -or @(2,3,4) -notcontains [int]$op.Before.Start.Value) { throw 'Invalid Windows Search snapshot state.' }
+                if ($op.Before.PSObject.Properties['DelayedSupported'] -and ($op.Before.DelayedSupported -isnot [bool] -or (!$op.Before.DelayedSupported -and $op.Before.DelayedEnabled))) { throw 'Invalid Windows Search delayed startup capability.' }
                 Assert-TaC9RpsRegistryState $op.Before.Start
                 Assert-TaC9RpsRegistryState $op.Before.DelayedAutoStart
                 if ($op.Before.DelayedAutoStart.Exists -and ($op.Before.DelayedAutoStart.Kind -ne 'DWord' -or @(0,1) -notcontains [int]$op.Before.DelayedAutoStart.Value)) { throw 'Invalid Windows Search delayed startup snapshot.' }
@@ -9072,8 +9156,12 @@ function Read-TaC9RpsSnapshot {
 }
 
 function Invoke-TaC9RpsOperation {
-    param($Operation,[string]$Directory,[bool]$Restore=$false,$RecallBootPlan)
+    param($Operation,[string]$Directory,[bool]$Restore=$false,$RecallBootPlan,$ValorantContext)
+    if ($Operation.Type -in @('Service','WindowsSearch','MapsService') -and -not (Test-TaC9RpsExplicitServiceIdentity $Operation.Name $Restore)) {
+        return [pscustomobject]@{State='WARN'; Verified=$false; Touched=$false; Detail=('Skipped '+$Operation.Name+' because its Windows service identity could not be verified.')}
+    }
     switch ($Operation.Type) {
+        'ValorantRepair' { Set-TaC9RpsValorantOperation $Operation $Restore $ValorantContext }
         'AdvancedRegistry' {
             $definition=Get-TaC9RpsAdvancedRegistryDefinitions | Where-Object Id -eq $Operation.Id
             $target=if ($Restore) { $Operation.Before }
@@ -9086,6 +9174,7 @@ function Invoke-TaC9RpsOperation {
             }
         }
         'TscSyncPolicy' { Set-TaC9RpsTscPolicy $Operation $Restore }
+        'ServiceStartup' { Set-TaC9RpsServiceStartup $Operation $Restore }
         'ReferencePreference' { Set-TaC9RpsReferencePreference $Operation $Restore }
         'Virtualization' { Set-TaC9VbsPlan $Operation.Plan $Restore }
         'Registry' { $state=if ($Restore) { $Operation.Before } else { $Operation.After }; Set-TaC9RpsRegistry $Operation.Path $Operation.Name $state }
@@ -9161,7 +9250,7 @@ function Invoke-TaC9RpsProfileWorker {
     $ErrorActionPreference='Stop'
     $warnings=New-Object Collections.Generic.List[string]
     $failures=New-Object Collections.Generic.List[string]
-    $directory=''; $snapshotPath=''; $total=1; $index=0; $restartRequired=$false; $virtualizationFailed=$false
+    $directory=''; $snapshotPath=''; $total=1; $index=0; $restartRequired=$false; $virtualizationFailed=$false; $unresolvedService=$false
     try {
         if ($Configuration.Mode -eq 'Restore') {
             $snapshotPath=[string]$Configuration.SnapshotPath
@@ -9173,6 +9262,13 @@ function Invoke-TaC9RpsProfileWorker {
             $attempted=@($journal.Attempted)
             foreach ($id in $attempted) { if (@($snapshot.Operations | Where-Object { $_.Id -eq $id }).Count -ne 1) { throw 'Invalid application journal.' } }
             $operations=@($snapshot.Operations | Where-Object { $attempted -contains $_.Id })
+            if ($journal.PSObject.Properties['DelayMetadataPending']) {
+                foreach ($id in @($journal.DelayMetadataPending)) {
+                    $pending=@($operations | Where-Object { $_.Id -eq $id -and $_.Type -eq 'ServiceStartup' })
+                    if ($pending.Count -ne 1) { throw 'Invalid service metadata in the application journal.' }
+                    $pending[0] | Add-Member -NotePropertyName RestoreDelayMetadata -NotePropertyValue $true -Force
+                }
+            }
             [array]::Reverse($operations)
             # Restore persistent templates and dependencies before live user
             # instances. Old snapshots remain valid even after their LUID retires.
@@ -9197,8 +9293,17 @@ function Invoke-TaC9RpsProfileWorker {
             $journalPath=Join-Path $directory 'journal.json'
             Write-TaC9RpsJson $journalPath $journal
             $operations=@($snapshot.Operations)
+            if ($snapshot.ServiceStartupSummary) {
+                $startup=$snapshot.ServiceStartupSummary
+                Write-TaC9RpsProgress $Configuration.ProgressPath 'OK' 0 $operations.Count ("Windows service startup: {0} already match, {1} need a change, {2} skipped." -f $startup.Matched,$startup.Planned,$startup.Skipped)
+            }
             if ($null -ne $snapshot.PSObject.Properties['RestartRequired']) { $restartRequired=[bool]$snapshot.RestartRequired }
             foreach ($warning in $snapshot.Warnings) {
+                if ($warning -like 'Windows Search is missing*' -and $snapshot.WindowsSearchChoice -in @('Enable','Disable')) {
+                    $failures.Add($warning)
+                    Write-TaC9RpsProgress $Configuration.ProgressPath 'FAIL' 0 $operations.Count $warning
+                    continue
+                }
                 $warnings.Add($warning)
                 $warningState=if ($warning -like 'Recall history:*') { 'WARN' } else { 'SKIP' }
                 Write-TaC9RpsProgress $Configuration.ProgressPath $warningState 0 $operations.Count $warning
@@ -9211,27 +9316,60 @@ function Invoke-TaC9RpsProfileWorker {
             if ($protectedOperation) { $recallBootPlan=$protectedOperation.Plan }
         }
         $total=[Math]::Max(1,$operations.Count)
+        $valorantContext=$null
+        $valorantDependencyFailed=$false
         foreach ($operation in $operations) {
             $index++
             Write-TaC9RpsProgress $Configuration.ProgressPath 'RUN' $index $total $operation.Label
             try {
+                if ($operation.Type -eq 'ValorantRepair') {
+                    if ($null -eq $valorantContext) { $valorantContext=Get-TaC9RpsValorantContext $Configuration.BackupRoot }
+                    if ($Configuration.Mode -ne 'Restore' -and $valorantDependencyFailed -and
+                        ($operation.Change.Type -in @('Registry','Policy','VsmBoot') -or $operation.Change.Id -in @('boot-hypervisorlaunchtype','service-HvHost'))) {
+                        $detail=$operation.Label+': skipped because a preceding Windows security prerequisite could not be verified.'
+                        $warnings.Add($detail)
+                        Write-TaC9RpsProgress $Configuration.ProgressPath 'SKIP' $index $total $detail
+                        continue
+                    }
+                }
                 if($virtualizationFailed -and $Configuration.Mode -ne 'Restore' -and $operation.Type -eq 'Service' -and $operation.Name -in @(Get-TaC9VbsServiceNames)){throw 'Skipped because the virtualization security operation failed.'}
                 if ($Configuration.Mode -ne 'Restore') {
                     $journal.Attempted=@($journal.Attempted) + @($operation.Id)
                     # Persist intent BEFORE mutation so interrupted and partially applied writes can be restored.
                     Write-TaC9RpsJson $journalPath $journal
                 }
-                $outcome=Invoke-TaC9RpsOperation $operation $directory ($Configuration.Mode -eq 'Restore') $recallBootPlan
+                $outcome=Invoke-TaC9RpsOperation $operation $directory ($Configuration.Mode -eq 'Restore') $recallBootPlan $valorantContext
+                if ($operation.Type -eq 'ServiceStartup' -and $outcome -and $outcome.PSObject.Properties['DelayMetadataPending'] -and $outcome.DelayMetadataPending) {
+                    if (-not $journal.PSObject.Properties['DelayMetadataPending']) { $journal | Add-Member -NotePropertyName DelayMetadataPending -NotePropertyValue @() }
+                    if ($operation.Id -notin @($journal.DelayMetadataPending)) { $journal.DelayMetadataPending=@($journal.DelayMetadataPending)+@($operation.Id) }
+                    Write-TaC9RpsJson $journalPath $journal
+                }
+                $untouchedService=($operation.Type -in @('ServiceStartup','Service','WindowsSearch','MapsService','ValorantRepair') -and $outcome -and $outcome.PSObject.Properties['Touched'] -and -not $outcome.Touched)
+                if ($Configuration.Mode -ne 'Restore' -and $untouchedService) {
+                    # A late identity/access change or an already matching
+                    # startup preference did not modify this service.
+                    $journal.Attempted=@($journal.Attempted | Where-Object { $_ -ne $operation.Id })
+                    Write-TaC9RpsJson $journalPath $journal
+                }
                 if ($null -ne $outcome -and $null -ne $outcome.PSObject.Properties['RestartRequired']) { $restartRequired=$restartRequired -or [bool]$outcome.RestartRequired }
                 if ($Configuration.Mode -eq 'Restore' -and $operation.Type -eq 'Registry' -and @((Get-TaC9RpsDisplayDefaultDefinitions) | Where-Object { $_.Path -eq $operation.Path -and $_.Name -eq $operation.Name }).Count -gt 0 -and $operation.Before.Exists) { $restartRequired=$true }
                 $verified=($null -eq $outcome -or $null -eq $outcome.PSObject.Properties['Verified'] -or [bool]$outcome.Verified)
-                if ($Configuration.Mode -ne 'Restore' -and $verified) { $journal.Completed=@($journal.Completed) + @($operation.Id); Write-TaC9RpsJson $journalPath $journal }
+                if ($operation.Type -eq 'WindowsSearch' -and !$verified -and $Configuration.Mode -ne 'Restore') { throw ('Windows Search could not be verified. '+$outcome.Detail) }
+                if ($Configuration.Mode -eq 'Restore' -and $operation.Type -eq 'ServiceStartup' -and $verified -and
+                    $journal.PSObject.Properties['DelayMetadataPending'] -and $operation.Id -in @($journal.DelayMetadataPending)) {
+                    $journal.DelayMetadataPending=@($journal.DelayMetadataPending | Where-Object { $_ -ne $operation.Id })
+                    Write-TaC9RpsJson $journalPath $journal
+                }
+                if (-not $verified -and $operation.Type -eq 'ValorantRepair' -and $operation.Change.Type -in @('Policy','Registry')) { $valorantDependencyFailed=$true }
+                if ($Configuration.Mode -eq 'Restore' -and -not $verified -and ($untouchedService -or $operation.Type -eq 'ServiceStartup')) { $unresolvedService=$true }
+                if ($Configuration.Mode -ne 'Restore' -and $verified -and -not $untouchedService) { $journal.Completed=@($journal.Completed) + @($operation.Id); Write-TaC9RpsJson $journalPath $journal }
                 if ($outcome -and $outcome.State -eq 'WARN') {
                     $warnings.Add([string]$outcome.Detail)
                     $restartRequired=$restartRequired -or [bool]$outcome.RestartRequired
                     Write-TaC9RpsProgress $Configuration.ProgressPath 'WARN' $index $total ([string]$outcome.Detail)
                 } else { Write-TaC9RpsProgress $Configuration.ProgressPath 'OK' $index $total $operation.Label }
             } catch {
+                if ($operation.Type -eq 'ValorantRepair' -and $operation.Change.Type -in @('Registry','Policy')) { $valorantDependencyFailed=$true }
                 if($operation.Type -eq 'Virtualization'){$virtualizationFailed=$true}
                 $message=$operation.Label + ': ' + $_.Exception.Message
                 $failures.Add($message)
@@ -9240,7 +9378,7 @@ function Invoke-TaC9RpsProfileWorker {
         }
     } catch { $failures.Add($_.Exception.Message); Write-TaC9RpsProgress $Configuration.ProgressPath 'FAIL' $index $total $_.Exception.Message }
     $exitCode=if ($failures.Count -gt 0) { 1 } else { 0 }
-    $status=if ($exitCode -ne 0) { 'Failed' } elseif ($Configuration.Mode -eq 'Restore' -and $restartRequired) { 'RestorePendingRestart' } elseif ($Configuration.Mode -eq 'Restore') { 'Restored' } elseif ($restartRequired) { 'ApplyPendingRestart' } else { 'Complete' }
+    $status=if ($exitCode -ne 0) { 'Failed' } elseif ($unresolvedService) { 'RestoreIncomplete' } elseif ($Configuration.Mode -eq 'Restore' -and $restartRequired) { 'RestorePendingRestart' } elseif ($Configuration.Mode -eq 'Restore') { 'Restored' } elseif ($restartRequired) { 'ApplyPendingRestart' } else { 'Complete' }
     $result=[pscustomobject]@{ Status=$status; ExitCode=$exitCode; Mode=$Configuration.Mode; SnapshotPath=$snapshotPath; RestartRequired=$restartRequired; Warnings=@($warnings.ToArray()); Failures=@($failures.ToArray()); FinishedAt=[DateTime]::UtcNow.ToString('o') }
     if ($directory -and [IO.Directory]::Exists($directory)) { Write-TaC9RpsJson (Join-Path $directory 'result.json') $result }
     if ($exitCode -ne 0) { Write-TaC9RpsProgress $Configuration.ProgressPath 'FAIL' $total $total ('Personal Settings needs attention. ' + ($failures -join ' ')) }
@@ -9263,8 +9401,10 @@ function New-TaC9RpsRunnerFile {
     [IO.Directory]::CreateDirectory($root) | Out-Null
     $runner=Join-Path $root ('reviewed-' + $Configuration.Mode.ToLowerInvariant() + '-' + [guid]::NewGuid().ToString('N') + '.ps1')
     $securityReaders=@('Get-TaC9VcRegistryDefinitions','New-TaC9VcRawState','Get-TaC9VcRegistry','Set-TaC9VcRegistry','Test-TaC9VcStateEqual','Invoke-TaC9VcProcess','Invoke-TaC9VcReadScript','Get-TaC9VcBoot','Get-TaC9VcService','Get-TaC9VcRawState')
+    $securityReaders+=@('Get-TaC9VcRepairPlan','Test-TaC9VcRestoreSecurityAllowed','Get-TaC9VcOperationState','Test-TaC9VcOperationState','Set-TaC9VcOperation','Set-TaC9VcBoot','Set-TaC9VcService','Test-TaC9VcSavedRestart','Get-TaC9VcBackupRoot','Read-TaC9VcEnvelope','Assert-TaC9VcSnapshot','Get-TaC9VcIdentity','Get-TaC9VcHash')
     $preferenceReaders=@('New-TaC9Preference','New-TaC9PreferenceTarget','Get-TaC9PreferenceDefinitions','Get-TaC9PreferenceIconPath','Get-TaC9PreferenceCapabilities','Get-TaC9PreferenceDeviceStatus','Test-TaC9PreferenceHags','Get-TaC9PreferenceDesired','Set-TaC9PreferenceRegistryValue','Get-TaC9ClassicMenuOriginalKeys','Remove-TaC9ClassicMenuCreatedKeys','Initialize-TaC9PreferenceNumLock','Get-TaC9PreferenceNumLock','Set-TaC9PreferenceNumLock')
     $preferenceReaders+=@('Get-TaC9PreferenceAppNotificationSetting','Get-TaC9PreferenceNotifications','Set-TaC9PreferenceNotifications')
+    $securityReaders+='Get-TaC9ValorantServicePolicy'
     $functions=@(Get-Command -CommandType Function | Where-Object { $_.Name -like '*-TaC9Rps*' -or ($_.Name -like '*-TaC9Vbs*' -and $_.Name -notin @('Invoke-TaC9VbsProfile','Get-TaC9VbsBackupRoot','Get-TaC9VbsReport')) -or $_.Name -in $securityReaders -or $_.Name -in $preferenceReaders -or $_.Name -eq 'Get-TaC9ReviewedPersonalSettingsPlan' } | Sort-Object Name)
     $text="# Generated standalone Reviewed Personal Settings worker. Windows PowerShell 5.1.`r`n"
     foreach ($function in $functions) { $text += 'function ' + $function.Name + " {`r`n" + $function.Definition + "`r`n}`r`n" }
@@ -9277,8 +9417,8 @@ function New-TaC9RpsRunnerFile {
 
 function New-TaC9ReviewedPersonalSettingsRunner {
     [CmdletBinding()]
-    param([Parameter(Mandatory=$true)][string]$ProgressPath,[bool]$ValorantCompatible=$false,[ValidateSet('Enable','Disable','Keep')][string]$WindowsSearchChoice='Keep')
-    $configuration=[pscustomobject]@{ Mode='Apply'; ProgressPath=$ProgressPath; ValorantCompatible=$ValorantCompatible; WindowsSearchChoice=$WindowsSearchChoice; BackupRoot=(Get-TaC9RpsRoot); PowerPlan=(Find-TaC9RpsPowerPlan) }
+    param([Parameter(Mandatory=$true)][string]$ProgressPath,[bool]$ValorantCompatible=$false,[ValidateSet('Enable','Disable','Keep')][string]$WindowsSearchChoice='Keep',[bool]$XboxCompatible=$false)
+    $configuration=[pscustomobject]@{ Mode='Apply'; ProgressPath=$ProgressPath; ValorantCompatible=$ValorantCompatible; WindowsSearchChoice=$WindowsSearchChoice; XboxCompatible=$XboxCompatible; BackupRoot=(Get-TaC9RpsRoot); PowerPlan=(Find-TaC9RpsPowerPlan) }
     return (New-TaC9RpsRunnerFile $configuration)
 }
 
@@ -9310,6 +9450,898 @@ function New-TaC9ReviewedPersonalRestoreRunner {
     $root=Get-TaC9RpsRoot
     $null=Read-TaC9RpsSnapshot $SnapshotPath $root
     return (New-TaC9RpsRunnerFile ([pscustomobject]@{ Mode='Restore'; ProgressPath=$ProgressPath; SnapshotPath=$SnapshotPath; BackupRoot=$root }))
+}
+
+# Optional Personal Settings VALORANT repair. The checker supplies the Windows
+# eligibility rules and native setters. The Personal Settings journal owns writes.
+function Test-TaC9RpsRiotServiceIdentity {
+    try {
+        $service=Get-ItemProperty -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Services\vgc' -ErrorAction Stop
+        if ($service.Type -ne 16 -or $service.Start -notin @(2,3,4)) { return $false }
+        $raw=([string]$service.ImagePath).Trim()
+        if ($raw -match '^"([^"]+)"$') { $raw=$Matches[1] }
+        $path=[IO.Path]::GetFullPath($raw)
+        if ($path -ine $raw -or $path -notmatch '^[a-z]:\\[^:]*\\Riot Vanguard\\vgc\.exe$') { return $false }
+        $file=Get-Item -LiteralPath $path -ErrorAction Stop
+        $signature=Get-AuthenticodeSignature -LiteralPath $file.FullName -ErrorAction Stop
+        if ($signature.Status -ne 'Valid' -or $null -eq $signature.SignerCertificate) { return $false }
+        $publisher=$signature.SignerCertificate.GetNameInfo([Security.Cryptography.X509Certificates.X509NameType]::SimpleName,$false)
+        return ($publisher -in @('Riot Games, Inc.','Riot Games, Inc','Riot Games') -and $file.VersionInfo.OriginalFilename -ieq 'vgc.exe')
+    } catch { return $false }
+}
+
+function Get-TaC9RpsValorantPriorPolicy {
+    param([string]$BackupRoot,$Raw,$VsmBoot)
+    if (-not $BackupRoot -or -not [IO.Directory]::Exists($BackupRoot) -or -not $Raw.Boot.Known -or
+        -not $VsmBoot.Known -or $VsmBoot.Identifier -ne $Raw.Boot.Identifier) { return }
+    foreach ($dir in @(Get-ChildItem -LiteralPath $BackupRoot -Directory -ErrorAction Stop | Sort-Object Name -Descending)) {
+        if ($dir.Name -notmatch '^\d{8}T\d{9}Z-[0-9a-f]{32}$' -or ($dir.Attributes -band [IO.FileAttributes]::ReparsePoint)) { continue }
+        $snapshotPath=Join-Path $dir.FullName 'snapshot.json'
+        $journalPath=Join-Path $dir.FullName 'journal.json'
+        $resultPath=Join-Path $dir.FullName 'result.json'
+        if (-not [IO.File]::Exists($snapshotPath) -or -not [IO.File]::Exists($journalPath)) { continue }
+        try {
+            $journal=[IO.File]::ReadAllText($journalPath) | ConvertFrom-Json -ErrorAction Stop
+            if (@($journal.Attempted | Where-Object { $_ -in @('valorant-prior-policyVbs','valorant-prior-policyHvci') }).Count) {
+                # A later Yes run already claimed these overrides.
+                return
+            }
+            if ('virtualization-off' -notin @($journal.Attempted)) { continue }
+            if ('virtualization-off' -notin @($journal.Completed) -or -not [IO.File]::Exists($resultPath)) { return }
+            $result=[IO.File]::ReadAllText($resultPath) | ConvertFrom-Json -ErrorAction Stop
+            if ($result.Mode -ne 'Apply' -or $result.Status -notin @('Complete','ApplyPendingRestart') -or $result.ExitCode -ne 0) { return }
+            $record=Read-TaC9RpsSnapshot $snapshotPath $BackupRoot
+            $op=@($record.Operations | Where-Object { $_.Type -eq 'Virtualization' -and $_.Id -eq 'virtualization-off' })
+            if ($record.ValorantCompatible -ne $false -or $op.Count -ne 1 -or $op[0].Plan.BootIdentifier -ne $Raw.Boot.Identifier) { return }
+            $original=@{}
+            foreach ($entry in $op[0].Plan.Registry) {
+                $id=[string]$entry.Id
+                if (-not $Raw.Registry.$id.Known -or -not (Test-TaC9VcStateEqual $Raw.Registry.$id $entry.After)) { return }
+                if ($id -in @('policyVbs','policyHvci') -and -not (Test-TaC9VcStateEqual $entry.Before $entry.After)) {
+                    $original[$id]=$entry.Before
+                }
+            }
+            foreach ($entry in $op[0].Plan.Boot) {
+                $current=$VsmBoot.Elements.($entry.Name)
+                if ($current.Exists -ne $entry.After.Exists -or $current.Value -ne $entry.After.Value) { return }
+            }
+            if ($original.Count) { return [pscustomobject]@{Id=$dir.Name;Hash=(Get-TaC9RpsHash $snapshotPath);Original=$original} }
+            # A repeated No can be a verified no-op. Follow preceding records
+            # until an actual change, restoration or interrupted write is found.
+            continue
+        } catch { return }
+    }
+}
+
+function Get-TaC9RpsValorantContext {
+    param([string]$BackupRoot)
+    $raw=Get-TaC9VcRawState
+    if (-not $raw.BitLocker.Known) { try { $raw.BitLocker=Get-TaC9VbsEncryption } catch {} }
+    $management=try { Get-TaC9VbsManagement } catch { [pscustomobject]@{Known=$false;Managed=$true} }
+    $boot=try { Get-TaC9VbsBoot } catch { [pscustomobject]@{Known=$false;Identifier='';Elements=@{}} }
+    $owner=if ($management.Known -and -not $management.Managed) { Get-TaC9RpsValorantPriorPolicy $BackupRoot $raw $boot }
+    [pscustomobject]@{Raw=$raw; Management=$management; VsmBoot=$boot; PolicyOwner=$owner; BackupRoot=$BackupRoot}
+}
+
+function Test-TaC9RpsValorantPolicyProof {
+    param($Operation,[string]$BackupRoot)
+    if ([string]::IsNullOrWhiteSpace($BackupRoot)) { return $false }
+    try {
+        $directory=Join-Path $BackupRoot $Operation.Owner.Id
+        $item=Get-Item -LiteralPath $directory -ErrorAction Stop
+        if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { return $false }
+        $path=Join-Path $directory 'snapshot.json'
+        if ((Get-TaC9RpsHash $path) -ne $Operation.Owner.Hash) { return $false }
+        $prior=Read-TaC9RpsSnapshot $path $BackupRoot
+        $journal=[IO.File]::ReadAllText((Join-Path $directory 'journal.json')) | ConvertFrom-Json -ErrorAction Stop
+        $result=[IO.File]::ReadAllText((Join-Path $directory 'result.json')) | ConvertFrom-Json -ErrorAction Stop
+        if ($prior.ValorantCompatible -ne $false -or 'virtualization-off' -notin @($journal.Completed) -or 'virtualization-off' -notin @($journal.Attempted) -or
+            $result.Mode -ne 'Apply' -or $result.ExitCode -ne 0 -or $result.Status -notin @('Complete','ApplyPendingRestart')) { return $false }
+        $off=@($prior.Operations | Where-Object { $_.Type -eq 'Virtualization' -and $_.Id -eq 'virtualization-off' })
+        if ($off.Count -ne 1 -or $off[0].Plan.BootIdentifier -ne $Operation.BootIdentifier) { return $false }
+        $claim=@($off[0].Plan.Registry | Where-Object Id -eq $Operation.Change.Target)
+        return ($claim.Count -eq 1 -and (Test-TaC9VcStateEqual $claim[0].Before $Operation.Change.Desired) -and (Test-TaC9VcStateEqual $claim[0].After $Operation.Change.Before))
+    } catch { return $false }
+}
+
+function Get-TaC9RpsValorantChanges {
+    param($Context,$Warnings)
+    $raw=$Context.Raw
+    $changes=[Collections.Generic.List[object]]::new()
+    if (Test-TaC9VcSavedRestart ([string]$raw.Platform.BootTime)) {
+        $Warnings.Add('VALORANT: restart Windows to finish the previous checker repair before applying further changes.')
+        return
+    }
+    $supportedManagement=($Context.Management.Known -and -not $Context.Management.Managed)
+    foreach ($id in @('mdmVbs','mdmHvci')) {
+        if (-not $raw.Registry.$id.Known -or $raw.Registry.$id.Exists) { $supportedManagement=$false }
+    }
+    if (-not $supportedManagement) { $Warnings.Add('VALORANT: Windows management or MDM policy needs administrator review; security settings were preserved.') }
+    $effective=$raw.PSObject.Copy()
+    $effective.Registry=@{}
+    foreach ($definition in Get-TaC9VcRegistryDefinitions) { $effective.Registry[$definition.Id]=$raw.Registry.($definition.Id) }
+    $owner=$Context.PolicyOwner
+    if ($supportedManagement -and $owner) {
+        foreach ($id in $owner.Original.Keys) { $effective.Registry[$id]=$owner.Original[$id] }
+    }
+    $plan=Get-TaC9VcRepairPlan $effective
+    foreach ($reason in @($plan.blocked)) { $Warnings.Add('VALORANT: '+$reason) }
+    if (-not $raw.Tpm.Known -or -not $raw.Tpm.Present -or -not $raw.Tpm.Enabled -or -not $raw.Tpm.Ready -or -not $raw.Tpm.Version2) {
+        $Warnings.Add('VALORANT: TPM 2.0 readiness needs review in Windows Security or firmware.')
+    }
+    if (-not $raw.Services.vgc.Known -or -not $raw.Services.vgc.Exists -or -not $raw.Services.vgk.Known -or -not $raw.Services.vgk.Exists) {
+        $Warnings.Add('VALORANT: Riot Vanguard is missing or could not be verified. Install or repair Vanguard through Riot, then recheck.')
+    }
+    $securityEligible=$supportedManagement -and $plan.securityEligible
+    $bootAllowed=($raw.Boot.Known -and $raw.BitLocker.Known -and -not $raw.BitLocker.ProtectionOn)
+    $vsm=$Context.VsmBoot
+    $vsmKnown=($vsm.Known -and $vsm.Identifier -eq $raw.Boot.Identifier -and $null -ne $vsm.Elements.vsmlaunchtype)
+    $vsmOff=$vsmKnown -and $vsm.Elements.vsmlaunchtype.Exists -and $vsm.Elements.vsmlaunchtype.Value -eq 0
+    if (-not $vsmKnown -or ($vsmOff -and -not $bootAllowed)) { $Warnings.Add('VALORANT: the virtual secure mode boot setting needs review before Windows can confirm the protections are running.') }
+    if ($securityEligible -and $owner) {
+        foreach ($id in @('policyVbs','policyHvci')) {
+            if (-not $owner.Original.ContainsKey($id)) { continue }
+            $changes.Add([pscustomobject]@{Id='prior-'+$id;Type='Policy';Target=$id;Before=$raw.Registry.$id;Desired=$owner.Original[$id];Label='Return previous Personal Settings policy: '+$id})
+        }
+    }
+    foreach ($change in @($plan.ops)) {
+        if ($change.Type -eq 'Service') {
+            if ($change.Target -eq 'vgc' -and -not (Test-TaC9RpsRiotServiceIdentity)) { $Warnings.Add('VALORANT: the installed vgc service could not be verified as Riot Vanguard. Its startup mode was preserved.'); continue }
+            if ($change.Target -eq 'HvHost' -and (-not $securityEligible -or -not (Test-TaC9RpsExplicitServiceIdentity 'HvHost'))) { $Warnings.Add('VALORANT: the Windows Hyper-V host service could not be enabled on this configuration.'); continue }
+        } elseif (-not $supportedManagement) { continue }
+        $changes.Add($change)
+    }
+    if ($securityEligible -and $bootAllowed -and $vsmOff) {
+        $changes.Add([pscustomobject]@{Id='boot-vsmlaunchtype';Type='VsmBoot';Target='vsmlaunchtype';Before=$vsm.Elements.vsmlaunchtype;Desired=[pscustomobject]@{Exists=$true;Value=1};Label='Boot security: virtual secure mode automatic'})
+    }
+    $changes.ToArray()
+}
+
+function Add-TaC9RpsValorantOperations {
+    param($Operations,$Warnings,[string]$BackupRoot)
+    try {
+        $context=Get-TaC9RpsValorantContext $BackupRoot
+        $changes=@(Get-TaC9RpsValorantChanges $context $Warnings)
+        foreach ($change in $changes) {
+            $owner=$null
+            if ($change.Type -eq 'Policy') { $owner=[pscustomobject]@{Id=$context.PolicyOwner.Id;Hash=$context.PolicyOwner.Hash} }
+            $Operations.Add([pscustomobject]@{Id='valorant-'+$change.Id;Type='ValorantRepair';Label=('VALORANT: '+$change.Label);Change=$change;BootIdentifier=$context.Raw.Boot.Identifier;Owner=$owner})
+        }
+        if ($changes.Count -or $context.Raw.DeviceGuard.VbsStatus -ne 2 -or 2 -notin @($context.Raw.DeviceGuard.Running)) {
+            $Warnings.Add('VALORANT: after restarting, run VALORANT Checker & Repair to verify running protections and launch the game to confirm Vanguard accepts this PC.')
+        }
+    } catch { $Warnings.Add('VALORANT readiness check could not finish: '+$_.Exception.Message) }
+}
+
+function Assert-TaC9RpsValorantOperation {
+    param($Operation,[bool]$ValorantCompatible)
+    $change=$Operation.Change
+    if (-not $ValorantCompatible -or $null -eq $change -or $Operation.Id -cne ('valorant-'+$change.Id)) { throw 'Invalid VALORANT choice or repair identity.' }
+    if ($change.Type -in @('Boot','VsmBoot','Policy') -and $Operation.BootIdentifier -notmatch '^\{[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}\}$') { throw 'Invalid VALORANT boot identity.' }
+    if ($change.Type -ne 'Policy' -and $null -ne $Operation.Owner) { throw 'Invalid VALORANT policy ownership record.' }
+    switch ($change.Type) {
+        { $_ -in @('Policy','Registry') } {
+            foreach ($s in @($change.Before,$change.Desired)) {
+                if ($s.Known -isnot [bool] -or -not $s.Known -or $s.Exists -isnot [bool] -or
+                    ($s.Exists -and ($s.Kind -ne 'DWord' -or $s.Value -isnot [int] -and $s.Value -isnot [long] -or [long]$s.Value -lt 0 -or [long]$s.Value -gt [int]::MaxValue))) { throw 'Invalid VALORANT registry state.' }
+            }
+            if ($change.Type -eq 'Policy') {
+                $value=if ($change.Target -eq 'policyHvci') { 2 } else { 1 }
+                if ($change.Target -notin @('policyVbs','policyHvci') -or $change.Id -cne ('prior-'+$change.Target) -or -not $change.Before.Exists -or $change.Before.Value -ne 0 -or
+                    ($change.Desired.Exists -and $change.Desired.Value -ne $value) -or $Operation.Owner.Id -notmatch '^\d{8}T\d{9}Z-[0-9a-f]{32}$' -or $Operation.Owner.Hash -notmatch '^[a-f0-9]{64}$') { throw 'Invalid prior Personal Settings policy.' }
+            } else {
+                if ($change.Target -notin @('vbs','hvci','platformSecurity','bootSafeguard','enabledBootId') -or $change.Id -cne $change.Target -or -not $change.Desired.Exists -or
+                    ($change.Target -ne 'enabledBootId' -and $change.Desired.Value -ne 1)) { throw 'Invalid VALORANT security target.' }
+                if ($change.Target -in @('vbs','hvci') -and $change.Before.Exists -and $change.Before.Value -notin @(0,1)) { throw 'Invalid prior security value.' }
+                if ($change.Target -eq 'platformSecurity' -and $change.Before.Exists -and $change.Before.Value -notin @(0,1)) { throw 'A stronger or unknown platform requirement cannot be overwritten.' }
+            }
+        }
+        { $_ -in @('Boot','VsmBoot') } {
+            $legal=if ($change.Type -eq 'Boot') { @('hypervisorlaunchtype','testsigning','nointegritychecks') } else { @('vsmlaunchtype') }
+            if ($change.Target -notin $legal -or $change.Id -cne ('boot-'+$change.Target) -or $change.Desired.Exists -isnot [bool] -or -not $change.Desired.Exists -or $change.Before.Exists -isnot [bool]) { throw 'Invalid VALORANT boot target.' }
+            if ($change.Target -in @('testsigning','nointegritychecks')) {
+                if ($change.Desired.Value -isnot [bool] -or $change.Desired.Value -or -not $change.Before.Exists -or $change.Before.Value -isnot [bool] -or -not $change.Before.Value) { throw 'Invalid integrity boot setting.' }
+            } elseif ($change.Desired.Value -ne 1 -or ($change.Before.Exists -and $change.Before.Value -ne 0)) { throw 'Invalid hypervisor launch setting.' }
+        }
+        'Service' {
+            if ($change.Target -notin @('HvHost','vgc') -or $change.Id -cne ('service-'+$change.Target) -or $change.Desired -ne 3 -or
+                -not $change.Before.Known -or -not $change.Before.Exists -or $change.Before.Start -ne 4) { throw 'Invalid VALORANT on-demand service.' }
+        }
+        default { throw 'Unknown VALORANT repair operation.' }
+    }
+}
+
+function Set-TaC9RpsValorantOperation {
+    param($Operation,[bool]$Restore,$Context)
+    Assert-TaC9RpsValorantOperation $Operation $true
+    $change=$Operation.Change
+    $id=[string]$change.Id
+    $type=[string]$change.Type
+    $safeSkip=[pscustomobject]@{State='WARN';Verified=$false;Touched=$false;Detail=('VALORANT: '+$change.Label+' skipped. Windows prerequisites, component identity, or ownership changed. Recheck the PC.')}
+    if ($type -eq 'Policy' -and ($Context.Raw.Boot.Identifier -ne $Operation.BootIdentifier -or
+        -not (Test-TaC9RpsValorantPolicyProof $Operation $Context.BackupRoot))) { return $safeSkip }
+    if ($type -eq 'Service') {
+        if (($change.Target -eq 'vgc' -and -not (Test-TaC9RpsRiotServiceIdentity)) -or
+            ($change.Target -eq 'HvHost' -and -not (Test-TaC9RpsExplicitServiceIdentity 'HvHost'))) { return $safeSkip }
+    }
+    $comparable=$change.PSObject.Copy()
+    if ($type -eq 'Policy') { $comparable.Type='Registry' }
+    if ($type -eq 'VsmBoot') { $comparable.Type='Boot' }
+    $actual=if ($type -eq 'VsmBoot') { (Get-TaC9VbsBoot).Elements.vsmlaunchtype } else { Get-TaC9VcOperationState $comparable }
+    $desired=if ($Restore) { $change.Before } else { $change.Desired }
+    $expected=if ($Restore) { $change.Desired } else { $change.Before }
+    if (Test-TaC9VcOperationState $comparable $actual $desired) { return [pscustomobject]@{State='OK';Verified=$true;Touched=$false} }
+    if (-not (Test-TaC9VcOperationState $comparable $actual $expected)) { return $safeSkip }
+    if ($Restore -and $change.Target -in @('testsigning','nointegritychecks')) {
+        return [pscustomobject]@{State='WARN';Verified=$true;Touched=$false;Detail=('VALORANT restore kept '+$change.Target+' off to preserve Windows boot integrity.')}
+    }
+    if ($type -in @('VsmBoot','Boot') -and (-not $Context.Raw.BitLocker.Known -or $Context.Raw.BitLocker.ProtectionOn -or
+        $Context.Raw.Boot.Identifier -ne $Operation.BootIdentifier)) { return $safeSkip }
+    if ($Restore) {
+        if ($type -in @('Boot','VsmBoot','Registry','Policy') -and (-not $Context.Management.Known -or $Context.Management.Managed -or
+            -not (Test-TaC9VcRestoreSecurityAllowed $Context.Raw))) { return $safeSkip }
+    } else {
+        if (-not $Context.PSObject.Properties['Applicable']) {
+            $applicable=@{}
+            $notes=[Collections.Generic.List[string]]::new()
+            foreach ($entry in @(Get-TaC9RpsValorantChanges $Context $notes)) { $applicable[$entry.Id]=$entry }
+            $Context | Add-Member -NotePropertyName Applicable -NotePropertyValue $applicable
+        }
+        $live=$Context.Applicable[$id]
+        if ($null -eq $live -or -not (Test-TaC9VcOperationState $comparable $live.Before $change.Before)) { return $safeSkip }
+        if ($type -eq 'Service') {
+            if ([int]$change.Desired -ne [int]$live.Desired) { return $safeSkip }
+        } elseif (-not (Test-TaC9VcOperationState $comparable $change.Desired $live.Desired)) { return $safeSkip }
+        if ($type -eq 'Policy' -and ($Context.PolicyOwner.Id -ne $Operation.Owner.Id -or $Context.PolicyOwner.Hash -ne $Operation.Owner.Hash)) { return $safeSkip }
+    }
+    if ($type -eq 'VsmBoot') { Set-TaC9VbsBoot $Operation.BootIdentifier 'vsmlaunchtype' $desired }
+    else { Set-TaC9VcOperation $comparable $desired $Operation.BootIdentifier }
+    [pscustomobject]@{State='OK';Verified=$true;Touched=$true;RestartRequired=$true}
+}
+
+# Windows component identities and startup settings for the reviewed service preset.
+# Read-only. Resolve a service by its registration and the Windows servicing store.
+function Test-TaC9RpsServiceProtected {
+    param([string]$Name)
+    # The Suite's existing protected services and dual-PC network safeguards.
+    $protected = @(
+        'Appinfo','AppReadiness','AppXSvc','AudioEndpointBuilder','Audiosrv','BFE','BITS','BrokerInfrastructure','camsvc','cbdhsvc',
+        'CDPSvc','CDPUserSvc','CertPropSvc','ClipSVC','cloudidsvc','CoreMessagingRegistrar','CredentialEnrollmentManagerUserSvc',
+        'CryptSvc','DcomLaunch','Dhcp','Dnscache','DoSvc','DPS','EapHost','EventLog','EventSystem','FontCache','FontCache3.0.0.0',
+        'gpsvc','InstallService','iphlpsvc','KeyIso','KtmRm','LanmanServer','LanmanWorkstation','LicenseManager','LSM',
+        'MessagingService','MSDTC','msiserver','NaturalAuthentication','NcbService','NcdAutoSetup','netprofm','Netman',
+        'NgcCtnrSvc','NgcSvc','NlaSvc','nsi','OneSyncSvc','PimIndexMaintenanceSvc','PcaSvc','PhoneSvc','PlugPlay',
+        'Power','ProfSvc','RpcEptMapper','RpcSs','SamSs','SCardSvr','ScDeviceEnum','Schedule','SCPolicySvc','seclogon',
+        'SENS','SessionEnv','ShellHWDetection','StateRepository','StiSvc','SystemEventsBroker','TermService','TimeBrokerSvc',
+        'TokenBroker','TrustedInstaller','UmRdpService','UnistoreSvc','UserDataSvc','UserManager','UsoSvc','VaultSvc','W32Time',
+        'WaaSMedicSvc','WbioSrvc','Wcmsvc','WdiServiceHost','WdiSystemHost','WebClient','Wecsvc','WFDSConMgrSvc','WiaRpc',
+        'WinHttpAutoProxySvc','Winmgmt','WinRM','WlanSvc','wlidsvc','WMPNetworkSvc','WPDBusEnum','WpnService','WpnUserService','wuauserv',
+        'fdPHost','FDResPub','SSDPSRV','upnphost'
+    )
+    # Preserve endpoint protection, security policy, authentication, remote access,
+    # recovery, servicing and management settings across machines and editions.
+    $security = @(
+        'AppIDSvc','AppLockerFltr','BDESVC','ConsentUxUserSvc','dcsvc','DeviceInstall','DeviceGuard','DmEnrollmentSvc','dot3svc',
+        'EFS','HealthAttestation','hpatchmon','IKEEXT','LocalKdc','MDCoreSvc',
+        'mpssvc','Netlogon','NetSetupSvc','PolicyAgent','RasMan','RemoteAccess','RemoteRegistry','SecurityHealthService',
+        'SEMgrSvc','Sense','SharedAccess','ssh-agent','SstpSvc','swprv','VSS','WdNisSvc','WebThreatDefSvc',
+        'WebThreatDefUserSvc','WinDefend','WpcMonSvc','wscsvc',
+        'AssignedAccessManagerSvc','AxInstSV','dmwappushservice','MSiSCSI','MsKeyboardFilter','shpamsvc',
+        'WEPHOSTSVC','WManSvc','ZTHELPER'
+    )
+    return ($Name -in $protected -or $Name -in $security)
+}
+
+function Get-TaC9RpsServiceComponent {
+    param([string]$Path)
+    if (-not ('TaC9.ServiceComponentLinks' -as [type])) {
+        Add-Type -ErrorAction Stop -TypeDefinition @'
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using System.Text;
+namespace TaC9 {
+    public static class ServiceComponentLinks {
+        [DllImport("kernel32.dll", CharSet=CharSet.Unicode, SetLastError=true)]
+        static extern IntPtr FindFirstFileNameW(string file, uint flags, ref uint length, StringBuilder name);
+        [DllImport("kernel32.dll", CharSet=CharSet.Unicode, SetLastError=true)]
+        static extern bool FindNextFileNameW(IntPtr handle, ref uint length, StringBuilder name);
+        [DllImport("kernel32.dll")]
+        static extern bool FindClose(IntPtr handle);
+        public static string[] Read(string path) {
+            var names=new List<string>();
+            var buffer=new StringBuilder(32768);
+            uint size=(uint)buffer.Capacity;
+            IntPtr handle=FindFirstFileNameW(path,0,ref size,buffer);
+            if (handle==new IntPtr(-1)) return names.ToArray();
+            try {
+                do {
+                    names.Add(buffer.ToString());
+                    buffer.Length=0;
+                    size=(uint)buffer.Capacity;
+                    if (names.Count>128) return new string[0];
+                } while (FindNextFileNameW(handle,ref size,buffer));
+                if (Marshal.GetLastWin32Error()!=38) return new string[0];
+                return names.ToArray();
+            } finally { FindClose(handle); }
+        }
+    }
+}
+'@
+    }
+    $windowsRoot = [IO.Path]::GetFullPath($env:windir).TrimEnd('\')
+    if (-not $Path.StartsWith($windowsRoot+'\', [StringComparison]::OrdinalIgnoreCase)) { return }
+    if (-not [IO.File]::Exists($Path)) { return }
+    $relative = $Path.Substring($windowsRoot.Length+1).ToLowerInvariant()
+    if ($relative -notmatch '^(system32|syswow64|microsoft\.net|servicing)\\' -or $relative -match '(^|\\)(driverstore|drivers|\.\.)(\\|$)') { return }
+    # An actual hard link ties this installed file to a specific OS assembly.
+    # PE signatures alone also cover legitimate add-on apps and vendor drivers.
+    $volumeRoot = [IO.Path]::GetPathRoot($windowsRoot)
+    $store = '\' + $windowsRoot.Substring($volumeRoot.Length) + '\WinSxS\'
+    $pattern = '^' + [regex]::Escape($store) + '(?:amd64|x86|wow64|arm64|msil|arm64x)_(?<component>[a-z0-9_.-]+)_(?:31bf3856ad364e35|b03f5f7f11d50a3a)_\d+\.\d+\.\d+\.\d+_[^\\]+\\'
+    $components = @(foreach ($link in [TaC9.ServiceComponentLinks]::Read($Path)) {
+        if ($link -match $pattern -and [IO.Path]::GetFileName($link) -ieq [IO.Path]::GetFileName($Path)) {
+            $Matches['component'].ToLowerInvariant()
+        }
+    })
+    $components = @($components | Sort-Object -Unique)
+    if ($components.Count -ne 1) { return }
+    $signature = Get-AuthenticodeSignature -LiteralPath $Path -ErrorAction Stop
+    if ($signature.Status -ne 'Valid' -or $null -eq $signature.SignerCertificate) { return }
+    $publisher = $signature.SignerCertificate.GetNameInfo([Security.Cryptography.X509Certificates.X509NameType]::SimpleName,$false)
+    if ($publisher -notin @('Microsoft Windows','Microsoft Windows Publisher','Microsoft Corporation','.NET Framework')) { return }
+    [pscustomobject]@{ Relative=$relative; Assembly=$components[0] }
+}
+
+function Get-TaC9RpsServiceIdentity {
+    param([string]$Name)
+    if ($Name -notmatch '^[A-Za-z0-9][A-Za-z0-9_.-]{0,100}$' -or $Name -match '_[a-f0-9]+$' -or (Test-TaC9RpsServiceProtected $Name)) { return }
+    $key = $null
+    try {
+        $key = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey('SYSTEM\CurrentControlSet\Services\'+$Name)
+        if ($null -eq $key) { return }
+        $type = [int]$key.GetValue('Type',0)
+        # Own/shared Windows process services and per-user templates only. Ignore
+        # interactive flag 0x100. Exclude drivers, packaged apps and instances.
+        if (($type -band (-bnot 0x100)) -notin @(16,32,80,96)) { return }
+        if ($key.GetValue('Start',-1) -notin @(2,3,4) -or [int]$key.GetValue('LaunchProtected',0) -ne 0 -or $key.GetValue('ErrorControl',0) -eq 3) { return }
+        $raw = [string]$key.GetValue('ImagePath','')
+        if ($raw -notmatch '^\s*(?:"(?<image>[^"]+\.exe)"|(?<image>[^"]+?\.exe))(?=\s|$)') { return }
+        if (-not [IO.Path]::IsPathRooted($Matches['image'])) { return }
+        $binary = [IO.Path]::GetFullPath($Matches['image'])
+        $image = Get-TaC9RpsServiceComponent $binary
+        if ($null -eq $image) { return }
+        $dllPath = [string]$key.GetValue('ServiceDll','')
+        $parameters = $key.OpenSubKey('Parameters')
+        if ($null -ne $parameters) {
+            try {
+                $configured = [string]$parameters.GetValue('ServiceDll','')
+                if ($dllPath -and $configured -and $configured -ine $dllPath) { return }
+                if ($configured) { $dllPath=$configured }
+            } finally { $parameters.Dispose() }
+        }
+        $dll = $null
+        if ($dllPath) {
+            if (-not [IO.Path]::IsPathRooted($dllPath) -or [IO.Path]::GetExtension($dllPath) -ine '.dll') { return }
+            $dll = Get-TaC9RpsServiceComponent ([IO.Path]::GetFullPath($dllPath))
+            if ($null -eq $dll) { return }
+        } elseif ([IO.Path]::GetFileName($binary) -in @('svchost.exe','dllhost.exe','rundll32.exe','lsass.exe','cmd.exe','powershell.exe','msiexec.exe','mshta.exe','wscript.exe','cscript.exe')) { return }
+        $relativeDll = if ($null -ne $dll) { $dll.Relative } else { '' }
+        $dllAssembly = if ($null -ne $dll) { $dll.Assembly } else { '' }
+        [pscustomobject]@{Name=$Name; ServiceType=($type -band 0x70); Image=$image.Relative; Dll=$relativeDll; ImageComponent=$image.Assembly; DllComponent=$dllAssembly}
+    } catch { return } finally { if ($null -ne $key) { $key.Dispose() } }
+}
+
+# Captured from the reference Windows 11 installation. Windows-relative paths
+# and architecture/version-independent component IDs can be checked on each PC.
+# Columns: Name, Start, DelayedAutoStart (- = absent), type, image, DLL, image
+# assembly, DLL assembly. A delay flag only affects Automatic startup.
+function Get-TaC9RpsServiceReference {
+    $rows = @'
+AarSvc|3|-|96|system32\svchost.exe|system32\aarsvc.dll|microsoft-windows-services-svchost|microsoft-windows-aarsvc
+ADPSvc|3|-|32|system32\svchost.exe|system32\adpsvc.dll|microsoft-windows-services-svchost|microsoft-windows-adpsvc
+ALG|3|-|16|system32\alg.exe||microsoft-windows-alg|
+AppMgmt|3|-|32|system32\svchost.exe|system32\appmgmts.dll|microsoft-windows-services-svchost|microsoft-windows-g..oftwareinstallation
+AppVClient|4|-|16|system32\appvclient.exe||microsoft-windows-a..nagement-appvsystem|
+ApxSvc|3|-|16|system32\svchost.exe|system32\apxsvc.dll|microsoft-windows-services-svchost|microsoft-windows-a..xyextension-service
+autotimesvc|3|-|16|system32\svchost.exe|system32\autotimesvc.dll|microsoft-windows-services-svchost|microsoft-windows-c..time-service-modern
+BcastDVRUserService|3|-|96|system32\svchost.exe|system32\bcastdvruserservice.dll|microsoft-windows-services-svchost|microsoft-media-cap..ternal-broadcastdvr
+BluetoothUserService|3|-|96|system32\svchost.exe|system32\microsoft.bluetooth.userservice.dll|microsoft-windows-services-svchost|microsoft-onecoreua..uetooth-userservice
+BTAGService|3|-|32|system32\svchost.exe|system32\btagservice.dll|microsoft-windows-services-svchost|microsoft-windows-onecore-bluetooth-hfp
+BthAvctpSvc|3|-|32|system32\svchost.exe|system32\bthavctpsvc.dll|microsoft-windows-services-svchost|microsoft-windows-o..ore-bluetooth-avctp
+bthserv|3|-|32|system32\svchost.exe|system32\bthserv.dll|microsoft-windows-services-svchost|microsoft-onecore-bluetooth-bthserv
+CaptureService|3|-|96|system32\svchost.exe|system32\captureservice.dll|microsoft-windows-services-svchost|microsoft-windows-captureservice
+CloudBackupRestoreSvc|3|-|96|system32\svchost.exe|system32\cloudrestorelauncher.dll|microsoft-windows-services-svchost|microsoft-windows-cloudrestorelauncher
+CscService|4|-|32|system32\svchost.exe|system32\cscsvc.dll|microsoft-windows-services-svchost|microsoft-windows-offlinefiles-service
+defragsvc|3|-|16|system32\svchost.exe|system32\defragsvc.dll|microsoft-windows-services-svchost|microsoft-windows-defrag-core
+DeviceAssociationBrokerSvc|3|-|96|system32\svchost.exe|system32\deviceaccess.dll|microsoft-windows-services-svchost|microsoft-onecoreuap-deviceaccess
+DeviceAssociationService|3|-|32|system32\svchost.exe|system32\das.dll|microsoft-windows-services-svchost|microsoft-windows-o..ssociationframework
+DevicePickerUserSvc|3|-|96|system32\svchost.exe|system32\windows.devices.picker.dll|microsoft-windows-services-svchost|microsoft-windows-d..es-picker-component
+DevicesFlowUserSvc|3|-|96|system32\svchost.exe|system32\devicesflowbroker.dll|microsoft-windows-services-svchost|microsoft-windows-devicesflowbroker
+DevQueryBroker|3|-|32|system32\svchost.exe|system32\devquerybroker.dll|microsoft-windows-services-svchost|microsoft-windows-devquerybroker
+diagsvc|3|-|32|system32\svchost.exe|system32\diagsvc.dll|microsoft-windows-services-svchost|microsoft-windows-d..ticexecution-server
+DiagTrack|4|-|16|system32\svchost.exe|system32\diagtrack.dll|microsoft-windows-services-svchost|microsoft-windows-u..ed-telemetry-client
+DialogBlockingService|4|-|32|system32\svchost.exe|system32\dialogblockingservice.dll|microsoft-windows-services-svchost|microsoft-windows-e..alogblockingservice
+DispBrokerDesktopSvc|2|-|32|system32\svchost.exe|system32\dispbroker.desktop.dll|microsoft-windows-services-svchost|microsoft-windows-desktopdispbroker
+DisplayEnhancementService|3|-|32|system32\svchost.exe|system32\microsoft.graphics.display.displayenhancementservice.dll|microsoft-windows-services-svchost|microsoft-windows-g..yenhancementservice
+DsmSvc|3|-|32|system32\svchost.exe|system32\devicesetupmanager.dll|microsoft-windows-services-svchost|microsoft-windows-d..setupmanagerservice
+DsSvc|3|-|32|system32\svchost.exe|system32\dssvc.dll|microsoft-windows-services-svchost|windows-application..haringsvc-ntservice
+DusmSvc|4|-|16|system32\svchost.exe|system32\dusmsvc.dll|microsoft-windows-services-svchost|microsoft-windows-dusm
+embeddedmode|3|-|32|system32\svchost.exe|system32\embeddedmodesvc.dll|microsoft-windows-services-svchost|microsoft-onecore-embeddedmodesvc
+EntAppSvc|3|-|32|system32\svchost.exe|system32\enterpriseappmgmtsvc.dll|microsoft-windows-services-svchost|microsoft-windows-e..-management-onecore
+fhsvc|3|-|32|system32\svchost.exe|system32\fhsvc.dll|microsoft-windows-services-svchost|microsoft-windows-filehistory-core
+FrameServer|3|-|32|system32\svchost.exe|system32\frameserver.dll|microsoft-windows-services-svchost|microsoft-windows-m..ndation-frameserver
+FrameServerMonitor|3|-|16|system32\svchost.exe|system32\frameservermonitor.dll|microsoft-windows-services-svchost|microsoft-windows-m..ndation-frameserver
+GameInputSvc|3|-|16|system32\gameinputsvc.exe||microsoft-onecore-gameinputsvc|
+GraphicsPerfSvc|4|-|32|system32\svchost.exe|system32\graphicsperfsvc.dll|microsoft-windows-services-svchost|microsoft-windows-directx-gpm
+hidserv|3|-|32|system32\svchost.exe|system32\hidserv.dll|microsoft-windows-services-svchost|microsoft-windows-hid-user
+HvHost|4|-|32|system32\svchost.exe|system32\hvhostsvc.dll|microsoft-windows-services-svchost|microsoft-hyper-v-h..rvisor-host-service
+icssvc|3|-|32|system32\svchost.exe|system32\tetheringservice.dll|microsoft-windows-services-svchost|microsoft-onecore-tetheringservice
+InventorySvc|3|0|32|system32\svchost.exe|system32\inventorysvc.dll|microsoft-windows-services-svchost|microsoft-windows-a..e-inventory-service
+IpxlatCfgSvc|3|-|32|system32\svchost.exe|system32\ipxlatcfg.dll|microsoft-windows-services-svchost|microsoft-windows-ipxlatcfg
+lfsvc|4|-|32|system32\svchost.exe|system32\lfsvc.dll|microsoft-windows-services-svchost|microsoft-windows-g..tion-service-modern
+lltdsvc|4|-|32|system32\svchost.exe|system32\lltdsvc.dll|microsoft-windows-services-svchost|microsoft-windows-networktopology
+lmhosts|4|-|32|system32\svchost.exe|system32\lmhsvc.dll|microsoft-windows-services-svchost|microsoft-windows-lmhsvc
+LxpSvc|3|-|32|system32\svchost.exe|system32\languageoverlayserver.dll|microsoft-windows-services-svchost|microsoft-onecore-l..nguageoverlayserver
+MapsBroker|3|1|16|system32\svchost.exe|system32\moshost.dll|microsoft-windows-services-svchost|microsoft-windows-mapcontrol
+McmSvc|3|-|16|system32\svchost.exe|system32\mcmsvc.dll|microsoft-windows-services-svchost|microsoft-onecore-mcmsvc-servercfg
+McpManagementService|3|-|16|system32\svchost.exe|system32\mcpmanagementservice.dll|microsoft-windows-services-svchost|microsoft-windows-mcpmanagement
+midisrv|3|-|16|system32\midisrv.exe||microsoft-windows-devices-midi2|
+NcaSvc|3|-|32|system32\svchost.exe|system32\ncasvc.dll|microsoft-windows-services-svchost|microsoft-windows-n..y-assistant-service
+NetTcpPortSharing|4|-|32|microsoft.net\framework64\v3.0\windows communication foundation\smsvchost.exe||wcf-smsvchost|
+NPSMSvc|3|-|96|system32\svchost.exe|system32\npsm.dll|microsoft-windows-services-svchost|microsoft-windows-n..ayingsessionmanager
+P9RdrService|3|-|96|system32\svchost.exe|system32\p9rdrservice.dll|microsoft-windows-services-svchost|microsoft-windows-p9rdrservice
+PeerDistSvc|3|-|32|system32\svchost.exe|system32\peerdistsvc.dll|microsoft-windows-services-svchost|microsoft-windows-peerdist
+PenService|3|-|96|system32\svchost.exe|system32\penservice.dll|microsoft-windows-services-svchost|microsoft-windows-penservice
+perceptionsimulation|3|-|16|system32\perceptionsimulation\perceptionsimulationservice.exe||microsoft-windows-p..nsimulation-service|
+PerfHost|3|-|16|syswow64\perfhost.exe||microsoft-windows-p..structure-minkernel|
+pla|3|-|32|system32\svchost.exe|system32\pla.dll|microsoft-windows-services-svchost|microsoft-windows-p..rastructureconsumer
+PrintDeviceConfigurationService|4|-|32|system32\svchost.exe|system32\printdeviceconfigurationservice.dll|microsoft-windows-services-svchost|microsoft-windows-p..onfigurationservice
+PrintScanBrokerService|4|-|32|system32\svchost.exe|system32\printscanbrokerservice.dll|microsoft-windows-services-svchost|microsoft-windows-p..ing-printscanbroker
+PrintWorkflowUserSvc|4|-|96|system32\svchost.exe|system32\printworkflowservice.dll|microsoft-windows-services-svchost|microsoft-windows-printing-workflow
+PushToInstall|3|-|32|system32\svchost.exe|system32\pushtoinstall.dll|microsoft-windows-services-svchost|microsoft-windows-s..shtoinstall-service
+QWAVE|3|-|32|system32\svchost.exe|system32\qwave.dll|microsoft-windows-services-svchost|microsoft-windows-qwave
+RasAuto|3|-|32|system32\svchost.exe|system32\rasauto.dll|microsoft-windows-services-svchost|microsoft-windows-rasautodial
+refsdedupsvc|3|-|16|system32\refsdedupsvc.exe||microsoft-windows-storage-refsdedupsvc|
+RetailDemo|3|-|32|system32\svchost.exe|system32\rdxservice.dll|microsoft-windows-services-svchost|microsoft-windows-r..-service.deployment
+RmSvc|3|-|32|system32\svchost.exe|system32\rmapi.dll|microsoft-windows-services-svchost|microsoft-windows-rmapi
+RpcLocator|3|-|16|system32\locator.exe||microsoft-windows-rpc-locator|
+SDRSVC|3|-|16|system32\svchost.exe|system32\sdrsvc.dll|microsoft-windows-services-svchost|microsoft-windows-safedocs-main
+SensorDataService|3|-|16|system32\sensordataservice.exe||microsoft-windows-sensordataservice|
+SensorService|3|-|32|system32\svchost.exe|system32\sensorservice.dll|microsoft-windows-services-svchost|microsoft-windows-sensors-core
+SensrSvc|4|-|32|system32\svchost.exe|system32\sensrsvc.dll|microsoft-windows-services-svchost|microsoft-windows-m..epc-sensors-service
+smphost|3|-|16|system32\svchost.exe|system32\smphost.dll|microsoft-windows-services-svchost|microsoft-windows-wsp-spaces
+SmsRouter|3|-|32|system32\svchost.exe|system32\smsroutersvc.dll|microsoft-windows-services-svchost|microsoft-windows-coresystem-smsrouter
+SNMPTrap|3|-|16|system32\snmptrap.exe||microsoft-windows-snmp-trap-service|
+Spooler|4|-|16|system32\spoolsv.exe||microsoft-windows-printing-spooler-core|
+StorSvc|3|1|16|system32\svchost.exe|system32\storsvc.dll|microsoft-windows-services-svchost|microsoft-windows-storageservice
+svsvc|3|-|32|system32\svchost.exe|system32\svsvc.dll|microsoft-windows-services-svchost|microsoft-windows-svsvc
+SysMain|4|-|32|system32\svchost.exe|system32\sysmain.dll|microsoft-windows-services-svchost|microsoft-windows-s..tenanceservice-core
+TapiSrv|3|-|32|system32\svchost.exe|system32\tapisrv.dll|microsoft-windows-services-svchost|microsoft-windows-tapiservice
+TextInputManagementService|2|-|32|system32\svchost.exe|system32\tabsvc.dll|microsoft-windows-services-svchost|microsoft-windows-t..platform-input-core
+Themes|2|-|32|system32\svchost.exe|system32\themeservice.dll|microsoft-windows-services-svchost|microsoft-windows-themeservice
+TieringEngineService|3|-|16|system32\tieringengineservice.exe||microsoft-windows-tieringengine|
+TrkWks|4|-|32|system32\svchost.exe|system32\trkwks.dll|microsoft-windows-services-svchost|microsoft-windows-trkwks
+TroubleshootingSvc|3|-|32|system32\svchost.exe|system32\mitigationclient.dll|microsoft-windows-services-svchost|microsoft-windows-mitigation-client
+tzautoupdate|4|-|32|system32\svchost.exe|system32\tzautoupdate.dll|microsoft-windows-services-svchost|microsoft-windows-a..one-updater-service
+UdkUserSvc|3|-|96|system32\svchost.exe|system32\windowsudkservices.shellcommon.dll|microsoft-windows-services-svchost|microsoft-windows-undockeddevkit
+UevAgentService|4|-|16|system32\agentservice.exe||microsoft-windows-a..nagement-uevservice|
+vds|3|-|16|system32\vds.exe||microsoft-windows-virtualdiskservice|
+vmicguestinterface|4|-|32|system32\svchost.exe|system32\icsvc.dll|microsoft-windows-services-svchost|hyperv-integrationservices
+vmicheartbeat|4|-|32|system32\svchost.exe|system32\icsvc.dll|microsoft-windows-services-svchost|hyperv-integrationservices
+vmickvpexchange|4|-|32|system32\svchost.exe|system32\icsvc.dll|microsoft-windows-services-svchost|hyperv-integrationservices
+vmicrdv|4|-|32|system32\svchost.exe|system32\icsvcext.dll|microsoft-windows-services-svchost|hyperv-integrationservicesext
+vmicshutdown|4|-|32|system32\svchost.exe|system32\icsvc.dll|microsoft-windows-services-svchost|hyperv-integrationservices
+vmictimesync|4|-|32|system32\svchost.exe|system32\icsvc.dll|microsoft-windows-services-svchost|hyperv-integrationservices
+vmicvmsession|4|-|32|system32\svchost.exe|system32\icsvc.dll|microsoft-windows-services-svchost|hyperv-integrationservices
+vmicvss|4|-|32|system32\svchost.exe|system32\icsvcvss.dll|microsoft-windows-services-svchost|hyperv-icsvcvss
+WalletService|3|-|32|system32\svchost.exe|system32\walletservice.dll|microsoft-windows-services-svchost|microsoft-windows-w..-service.deployment
+WarpJITSvc|3|-|16|system32\svchost.exe|system32\windows.warp.jitservice.dll|microsoft-windows-services-svchost|microsoft-windows-d..ctx-warp-jitservice
+wbengine|3|-|16|system32\wbengine.exe||microsoft-windows-blb-engine-main|
+wcncsvc|3|-|32|system32\svchost.exe|system32\wcncsvc.dll|microsoft-windows-services-svchost|microsoft-windows-c..cn-config-registrar
+wercplsupport|4|-|32|system32\svchost.exe|system32\wercplsupport.dll|microsoft-windows-services-svchost|microsoft-windows-errorreportingconsole
+WerSvc|4|-|16|system32\svchost.exe|system32\wersvc.dll|microsoft-windows-services-svchost|microsoft-windows-feedback-service
+wisvc|3|-|32|system32\svchost.exe|system32\flightsettings.dll|microsoft-windows-services-svchost|microsoft-windows-flighting-settings
+wlpasvc|3|-|32|system32\svchost.exe|system32\lpasvc.dll|microsoft-windows-services-svchost|microsoft-windows-wwan-lpasvc
+wmiApSrv|3|-|16|system32\wbem\wmiapsrv.exe||microsoft-windows-wmi-core|
+WSAIFabricSvc|4|-|32|system32\svchost.exe|system32\wsaifabrichost.dll|microsoft-windows-services-svchost|windowssearchengine
+WSearch|4|0|16|system32\searchindexer.exe||windowssearchengine|
+wuqisvc|3|-|32|system32\svchost.exe|system32\microsoft.data.usageandqualityinsights.dll|microsoft-windows-services-svchost|microsoft-onecore-d..eandqualityinsights
+WwanSvc|3|-|32|system32\svchost.exe|system32\wwansvc.dll|microsoft-windows-services-svchost|microsoft-windows-wwansvc
+XblAuthManager|3|-|32|system32\svchost.exe|system32\xblauthmanager.dll|microsoft-windows-services-svchost|microsoft-xbox-authmanager-component
+XblGameSave|3|-|32|system32\svchost.exe|system32\xblgamesave.dll|microsoft-windows-services-svchost|windows-gaming-xbox..e-service-component
+XboxGipSvc|3|-|32|system32\svchost.exe|system32\xboxgipsvc.dll|microsoft-windows-services-svchost|microsoft-xbox-gipmanagement-component
+XboxNetApiSvc|3|-|32|system32\svchost.exe|system32\xboxnetapisvc.dll|microsoft-windows-services-svchost|windows-networking-..e-windows-component
+'@
+    foreach ($line in ($rows -split '\r?\n')) {
+        $fields = $line.Split('|')
+        [pscustomobject]@{
+            Name=$fields[0]; Start=[int]$fields[1]; Delayed=($fields[2] -eq '1'); DelayedExists=($fields[2] -ne '-')
+            ServiceType=[int]$fields[3]; Image=$fields[4]; Dll=$fields[5]; ImageComponent=$fields[6]; DllComponent=$fields[7]
+        }
+    }
+}
+
+# Startup-only preferences for positively identified inbox Windows services.
+# Loading these definitions does not open or modify any service.
+function Initialize-TaC9RpsServiceStartupApi {
+    if ('TaC9.ServiceStartupConfig' -as [type]) { return }
+    Add-Type -ErrorAction Stop -TypeDefinition @'
+using System;
+using System.ComponentModel;
+using System.Runtime.InteropServices;
+namespace TaC9 {
+    public sealed class ServiceStartupConfig : IDisposable {
+        const uint QueryConfig=1, ChangeConfig=2, NoChange=0xffffffff;
+        IntPtr manager, service;
+        [DllImport("advapi32.dll", CharSet=CharSet.Unicode, SetLastError=true)]
+        static extern IntPtr OpenSCManager(string machine, string database, uint access);
+        [DllImport("advapi32.dll", CharSet=CharSet.Unicode, SetLastError=true)]
+        static extern IntPtr OpenService(IntPtr manager,string name,uint access);
+        [DllImport("advapi32.dll", SetLastError=true)]
+        static extern bool CloseServiceHandle(IntPtr handle);
+        [DllImport("advapi32.dll", CharSet=CharSet.Unicode, SetLastError=true)]
+        static extern bool QueryServiceConfig(IntPtr service,IntPtr buffer,uint size,out uint needed);
+        [DllImport("advapi32.dll", CharSet=CharSet.Unicode, SetLastError=true)]
+        static extern bool ChangeServiceConfig(IntPtr service,uint type,uint start,uint error,string binary,
+            string group,IntPtr tag,string dependencies,string account,string password,string displayName);
+        [DllImport("advapi32.dll", CharSet=CharSet.Unicode, SetLastError=true)]
+        static extern bool QueryServiceConfig2(IntPtr service,uint level,out int value,uint size,out uint needed);
+        [DllImport("advapi32.dll", CharSet=CharSet.Unicode, SetLastError=true)]
+        static extern bool ChangeServiceConfig2(IntPtr service,uint level,ref int value);
+        public ServiceStartupConfig(string name,bool writable) {
+            manager=OpenSCManager(null,null,1);
+            if(manager==IntPtr.Zero) throw new Win32Exception(Marshal.GetLastWin32Error());
+            service=OpenService(manager,name,writable ? QueryConfig | ChangeConfig : QueryConfig);
+            if(service==IntPtr.Zero) {
+                int error=Marshal.GetLastWin32Error();
+                Dispose();
+                throw new Win32Exception(error);
+            }
+        }
+        public int ReadStart() {
+            uint bytes;
+            QueryServiceConfig(service,IntPtr.Zero,0,out bytes);
+            int error=Marshal.GetLastWin32Error();
+            if(error!=122 || bytes<12 || bytes>8192) throw new Win32Exception(error);
+            IntPtr buffer=Marshal.AllocHGlobal((int)bytes);
+            try {
+                if(!QueryServiceConfig(service,buffer,bytes,out bytes)) throw new Win32Exception(Marshal.GetLastWin32Error());
+                return Marshal.ReadInt32(buffer,4);
+            } finally { Marshal.FreeHGlobal(buffer); }
+        }
+        public bool ReadDelayed() {
+            int value;
+            uint needed;
+            if(!QueryServiceConfig2(service,3,out value,4,out needed)) throw new Win32Exception(Marshal.GetLastWin32Error());
+            return value!=0;
+        }
+        public void SetStart(int start) {
+            if(start<2 || start>4) throw new ArgumentOutOfRangeException("start");
+            if(!ChangeServiceConfig(service,NoChange,(uint)start,NoChange,null,null,IntPtr.Zero,null,null,null,null))
+                throw new Win32Exception(Marshal.GetLastWin32Error());
+        }
+        public void SetDelayed(bool enabled) {
+            int flag=enabled ? 1 : 0;
+            if(!ChangeServiceConfig2(service,3,ref flag)) throw new Win32Exception(Marshal.GetLastWin32Error());
+        }
+        public void Dispose() {
+            if(service!=IntPtr.Zero) { CloseServiceHandle(service); service=IntPtr.Zero; }
+            if(manager!=IntPtr.Zero) { CloseServiceHandle(manager); manager=IntPtr.Zero; }
+        }
+    }
+}
+'@
+}
+
+function Get-TaC9RpsServiceStartupState {
+    param([string]$Name)
+    Initialize-TaC9RpsServiceStartupApi
+    $service=[TaC9.ServiceStartupConfig]::new($Name,$false)
+    try {
+        $path='HKLM:\SYSTEM\CurrentControlSet\Services\'+$Name
+        $start=Get-TaC9RpsRegistry $path 'Start'
+        $delay=Get-TaC9RpsRegistry $path 'DelayedAutoStart'
+        if (-not $start.Exists -or $start.Kind -ne 'DWord' -or $start.Value -notin @(2,3,4) -or $service.ReadStart() -ne $start.Value) { return }
+        if ($delay.Exists -and ($delay.Kind -ne 'DWord' -or $delay.Value -notin @(0,1))) { return }
+        if ($start.Value -eq 2 -and $service.ReadDelayed() -ne [bool]$delay.Value) { return }
+        [pscustomobject]@{Start=[int]$start.Value; Delayed=[bool]$delay.Value; DelayedExists=[bool]$delay.Exists}
+    } finally { $service.Dispose() }
+}
+
+function Test-TaC9RpsServiceStartupWritable {
+    param([string]$Name)
+    Initialize-TaC9RpsServiceStartupApi
+    try { $service=[TaC9.ServiceStartupConfig]::new($Name,$true) }
+    catch [ComponentModel.Win32Exception] {
+        if ($_.Exception.GetBaseException().NativeErrorCode -in @(5,50,87,1060,1072)) { return $false }
+        throw
+    }
+    $service.Dispose()
+    return $true
+}
+
+function Open-TaC9RpsServiceDelayKey {
+    param([string]$Name)
+    try {
+        # REG_SET_VALUE permits both setting and deleting a named value. The
+        # generic writable overload also asks to create subkeys unnecessarily.
+        return [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey(
+            ('SYSTEM\CurrentControlSet\Services\'+$Name),
+            [Microsoft.Win32.RegistryKeyPermissionCheck]::ReadWriteSubTree,
+            [Security.AccessControl.RegistryRights]::SetValue)
+    } catch [UnauthorizedAccessException] { return $null }
+      catch [Security.SecurityException] { return $null }
+}
+
+function Write-TaC9RpsServiceStartupState {
+    param([string]$Name,$Before,$After)
+    # SCM configuration changes leave the running instance, triggers, recovery,
+    # dependencies and service ACL alone. The same handle remains open across writes.
+    Initialize-TaC9RpsServiceStartupApi
+    $skip=[pscustomobject]@{State='WARN';Verified=$false;Touched=$false;Detail=("Skipped Windows service "+$Name+" because its identity or startup settings changed before the write.")}
+    try { $service=[TaC9.ServiceStartupConfig]::new($Name,$true) }
+    catch [ComponentModel.Win32Exception] {
+        if ($_.Exception.GetBaseException().NativeErrorCode -in @(5,50,87,1060,1072)) { return $skip }
+        throw
+    }
+    $metadataKey=$null
+    try {
+        # Holding the target handle prevents SCM from reusing the service name
+        # between the last ownership check and the actual configuration calls.
+        $row=@(Get-TaC9RpsServiceReference | Where-Object Name -eq $Name)
+        if ($row.Count -ne 1 -or -not (Test-TaC9RpsServiceStartupIdentity $row[0])) { return $skip }
+        $prior=Get-TaC9RpsServiceStartupState $Name
+        if ($null -eq $prior -or $prior.Start -ne $Before.Start -or $prior.Delayed -ne $Before.Delayed -or $prior.DelayedExists -ne $Before.DelayedExists) {
+            return $skip
+        }
+        if ($Before.Delayed -ne $After.Delayed -or $Before.DelayedExists -ne $After.DelayedExists) {
+            $metadataKey=Open-TaC9RpsServiceDelayKey $Name
+            if ($null -eq $metadataKey) {
+                return [pscustomobject]@{State='WARN';Verified=$false;Touched=$false;Detail=("Skipped "+$Name+" because Windows restricts writing its delayed-start value and the exact original value could not be guaranteed on Restore.")}
+            }
+        }
+        if ($Before.Start -ne $After.Start) { $service.SetStart([int]$After.Start) }
+        if ($Before.Delayed -ne $After.Delayed -or ($After.Start -eq 2 -and $service.ReadDelayed() -ne $After.Delayed)) {
+            $service.SetDelayed([bool]$After.Delayed)
+        }
+        # SCM represents false as either an absent DWORD or an explicit zero.
+        # Restore the original representation without creating a missing service key.
+        $path='SYSTEM\CurrentControlSet\Services\'+$Name
+        $raw=Get-TaC9RpsRegistry ('HKLM:\'+$path) 'DelayedAutoStart'
+        if ([bool]$raw.Exists -ne $After.DelayedExists -and -not $After.Delayed -and -not [bool]$raw.Value) {
+            if ($null -eq $metadataKey) { $metadataKey=Open-TaC9RpsServiceDelayKey $Name }
+            if ($null -eq $metadataKey) {
+                return [pscustomobject]@{State='WARN';Verified=$false;Touched=$true;DelayMetadataPending=$true;Detail=("Windows accepted the startup mode for "+$Name+" but restricts restoring the exact delayed-start registry value. The backup remains available.")}
+            }
+            if ($After.DelayedExists) { $metadataKey.SetValue('DelayedAutoStart',0,[Microsoft.Win32.RegistryValueKind]::DWord) }
+            else { $metadataKey.DeleteValue('DelayedAutoStart',$false) }
+        }
+        $readback=Get-TaC9RpsServiceStartupState $Name
+        if ($null -eq $readback -or $readback.Start -ne $After.Start -or $readback.Delayed -ne $After.Delayed -or $readback.DelayedExists -ne $After.DelayedExists) {
+            throw "Windows did not verify the startup configuration for $Name."
+        }
+    } finally {
+        if ($null -ne $metadataKey) { $metadataKey.Dispose() }
+        $service.Dispose()
+    }
+}
+
+function Test-TaC9RpsXboxServiceProtected {
+    param([string]$Name)
+    # Windows appends the logon session's hex identifier to per-user instances.
+    $baseName=$Name -replace '_[0-9a-f]+$',''
+    if ($baseName -match '^(Xbox|Xbl|GamingServices|GameInput)') { return $true }
+    return $baseName -in @(
+        'BcastDVRUserService','CaptureService',
+        'BTAGService','BthAvctpSvc','bthserv','BluetoothUserService','hidserv','RmSvc',
+        'DeviceAssociationBrokerSvc','DeviceAssociationService','DevicePickerUserSvc','DevicesFlowUserSvc',
+        'DevQueryBroker','DeviceInstall','DeviceSetupManager','DsmSvc','PlugPlay','WudfSvc',
+        'wlidsvc','TokenBroker','VaultSvc','cloudidsvc','CredentialEnrollmentManagerUserSvc',
+        'AppReadiness','AppXSvc','BITS','ClipSVC','DoSvc','InstallService','LicenseManager',
+        'PushToInstall','StateRepository','StorSvc','UsoSvc','WaaSMedicSvc','wuauserv',
+        'DusmSvc','iphlpsvc','IpxlatCfgSvc','lltdsvc','QWAVE','WpnService','WpnUserService'
+    )
+}
+
+function Get-TaC9RpsServiceStartupReferenceMap {
+    param([bool]$ValorantCompatible=$false,[bool]$XboxCompatible=$false)
+    $plan=Get-TaC9ReviewedPersonalSettingsPlan
+    $reserved=@($plan.DisabledServices)+@($plan.HyperVServices)+@('MapsBroker','WSearch')
+    $recovery=@{}
+    if ($ValorantCompatible) {
+        foreach ($dependency in @(Get-TaC9ValorantServicePolicy)) {
+            $mode=switch ($dependency.RecoveryStart) {
+                'Automatic' { 2 }
+                'Manual' { 3 }
+                default { throw 'Unrecognized VALORANT service recovery mode.' }
+            }
+            $recovery[$dependency.Name]=$mode
+        }
+    }
+    $map=@{}
+    foreach ($row in @(Get-TaC9RpsServiceReference)) {
+        if ($XboxCompatible -and (Test-TaC9RpsXboxServiceProtected $row.Name)) { continue }
+        if ($row.Name -in $reserved -or (Test-TaC9RpsServiceProtected $row.Name)) { continue }
+        if ($row.Name -notmatch '^[A-Za-z][A-Za-z0-9_.-]{0,127}$' -or $row.Name -match '_[a-f0-9]+$' -or $row.Start -notin @(2,3,4) -or $row.ServiceType -notin @(0x10,0x20,0x50,0x60) -or $map.ContainsKey($row.Name)) {
+            throw 'Invalid or duplicate Windows service reference.'
+        }
+        if ($recovery.ContainsKey($row.Name)) {
+            $row=$row.PSObject.Copy()
+            $row|Add-Member -NotePropertyName ValorantRecoveryStart -NotePropertyValue $recovery[$row.Name]
+        }
+        $map[$row.Name]=$row
+    }
+    return $map
+}
+
+function Test-TaC9RpsServiceStartupIdentity {
+    param($Reference)
+    $identity=Get-TaC9RpsServiceIdentity -Name $Reference.Name
+    if ($null -eq $identity) { return $false }
+    foreach ($field in @('Name','ServiceType','Image','Dll','ImageComponent','DllComponent')) {
+        if ([string]$identity.$field -ine [string]$Reference.$field) { return $false }
+    }
+    return $true
+}
+
+function Test-TaC9RpsExplicitServiceIdentity {
+    param([string]$Name,[bool]$AllowRetiredInstance=$false)
+    $template='PrintWorkflowUserSvc'
+    $instance=$Name -match '^PrintWorkflowUserSvc_[a-f0-9]+$'
+    $sourceName=if ($instance) { $template } else { $Name }
+    $reference=@(Get-TaC9RpsServiceReference | Where-Object Name -eq $sourceName)
+    if ($reference.Count -eq 1) {
+        if (-not (Test-TaC9RpsServiceStartupIdentity $reference[0])) { return $false }
+        if (-not $instance) { return $true }
+    } elseif ($Name -ne 'PrintNotify') {
+        # Wermgr.exe is not registered as an inbox service on the reference PC.
+        return $false
+    }
+
+    $services='HKLM:\SYSTEM\CurrentControlSet\Services\'
+    if (-not (Test-Path -LiteralPath ($services+$Name))) { return ($instance -and $AllowRetiredInstance) }
+    try {
+        $registration=Get-ItemProperty -LiteralPath ($services+$Name) -ErrorAction Stop
+        if ($registration.Start -notin @(2,3,4) -or $registration.ErrorControl -eq 3 -or [int]$registration.LaunchProtected -ne 0) { return $false }
+        $paramsPath=$services+$Name+'\Parameters'
+        $dll=[string]$registration.ServiceDll
+        if (Test-Path -LiteralPath $paramsPath) {
+            $paramDll=[string](Get-ItemProperty -LiteralPath $paramsPath -ErrorAction Stop).ServiceDll
+            if ($dll -and $paramDll -and $paramDll -ine $dll) { return $false }
+            if ($paramDll) { $dll=$paramDll }
+        }
+        if ($instance) {
+            $registeredTemplate=Get-ItemProperty -LiteralPath ($services+$template) -ErrorAction Stop
+            if (($registration.Type -band (-bnot 0x100)) -ne ($reference[0].ServiceType -bor 128) -or
+                $registration.ImagePath -ine $registeredTemplate.ImagePath) { return $false }
+            if ($dll -and $dll -ine (Join-Path $env:SystemRoot $reference[0].Dll)) { return $false }
+            return $true
+        }
+
+        # PrintNotify's inbox driver copy is catalog-signed, but it need not
+        # share a hard link with WinSxS. Restrict this exception to the exact
+        # PrintConfig module, normal spooler path, host process and print group.
+        $hostPath=Join-Path $env:SystemRoot 'System32\svchost.exe'
+        if (($registration.Type -band (-bnot 0x100)) -ne 32 -or $registration.ImagePath -notmatch
+            ('^\s*"?'+[regex]::Escape($hostPath)+'"?\s+-k\s+print(?:\s+-p)?\s*$')) { return $false }
+        $hostComponent=Get-TaC9RpsServiceComponent $hostPath
+        if ($null -eq $hostComponent -or $hostComponent.Assembly -ine 'microsoft-windows-services-svchost') { return $false }
+        $spoolRoot=Join-Path $env:SystemRoot 'System32\spool\drivers'
+        if ($dll -notmatch ('^'+[regex]::Escape($spoolRoot)+'\\(?:x64|W32X86|ARM64)\\3\\PrintConfig\.dll$')) { return $false }
+        $file=Get-Item -LiteralPath $dll -ErrorAction Stop
+        $signature=Get-AuthenticodeSignature -LiteralPath $file.FullName -ErrorAction Stop
+        if ($signature.Status -ne 'Valid' -or $null -eq $signature.SignerCertificate) { return $false }
+        $publisher=$signature.SignerCertificate.GetNameInfo([Security.Cryptography.X509Certificates.X509NameType]::SimpleName,$false)
+        return ($publisher -in @('Microsoft Windows','Microsoft Windows Publisher') -and
+            $file.VersionInfo.OriginalFilename -ieq 'PRINTCONFIG.DLL' -and $file.VersionInfo.CompanyName -eq 'Microsoft Corporation')
+    } catch { return $false }
+}
+
+function Get-TaC9RpsServiceStartupTarget {
+    param($Original,$Reference)
+    # DelayedAutoStart only controls Automatic services. Preserve a receiver's
+    # dormant flag when setting Manual/Disabled and avoid creating default zeroes.
+    $delayed=[bool]$Original.Delayed
+    $exists=[bool]$Original.DelayedExists
+    if ($Reference.PSObject.Properties['ValorantRecoveryStart']) {
+        # A dependency already permitted to start keeps the customer's mode
+        # and delay. A disabled service uses the existing policy's fallback.
+        $start=[int]$Original.Start
+        if ($start -eq 4) {
+            $start=[int]$Reference.ValorantRecoveryStart
+            if ($start -eq 2) { $delayed=$false }
+        }
+        return [pscustomobject]@{Start=$start; Delayed=$delayed; DelayedExists=$exists}
+    }
+    if ($Reference.Start -eq 2 -and [bool]$Reference.Delayed -ne $delayed) {
+        $delayed=[bool]$Reference.Delayed
+        $exists=($delayed -or [bool]$Reference.DelayedExists)
+    }
+    [pscustomobject]@{Start=[int]$Reference.Start; Delayed=$delayed; DelayedExists=$exists}
+}
+
+function Add-TaC9RpsServiceStartupOperations {
+    param($Operations,$Warnings,[bool]$ValorantCompatible=$false,[bool]$XboxCompatible=$false)
+    $reference=Get-TaC9RpsServiceStartupReferenceMap $ValorantCompatible $XboxCompatible
+    $matched=0
+    $skipped=[Collections.Generic.List[string]]::new()
+    $planned=0
+    foreach ($name in @($reference.Keys | Sort-Object)) {
+        $row=$reference[$name]
+        try {
+            if (-not (Test-TaC9RpsServiceStartupIdentity $row)) { $skipped.Add($name); continue }
+            $before=Get-TaC9RpsServiceStartupState $name
+            if ($null -eq $before) { $skipped.Add($name); continue }
+            $after=Get-TaC9RpsServiceStartupTarget $before $row
+            if ($before.Start -eq $after.Start -and $before.Delayed -eq $after.Delayed) { $matched++; continue }
+            if (-not (Test-TaC9RpsServiceStartupWritable $name)) { $skipped.Add($name); continue }
+            $Operations.Add([pscustomobject]@{Id='service-startup-'+$name; Type='ServiceStartup'; Name=$name; Label="Windows service startup: $name"; Before=$before; After=$after; ValorantCompatible=$ValorantCompatible; XboxCompatible=$XboxCompatible})
+            $planned++
+        } catch [ComponentModel.Win32Exception] {
+            if ($_.Exception.GetBaseException().NativeErrorCode -notin @(5,50,87,1060,1072,124)) { throw }
+            $skipped.Add($name)
+        } catch [System.UnauthorizedAccessException] { $skipped.Add($name) }
+    }
+    if ($skipped.Count) { $Warnings.Add(('Windows service startup: {0} missing, protected, or incompatible: {1}.' -f $skipped.Count,($skipped -join ', '))) }
+    [pscustomobject]@{Eligible=$reference.Count; Matched=$matched; Planned=$planned; Skipped=$skipped.Count}
+}
+
+function Assert-TaC9RpsServiceStartup {
+    param($Operation,$Reference,[bool]$ValorantCompatible=$false,[bool]$XboxCompatible=$false)
+    if ($null -eq $Reference -or $Operation.Name -cne $Reference.Name -or $Operation.Id -cne ('service-startup-'+$Reference.Name)) { throw 'Out-of-scope Windows service startup target.' }
+    if ($Operation.ValorantCompatible -isnot [bool] -or $Operation.ValorantCompatible -ne $ValorantCompatible) { throw 'Windows service startup record does not match the selected VALORANT compatibility mode.' }
+    if ((Get-TaC9RpsXboxChoice $Operation) -ne $XboxCompatible -or ($XboxCompatible -and (Test-TaC9RpsXboxServiceProtected $Operation.Name))) { throw 'Windows service startup record does not match the selected Xbox compatibility mode.' }
+    foreach ($state in @($Operation.Before,$Operation.After)) {
+        if ($null -eq $state -or $state.Start -isnot [ValueType] -or $state.Start -notin @(2,3,4) -or
+            $state.Delayed -isnot [bool] -or $state.DelayedExists -isnot [bool] -or ($state.Delayed -and -not $state.DelayedExists)) {
+            throw 'Invalid Windows service startup backup.'
+        }
+    }
+    $target=Get-TaC9RpsServiceStartupTarget $Operation.Before $Reference
+    if ($Operation.After.Start -ne $target.Start -or $Operation.After.Delayed -ne $target.Delayed -or $Operation.After.DelayedExists -ne $target.DelayedExists -or
+        ($Operation.Before.Start -eq $target.Start -and $Operation.Before.Delayed -eq $target.Delayed)) { throw 'Invalid Windows service startup preference.' }
+}
+
+function Set-TaC9RpsServiceStartup {
+    param($Operation,[bool]$Restore)
+    $name=[string]$Operation.Name
+    if ($Operation.ValorantCompatible -isnot [bool]) { throw 'Missing Windows service startup compatibility mode.' }
+    $xboxCompatible=Get-TaC9RpsXboxChoice $Operation
+    $reference=(Get-TaC9RpsServiceStartupReferenceMap $Operation.ValorantCompatible $xboxCompatible)[$name]
+    Assert-TaC9RpsServiceStartup $Operation $reference $Operation.ValorantCompatible $xboxCompatible
+    $skip=[pscustomobject]@{State='WARN'; Verified=$false; Touched=$false; Detail="Skipped Windows service $name because it disappeared, changed, or Windows protects its startup configuration."}
+    try {
+        if (-not (Test-TaC9RpsServiceStartupIdentity $reference) -or -not (Test-TaC9RpsServiceStartupWritable $name)) { return $skip }
+        $current=Get-TaC9RpsServiceStartupState $name
+        if ($null -eq $current) { return $skip }
+    } catch [ComponentModel.Win32Exception] {
+        if ($_.Exception.GetBaseException().NativeErrorCode -in @(5,50,87,1060,1072,124)) { return $skip }
+        throw
+    } catch [System.UnauthorizedAccessException] { return $skip }
+
+    $before=$Operation.Before
+    $after=$Operation.After
+    $target=if ($Restore) { $before } else { $after }
+    $desired=[pscustomobject]@{Start=$current.Start; Delayed=$current.Delayed; DelayedExists=$current.DelayedExists}
+    if ($before.Start -ne $after.Start) {
+        if ($current.Start -notin @($before.Start,$after.Start)) { return $skip }
+        $desired.Start=$target.Start
+    }
+    if ($before.Delayed -ne $after.Delayed) {
+        if (($before.Start -eq $after.Start) -and $current.Start -ne $before.Start) { return $skip }
+        $desired.Delayed=$target.Delayed
+        $desired.DelayedExists=$target.DelayedExists
+    }
+    if ($Restore -and $Operation.PSObject.Properties['RestoreDelayMetadata'] -and $Operation.RestoreDelayMetadata -and $current.Delayed -eq $before.Delayed) {
+        $desired.DelayedExists=$before.DelayedExists
+    }
+    if ($desired.Start -eq $current.Start -and $desired.Delayed -eq $current.Delayed -and $desired.DelayedExists -eq $current.DelayedExists) {
+        return [pscustomobject]@{State='OK'; Verified=$true; Touched=$false}
+    }
+    $preWriteSkip=Write-TaC9RpsServiceStartupState -Name $name -Before $current -After $desired
+    if ($preWriteSkip) { return $preWriteSkip }
+    [pscustomobject]@{State='OK'; Verified=$true; Touched=$true}
 }
 
 # Additional groups applied by the main Personal Settings button. Registry targets
@@ -9424,7 +10456,7 @@ function Get-TaC9RpsSampleConsent {
 }
 
 function Add-TaC9RpsGroupOperations {
-    param($Operations,$Warnings)
+    param($Operations,$Warnings,[bool]$XboxCompatible=$false)
     $platform=Get-TaC9RpsPlatform
     if (!$platform.KnownWindows) { $Warnings.Add('Privacy, app, Explorer and power groups require a supported Windows client.'); return }
     # Reset the view database before setting AllFolders\Shell\FolderType.
@@ -9438,6 +10470,7 @@ function Add-TaC9RpsGroupOperations {
         }
     } catch { $Warnings.Add('Defender sample consent unavailable: '+$_.Exception.Message) }
     foreach ($definition in @(Get-TaC9RpsGroupRegistry)) {
+        if ($XboxCompatible -and (Test-TaC9RpsXboxProtectedTarget $definition)) { continue }
         $label=$definition.Label+' / '+$definition.Name
         try {
             $before=Get-TaC9RpsRegistry $definition.Path $definition.Name
@@ -11151,7 +12184,7 @@ function Get-TaC9RpsReferenceCatalog {
 }
 
 function Add-TaC9RpsReferencePreferences {
-    param($Operations,$Warnings)
+    param($Operations,$Warnings,[bool]$XboxCompatible=$false)
     $platform=Get-TaC9RpsPlatform
     if (!$platform.KnownWindows) { $Warnings.Add('Windows Settings reference skipped because the Windows client version could not be confirmed.'); return }
     $catalog=Get-TaC9RpsReferenceCatalog $platform
@@ -11162,6 +12195,7 @@ function Add-TaC9RpsReferencePreferences {
         # Respect this preference's capability/read checks even if an older
         # group included the same registry target using a different probe.
         foreach ($target in $def.targets) { $replaced[$target.path+'|'+$target.name]=$true }
+        if ($XboxCompatible -and @($def.targets | Where-Object { Test-TaC9RpsXboxProtectedTarget $_ }).Count) { continue }
         $reason=$caps[$def.gate]
         if (!$reason -and !$def.recommendedChoice) { $reason='This Windows build does not offer the saved TaC9 choice.' }
         if ($reason) { $Warnings.Add(('Windows Settings - '+$def.name+': '+$reason)); continue }
@@ -13852,23 +14886,29 @@ function Invoke-TaC9CleanupWorkspace {
 }
 
 function Invoke-TaC9PersonalRecommendedCleanup {
-    param([string]$LogRoot,[scriptblock]$OnProgress)
+    param([string]$LogRoot,[scriptblock]$OnProgress,[bool]$XboxCompatible=$false)
     $scan=Get-TaC9CleanupWorkspaceScan -LogRoot $LogRoot
     if ($scan.scanId -notmatch '^[a-f0-9]{32}$' -or -not @($scan.categories).Count) { throw 'The recommended cleanup scan did not return a verified inventory.' }
-    $selected=@($scan.categories | Where-Object {
+    # Mixed-owner caches, Temp and the Recycle Bin can hold Xbox downloads or files.
+    # A Windows whole-cache clear cannot exempt an individual game or its files.
+    $categories=@($scan.categories)
+    if ($XboxCompatible) {
+        $categories=@($categories | Where-Object id -in @('brave-cache','chrome-cache','edge-cache','firefox-cache','tac9-setup'))
+    }
+    $selected=@($categories | Where-Object {
         $_.available -is [bool] -and $_.available -and $_.selectedByDefault -is [bool] -and $_.selectedByDefault -and
         (-not $_.confirmKind -or ($_.id -ceq 'recycle-bin' -and $_.confirmKind -ceq 'recycle'))
     } | ForEach-Object { [string]$_.id })
     # An unavailable category falls out of the UI selection. Distinguish zero
     # eligible files from a partial/blocked scan, including with no work to run.
-    $deferred=@(foreach ($row in $scan.categories) {
+    $deferred=@(foreach ($row in $categories) {
         if (!$row.recommended -or $row.available) { continue }
         if ($row.availabilityState -in @('limited','busy','unsupported') -or [long]$row.skippedFiles -gt 0 -or @($row.notes | Where-Object { $_ }).Count -gt 0) {
             [pscustomobject]@{ Id=$row.id; Label=$row.label; Reason=$row.reason; SkippedFiles=[long]$row.skippedFiles }
         }
     })
     if (-not $selected.Count) {
-        $message='Recommended Cleanup: no eligible recommended items in this scan.'
+        $message=if ($XboxCompatible) { 'Recommended Cleanup: no eligible browser cache or Suite setup files. Shared caches and the Recycle Bin were preserved for Xbox.' } else { 'Recommended Cleanup: no eligible recommended items in this scan.' }
         if ($deferred.Count) { $message+=' Recommended categories skipped during the scan: '+($deferred.Label -join ', ')+'.' }
         $skipped=($deferred | Measure-Object -Property SkippedFiles -Sum).Sum
         return [pscustomobject]@{ Success=$true; ExitCode=0; Warning=($deferred.Count -gt 0); Message=$message; DeletedBytes=[long]0; DeletedFiles=[long]0; SkippedFiles=[long]$skipped; DeferredCategories=$deferred; Results=@() }
@@ -13877,6 +14917,7 @@ function Invoke-TaC9PersonalRecommendedCleanup {
     # the current user's entire Recycle Bin last, including newly recycled items.
     $result=Invoke-TaC9CleanupWorkspace -ScanId $scan.scanId -SelectedIds $selected -ConfirmRecycleBin ($selected -ccontains 'recycle-bin') -LogRoot $LogRoot -OnProgress $OnProgress -DeferredCategories $deferred
     $result.Message=('Recommended Cleanup: {0:N0} bytes removed where measured. {1}' -f $result.DeletedBytes,$result.Message)
+    if ($XboxCompatible) { $result.Message+=' Shared caches and the Recycle Bin were preserved for Xbox.' }
     return $result
 }
 
@@ -15083,11 +16124,25 @@ function Save-TaC9PremiumPersonalPreferences {
 
 function Get-TaC9PremiumReviewedPersonalPreferences {
     $root = if ([string]::IsNullOrWhiteSpace($env:ProgramData)) { Join-Path $env:LOCALAPPDATA 'TaC9\ReviewedPersonalSettings' } else { Join-Path $env:ProgramData 'TaC9\ReviewedPersonalSettings' }
-    $preferences = [ordered]@{ windowsSearch=$null; valorant=$null; securityEdition=(Test-TaC9SecurityEdition) }
+    $preferences = [ordered]@{ windowsSearch=$null; windowsSearchState='Unavailable'; valorant=$null; xboxCompatible=$false; securityEdition=(Test-TaC9SecurityEdition) }
     try {
         $start = Get-ItemPropertyValue -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Services\WSearch' -Name Start -ErrorAction Stop
         if ($start -eq 4) { $preferences.windowsSearch='Disable' }
         elseif ($start -in @(2,3)) { $preferences.windowsSearch='Enable' }
+        $service=Get-Service -Name WSearch -ErrorAction Stop
+        $startup=switch ($start) {
+            2 {
+                try { if (Get-TaC9RpsSearchDelayedStart) { 'Automatic (Delayed Start)' } else { 'Automatic' } }
+                catch {
+                    $cause=$_.Exception.GetBaseException()
+                    if ($cause -is [ComponentModel.Win32Exception] -and $cause.NativeErrorCode -in @(50,124)) { 'Automatic' }
+                    else { 'Automatic (delay unknown)' }
+                }
+            }
+            3 { 'Manual' }
+            4 { 'Disabled' }
+        }
+        if ($startup) { $preferences.windowsSearchState=('{0} · {1}' -f $service.Status,$startup) }
     } catch {}
     try {
         $path = Join-Path $root 'premium-preferences.json'
@@ -15095,6 +16150,7 @@ function Get-TaC9PremiumReviewedPersonalPreferences {
             $saved = [IO.File]::ReadAllText($path) | ConvertFrom-Json -ErrorAction Stop
             if ($saved.PSObject.Properties.Name -contains 'windowsSearch' -and [string]$saved.windowsSearch -in @('Enable','Disable')) { $preferences.windowsSearch=[string]$saved.windowsSearch }
             if ($saved.PSObject.Properties.Name -contains 'valorant' -and $saved.valorant -is [bool]) { $preferences.valorant = $saved.valorant }
+            if ($saved.PSObject.Properties.Name -contains 'xboxCompatible' -and $saved.xboxCompatible -is [bool]) { $preferences.xboxCompatible = $saved.xboxCompatible }
         }
     } catch {}
     if ($preferences.securityEdition -and $null -eq $preferences.valorant) { $preferences.valorant = $true }
@@ -15102,12 +16158,12 @@ function Get-TaC9PremiumReviewedPersonalPreferences {
 }
 
 function Save-TaC9PremiumReviewedPersonalPreferences {
-    param([bool]$Valorant,[ValidateSet('Enable','Disable')][string]$WindowsSearch='Enable')
+    param([bool]$Valorant,[ValidateSet('Enable','Disable')][string]$WindowsSearch='Enable',[bool]$XboxCompatible=$false)
     $root = if ([string]::IsNullOrWhiteSpace($env:ProgramData)) { Join-Path $env:LOCALAPPDATA 'TaC9\ReviewedPersonalSettings' } else { Join-Path $env:ProgramData 'TaC9\ReviewedPersonalSettings' }
     New-Item -ItemType Directory -Path $root -Force | Out-Null
     $path = Join-Path $root 'premium-preferences.json'
     $temporary = $path + '.tmp'
-    [pscustomobject]@{ schema=2; profile='ReviewedPersonalSettingsV2'; windowsSearch=$WindowsSearch; valorant=$Valorant; savedAt=(Get-Date).ToString('o') } |
+    [pscustomobject]@{ schema=2; profile='ReviewedPersonalSettingsV2'; windowsSearch=$WindowsSearch; valorant=$Valorant; xboxCompatible=$XboxCompatible; savedAt=(Get-Date).ToString('o') } |
         ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $temporary -Encoding UTF8 -Force
     Move-Item -LiteralPath $temporary -Destination $path -Force
 }
@@ -15580,7 +16636,9 @@ if (-not [string]::IsNullOrWhiteSpace($premiumAction)) {
             'cleanup-recommended-personal' {
                 if ($request.confirmRecommendedMaintenance -isnot [bool] -or -not $request.confirmRecommendedMaintenance) { throw 'Open Personal Settings and confirm Recommended Cleanup before removing files.' }
                 Write-TaC9PremiumChildProgress 3 'Recommended Cleanup' 'Scanning current cleanup categories.'
-                $outcome=Invoke-TaC9PersonalRecommendedCleanup -LogRoot (Join-Path $LogsDir 'Cleanup') -OnProgress {
+                $xbox=$request.PSObject.Properties['xboxCompatible']
+                if ($null -ne $xbox -and $xbox.Value -isnot [bool]) { throw 'Invalid Xbox user choice.' }
+                $outcome=Invoke-TaC9PersonalRecommendedCleanup -XboxCompatible ($null -ne $xbox -and $xbox.Value) -LogRoot (Join-Path $LogsDir 'Cleanup') -OnProgress {
                     param($percent,$detail,$state,$step,$total)
                     Write-TaC9PremiumChildProgress $percent 'Recommended Cleanup' $detail $state $step $total
                 }
@@ -15678,6 +16736,8 @@ if (-not [string]::IsNullOrWhiteSpace($premiumAction)) {
                 Write-TaC9PremiumResult $true 'Personal Settings loaded.' ([pscustomobject]@{
                     profile = 'ReviewedPersonalSettingsV2'
                     windowsSearch = [string]$preferences.windowsSearch
+                    windowsSearchState = [string]$preferences.windowsSearchState
+                    xboxCompatible = [bool]$preferences.xboxCompatible
                     valorant = $preferences.valorant
                     securityEdition = [bool]$preferences.securityEdition
                     backupAvailable = ($null -ne $latest)
@@ -15756,18 +16816,34 @@ if (-not [string]::IsNullOrWhiteSpace($premiumAction)) {
             'apply-personal' {
                 if ($request.confirmRecommendedMaintenance -isnot [bool] -or -not $request.confirmRecommendedMaintenance) { throw 'Reopen Personal Settings and review the updated preset before applying it.' }
                 $valorant = Resolve-TaC9ValorantChoice -Request $request -SecurityEdition (Test-TaC9SecurityEdition) -AllowProfileSelection
+                $xbox=Get-TaC9RpsXboxChoice $request
                 $search=[string]$request.windowsSearch
                 if ($search -notin @('Enable','Disable')) { throw 'Choose Enable or Disable for Windows Search before applying Personal Settings.' }
-                $retained = Join-Path $LogsDir ('TaC9_PREMIUM_REVIEWED_PERSONAL_' + (Get-Date -Format 'yyyyMMdd_HHmmss') + '.progress')
-                $runner = New-TaC9ReviewedPersonalSettingsRunner -ProgressPath $retained -ValorantCompatible $valorant -WindowsSearchChoice $search
+                $retained = Join-Path $LogsDir ('TaC9_PREMIUM_REVIEWED_PERSONAL_' + (Get-Date -Format 'yyyyMMdd_HHmmss') + '_' + [guid]::NewGuid().ToString('N') + '.progress')
+                $runner = New-TaC9ReviewedPersonalSettingsRunner -ProgressPath $retained -ValorantCompatible $valorant -WindowsSearchChoice $search -XboxCompatible $xbox
                 if (-not $runner) { throw 'The Personal Settings runner could not be created.' }
                 $process = Start-TaC9ApplyProcessHidden -RunnerPath $runner
                 $exitCode = Wait-TaC9PremiumProcess -Process $process -RetainedProgressPath $retained -StartStage 'Applying Personal Settings' -StartDetail 'Saving a separate backup before applying the reviewed settings.'
-                if ($exitCode -ne 0) { throw "Personal Settings exited with code $exitCode. Check the activity log before retrying." }
-                Save-TaC9PremiumReviewedPersonalPreferences -Valorant $valorant -WindowsSearch $search
+                if ($exitCode -ne 0) {
+                    $searchFailure=Get-Content -LiteralPath $retained -Encoding UTF8 -ErrorAction SilentlyContinue | Where-Object { $_ -match '^FAIL\|\d+\|\d+\|Windows Search' } | Select-Object -First 1
+                    if ($searchFailure) { throw (($searchFailure -split '\|',4)[3]) }
+                    throw "Personal Settings exited with code $exitCode. Check the activity log before retrying."
+                }
+                Save-TaC9PremiumReviewedPersonalPreferences -Valorant $valorant -WindowsSearch $search -XboxCompatible $xbox
                 $message = 'Personal Settings run finished. Review the activity log for skipped settings and pending changes, then restart Windows to finish applying the profile.'
-                if ($valorant) { $message += ' VALORANT compatibility mode was selected; game launch has not been tested.' }
-                Write-TaC9PremiumResult $true $message ([pscustomobject]@{ profile='ReviewedPersonalSettingsV2'; valorant=$valorant; windowsSearch=$search }) 0
+                $windowsNotes = (Test-Path -LiteralPath $retained -PathType Leaf) -and ((Get-Content -LiteralPath $retained -Tail 1) -match '^DONE_WARN\|')
+                if ($valorant) {
+                    if ($windowsNotes) {
+                        foreach ($line in Get-Content -Encoding UTF8 -LiteralPath $retained) {
+                            if ($line -match '^(?:WARN|SKIP)\|\d+\|\d+\|(VALORANT: .+)$') {
+                                $message += ' ' + $Matches[1]
+                                break
+                            }
+                        }
+                    }
+                    $message += ' After restarting, open VALORANT Checker and run a fresh check to verify the active protections and see any remaining firmware or Vanguard requirements.'
+                }
+                Write-TaC9PremiumResult $true $message ([pscustomobject]@{ profile='ReviewedPersonalSettingsV2'; valorant=$valorant; xboxCompatible=$xbox; windowsSearch=$search; windowsNotes=[bool]$windowsNotes }) 0
             }
             'restore-personal' {
                 $latest = Get-TaC9ReviewedPersonalBackup

@@ -1,0 +1,154 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const {chromium} = require('playwright');
+const assets = path.join(path.resolve(process.argv[2]), 'assets');
+const html = fs.readFileSync(path.join(assets, '..', 'index.html'), 'utf8');
+const ticket = html.match(/<aside id="christmasGift"[\s\S]*?<\/aside>/)[0];
+const homeButton=html.match(/<button type="button" id="homeChristmasTicket"[\s\S]*?<\/button>/)[0];
+const campaign = 'christmas-2026-round-2';
+const offer = (winner=false, redeemed=false)=>({campaign,type:'christmasGiftDraw',status:'ok',gift:'evergreen',
+  prize:winner?'free-opti':'discount',redeemed,claimCode:(winner?'TAC9-R2-WIN-':'TAC9-R2-50-')+'1'.repeat(32)});
+(async()=>{
+  const browser=await chromium.launch({headless:true,executablePath:process.env.TAC9_QA_BROWSER_PATH||undefined});
+  try {
+    const context=await browser.newContext({viewport:{width:1280,height:720}});
+    const page=await context.newPage();
+    await page.context().route('http://suite.test/**',route=>{
+      const u=new URL(route.request().url());
+      if (u.pathname==='/') return route.fulfill({contentType:'text/html',body:'<html data-tac9-theme="christmas"><link rel="stylesheet" href="assets/christmas-gift.css"><body><button id="notificationsButton"></button>'+homeButton+ticket+'</body></html>'});
+      const name=path.basename(u.pathname);
+      return route.fulfill({path:path.join(assets,name)});
+    });
+    await page.goto('http://suite.test/');
+    await page.evaluate(()=>{
+      window.chrome=window.chrome||{};
+      window.chrome.webview={addEventListener:(_,fn)=>window.receiveGift=payload=>fn({data:payload}),postMessage:s=>{window.lastAction=JSON.parse(s).action;}};
+      localStorage.setItem('tac9.christmasGift.2026.result', JSON.stringify({claimCode:'TaC-_-9 Christmas23'}));
+    });
+    await page.addScriptTag({url:'http://suite.test/assets/christmas-gift-state.js'});
+    await page.evaluate(()=>{window.TaC9GiftState.begin();window.TaC9GiftState.select('evergreen');});
+    await page.addScriptTag({url:'http://suite.test/assets/christmas-gift.js'});
+    const home=page.getByRole('button',{name:'View my Christmas ticket',includeHidden:true});
+    const code=page.locator('.gift-code code'), stamp=page.locator('[data-gift-code-overlay]'), claim=page.locator('[data-gift-claim]');
+    assert.equal(await code.textContent(),'');assert.equal(await claim.isVisible(),false);assert.equal(await page.locator('#homeChristmasTicket').isVisible(),false);
+    for(const status of ['unavailable','preview']){
+      await page.evaluate(s=>window.receiveGift({type:'christmasGiftDraw',status:s}),status);
+      assert.equal(await code.textContent(),'');assert.equal(await stamp.isVisible(),false);
+      assert.equal(await page.locator('.gift-ticket').getAttribute('src'),'./assets/christmas-coupon.webp');
+    }
+    for(const winner of [false,true]){
+      const receipt=offer(winner);await page.evaluate(v=>window.receiveGift(v),receipt);
+      assert.equal(await home.isVisible(),true);
+      assert.equal(await stamp.textContent(),receipt.claimCode);assert.equal(await stamp.isVisible(),true);
+      assert.equal(await page.locator('.gift-ticket').getAttribute('src'),winner?'./assets/christmas-free-opti.webp':'./assets/christmas-discount.webp');
+      if(!winner)await claim.click();
+      await page.locator('[data-gift-dismiss]').click();
+      await home.focus(); await home.press('Enter');
+      assert.equal(await page.locator('#christmasGift').isVisible(),true);assert.equal(await stamp.textContent(),receipt.claimCode);
+      assert.equal(await home.getAttribute('aria-expanded'),'true');
+      await page.keyboard.press('Escape');
+      assert.equal(await page.locator('#christmasGift').isVisible(),false);
+      assert.equal(await home.evaluate(el=>el===document.activeElement),true);
+      await home.press('Space');
+      assert.equal(await code.textContent(),receipt.claimCode);assert.equal(await page.locator('[data-gift-copy]').isEnabled(),true);
+      for(const size of [{width:1280,height:720},{width:1920,height:1080},{width:2560,height:1440}]){
+        await page.setViewportSize(size);
+        const fits=await stamp.evaluate(el=>{const box=el.parentElement.getBoundingClientRect();const r=new Range();r.selectNodeContents(el);const text=r.getBoundingClientRect();
+          return text.left>box.left+box.width*.181 && text.right<box.left+box.width*.819 && text.top>box.top+box.height*.74 && text.bottom<box.top+box.height*.89;
+        });assert.equal(fits,true);
+      }
+    }
+    await page.evaluate(v=>window.receiveGift(v),offer(true,true));
+    assert.match(await page.locator('#christmasGiftInstructions').textContent(),/already been redeemed/);
+    await page.evaluate(v=>window.receiveGift({...v,prize:'discount'}),offer(true));
+    assert.equal(await stamp.isVisible(),false);assert.equal(await code.textContent(),'');
+    for (const scenario of ['fast-draw','late-draw','arrive-before-ready','other-view','offline','returning','skip']) {
+      const tab=await page.context().newPage();
+      await tab.goto('http://suite.test/');
+      await tab.evaluate(() => {
+        localStorage.clear();
+        const splash=document.createElement('div');splash.id='bootSplash';document.body.append(splash);
+        const nav=document.createElement('nav');nav.className='nav';
+        nav.innerHTML='<button class="nav-button active" data-view="home">Home</button><button class="nav-button" data-view="suite">Suite</button>';
+        nav.onclick=event=>{nav.querySelector('.active')?.classList.remove('active');event.target.classList.add('active');};document.body.append(nav);
+        window.TaC9ChristmasHomeArrival=new Promise(resolve=>window.landEnvelope=resolve);
+        window.chrome=window.chrome||{};
+        window.chrome.webview={addEventListener:(_,fn)=>window.receiveGift=payload=>fn({data:payload}),postMessage:s=>{window.giftRequests=(window.giftRequests||0)+1;}};
+      });
+      if(scenario==='returning')await tab.evaluate(()=>localStorage.setItem('tac9.christmasGift.2026.round2.pick',JSON.stringify({phase:'claimed',gift:'evergreen'})));
+      await tab.addScriptTag({url:'http://suite.test/assets/christmas-gift-state.js'});
+      await tab.evaluate(kind=>{
+        if(kind!=='returning'){window.TaC9GiftState.begin(); if(kind==='skip')window.TaC9GiftState.skip();else window.TaC9GiftState.select('evergreen');}
+      },scenario);
+      await tab.addScriptTag({url:'http://suite.test/assets/christmas-gift.js'});
+      const giftOpen=()=>tab.locator('#christmasGift').isVisible();
+      const reveal=()=>tab.evaluate(()=>{window.dispatchEvent(new CustomEvent('tac9:workspace-reveal'));document.getElementById('bootSplash').remove();window.dispatchEvent(new Event('tac9-startup-complete'));});
+      if(scenario==='arrive-before-ready')await tab.evaluate(()=>window.landEnvelope());
+      await tab.evaluate(()=>window.dispatchEvent(new Event('tac9:christmas-present-opened')));
+      if(['fast-draw','arrive-before-ready'].includes(scenario))await tab.evaluate(v=>window.receiveGift(v),offer());
+      assert.equal(await giftOpen(),false,scenario+' before Home');
+      assert.equal(await tab.locator('#homeChristmasTicket').isVisible(),false,scenario+' before Home button');
+      await reveal();
+      if(scenario!=='arrive-before-ready')assert.equal(await giftOpen(),false,scenario+' before envelope arrival');
+      await tab.evaluate(()=>window.landEnvelope());
+      if(scenario==='other-view') {
+        await tab.locator('[data-view="suite"]').click();
+        await tab.evaluate(v=>window.receiveGift(v),offer());
+        assert.equal(await giftOpen(),false,'delayed result respects the active workspace');
+        await tab.locator('[data-view="home"]').click();
+        await tab.locator('#christmasGift').waitFor({state:'visible'});
+      }
+      if(scenario==='late-draw'||scenario==='offline') {
+        assert.equal(await giftOpen(),false,scenario+' before confirmed receipt');
+        await tab.evaluate(v=>window.receiveGift(v),scenario==='late-draw'?offer():{type:'christmasGiftDraw',status:'unavailable'});
+      }
+      assert.equal(await giftOpen(),['fast-draw','late-draw','arrive-before-ready','other-view'].includes(scenario),scenario+' after landing and receipt');
+      if(scenario==='returning') {
+        assert.equal(await tab.evaluate(()=>window.TaC9GiftState.claimed),true);
+        assert.equal(await tab.locator('#homeChristmasTicket').isVisible(),false);
+        await tab.evaluate(v=>window.receiveGift(v),offer());
+        assert.equal(await giftOpen(),false,'receipt recovery never auto-opens returning ticket');
+        await tab.getByRole('button',{name:'View my Christmas ticket'}).click();
+        assert.equal(await tab.locator('.gift-code code').isVisible(),true);
+        assert.equal(await tab.locator('[data-gift-claim]').isVisible(),false);
+      } else if(scenario==='skip') assert.equal(await tab.evaluate(()=>window.TaC9ChristmasGift.open()),false);
+      if(scenario==='offline') {
+        await tab.evaluate(()=>window.TaC9ChristmasGift.open());
+        assert.equal(await tab.locator('[data-gift-draw-retry]').isVisible(),true);
+        assert.equal(await tab.locator('code').textContent(),'');
+      }
+      if(['offline','skip'].includes(scenario))assert.equal(await tab.locator('#homeChristmasTicket').isVisible(),false);
+      await tab.close();
+    }
+    // Each returned server ticket survives a page restart. Opening or reopening does not post another draw.
+    for(const winner of [false,true]){
+      const receipt=offer(winner);
+      const tab=await context.newPage();
+      await tab.goto('http://suite.test/');await tab.evaluate(()=>localStorage.clear());
+      for(let launch=0; launch<2; launch++){
+        if(launch)await tab.reload();
+        await tab.evaluate(()=>{window.chrome=window.chrome||{};window.draws=[];window.chrome.webview={
+          addEventListener:(_,fn)=>window.receiveGift=payload=>fn({data:payload}),
+          postMessage:text=>{const msg=JSON.parse(text);if(msg.action==='christmasGiftDraw')window.draws.push(msg.gift);}
+        };});
+        await tab.addScriptTag({url:'http://suite.test/assets/christmas-gift-state.js'});
+        if(!launch)await tab.evaluate(()=>{window.TaC9GiftState.begin();window.TaC9GiftState.select('evergreen');});
+        await tab.addScriptTag({url:'http://suite.test/assets/christmas-gift.js'});
+        assert.deepEqual(await tab.evaluate(()=>window.draws),['evergreen']);
+        assert.equal(await tab.locator('#homeChristmasTicket').isVisible(),false);
+        await tab.evaluate(v=>window.receiveGift(v),receipt);
+        const button=tab.getByRole('button',{name:'View my Christmas ticket'});
+        assert.equal(await button.isVisible(),true);
+        if(!launch){await tab.locator('[data-gift-claim]').click();await tab.locator('[data-gift-dismiss]').click();}
+        assert.equal(await tab.locator('#christmasGift').isVisible(),false);
+        await button.click();
+        assert.equal(await tab.locator('.gift-code code').textContent(),receipt.claimCode);
+        assert.equal(await tab.locator('#christmasGiftTitle').textContent(),winner?'You won a free TaC9 OS Level 3 Opti!':'You won $50 off TaC9 OS Level 3 Opti!');
+        assert.deepEqual(await tab.evaluate(()=>window.draws),['evergreen']);
+      }
+      await tab.close();
+    }
+    console.log('PASS verified Home button across discount/winner reload, keyboard focus and no reroll; seven Home handoff / arrival paths, returning bell, authoritative ticket art, overlay fits three display sizes, personal code/copy, used status, wrong prefix, offline, prior cache and preview');
+  } finally {await browser.close();}
+})().catch(err=>{console.error(err);process.exitCode=1;});

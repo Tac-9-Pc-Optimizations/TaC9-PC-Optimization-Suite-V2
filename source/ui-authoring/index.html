@@ -1945,6 +1945,7 @@
           <div class="brand-emblem-stage">
             <img class="sphere-fallback" src="./assets/TaC9_Emblem.png" alt="TaC9 emblem" loading="eager" decoding="sync" fetchpriority="high">
             <canvas id="titleEmblem3d" aria-hidden="true"></canvas>
+            <video id="christmasTitleOrnament" muted playsinline loop preload="none" aria-hidden="true" data-src="./assets/christmas-title-turntable.webm"></video>
           </div>
           <div class="title-brand-copy">
             <img class="title-wordmark" id="topBrandName" src="./assets/wordmarks/TaC9_Optimization_Suite_Wordmark.png" alt="TaC-_-9s Optimization Suite">
@@ -2034,11 +2035,14 @@
 
             <div class="content home-content">
               <div class="dashboard-overview" id="dashboardOverview">
+                <div class="dashboard-home-actions">
                 <nav class="dashboard-links" aria-label="TaC9 community">
                   <a href="https://discord.gg/3nrUffpVzt" target="_blank" rel="noopener noreferrer" aria-label="Community Discord"><i data-lucide="messages-square" aria-hidden="true"></i><span class="dashboard-link-label" aria-hidden="true">Community Discord</span></a>
                   <a href="https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2" target="_blank" rel="noopener noreferrer" aria-label="Suite repository"><i data-lucide="github" aria-hidden="true"></i><span class="dashboard-link-label" aria-hidden="true">Suite repository</span></a>
                   <a href="https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/pulls" target="_blank" rel="noopener noreferrer" aria-label="Contribute on GitHub"><i data-lucide="git-pull-request" aria-hidden="true"></i><span class="dashboard-link-label" aria-hidden="true">Contribute on GitHub</span></a>
                 </nav>
+                <button type="button" id="homeChristmasTicket" class="secondary-button" aria-controls="christmasGift" aria-expanded="false" hidden><i data-lucide="ticket" aria-hidden="true"></i> View my Christmas ticket</button>
+                </div>
                 <p id="dashboardStatus" role="status" class="dashboard-status"></p>
                 <div id="dashboardFacts" class="dashboard-facts" hidden></div>
               </div>
@@ -4377,14 +4381,15 @@
   <link rel="stylesheet" href="./assets/christmas-gift.css">
   <aside id="christmasGift" hidden aria-labelledby="christmasGiftTitle" aria-describedby="christmasGiftInstructions">
     <img class="gift-ticket" data-src="./assets/christmas-coupon.webp" width="1536" height="768" alt="">
+    <span class="gift-code-overlay" data-gift-code-overlay dir="ltr" aria-hidden="true" hidden></span>
     <div class="gift-claim" aria-live="polite">
-      <h2 id="christmasGiftTitle">You won $50 off TaC9 OS Level 3 Opti!</h2>
+      <h2 id="christmasGiftTitle">Your Christmas present</h2>
       <p data-gift-draw-status hidden></p>
       <button type="button" data-gift-draw-retry hidden>Retry prize check</button>
       <button class="gift-claim-button" type="button" data-gift-claim>Claim coupon</button>
       <div class="gift-redemption" hidden>
       <p id="christmasGiftInstructions">Open a support ticket in the TaC9 Discord and include this code.</p>
-      <div class="gift-code"><code dir="ltr" data-i18n-skip>TaC-_-9 Christmas23</code><button type="button" data-gift-copy>Copy code</button></div>
+      <div class="gift-code"><code dir="ltr" data-i18n-skip></code><button type="button" data-gift-copy>Copy code</button></div>
       <p data-gift-file hidden></p>
       <div class="gift-actions">
         <a href="https://discord.gg/3nrUffpVzt" target="_blank" rel="noopener noreferrer">Open TaC9 Discord</a>

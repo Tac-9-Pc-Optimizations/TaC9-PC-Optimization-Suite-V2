@@ -12,8 +12,8 @@ param(
 $ErrorActionPreference = 'Stop'
 if ($LocalTest -and $EnableChristmasPrizeDraw) { throw 'Local test builds cannot enter the live Christmas prize draw.' }
 Set-StrictMode -Version 2.0
-$Version = '13.0.31.0'
-$ReleaseVersion = '13.0.31.0'
+$Version = '13.0.31.2'
+$ReleaseVersion = '13.0.31.2'
 $ProjectRoot = $PSScriptRoot
 $WorkspaceRoot = [IO.Path]::GetFullPath((Join-Path $ProjectRoot '..\..'))
 $WorkRoot = Join-Path $ProjectRoot 'build\v3'
@@ -260,6 +260,8 @@ if ($LASTEXITCODE -ne 0) { throw 'Honey splash and branding staging failed' }
 & node (Join-Path $ProjectRoot 'tools\Stage-V3-Honey-Video.cjs')
 if ($LASTEXITCODE -ne 0) { throw 'Compatible honey playback staging failed' }
 $Icon = Join-Path $PackageRoot 'Assets\TaC9_Launcher_Icon.ico'
+$launcherIcon = if ($ChristmasLauncherIcon) { Join-Path $PackageRoot 'PremiumUI\assets\christmas-emblem.ico' } else { $Icon }
+Require-File $launcherIcon
 Write-Host '[2/5] Compiling the production V3 shell, license/update gateway, and update helper...'
 $integritySource = Join-Path $PreparedRoot 'PremiumPackageIntegrity.g.cs'
 # The ownership protocol identity stays compatible with the retained COD/child guards.
@@ -271,7 +273,7 @@ $references = @('System.dll','System.Core.dll','System.Drawing.dll','System.Mana
 $sources = @('PremiumShell.cs','PremiumDesktopIcons.cs','PremiumChristmasDraw.cs','PremiumAppUpdaterForeground.cs','PremiumV3Startup.cs','HealthSnapshotCollector.cs','PremiumDashboardSnapshot.cs','PremiumAssemblyInfo.cs','HardwareMonitorService.cs','HealthSensorMonitor.cs','HealthSensorSupport.cs','CpuSensorAccess.cs') | ForEach-Object { Join-Path $ProjectRoot "src\$_" }
 $sources += $integritySource
 $sources += @('SessionModels.cs','CpuSensorPolicy.cs') | ForEach-Object { Join-Path $HardwareSource $_ }
-$compilerArgs = @('/nologo','/target:winexe','/platform:x64','/optimize+','/debug-','/warn:4','/codepage:65001','/main:TaC9.PremiumSuite.PremiumProgram',"/out:$shell","/win32icon:$Icon","/win32manifest:$(Join-Path $ProjectRoot 'app.manifest')")
+$compilerArgs = @('/nologo','/target:winexe','/platform:x64','/optimize+','/debug-','/warn:4','/codepage:65001','/main:TaC9.PremiumSuite.PremiumProgram',"/out:$shell","/win32icon:$launcherIcon","/win32manifest:$(Join-Path $ProjectRoot 'app.manifest')")
 $compilerArgs += $references | ForEach-Object { "/reference:$_" }
 $compilerArgs += '/resource:{0},TaC9.Mw4Screenshot.ps1' -f (Join-Path $ProjectRoot 'src\PremiumMw4Screenshot.ps1')
 if ($LocalTest) { $compilerArgs += '/define:TAC9_LOCAL_TEST' }
@@ -334,8 +336,6 @@ $outer = Replace-Required $outer '__TAC9_GET_AUTHENTICATION_KEY__' $secrets.Auth
 $outerSource = Join-Path $PreparedRoot 'ProtectedLauncher-V3.cs'
 Write-Text $outerSource $outer
 $stub = Join-Path $Bin 'TaC9-V3-Stub.exe'
-$launcherIcon = if ($ChristmasLauncherIcon) { Join-Path $PackageRoot 'PremiumUI\assets\christmas-emblem.ico' } else { $Icon }
-Require-File $launcherIcon
 & $Csc /nologo /target:winexe /platform:x64 /optimize+ "/win32icon:$launcherIcon" "/out:$stub" /reference:System.Windows.Forms.dll /reference:System.IO.Compression.dll /reference:System.IO.Compression.FileSystem.dll $outerSource $integritySource $secretSource
 if ($LASTEXITCODE -ne 0) { throw 'V3 launcher compilation failed' }
 $scan = Assert-TaC9CustomerPackageSecretFree -PackageRoot $PackageRoot -AdditionalPaths @($stub)

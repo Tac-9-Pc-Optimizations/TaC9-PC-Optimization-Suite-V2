@@ -110,7 +110,7 @@ function Get-TaC9RpsSampleConsent {
 }
 
 function Add-TaC9RpsGroupOperations {
-    param($Operations,$Warnings)
+    param($Operations,$Warnings,[bool]$XboxCompatible=$false)
     $platform=Get-TaC9RpsPlatform
     if (!$platform.KnownWindows) { $Warnings.Add('Privacy, app, Explorer and power groups require a supported Windows client.'); return }
     # Reset the view database before setting AllFolders\Shell\FolderType.
@@ -124,6 +124,7 @@ function Add-TaC9RpsGroupOperations {
         }
     } catch { $Warnings.Add('Defender sample consent unavailable: '+$_.Exception.Message) }
     foreach ($definition in @(Get-TaC9RpsGroupRegistry)) {
+        if ($XboxCompatible -and (Test-TaC9RpsXboxProtectedTarget $definition)) { continue }
         $label=$definition.Label+' / '+$definition.Name
         try {
             $before=Get-TaC9RpsRegistry $definition.Path $definition.Name

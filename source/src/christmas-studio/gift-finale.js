@@ -77,16 +77,14 @@ export async function createGiftFinale(renderer,ticket,selection){
   });
   const quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),layer);
   quad.frustumCulled=false;screen.add(quad);
-  const ticketLayer=7;ticket.layers.enable(ticketLayer);
+  const ticketLayer=7;if(ticket)ticket.layers.enable(ticketLayer);
   function draw(time,scene,camera){
     if(time<=finaleTiming.startsAt)return;
     const autoClear=renderer.autoClear,mask=camera.layers.mask;
     try{
       renderer.autoClear=false;uniform.clock.value=time;
       renderer.render(screen,orthographic);
-      // The original gift wall and ticket still occupy the actual depth buffer.
-      // Render only the same ticket again over the new photographic plate.
-      camera.layers.set(ticketLayer);renderer.render(scene,camera);
+      if(ticket){camera.layers.set(ticketLayer);renderer.render(scene,camera);}
     }finally{camera.layers.mask=mask;renderer.autoClear=autoClear;}
   }
   return {draw,artworkDigest};

@@ -59,6 +59,33 @@
   window.addEventListener('pageshow', refresh);
   document.addEventListener('DOMContentLoaded', () => {
     refresh();
+    const ornament = document.getElementById('christmasTitleOrnament');
+    if (ornament) {
+      const stage = ornament.parentElement;
+      let inView = false;
+      function syncOrbit() {
+        if (!inView || document.hidden || document.body.classList.contains('booting') || root.dataset.tac9Theme !== 'christmas') {
+          ornament.pause();
+          stage.removeAttribute('data-orbit-playing');
+          return;
+        }
+        if (!ornament.hasAttribute('src')) ornament.src = ornament.dataset.src;
+        ornament.muted = true;
+        ornament.play().catch(() => stage.removeAttribute('data-orbit-playing'));
+      }
+      const observed = new IntersectionObserver(entries => {
+        inView = entries[entries.length - 1].isIntersecting;
+        syncOrbit();
+      });
+      observed.observe(stage);
+      ornament.addEventListener('playing', () => stage.toggleAttribute('data-orbit-playing', !ornament.paused));
+      ornament.addEventListener('error', () => stage.removeAttribute('data-orbit-playing'));
+      window.addEventListener('tac9:appearancechange', syncOrbit);
+      window.addEventListener('tac9:workspace-reveal', () => requestAnimationFrame(syncOrbit));
+      window.addEventListener('pageshow', syncOrbit);
+      window.addEventListener('pagehide', () => ornament.pause());
+      document.addEventListener('visibilitychange', syncOrbit);
+    }
     const selector = document.getElementById('suiteAppearance');
     selector?.addEventListener('change', () => setMode(selector.value));
     const health = document.getElementById('healthCenterFrame');

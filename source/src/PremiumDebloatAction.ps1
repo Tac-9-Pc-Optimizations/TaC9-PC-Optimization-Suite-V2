@@ -532,6 +532,7 @@ function Get-TaC9PremiumPersonalAppInventory {
 }
 
 function Invoke-TaC9PremiumPersonalDebloat {
+    param([bool]$XboxCompatible=$false)
     $defaults=@($script:GamingAppList | Where-Object {
         $_.DefaultSelected -is [bool] -and $_.DefaultSelected -and (Get-TaC9ObjValue $_ 'Source' 'Appx') -eq 'Appx' -and
         (Get-TaC9ObjValue $_ 'Risk') -notin @('Driver','Protected','Framework','System','Xbox') -and -not (Test-TaC9PremiumXboxApp $_)
@@ -544,6 +545,12 @@ function Invoke-TaC9PremiumPersonalDebloat {
         $patterns=Get-TaC9PatternArray $app.Patterns
         foreach ($name in $installed.Keys) {
             if (-not $installed[$name] -or $name -notmatch '^[A-Za-z0-9][A-Za-z0-9.-]{2,49}$' -or $selected.ContainsKey($name)) { continue }
+            # Match the resolved package, even if a broader Recommended catalog rule picked it up.
+            if ($XboxCompatible -and ($name -match '^Microsoft\.(Xbox|GamingServices|GameInput|GameBar)' -or $name -in @(
+                'Microsoft.GamingApp','Microsoft.SmartGlass','Microsoft.MicrosoftSolitaireCollection',
+                'MicrosoftCorporationII.MicrosoftFamily','Microsoft.WindowsStore','Microsoft.StorePurchaseApp',
+                'Microsoft.AAD.BrokerPlugin','Microsoft.AccountsControl','Microsoft.Services.Store.Engagement'
+            ))) { continue }
             if (-not (Test-TaC9PackageMatch -Name $name -PackageFullName $name -Patterns $patterns) -or (Test-TaC9ProtectedAppxPackageName $name)) { continue }
             # Carry this exact installed identity into both removal and verification.
             $target=[pscustomobject]@{ Source='Appx'; DisplayName=$app.DisplayName; Risk=$app.Risk; Category=$app.Category; Patterns=@($name); VerifiedInstalledPackages=@() }
@@ -658,7 +665,9 @@ if (-not [string]::IsNullOrWhiteSpace($premiumAction)) {
             }
             'uninstall-recommended' {
                 if ($request.confirmRecommendedMaintenance -isnot [bool] -or -not $request.confirmRecommendedMaintenance) { throw 'Confirm Recommended Debloat in Personal Settings before removing apps.' }
-                $outcome=Invoke-TaC9PremiumPersonalDebloat
+                $xbox=$request.PSObject.Properties['xboxCompatible']
+                if ($null -ne $xbox -and $xbox.Value -isnot [bool]) { throw 'Invalid Xbox user choice.' }
+                $outcome=Invoke-TaC9PremiumPersonalDebloat -XboxCompatible ($null -ne $xbox -and $xbox.Value)
                 $exitCode=if ($outcome.success) { 0 } else { 13 }
                 Write-TaC9PremiumResult $outcome.success $outcome.message $outcome $exitCode
             }

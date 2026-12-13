@@ -1,9 +1,43 @@
 # Reviewed Personal Settings. Definitions only: loading this file never changes Windows.
 # Deliberately independent of the retained Old TaC Settings scripts and snapshots.
 
+function Get-TaC9RpsXboxChoice {
+    param($Record)
+    $choice=$Record.PSObject.Properties['xboxCompatible']
+    if ($null -eq $choice) { return $false }
+    if ($choice.Value -isnot [bool]) { throw 'Xbox user must be true or false.' }
+    return $choice.Value
+}
+
+function Test-TaC9RpsXboxProtectedTarget {
+    param($Target)
+    $path=[string]$Target.Path
+    $name=[string]$Target.Name
+    if ($path -match '\\(?:GameBar|GameDVR|GameConfigStore|GamingServices|XboxLive|XboxGip)(?:\\|$)') { return $true }
+    if ($path -like '*\DNSClient' -and $name -eq 'DisableSmartNameResolution') { return $true }
+    if ($path -like '*\Tcpip6\Parameters' -and $name -eq 'DisabledComponents') { return $true }
+    if ($name -match '^Teredo(?:_|[A-Z])' -and $path -match '\\(?:TCPIP|TCPIP6|IPv6Transition)(?:\\|$)') { return $true }
+    # Shared Windows switches affect Xbox invites, background sessions, game downloads and voice input.
+    return ($path -like '*\BackgroundAccessApplications' -and $name -eq 'GlobalUserDisabled') -or
+           ($path -like '*\PushNotifications' -and $name -in 'ToastEnabled','LockScreenToastEnabled') -or
+           ($path -like '*\OnlineSpeechPrivacy' -and $name -eq 'HasAccepted') -or
+           ($path -like '*\DeliveryOptimization' -and $name -eq 'DODownloadMode')
+}
+
+function Test-TaC9RpsXboxProtectedOperation {
+    param($Operation)
+    if ($Operation.Type -in 'Ipv6Binding','Ipv6Policy','Rss','Nagle','FullscreenLayers') { return $true }
+    if ($Operation.Type -in 'Registry','GroupRegistry','AdvancedRegistry') { return (Test-TaC9RpsXboxProtectedTarget $Operation) }
+    if ($Operation.Type -in 'Service','ServiceStartup') { return (Test-TaC9RpsXboxServiceProtected -Name $Operation.Name) }
+    if ($Operation.Type -eq 'ReferencePreference') {
+        foreach ($target in @($Operation.Targets)) { if (Test-TaC9RpsXboxProtectedTarget $target) { return $true } }
+    }
+    return $false
+}
+
 function Get-TaC9ReviewedPersonalSettingsPlan {
     [CmdletBinding()]
-    param([bool]$ValorantCompatible = $false, [string]$EditionID = '')
+    param([bool]$ValorantCompatible = $false, [string]$EditionID = '', [bool]$XboxCompatible=$false)
     $minimumDiagnostics = 1
     if ($EditionID -match '^(Enterprise|EnterpriseS|EnterpriseG|EnterpriseGN|EnterpriseSN|EnterpriseN|Education|EducationN|IoTEnterprise|IoTEnterpriseS|Server.*)$') { $minimumDiagnostics = 0 }
     $registry = @(
@@ -24,8 +58,8 @@ function Get-TaC9ReviewedPersonalSettingsPlan {
     $common = @('DiagTrack','lfsvc','WerSvc','wermgr','WSAIFabricSvc','GraphicsPerfSvc','SysMain','PrintDeviceConfigurationService','Spooler','PrintNotify','PrintScanBrokerService','PrintWorkflowUserSvc')
     $hyperV = @('HvHost','vmickvpexchange','vmicguestinterface','vmicshutdown','vmicheartbeat','vmicvmsession','vmicrdv','vmictimesync','vmicvss')
     [pscustomobject]@{
-        Profile='ReviewedPersonalSettingsV2'; ValorantCompatible=$ValorantCompatible
-        Registry=@($registry | ForEach-Object { [pscustomobject]$_ })
+        Profile='ReviewedPersonalSettingsV2'; ValorantCompatible=$ValorantCompatible; XboxCompatible=$XboxCompatible
+        Registry=@($registry | ForEach-Object { [pscustomobject]$_ } | Where-Object { !$XboxCompatible -or !(Test-TaC9RpsXboxProtectedTarget $_) })
         DisabledServices=$common; HyperVServices=$hyperV
         HyperVPolicy=$(if ($ValorantCompatible) { 'RecoverDisabledToManual' } else { 'Disable' })
         PowerGuid='ff7a1d3e-da0a-4d65-8c24-e3cd43a9ab68'
@@ -404,6 +438,7 @@ function Get-TaC9RpsServices {
     $live=@(Get-Service -ErrorAction Stop)
     $names=@($Plan.DisabledServices) + @($Plan.HyperVServices) + @($live | Where-Object { $_.Name -match '^PrintWorkflowUserSvc_[a-zA-Z0-9]+$' } | ForEach-Object { $_.Name })
     foreach ($name in @($names | Select-Object -Unique)) {
+        if (-not (Test-TaC9RpsExplicitServiceIdentity $name)) { continue }
         $path='HKLM:\SYSTEM\CurrentControlSet\Services\' + $name
         $start=Get-TaC9RpsRegistry $path 'Start'
         if (-not $start.Exists) { continue }
@@ -553,6 +588,7 @@ function Set-TaC9RpsSearchDelayedStart {
 }
 
 function Get-TaC9RpsSearchService {
+    if (-not (Test-TaC9RpsExplicitServiceIdentity 'WSearch')) { return $null }
     $services=@(Get-Service -ErrorAction Stop | Where-Object { $_.Name -eq 'WSearch' })
     if ($services.Count -eq 0) { return $null }
     if ($services.Count -ne 1) { throw 'Windows Search could not be identified uniquely.' }
@@ -561,7 +597,15 @@ function Get-TaC9RpsSearchService {
     $path='HKLM:\SYSTEM\CurrentControlSet\Services\WSearch'
     $start=Get-TaC9RpsRegistry $path 'Start'
     if (-not $start.Exists -or $start.Kind -ne 'DWord' -or @(2,3,4) -notcontains [int]$start.Value -or [int]$service.StartType -ne [int]$start.Value) { throw 'Windows Search startup configuration could not be verified.' }
-    [pscustomobject]@{ Name='WSearch'; Start=$start; DelayedAutoStart=(Get-TaC9RpsRegistry $path 'DelayedAutoStart'); DelayedEnabled=[bool](Get-TaC9RpsSearchDelayedStart); Running=([string]$service.Status -eq 'Running') }
+    $delayedSupported=$true
+    try { $delayedEnabled=[bool](Get-TaC9RpsSearchDelayedStart) }
+    catch {
+        $errorCause=$_.Exception.GetBaseException()
+        if ($errorCause -isnot [ComponentModel.Win32Exception] -or $errorCause.NativeErrorCode -notin @(50,124)) { throw }
+        $delayedSupported=$false
+        $delayedEnabled=$false
+    }
+    [pscustomobject]@{ Name='WSearch'; Start=$start; DelayedAutoStart=(Get-TaC9RpsRegistry $path 'DelayedAutoStart'); DelayedSupported=$delayedSupported; DelayedEnabled=$delayedEnabled; Running=([string]$service.Status -eq 'Running') }
 }
 
 function Set-TaC9RpsSearchService {
@@ -570,16 +614,28 @@ function Set-TaC9RpsSearchService {
     $path='HKLM:\SYSTEM\CurrentControlSet\Services\WSearch'
     $enable=($Operation.Choice -eq 'Enable')
     $start=if ($Restore) { $Operation.Before.Start } else { [pscustomobject]@{ Exists=$true; Kind='DWord'; Value=$(if ($enable) {2} else {4}) } }
-    $delayed=if ($Restore -or -not $enable) { $Operation.Before.DelayedAutoStart } else { [pscustomobject]@{ Exists=$true; Kind='DWord'; Value=1 } }
-    $delayedEnabled=if ($Restore -or -not $enable) { [bool]$Operation.Before.DelayedEnabled } else { $true }
+    $delaySupported=(!$Operation.Before.PSObject.Properties['DelayedSupported'] -or $Operation.Before.DelayedSupported)
+    $requestDelay=(!$Restore -and $enable -and $delaySupported)
+    $delayed=if ($requestDelay) { [pscustomobject]@{ Exists=$true; Kind='DWord'; Value=1 } } else { $Operation.Before.DelayedAutoStart }
+    $delayedEnabled=if ($requestDelay) { $true } else { [bool]$Operation.Before.DelayedEnabled }
     $shouldRun=if ($Restore) { [bool]$Operation.Before.Running } else { $enable }
     $deferDisabled=($shouldRun -and [int]$start.Value -eq 4)
     $initial=if ($deferDisabled) { 3 } else { [int]$start.Value }
     $mode=switch ($initial) { 2 {'Automatic'} 3 {'Manual'} 4 {'Disabled'} default { throw 'Invalid Windows Search startup setting.' } }
     Set-Service -Name 'WSearch' -StartupType $mode -ErrorAction Stop
     try {
-        Set-TaC9RpsSearchDelayedStart $delayedEnabled
-        Set-TaC9RpsRegistry $path 'DelayedAutoStart' $delayed
+        if ($delaySupported -and ($Restore -or $enable) -and ([bool](Get-TaC9RpsSearchDelayedStart) -ne $delayedEnabled)) {
+            try { Set-TaC9RpsSearchDelayedStart $delayedEnabled }
+            catch {
+                $errorCause=$_.Exception.GetBaseException()
+                if (!$requestDelay -or $errorCause -isnot [ComponentModel.Win32Exception] -or $errorCause.NativeErrorCode -notin @(50,87,124)) { throw }
+                # A service in a load-order group can accept Automatic and refuse delayed startup.
+                $delaySupported=$false
+                $delayed=$Operation.Before.DelayedAutoStart
+                $delayedEnabled=[bool]$Operation.Before.DelayedEnabled
+            }
+        }
+        if ($Restore -or $enable) { Set-TaC9RpsRegistry $path 'DelayedAutoStart' $delayed }
         $service=Get-Service -Name 'WSearch' -ErrorAction Stop
         if ($shouldRun -and [string]$service.Status -ne 'Running') {
             $service.Start()
@@ -592,7 +648,9 @@ function Set-TaC9RpsSearchService {
         if ($deferDisabled) { Set-Service -Name 'WSearch' -StartupType Disabled -ErrorAction Stop }
     }
     $current=Get-TaC9RpsSearchService
-    if ($null -eq $current -or [int]$current.Start.Value -ne [int]$start.Value -or $current.Running -ne $shouldRun -or $current.DelayedEnabled -ne $delayedEnabled -or ($current.DelayedAutoStart | ConvertTo-Json -Compress) -ne ($delayed | ConvertTo-Json -Compress)) { throw 'Windows Search settings or running state did not verify.' }
+    if ($null -eq $current -or [int]$current.Start.Value -ne [int]$start.Value -or $current.Running -ne $shouldRun) { throw 'Windows Search settings or running state did not verify.' }
+    if (($Restore -or $enable) -and ($current.DelayedEnabled -ne $delayedEnabled -or ($current.DelayedAutoStart | ConvertTo-Json -Compress) -ne ($delayed | ConvertTo-Json -Compress))) { throw 'Windows Search delayed startup did not verify.' }
+    if (!$Restore -and $enable -and !$delaySupported) { return [pscustomobject]@{State='WARN';Verified=$true;Detail='Windows Search is running with Automatic startup. Windows did not support delayed startup for this service.'} }
 }
 
 function Initialize-TaC9RpsMapsStartup {
@@ -626,6 +684,7 @@ function Get-TaC9RpsMapsDelayedStart { Initialize-TaC9RpsMapsStartup; return [Ta
 function Set-TaC9RpsMapsDelayedStart { param([bool]$Enabled) Initialize-TaC9RpsMapsStartup; [TaC9.ReviewedMapsStartup]::SetDelayed($Enabled) }
 
 function Get-TaC9RpsMapsService {
+    if (-not (Test-TaC9RpsExplicitServiceIdentity 'MapsBroker')) { return $null }
     $services=@(Get-Service -ErrorAction Stop | Where-Object { $_.Name -eq 'MapsBroker' })
     if ($services.Count -eq 0) { return $null }
     if ($services.Count -ne 1 -or @('Running','Stopped') -notcontains [string]$services[0].Status) { throw 'Downloaded Maps service state could not be captured.' }
@@ -747,13 +806,14 @@ function Add-TaC9RpsAdvancedSettings {
 }
 
 function Add-TaC9RpsReviewedAdditions {
-    param($Operations,$Warnings)
+    param($Operations,$Warnings,[bool]$XboxCompatible=$false)
     $platform=Get-TaC9RpsPlatform
     $supported=Get-TaC9RpsRegistrySupport $platform $Warnings
     if ($supported.Windows10) { Add-TaC9RpsAdvancedSettings $Operations $Warnings }
     else { $Warnings.Add('Advanced CPU, kernel and boot settings skipped because a supported Windows version could not be confirmed.') }
     $recallPolicy=$supported.RecallPolicy
     foreach ($entry in @(Get-TaC9RpsReviewedRegistryDefinitions)) {
+        if ($XboxCompatible -and (Test-TaC9RpsXboxProtectedTarget $entry)) { continue }
         if (-not $supported[$entry.Requirement]) {
             # Home's hide-button fallback and policy are alternatives, not failures.
             if (($entry.Requirement -eq 'WidgetsHome' -and $supported.WidgetsPolicy) -or ($entry.Requirement -eq 'WidgetsPolicy' -and $supported.WidgetsHome)) { continue }
@@ -776,7 +836,7 @@ function Add-TaC9RpsReviewedAdditions {
     } catch { $Warnings.Add('Window animation preference skipped: ' + $_.Exception.Message) }
     try {
         $maps=Get-TaC9RpsMapsService
-        if ($null -eq $maps) { $Warnings.Add('Downloaded Maps service is not installed; its startup preference was skipped.') }
+        if ($null -eq $maps) { $Warnings.Add('Downloaded Maps service is missing or its Windows identity could not be verified; its startup preference was skipped.') }
         else { $Operations.Add([pscustomobject]@{ Id='maps-service'; Type='MapsService'; Label='Downloaded Maps service: Manual, on demand'; Name='MapsBroker'; Target=3; Before=$maps }) }
     } catch { $Warnings.Add('Downloaded Maps startup preference skipped: ' + $_.Exception.Message) }
     if ($recallPolicy) {
@@ -990,15 +1050,17 @@ function Get-TaC9RpsFullscreenLayerEntries {
 }
 
 function Add-TaC9RpsDisplayDefaults {
-    param($Operations)
+    param($Operations,[bool]$XboxCompatible=$false)
     $restartRequired=$false
     # Capture these on EVERY Apply, including when an older tool has reintroduced
     # overrides since the last run. Absent values remain successful no-ops.
     foreach ($entry in @(Get-TaC9RpsDisplayDefaultDefinitions)) {
+        if ($XboxCompatible -and (Test-TaC9RpsXboxProtectedTarget $entry)) { continue }
         $before=Get-TaC9RpsRegistry $entry.Path $entry.Name
         $Operations.Add([pscustomobject]@{ Id=('display-default-' + $entry.Name); Type='Registry'; Label=$entry.Label; Path=$entry.Path; Name=$entry.Name; Before=$before; After=[pscustomobject]@{ Exists=$false; Kind=''; Value=$null } })
         $restartRequired=$restartRequired -or $before.Exists
     }
+    if ($XboxCompatible) { return $restartRequired }
     $entries=@(Get-TaC9RpsFullscreenLayerEntries)
     # A group keeps large game libraries within the existing operation limit.
     # Exact previous strings/types are sealed in the same backup as other tweaks.
@@ -1319,7 +1381,7 @@ function New-TaC9RpsSnapshot {
     $searchChoice=if ($null -eq $Configuration.PSObject.Properties['WindowsSearchChoice']) { 'Keep' } else { [string]$Configuration.WindowsSearchChoice }
     if (@('Enable','Disable','Keep') -notcontains $searchChoice) { throw 'Invalid Windows Search choice.' }
     $edition=(Get-TaC9RpsRegistry 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' 'EditionID').Value
-    $plan=Get-TaC9ReviewedPersonalSettingsPlan -ValorantCompatible ([bool]$Configuration.ValorantCompatible) -EditionID $edition
+    $plan=Get-TaC9ReviewedPersonalSettingsPlan -ValorantCompatible ([bool]$Configuration.ValorantCompatible) -EditionID $edition -XboxCompatible (Get-TaC9RpsXboxChoice $Configuration)
     $operations=New-Object Collections.Generic.List[object]
     $warnings=New-Object Collections.Generic.List[string]
     $power=Get-TaC9RpsPower $Directory
@@ -1328,7 +1390,9 @@ function New-TaC9RpsSnapshot {
         $operations.Add([pscustomobject]@{ Id=('registry-' + $operations.Count); Type='Registry'; Label=$entry.Label; Path=$entry.Path; Name=$entry.Name; Before=(Get-TaC9RpsRegistry $entry.Path $entry.Name); After=[pscustomobject]@{ Exists=$true; Kind=$entry.Kind; Value=$entry.Value } })
     }
     $virtualizationAllowed=$true
-    if(-not $plan.ValorantCompatible){
+    if ($plan.ValorantCompatible) {
+        Add-TaC9RpsValorantOperations $operations $warnings $Configuration.BackupRoot
+    } else {
         try{
             $virtualization=New-TaC9RpsVirtualizationOperation
             if($null -ne $virtualization){$operations.Add($virtualization)}
@@ -1350,6 +1414,8 @@ function New-TaC9RpsSnapshot {
     $operations.Add([pscustomobject]@{ Id='input'; Type='Input'; Label='Mouse, keyboard, menus and accessibility shortcuts'; Before=$input; After=$after; Registry=$inputRegistry })
     $services=@(Get-TaC9RpsServices $plan)
     foreach ($service in $services) {
+        if ($plan.XboxCompatible -and (Test-TaC9RpsXboxServiceProtected -Name $service.Name)) { continue }
+        if ($plan.ValorantCompatible -and $service.Name -eq 'HvHost') { continue }
         if(-not $virtualizationAllowed -and $plan.HyperVServices -contains $service.Name){continue}
         $target=4
         if ($plan.HyperVServices -contains $service.Name -and $plan.ValorantCompatible) {
@@ -1359,25 +1425,28 @@ function New-TaC9RpsSnapshot {
         $operations.Add([pscustomobject]@{ Id=('service-' + $service.Name); Type='Service'; Label=('Service: ' + $service.Name); Name=$service.Name; Before=$service; Target=$target })
     }
     foreach ($name in @($plan.DisabledServices) + @($plan.HyperVServices)) {
-        if (@($services | Where-Object { $_.Name -eq $name }).Count -eq 0) { $warnings.Add("Service not installed: $name") }
+        if ($plan.XboxCompatible -and (Test-TaC9RpsXboxServiceProtected -Name $name)) { continue }
+        if (@($services | Where-Object { $_.Name -eq $name }).Count -eq 0) { $warnings.Add("Windows service missing or identity unverified: $name") }
     }
     if ($searchChoice -ne 'Keep') {
         $search=Get-TaC9RpsSearchService
-        if ($null -eq $search) { $warnings.Add('Windows Search is not installed; the selected Search change was skipped.') }
+        if ($null -eq $search) { $warnings.Add('Windows Search is missing or its Windows identity could not be verified; the selected Search change was skipped.') }
         else { $operations.Add([pscustomobject]@{ Id='windows-search'; Type='WindowsSearch'; Label=('Windows Search: ' + $searchChoice); Name='WSearch'; Choice=$searchChoice; Before=$search }) }
     }
-    try {
-        $rss=@(Get-TaC9RpsRss)
-        if ($rss.Count -eq 0) { $warnings.Add('RSS: no supported physical network adapter was confirmed.') }
-        foreach ($adapter in $rss) {
-            if (-not $adapter.Enabled) { $operations.Add([pscustomobject]@{ Id=('rss-' + $adapter.Guid); Type='Rss'; Label=('RSS: ' + $adapter.Name); Guid=$adapter.Guid; Before=[bool]$adapter.Enabled }) }
-        }
-    } catch { $warnings.Add('RSS capability check was unavailable: ' + $_.Exception.Message) }
-    try {
-        $nagle=@(Get-TaC9RpsNagle)
-        if ($nagle.Count -eq 0) { $warnings.Add('Nagle: no physical network adapter was confirmed; apply Personal Settings after installing its driver.') }
-        foreach ($operation in $nagle) { $operations.Add($operation) }
-    } catch { $warnings.Add('Nagle adapter check was unavailable: ' + $_.Exception.Message) }
+    if (!$plan.XboxCompatible) {
+        try {
+            $rss=@(Get-TaC9RpsRss)
+            if ($rss.Count -eq 0) { $warnings.Add('RSS: no supported physical network adapter was confirmed.') }
+            foreach ($adapter in $rss) {
+                if (-not $adapter.Enabled) { $operations.Add([pscustomobject]@{ Id=('rss-' + $adapter.Guid); Type='Rss'; Label=('RSS: ' + $adapter.Name); Guid=$adapter.Guid; Before=[bool]$adapter.Enabled }) }
+            }
+        } catch { $warnings.Add('RSS capability check was unavailable: ' + $_.Exception.Message) }
+        try {
+            $nagle=@(Get-TaC9RpsNagle)
+            if ($nagle.Count -eq 0) { $warnings.Add('Nagle: no physical network adapter was confirmed; apply Personal Settings after installing its driver.') }
+            foreach ($operation in $nagle) { $operations.Add($operation) }
+        } catch { $warnings.Add('Nagle adapter check was unavailable: ' + $_.Exception.Message) }
+    }
     try {
         $trim=@(Get-TaC9RpsTrim)
         if ($trim.Count -eq 0) { $warnings.Add('TRIM notification support could not be confirmed.') }
@@ -1385,13 +1454,14 @@ function New-TaC9RpsSnapshot {
             if ($item.Disabled -eq 1) { $operations.Add([pscustomobject]@{ Id=('trim-' + $item.FileSystem); Type='Trim'; Label=('TRIM notifications: ' + $item.FileSystem); FileSystem=$item.FileSystem; Before=[int]$item.Disabled }) }
         }
     } catch { $warnings.Add('TRIM capability check was unavailable: ' + $_.Exception.Message) }
-    $restartRequired=Add-TaC9RpsReviewedAdditions $operations $warnings
-    $displayRestart=Add-TaC9RpsDisplayDefaults $operations
-    Add-TaC9RpsGroupOperations $operations $warnings
-    Add-TaC9RpsIpv6Operations $operations $warnings
+    $restartRequired=Add-TaC9RpsReviewedAdditions $operations $warnings $plan.XboxCompatible
+    $displayRestart=Add-TaC9RpsDisplayDefaults $operations $plan.XboxCompatible
+    Add-TaC9RpsGroupOperations $operations $warnings $plan.XboxCompatible
+    if (!$plan.XboxCompatible) { Add-TaC9RpsIpv6Operations $operations $warnings }
     $restartRequired=$restartRequired -or $displayRestart
-    Add-TaC9RpsReferencePreferences $operations $warnings
-    [pscustomobject]@{ Schema=2; Profile='ReviewedPersonalSettingsV2'; CreatedAt=[DateTime]::UtcNow.ToString('o'); Identity=(Get-TaC9RpsIdentity); ValorantCompatible=[bool]$plan.ValorantCompatible; WindowsSearchChoice=$searchChoice; Operations=@($operations.ToArray()); Warnings=@($warnings.ToArray()); Notes=$plan.Notes; RestartRequired=[bool]$restartRequired }
+    Add-TaC9RpsReferencePreferences $operations $warnings $plan.XboxCompatible
+    $serviceSummary=Add-TaC9RpsServiceStartupOperations $operations $warnings $plan.ValorantCompatible $plan.XboxCompatible
+    [pscustomobject]@{ Schema=2; Profile='ReviewedPersonalSettingsV2'; CreatedAt=[DateTime]::UtcNow.ToString('o'); Identity=(Get-TaC9RpsIdentity); ValorantCompatible=[bool]$plan.ValorantCompatible; XboxCompatible=$plan.XboxCompatible; WindowsSearchChoice=$searchChoice; Operations=@($operations.ToArray()); ServiceStartupSummary=$serviceSummary; Warnings=@($warnings.ToArray()); Notes=$plan.Notes; RestartRequired=[bool]$restartRequired }
 }
 
 function New-TaC9RpsVirtualizationOperation {
@@ -1417,6 +1487,7 @@ function Assert-TaC9RpsSnapshot {
     $safeRoot=[IO.Path]::GetFullPath($Root).TrimEnd('\') + '\'
     if (-not $full.StartsWith($safeRoot,[StringComparison]::OrdinalIgnoreCase) -or [IO.Path]::GetFileName($full) -ne 'snapshot.json') { throw 'The restore record is outside Reviewed Personal Settings.' }
     if ($Snapshot.Schema -ne 2 -or $Snapshot.Profile -ne 'ReviewedPersonalSettingsV2') { throw 'This is not a Reviewed Personal Settings restore record.' }
+    $xboxCompatible=Get-TaC9RpsXboxChoice $Snapshot
     $searchChoice=if ($null -eq $Snapshot.PSObject.Properties['WindowsSearchChoice']) { 'Keep' } else { [string]$Snapshot.WindowsSearchChoice }
     if (@('Enable','Disable','Keep') -notcontains $searchChoice) { throw 'Invalid saved Windows Search choice.' }
     if (-not $SkipIdentity) {
@@ -1426,12 +1497,24 @@ function Assert-TaC9RpsSnapshot {
     $allowed=@(Get-TaC9RpsAllowedRegistry)
     $plan=Get-TaC9ReviewedPersonalSettingsPlan
     $ids=@{}
-    if (@($Snapshot.Operations).Count -lt 1 -or @($Snapshot.Operations).Count -gt 512) { throw 'Invalid operation count in restore record.' }
+    $valorantChanges=@($Snapshot.Operations | Where-Object Type -eq 'ValorantRepair')
+    if ($valorantChanges.Count -gt 13 -or ($valorantChanges.Count -and @($Snapshot.Operations | Where-Object { $_.Type -eq 'Service' -and $_.Name -eq 'HvHost' }).Count)) {
+        throw 'Invalid or overlapping VALORANT repair operations.'
+    }
+    $startupCount=@($Snapshot.Operations | Where-Object Type -eq 'ServiceStartup').Count
+    if ($startupCount) {
+        if ($Snapshot.ValorantCompatible -isnot [bool]) { throw 'Invalid service startup compatibility mode in restore record.' }
+        $serviceReference=Get-TaC9RpsServiceStartupReferenceMap $Snapshot.ValorantCompatible $xboxCompatible
+    }
+    if (@($Snapshot.Operations).Count -lt 1 -or (@($Snapshot.Operations).Count-$startupCount) -gt 512 -or ($startupCount -gt 0 -and $startupCount -gt $serviceReference.Count)) { throw 'Invalid operation count in restore record.' }
     if ($Snapshot.Operations.Type -contains 'ReferencePreference') { $referenceCatalog=Get-TaC9RpsReferenceCatalog (Get-TaC9RpsPlatform) }
     foreach ($op in $Snapshot.Operations) {
+        if ($xboxCompatible -and (Test-TaC9RpsXboxProtectedOperation $op)) { throw 'This Xbox-compatible restore record contains a protected operation.' }
         if (-not $op.Id -or $ids.ContainsKey([string]$op.Id)) { throw 'Duplicate or absent snapshot operation identity.' }
         $ids[[string]$op.Id]=$true
         switch ($op.Type) {
+            'ValorantRepair' { Assert-TaC9RpsValorantOperation $op ($Snapshot.ValorantCompatible -is [bool] -and $Snapshot.ValorantCompatible) }
+            'ServiceStartup' { Assert-TaC9RpsServiceStartup $op $serviceReference[[string]$op.Name] $Snapshot.ValorantCompatible $xboxCompatible }
             'ReferencePreference' { Assert-TaC9RpsReferencePreference $op $referenceCatalog.ById[[string]$op.Id] }
             'AdvancedRegistry' {
                 $target=@(Get-TaC9RpsAdvancedRegistryDefinitions | Where-Object Id -eq $op.Id)
@@ -1499,6 +1582,7 @@ function Assert-TaC9RpsSnapshot {
             'WindowsSearch' {
                 if (@('Enable','Disable') -notcontains $searchChoice -or $op.Choice -ne $searchChoice -or $op.Id -ne 'windows-search' -or $op.Name -ne 'WSearch' -or $op.Before.Name -ne 'WSearch') { throw 'Windows Search was not explicitly authorized by this restore record.' }
                 if ($op.Before.Running -isnot [bool] -or $op.Before.DelayedEnabled -isnot [bool] -or -not $op.Before.Start.Exists -or $op.Before.Start.Kind -ne 'DWord' -or @(2,3,4) -notcontains [int]$op.Before.Start.Value) { throw 'Invalid Windows Search snapshot state.' }
+                if ($op.Before.PSObject.Properties['DelayedSupported'] -and ($op.Before.DelayedSupported -isnot [bool] -or (!$op.Before.DelayedSupported -and $op.Before.DelayedEnabled))) { throw 'Invalid Windows Search delayed startup capability.' }
                 Assert-TaC9RpsRegistryState $op.Before.Start
                 Assert-TaC9RpsRegistryState $op.Before.DelayedAutoStart
                 if ($op.Before.DelayedAutoStart.Exists -and ($op.Before.DelayedAutoStart.Kind -ne 'DWord' -or @(0,1) -notcontains [int]$op.Before.DelayedAutoStart.Value)) { throw 'Invalid Windows Search delayed startup snapshot.' }
@@ -1530,8 +1614,12 @@ function Read-TaC9RpsSnapshot {
 }
 
 function Invoke-TaC9RpsOperation {
-    param($Operation,[string]$Directory,[bool]$Restore=$false,$RecallBootPlan)
+    param($Operation,[string]$Directory,[bool]$Restore=$false,$RecallBootPlan,$ValorantContext)
+    if ($Operation.Type -in @('Service','WindowsSearch','MapsService') -and -not (Test-TaC9RpsExplicitServiceIdentity $Operation.Name $Restore)) {
+        return [pscustomobject]@{State='WARN'; Verified=$false; Touched=$false; Detail=('Skipped '+$Operation.Name+' because its Windows service identity could not be verified.')}
+    }
     switch ($Operation.Type) {
+        'ValorantRepair' { Set-TaC9RpsValorantOperation $Operation $Restore $ValorantContext }
         'AdvancedRegistry' {
             $definition=Get-TaC9RpsAdvancedRegistryDefinitions | Where-Object Id -eq $Operation.Id
             $target=if ($Restore) { $Operation.Before }
@@ -1544,6 +1632,7 @@ function Invoke-TaC9RpsOperation {
             }
         }
         'TscSyncPolicy' { Set-TaC9RpsTscPolicy $Operation $Restore }
+        'ServiceStartup' { Set-TaC9RpsServiceStartup $Operation $Restore }
         'ReferencePreference' { Set-TaC9RpsReferencePreference $Operation $Restore }
         'Virtualization' { Set-TaC9VbsPlan $Operation.Plan $Restore }
         'Registry' { $state=if ($Restore) { $Operation.Before } else { $Operation.After }; Set-TaC9RpsRegistry $Operation.Path $Operation.Name $state }
@@ -1619,7 +1708,7 @@ function Invoke-TaC9RpsProfileWorker {
     $ErrorActionPreference='Stop'
     $warnings=New-Object Collections.Generic.List[string]
     $failures=New-Object Collections.Generic.List[string]
-    $directory=''; $snapshotPath=''; $total=1; $index=0; $restartRequired=$false; $virtualizationFailed=$false
+    $directory=''; $snapshotPath=''; $total=1; $index=0; $restartRequired=$false; $virtualizationFailed=$false; $unresolvedService=$false
     try {
         if ($Configuration.Mode -eq 'Restore') {
             $snapshotPath=[string]$Configuration.SnapshotPath
@@ -1631,6 +1720,13 @@ function Invoke-TaC9RpsProfileWorker {
             $attempted=@($journal.Attempted)
             foreach ($id in $attempted) { if (@($snapshot.Operations | Where-Object { $_.Id -eq $id }).Count -ne 1) { throw 'Invalid application journal.' } }
             $operations=@($snapshot.Operations | Where-Object { $attempted -contains $_.Id })
+            if ($journal.PSObject.Properties['DelayMetadataPending']) {
+                foreach ($id in @($journal.DelayMetadataPending)) {
+                    $pending=@($operations | Where-Object { $_.Id -eq $id -and $_.Type -eq 'ServiceStartup' })
+                    if ($pending.Count -ne 1) { throw 'Invalid service metadata in the application journal.' }
+                    $pending[0] | Add-Member -NotePropertyName RestoreDelayMetadata -NotePropertyValue $true -Force
+                }
+            }
             [array]::Reverse($operations)
             # Restore persistent templates and dependencies before live user
             # instances. Old snapshots remain valid even after their LUID retires.
@@ -1655,8 +1751,17 @@ function Invoke-TaC9RpsProfileWorker {
             $journalPath=Join-Path $directory 'journal.json'
             Write-TaC9RpsJson $journalPath $journal
             $operations=@($snapshot.Operations)
+            if ($snapshot.ServiceStartupSummary) {
+                $startup=$snapshot.ServiceStartupSummary
+                Write-TaC9RpsProgress $Configuration.ProgressPath 'OK' 0 $operations.Count ("Windows service startup: {0} already match, {1} need a change, {2} skipped." -f $startup.Matched,$startup.Planned,$startup.Skipped)
+            }
             if ($null -ne $snapshot.PSObject.Properties['RestartRequired']) { $restartRequired=[bool]$snapshot.RestartRequired }
             foreach ($warning in $snapshot.Warnings) {
+                if ($warning -like 'Windows Search is missing*' -and $snapshot.WindowsSearchChoice -in @('Enable','Disable')) {
+                    $failures.Add($warning)
+                    Write-TaC9RpsProgress $Configuration.ProgressPath 'FAIL' 0 $operations.Count $warning
+                    continue
+                }
                 $warnings.Add($warning)
                 $warningState=if ($warning -like 'Recall history:*') { 'WARN' } else { 'SKIP' }
                 Write-TaC9RpsProgress $Configuration.ProgressPath $warningState 0 $operations.Count $warning
@@ -1669,27 +1774,60 @@ function Invoke-TaC9RpsProfileWorker {
             if ($protectedOperation) { $recallBootPlan=$protectedOperation.Plan }
         }
         $total=[Math]::Max(1,$operations.Count)
+        $valorantContext=$null
+        $valorantDependencyFailed=$false
         foreach ($operation in $operations) {
             $index++
             Write-TaC9RpsProgress $Configuration.ProgressPath 'RUN' $index $total $operation.Label
             try {
+                if ($operation.Type -eq 'ValorantRepair') {
+                    if ($null -eq $valorantContext) { $valorantContext=Get-TaC9RpsValorantContext $Configuration.BackupRoot }
+                    if ($Configuration.Mode -ne 'Restore' -and $valorantDependencyFailed -and
+                        ($operation.Change.Type -in @('Registry','Policy','VsmBoot') -or $operation.Change.Id -in @('boot-hypervisorlaunchtype','service-HvHost'))) {
+                        $detail=$operation.Label+': skipped because a preceding Windows security prerequisite could not be verified.'
+                        $warnings.Add($detail)
+                        Write-TaC9RpsProgress $Configuration.ProgressPath 'SKIP' $index $total $detail
+                        continue
+                    }
+                }
                 if($virtualizationFailed -and $Configuration.Mode -ne 'Restore' -and $operation.Type -eq 'Service' -and $operation.Name -in @(Get-TaC9VbsServiceNames)){throw 'Skipped because the virtualization security operation failed.'}
                 if ($Configuration.Mode -ne 'Restore') {
                     $journal.Attempted=@($journal.Attempted) + @($operation.Id)
                     # Persist intent BEFORE mutation so interrupted and partially applied writes can be restored.
                     Write-TaC9RpsJson $journalPath $journal
                 }
-                $outcome=Invoke-TaC9RpsOperation $operation $directory ($Configuration.Mode -eq 'Restore') $recallBootPlan
+                $outcome=Invoke-TaC9RpsOperation $operation $directory ($Configuration.Mode -eq 'Restore') $recallBootPlan $valorantContext
+                if ($operation.Type -eq 'ServiceStartup' -and $outcome -and $outcome.PSObject.Properties['DelayMetadataPending'] -and $outcome.DelayMetadataPending) {
+                    if (-not $journal.PSObject.Properties['DelayMetadataPending']) { $journal | Add-Member -NotePropertyName DelayMetadataPending -NotePropertyValue @() }
+                    if ($operation.Id -notin @($journal.DelayMetadataPending)) { $journal.DelayMetadataPending=@($journal.DelayMetadataPending)+@($operation.Id) }
+                    Write-TaC9RpsJson $journalPath $journal
+                }
+                $untouchedService=($operation.Type -in @('ServiceStartup','Service','WindowsSearch','MapsService','ValorantRepair') -and $outcome -and $outcome.PSObject.Properties['Touched'] -and -not $outcome.Touched)
+                if ($Configuration.Mode -ne 'Restore' -and $untouchedService) {
+                    # A late identity/access change or an already matching
+                    # startup preference did not modify this service.
+                    $journal.Attempted=@($journal.Attempted | Where-Object { $_ -ne $operation.Id })
+                    Write-TaC9RpsJson $journalPath $journal
+                }
                 if ($null -ne $outcome -and $null -ne $outcome.PSObject.Properties['RestartRequired']) { $restartRequired=$restartRequired -or [bool]$outcome.RestartRequired }
                 if ($Configuration.Mode -eq 'Restore' -and $operation.Type -eq 'Registry' -and @((Get-TaC9RpsDisplayDefaultDefinitions) | Where-Object { $_.Path -eq $operation.Path -and $_.Name -eq $operation.Name }).Count -gt 0 -and $operation.Before.Exists) { $restartRequired=$true }
                 $verified=($null -eq $outcome -or $null -eq $outcome.PSObject.Properties['Verified'] -or [bool]$outcome.Verified)
-                if ($Configuration.Mode -ne 'Restore' -and $verified) { $journal.Completed=@($journal.Completed) + @($operation.Id); Write-TaC9RpsJson $journalPath $journal }
+                if ($operation.Type -eq 'WindowsSearch' -and !$verified -and $Configuration.Mode -ne 'Restore') { throw ('Windows Search could not be verified. '+$outcome.Detail) }
+                if ($Configuration.Mode -eq 'Restore' -and $operation.Type -eq 'ServiceStartup' -and $verified -and
+                    $journal.PSObject.Properties['DelayMetadataPending'] -and $operation.Id -in @($journal.DelayMetadataPending)) {
+                    $journal.DelayMetadataPending=@($journal.DelayMetadataPending | Where-Object { $_ -ne $operation.Id })
+                    Write-TaC9RpsJson $journalPath $journal
+                }
+                if (-not $verified -and $operation.Type -eq 'ValorantRepair' -and $operation.Change.Type -in @('Policy','Registry')) { $valorantDependencyFailed=$true }
+                if ($Configuration.Mode -eq 'Restore' -and -not $verified -and ($untouchedService -or $operation.Type -eq 'ServiceStartup')) { $unresolvedService=$true }
+                if ($Configuration.Mode -ne 'Restore' -and $verified -and -not $untouchedService) { $journal.Completed=@($journal.Completed) + @($operation.Id); Write-TaC9RpsJson $journalPath $journal }
                 if ($outcome -and $outcome.State -eq 'WARN') {
                     $warnings.Add([string]$outcome.Detail)
                     $restartRequired=$restartRequired -or [bool]$outcome.RestartRequired
                     Write-TaC9RpsProgress $Configuration.ProgressPath 'WARN' $index $total ([string]$outcome.Detail)
                 } else { Write-TaC9RpsProgress $Configuration.ProgressPath 'OK' $index $total $operation.Label }
             } catch {
+                if ($operation.Type -eq 'ValorantRepair' -and $operation.Change.Type -in @('Registry','Policy')) { $valorantDependencyFailed=$true }
                 if($operation.Type -eq 'Virtualization'){$virtualizationFailed=$true}
                 $message=$operation.Label + ': ' + $_.Exception.Message
                 $failures.Add($message)
@@ -1698,7 +1836,7 @@ function Invoke-TaC9RpsProfileWorker {
         }
     } catch { $failures.Add($_.Exception.Message); Write-TaC9RpsProgress $Configuration.ProgressPath 'FAIL' $index $total $_.Exception.Message }
     $exitCode=if ($failures.Count -gt 0) { 1 } else { 0 }
-    $status=if ($exitCode -ne 0) { 'Failed' } elseif ($Configuration.Mode -eq 'Restore' -and $restartRequired) { 'RestorePendingRestart' } elseif ($Configuration.Mode -eq 'Restore') { 'Restored' } elseif ($restartRequired) { 'ApplyPendingRestart' } else { 'Complete' }
+    $status=if ($exitCode -ne 0) { 'Failed' } elseif ($unresolvedService) { 'RestoreIncomplete' } elseif ($Configuration.Mode -eq 'Restore' -and $restartRequired) { 'RestorePendingRestart' } elseif ($Configuration.Mode -eq 'Restore') { 'Restored' } elseif ($restartRequired) { 'ApplyPendingRestart' } else { 'Complete' }
     $result=[pscustomobject]@{ Status=$status; ExitCode=$exitCode; Mode=$Configuration.Mode; SnapshotPath=$snapshotPath; RestartRequired=$restartRequired; Warnings=@($warnings.ToArray()); Failures=@($failures.ToArray()); FinishedAt=[DateTime]::UtcNow.ToString('o') }
     if ($directory -and [IO.Directory]::Exists($directory)) { Write-TaC9RpsJson (Join-Path $directory 'result.json') $result }
     if ($exitCode -ne 0) { Write-TaC9RpsProgress $Configuration.ProgressPath 'FAIL' $total $total ('Personal Settings needs attention. ' + ($failures -join ' ')) }
@@ -1721,8 +1859,10 @@ function New-TaC9RpsRunnerFile {
     [IO.Directory]::CreateDirectory($root) | Out-Null
     $runner=Join-Path $root ('reviewed-' + $Configuration.Mode.ToLowerInvariant() + '-' + [guid]::NewGuid().ToString('N') + '.ps1')
     $securityReaders=@('Get-TaC9VcRegistryDefinitions','New-TaC9VcRawState','Get-TaC9VcRegistry','Set-TaC9VcRegistry','Test-TaC9VcStateEqual','Invoke-TaC9VcProcess','Invoke-TaC9VcReadScript','Get-TaC9VcBoot','Get-TaC9VcService','Get-TaC9VcRawState')
+    $securityReaders+=@('Get-TaC9VcRepairPlan','Test-TaC9VcRestoreSecurityAllowed','Get-TaC9VcOperationState','Test-TaC9VcOperationState','Set-TaC9VcOperation','Set-TaC9VcBoot','Set-TaC9VcService','Test-TaC9VcSavedRestart','Get-TaC9VcBackupRoot','Read-TaC9VcEnvelope','Assert-TaC9VcSnapshot','Get-TaC9VcIdentity','Get-TaC9VcHash')
     $preferenceReaders=@('New-TaC9Preference','New-TaC9PreferenceTarget','Get-TaC9PreferenceDefinitions','Get-TaC9PreferenceIconPath','Get-TaC9PreferenceCapabilities','Get-TaC9PreferenceDeviceStatus','Test-TaC9PreferenceHags','Get-TaC9PreferenceDesired','Set-TaC9PreferenceRegistryValue','Get-TaC9ClassicMenuOriginalKeys','Remove-TaC9ClassicMenuCreatedKeys','Initialize-TaC9PreferenceNumLock','Get-TaC9PreferenceNumLock','Set-TaC9PreferenceNumLock')
     $preferenceReaders+=@('Get-TaC9PreferenceAppNotificationSetting','Get-TaC9PreferenceNotifications','Set-TaC9PreferenceNotifications')
+    $securityReaders+='Get-TaC9ValorantServicePolicy'
     $functions=@(Get-Command -CommandType Function | Where-Object { $_.Name -like '*-TaC9Rps*' -or ($_.Name -like '*-TaC9Vbs*' -and $_.Name -notin @('Invoke-TaC9VbsProfile','Get-TaC9VbsBackupRoot','Get-TaC9VbsReport')) -or $_.Name -in $securityReaders -or $_.Name -in $preferenceReaders -or $_.Name -eq 'Get-TaC9ReviewedPersonalSettingsPlan' } | Sort-Object Name)
     $text="# Generated standalone Reviewed Personal Settings worker. Windows PowerShell 5.1.`r`n"
     foreach ($function in $functions) { $text += 'function ' + $function.Name + " {`r`n" + $function.Definition + "`r`n}`r`n" }
@@ -1735,8 +1875,8 @@ function New-TaC9RpsRunnerFile {
 
 function New-TaC9ReviewedPersonalSettingsRunner {
     [CmdletBinding()]
-    param([Parameter(Mandatory=$true)][string]$ProgressPath,[bool]$ValorantCompatible=$false,[ValidateSet('Enable','Disable','Keep')][string]$WindowsSearchChoice='Keep')
-    $configuration=[pscustomobject]@{ Mode='Apply'; ProgressPath=$ProgressPath; ValorantCompatible=$ValorantCompatible; WindowsSearchChoice=$WindowsSearchChoice; BackupRoot=(Get-TaC9RpsRoot); PowerPlan=(Find-TaC9RpsPowerPlan) }
+    param([Parameter(Mandatory=$true)][string]$ProgressPath,[bool]$ValorantCompatible=$false,[ValidateSet('Enable','Disable','Keep')][string]$WindowsSearchChoice='Keep',[bool]$XboxCompatible=$false)
+    $configuration=[pscustomobject]@{ Mode='Apply'; ProgressPath=$ProgressPath; ValorantCompatible=$ValorantCompatible; WindowsSearchChoice=$WindowsSearchChoice; XboxCompatible=$XboxCompatible; BackupRoot=(Get-TaC9RpsRoot); PowerPlan=(Find-TaC9RpsPowerPlan) }
     return (New-TaC9RpsRunnerFile $configuration)
 }
 

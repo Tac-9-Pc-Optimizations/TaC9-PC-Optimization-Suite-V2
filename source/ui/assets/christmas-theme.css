@@ -84,6 +84,17 @@ html[data-tac9-theme="christmas"] :is(.brand-emblem-stage, .progress-emblem, .so
 html[data-tac9-theme="christmas"] :is(.brand-emblem-stage, .progress-emblem, .social-emblem-stage) :is(canvas, .sphere-fallback) {
   visibility: hidden;
 }
+#christmasTitleOrnament { display:none; }
+html[data-tac9-theme="christmas"] .title-brand .brand-emblem-stage {
+  background-image:url("./christmas-title-poster.webp");
+}
+html[data-tac9-theme="christmas"] .title-brand .brand-emblem-stage[data-orbit-playing] {
+  background-image:none;
+}
+html[data-tac9-theme="christmas"] #christmasTitleOrnament {
+  position:absolute; inset:0; width:100%; height:100%; object-fit:contain; pointer-events:none;
+}
+html[data-tac9-theme="christmas"] [data-orbit-playing] > #christmasTitleOrnament { display:block; }
 html[data-tac9-theme="christmas"] :is(.title-emblem, .scan-emblem img) {
   content: url("./christmas-emblem.webp");
   object-fit: contain;

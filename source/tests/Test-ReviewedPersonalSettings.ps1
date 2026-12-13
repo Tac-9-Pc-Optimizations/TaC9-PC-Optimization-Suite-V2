@@ -76,6 +76,23 @@ function Get-TaC9RpsFullscreenLayerEntries { return @() }
 function Get-TaC9RpsNagle { return @() }
 function Add-TaC9RpsIpv6Operations { } # IPv6 has an isolated adapter and registry fixture.
 function Add-TaC9RpsReferencePreferences { } # Windows preference apply and restore use a dedicated registry fixture.
+function Add-TaC9RpsValorantOperations { } # Dedicated compatibility tests supply simulated firmware, Riot, and boot state.
+function Add-TaC9RpsServiceStartupOperations {
+    # Independent fixture covers the captured service profile. Keep other
+    # Personal Settings tests isolated from this PC's real service manager.
+    [pscustomobject]@{Eligible=0; Matched=0; Planned=0; Skipped=0}
+}
+function Test-TaC9RpsExplicitServiceIdentity {
+    # These legacy fixtures construct their Windows services in memory.
+    # Test-ReviewedPersonalServiceStartup supplies matching/mismatched identities.
+    param([string]$Name,[bool]$AllowRetiredInstance=$false)
+    return $true
+}
+function Add-TaC9RpsValorantOperations {
+    # Dedicated VALORANT repair fixtures supply boot, driver and security evidence.
+    # Independent service tests should not read the real machine for that branch.
+    param($Operations,$Warnings,$BackupRoot)
+}
 function Add-TaC9RpsGroupOperations { } # The additional system groups have their own fixtures.
 # Security/boot I/O is exercised by its own in-memory integration fixture.
 function New-TaC9RpsVirtualizationOperation { return $null }
@@ -535,7 +552,10 @@ foreach ($valorant in @($false,$true)) {
     $text=[IO.File]::ReadAllText($runner)
     Assert-That ($text -match 'exit \(\[int\]\$result.ExitCode\)') 'worker returns actual result exit code'
     Assert-That ($text -notmatch 'Set-ProcessMitigation|sfc\.exe|netsh|Disable-WindowsOptionalFeature|Remove-AppxPackage|powercfg.*hibernate') 'worker excludes unapproved legacy actions'
-    Assert-That ($functionNames -contains 'Set-TaC9VbsBoot' -and $functionNames -notcontains 'Set-TaC9VcBoot' -and $functionNames -notcontains 'Invoke-TaC9VbsProfile') 'worker embeds only scoped virtualization writes, not general boot repairs or standalone actions'
+    Assert-That ($functionNames -contains 'Set-TaC9VbsBoot' -and $functionNames -contains 'Set-TaC9VcBoot' -and $functionNames -contains 'Get-TaC9VcRepairPlan') 'worker includes the virtualization and VALORANT planning/boot functions needed by the explicit choice'
+    foreach($entry in 'Invoke-TaC9VbsProfile','Invoke-TaC9ValorantWindowsRepair','Invoke-TaC9ValorantWindowsRestore'){
+        Assert-That ($functionNames -notcontains $entry) ('standalone action is outside the Personal Settings worker: '+$entry)
+    }
     Assert-That ($text -match '/FeatureName:Recall /NoRestart' -and $text -notmatch '/FeatureName:(?!Recall)') 'feature servicing stays limited to Recall and never restarts Windows automatically'
 }
 

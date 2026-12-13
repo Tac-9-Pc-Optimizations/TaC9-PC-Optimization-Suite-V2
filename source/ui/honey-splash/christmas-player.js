@@ -12,8 +12,10 @@ const startTier=pixels[0]>2560||pixels[1]>1440?2160:pixels[0]>1920||pixels[1]>10
 const tiers=[2160,1440,1080].filter(t=>t<=startTier);
 const url=(name,tier,ext)=>name+(tier===1080?'':'-'+tier)+'.'+ext;
 let disposed=false,ready=false,started=false,hostReady=!embedded,offered=false,selected=null,skipped=false;
-let beganAt=0,branchStarted=false,revealing=false,completed=false,staticMode=still,recoveringBranch=false;
-let activeTier=startTier,idleGeneration=0,frame=0,lastTime=0,lastAdvance=0,frames=0,fadeTimer,returnTimer;
+const openingMotionSeconds=first?5.5:9;
+let visibleMotion=0,previousSample=null;
+let branchStarted=false,revealing=false,completed=false,staticMode=still,recoveringBranch=false;
+let activeTier=startTier,idleGeneration=0,frame=0,lastTime=0,lastAdvance=0,frames=0,fadeTimer;
 let idlePainted=false,idleLastTime=0,idleLastAdvance=0,idleCycles=0,failed=false,firstFramePainted=false;
 let selectionWarm=null,tierCandidate=null,qualitySample=null,badWindows=0;
 let branchFrameTime=null;
@@ -68,11 +70,9 @@ function dissolve(){
 }
 function advance(){
   if(!started||!ready||!hostReady||completed||disposed||revealing)return;
-  if(!first||skipped){
-    if(!skipped&&!staticMode&&!idlePainted)return;
-    if(returnTimer===undefined)returnTimer=setTimeout(dissolve,skipped?0:Math.max(600,1050-(performance.now()-beganAt)));
-    return;
-  }
+  if(skipped){dissolve();return;}
+  if(!staticMode&&visibleMotion<openingMotionSeconds)return;
+  if(!first){dissolve();return;}
   if(!selected||branchStarted)return;
   branchStarted=true;
   if(staticMode){dissolve();return;}
@@ -230,12 +230,12 @@ function tick(){
 }
 function play(){
   if(disposed||completed)return;
-  if(!started){started=true;beganAt=performance.now();if(still)mediaFallback('static-request');else if(!idlePainted)playIdle();}
+  if(!started){started=true;if(still)mediaFallback('static-request');else if(!idlePainted)playIdle();}
   offer();advance();
 }
 function desktopReady(){hostReady=true;advance();}
 function dispose(){
-  if(disposed)return;disposed=true;idleGeneration++;cancelAnimationFrame(frame);clearTimeout(fadeTimer);clearTimeout(returnTimer);clearInterval(idleWatch);
+  if(disposed)return;disposed=true;idleGeneration++;cancelAnimationFrame(frame);clearTimeout(fadeTimer);clearInterval(idleWatch);
   for(const id of timers)clearTimeout(id);timers.clear();buttons.hidden=true;
   for(const media of [idle,movie]){media.pause();media.removeAttribute('src');media.load();}
   if(tierCandidate){removeMedia(tierCandidate);tierCandidate=null;}
@@ -260,8 +260,18 @@ surface.addEventListener('error',e=>{
 },true);
 const idleWatch=setInterval(()=>{
   checkPacing(performance.now());
-  if(disposed||completed||failed||document.hidden||branchStarted||revealing||!idlePainted)return;
+  if(disposed||completed||failed||document.hidden||branchStarted||revealing||!idlePainted||!started){previousSample=null;return;}
   const now=performance.now(),time=idle.currentTime;
+  // Count moving video on screen. Decoder startup, tab suspension and a seek
+  // during a quality change must not consume the Christmas opening.
+  if(previousSample&&previousSample.media===idle&&!idle.paused){
+    const elapsed=(now-previousSample.at)/1000;
+    const delta=time-previousSample.time;
+    if(elapsed<1&&delta>0)visibleMotion+=Math.min(elapsed,delta);
+  }
+  previousSample={media:idle,time,at:now};
+  advance();
+  if(branchStarted||revealing)return;
   if(time!==idleLastTime){
     if(time<idleLastTime-.5)idleCycles++;
     idleLastAdvance=now;idleLastTime=time;
@@ -269,12 +279,12 @@ const idleWatch=setInterval(()=>{
     idlePainted=false;idle.pause();playIdle(tiers.filter(tier=>tier<activeTier));
   }
 },200);
-addEventListener('visibilitychange',()=>{lastAdvance=idleLastAdvance=performance.now();});
+document.addEventListener('visibilitychange',()=>{previousSample=null;lastAdvance=idleLastAdvance=performance.now();});
 window.TaC9HoneySplash={
   play,desktopReady,stop:dispose,choose,skip,pause(){idle.pause();movie.pause();},
   get state(){return {ready,firstFramePainted,playing:started&&!completed&&!failed,completed,failed,frames,time:movie.currentTime,idleTime:idle.currentTime,idleCycles,autoReplay:false,
     renderMode:staticMode?'christmas-still':'pre-rendered-'+activeTier+'p60',activeQuality:activeTier,hostReady,waitingForHost:!hostReady,
-    giftChoicesReady:offered,selectedGift:selected,skipped,mode:first?'first':'returning',spinMode:branchStarted?'selected-gift':'closed-presents',
+    giftChoicesReady:offered,selectedGift:selected,skipped,visibleOpeningSeconds:visibleMotion,mode:first?'first':'returning',spinMode:branchStarted?'selected-gift':'closed-presents',
     activePaused:branchStarted?movie.paused:idle.paused,couponEmerging,qualityChanges:qualityChanges.slice(),errors:[]};}
 };
 async function paintOpening(){

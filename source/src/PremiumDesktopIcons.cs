@@ -39,7 +39,8 @@ namespace TaC9.PremiumSuite
                         Sync(launcher, runtimeRoot, choice,
                             Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
                             Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory),
-                            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Notify);
+                            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Notify,
+                            delegate { SHChangeNotify(0x08000000, 0x1000, null, IntPtr.Zero); }); // SHCNE_ASSOCCHANGED / SHCNF_FLUSH
                     }
                     catch (Exception) { /* Explorer artwork cannot prevent the Suite from starting. */ }
                     lock (Gate)
@@ -61,28 +62,94 @@ namespace TaC9.PremiumSuite
                 string.Equals(Path.GetFullPath(Environment.ExpandEnvironmentVariables(a)), Path.GetFullPath(b), StringComparison.OrdinalIgnoreCase);
         }
 
-        private static void Notify(string path)
+        internal static void Notify(string path)
         {
+            if (string.Equals(Path.GetExtension(path), ".exe", StringComparison.OrdinalIgnoreCase))
+            {
+                try { RefreshLauncherImage(path); }
+                catch (COMException) { /* The item notification still covers Shell providers without an icon handler. */ }
+            }
             // SHCNE_UPDATEITEM / SHCNF_PATHW + SHCNF_FLUSHNOWAIT, scoped to this file.
             SHChangeNotify(0x2000, 0x3005, path, IntPtr.Zero);
         }
+
+        // Explorer's executable icon handler uses a per-file cache key; its index need not be zero.
+        // Ask the same handler for that key and invalidate just the launcher's system image-list slot.
+        internal static bool RefreshLauncherImage(string path)
+        {
+            IShellItem item = null;
+            IExtractIconW extractor = null;
+            try
+            {
+                Guid itemId = typeof(IShellItem).GUID, extractorId = typeof(IExtractIconW).GUID;
+                Guid shellUiObject = new Guid("3981e225-f559-11d3-8e3a-00c04f6837d5");
+                SHCreateItemFromParsingName(path, IntPtr.Zero, ref itemId, out item);
+                item.BindToHandler(IntPtr.Zero, ref shellUiObject, ref extractorId, out extractor);
+                var source = new StringBuilder(32768);
+                int resourceIndex;
+                uint flags;
+                if (extractor.GetIconLocation(0, source, (uint)source.Capacity, out resourceIndex, out flags) != 0 ||
+                    (flags & 4) != 0 || !string.Equals(source.ToString(), path, StringComparison.OrdinalIgnoreCase)) return false;
+                ShellFileInfo info;
+                if (SHGetFileInfoW(path, 0, out info, (uint)Marshal.SizeOf(typeof(ShellFileInfo)), 0x4000) == IntPtr.Zero ||
+                    info.ImageIndex < 0) return false;
+                SHUpdateImageW(source.ToString(), resourceIndex, flags & (8u | 1u), info.ImageIndex);
+                return true;
+            }
+            finally
+            {
+                if (extractor != null) Marshal.ReleaseComObject(extractor);
+                if (item != null) Marshal.ReleaseComObject(item);
+            }
+        }
+
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        private struct ShellFileInfo
+        {
+            public IntPtr Icon;
+            public int ImageIndex;
+            public uint Attributes;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 260)] public string DisplayName;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 80)] public string TypeName;
+        }
+
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+        private static extern IntPtr SHGetFileInfoW(string path, uint attributes, out ShellFileInfo info, uint size, uint flags);
+
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+        private static extern void SHUpdateImageW(string source, int resourceIndex, uint flags, int imageIndex);
+
+        [ComImport, Guid("43826D1E-E718-42EE-BC55-A1E261C37BFE"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        private interface IShellItem
+        {
+            void BindToHandler(IntPtr bindContext, ref Guid handler, ref Guid iid, [MarshalAs(UnmanagedType.Interface)] out IExtractIconW icon);
+        }
+
+        [ComImport, Guid("000214FA-0000-0000-C000-000000000046"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        private interface IExtractIconW
+        {
+            [PreserveSig] int GetIconLocation(uint flags, [Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder file, uint length, out int index, out uint attributes);
+        }
+
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode, PreserveSig = false)]
+        private static extern void SHCreateItemFromParsingName(string path, IntPtr context, ref Guid iid, [MarshalAs(UnmanagedType.Interface)] out IShellItem item);
 
         [DllImport("shell32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
         private static extern void SHChangeNotify(int eventId, uint flags, string item1, IntPtr item2);
 
         internal static void Sync(string launcher, string runtimeRoot, string theme, string desktop, string commonDesktop,
-                                  string localAppData, Action<string> notify)
+                                  string localAppData, Action<string> notify, Action refreshIconHandlers = null)
         {
             if ((theme != "classic" && theme != "christmas") || !File.Exists(launcher) ||
                 !string.Equals(Path.GetExtension(launcher), ".exe", StringComparison.OrdinalIgnoreCase)) return;
             launcher = Path.GetFullPath(launcher);
+            notify(launcher);
             var classic = Path.Combine(runtimeRoot, "Assets", "TaC9_Launcher_Icon.ico");
             var seasonal = Path.Combine(runtimeRoot, "PremiumUI", "assets", "christmas-emblem.ico");
             var cache = string.IsNullOrWhiteSpace(localAppData) ? null : Path.Combine(localAppData, "TaC9", "V3", "DesktopIcons");
             string copiedIcon = null;
             foreach (var folder in new[] { commonDesktop, desktop }.Where(x => !string.IsNullOrWhiteSpace(x)).Distinct(StringComparer.OrdinalIgnoreCase))
             {
-                if (SamePath(Path.GetDirectoryName(launcher), folder)) notify(launcher);
                 string[] links;
                 try { links = Directory.GetFiles(folder, "*.lnk", SearchOption.TopDirectoryOnly); }
                 catch (IOException) { continue; }
@@ -104,7 +171,55 @@ namespace TaC9.PremiumSuite
                     catch (Exception) { /* Unreadable, cloud-only and invalid links do not block the rest. */ }
                 }
             }
+            if (refreshIconHandlers != null && cache != null &&
+                (SamePath(desktop, Path.GetDirectoryName(launcher)) || SamePath(commonDesktop, Path.GetDirectoryName(launcher))))
+                RefreshDesktopArtwork(launcher, theme == "christmas" ? seasonal : classic, cache, refreshIconHandlers);
         }
+
+        // Explorer's running desktop view can keep an older EXE badge even when every system image list
+        // already returns the replacement. Ask Shell to reread its icon handlers once per installed artwork.
+        internal static void RefreshDesktopArtwork(string launcher, string artwork, string cache, Action refresh)
+        {
+            if (!File.Exists(artwork)) return;
+            var fingerprint = Encoding.ASCII.GetBytes(Digest(File.ReadAllBytes(artwork)));
+            string key = Digest(Encoding.UTF8.GetBytes(Path.GetFullPath(launcher).ToUpperInvariant()));
+            Directory.CreateDirectory(cache);
+            string path = Path.Combine(cache, "desktop-emblem-" + key + ".stamp");
+            using (var stamp = new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None))
+            {
+                var previous = new byte[fingerprint.Length];
+                if (stamp.Length == previous.Length && stamp.Read(previous, 0, previous.Length) == previous.Length &&
+                    previous.SequenceEqual(fingerprint)) return;
+                var expected = EmbeddedIconPixels(artwork);
+                var actual = EmbeddedIconPixels(launcher);
+                if (expected == null || actual == null || !actual.SequenceEqual(expected)) return;
+                refresh();
+                stamp.Position = 0;
+                stamp.Write(fingerprint, 0, fingerprint.Length);
+                stamp.SetLength(fingerprint.Length);
+            }
+        }
+
+        private static byte[] EmbeddedIconPixels(string file)
+        {
+            IntPtr icon;
+            if (PrivateExtractIconsW(file, 0, 48, 48, out icon, IntPtr.Zero, 1, 0) != 1 || icon == IntPtr.Zero) return null;
+            try
+            {
+                using (var image = System.Drawing.Icon.FromHandle(icon).ToBitmap())
+                using (var stream = new MemoryStream())
+                {
+                    image.Save(stream, System.Drawing.Imaging.ImageFormat.Png);
+                    return stream.ToArray();
+                }
+            }
+            finally { DestroyIcon(icon); }
+        }
+
+        [DllImport("user32.dll", CharSet=CharSet.Unicode, ExactSpelling=true)]
+        private static extern uint PrivateExtractIconsW(string path, int index, int width, int height,
+            out IntPtr icon, IntPtr iconIds, uint count, uint flags);
+        [DllImport("user32.dll")] private static extern bool DestroyIcon(IntPtr icon);
 
         private static string Digest(byte[] bytes)
         {
@@ -181,7 +296,7 @@ namespace TaC9.PremiumSuite
                 if (string.IsNullOrEmpty(expected)) return;
                 if (SamePath(original, expected) || (string.IsNullOrEmpty(original) && SamePath(expected, launcher)))
                 {
-                    if (SamePath(expected, launcher)) notify(file); // The path is stable across in-place package updates.
+                    notify(file);
                     return;
                 }
                 link.SetIconLocation(expected, 0);

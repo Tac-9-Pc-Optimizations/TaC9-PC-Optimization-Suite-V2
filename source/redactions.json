@@ -153,5 +153,15 @@
     "file": "src/honey-assets/honey-startup-video.json",
     "kind": "render workstation and benchmark fields omitted",
     "count": 2
+  },
+  {
+    "file": "tests/Test-ChristmasPrizeDraw.cs",
+    "kind": "issued holiday ticket",
+    "count": 2
+  },
+  {
+    "file": "tests/Test-ChristmasPrizeDraw.cs",
+    "kind": "retired shared claim text replaced with a public placeholder",
+    "count": 1
   }
 ]

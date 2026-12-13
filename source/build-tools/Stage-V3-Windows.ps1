@@ -41,6 +41,9 @@ if ($FreeSuiteEdition) {
     }
 }
 $reviewedPersonal = [IO.File]::ReadAllText((Join-Path $SourceRoot 'PremiumPersonalSettingsV2.ps1'))
+$reviewedPersonal += [Environment]::NewLine + [IO.File]::ReadAllText((Join-Path $SourceRoot 'PremiumPersonalValorant.ps1'))
+$reviewedPersonal += [Environment]::NewLine + [IO.File]::ReadAllText((Join-Path $SourceRoot 'PremiumPersonalServiceReference.ps1'))
+$reviewedPersonal += [Environment]::NewLine + [IO.File]::ReadAllText((Join-Path $SourceRoot 'PremiumPersonalServiceStartup.ps1'))
 $reviewedPersonal += [Environment]::NewLine + [IO.File]::ReadAllText((Join-Path $SourceRoot 'PremiumPersonalGroups.ps1'))
 $reviewedPersonal += [Environment]::NewLine + [IO.File]::ReadAllText((Join-Path $SourceRoot 'PremiumPersonalIpv6.ps1'))
 $startupManager = [IO.File]::ReadAllText((Join-Path $SourceRoot 'PremiumStartupApps.ps1')) + "`r`n" + [IO.File]::ReadAllText((Join-Path $SourceRoot 'PremiumScheduledTasks.ps1'))

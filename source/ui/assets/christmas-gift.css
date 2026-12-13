@@ -1,3 +1,9 @@
+.dashboard-home-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+#homeChristmasTicket[hidden], html:not([data-tac9-theme="christmas"]) #homeChristmasTicket { display:none; }
+html[data-tac9-theme="christmas"] #homeChristmasTicket:not([hidden]) {
+  border-color:#ba985f; color:#fff3ce; background:linear-gradient(115deg,#314835,#3d242b);
+}
+#homeChristmasTicket:focus-visible { outline:2px solid #ffe6a6; outline-offset:3px; }
 #christmasGift[hidden], html:not([data-tac9-theme="christmas"]) #christmasGift { display: none; }
 #christmasGift {
   position: fixed;
@@ -6,6 +12,7 @@
   top: 50%;
   width: min(calc(100vw - 32px), 31vw, 55.111vh);
   aspect-ratio: 2 / 1;
+  container-type: inline-size;
   transform: translate(-50%, -50%);
   color: #fff1cd;
   pointer-events: none;
@@ -58,3 +65,5 @@ body:not(:has(#bootSplash)) #christmasGift:not([hidden]) .gift-claim {
 @media (max-width: 750px), (max-height: 540px) {
   #christmasGift .gift-claim { left: 50%; right: auto; transform: translateX(-50%); width: min(440px, calc(100vw - 24px)); }
 }
+
+#christmasGift .gift-code-overlay { position:absolute; left:50%; top:80.5%; width:78%; transform:translate(-50%,-50%); text-align:center; white-space:nowrap; font:700 2.35cqw/1 Consolas,monospace; letter-spacing:0; color:#fff0cf; text-shadow:0 1px 2px #05231c; pointer-events:none; }

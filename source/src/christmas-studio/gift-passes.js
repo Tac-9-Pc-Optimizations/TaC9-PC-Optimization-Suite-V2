@@ -47,6 +47,6 @@ export async function loadGiftPasses(scene,items){
     };
   });
   const coupon=scene.getObjectByName('claimCoupon');
-  coupon.material.transparent=true;coupon.material.depthWrite=false;coupon.renderOrder=4;
+  if(coupon){coupon.material.transparent=true;coupon.material.depthWrite=false;coupon.renderOrder=4;}
   return (time,idle,camera,selection)=>Promise.all(plates.map(draw=>draw(time,idle,camera,selection)));
 }

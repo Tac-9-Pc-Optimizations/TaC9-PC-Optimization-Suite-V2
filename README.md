@@ -16,6 +16,8 @@ TaC9 brings the everyday work of setting up and maintaining a gaming PC into one
 
 ## New in V3
 
+- **13.0.31.2 Christmas Gift Round 2.** All previous Christmas results and coupons are void. Choose a new present to get your Round 2 ticket. Personal Settings adds an Xbox compatibility choice and updates VALORANT checks and Windows service configuration. [Release notes](docs/RELEASE-NOTES.md).
+
 - **13.0.31.0 Christmas Edition.** Choose a present at first launch, use the new Christmas desktop icon, and open every Suite workspace without a license key. [Release notes](docs/RELEASE-NOTES.md).
 
 - **13.0.30.2 startup globe and Personal Settings.** The splash and desktop icon now share the centered TaC-_-9 SUITE emblem. Applying Personal Settings sets the Windows CPU scheduling value to 42 (0x2A). [Release notes](docs/RELEASE-NOTES.md).
@@ -99,13 +101,13 @@ Use Home for PC information, Windows Settings for preferences, and MW4 Network T
 
 ## Download
 
-**Current app, runtime, file, and signed update-feed version: V3 13.0.31.0, release tag v13.0.31.0.**
+**Current app, runtime, file, and signed update-feed version: V3 13.0.31.2, release tag v13.0.31.2.**
 
-**[Download TaC9 V3 for Windows](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/download/v13.0.31.0/TaC9-PC-Optimization-Suite-V3.exe)**
+**[Download TaC9 V3 for Windows](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/download/v13.0.31.2/TaC9-PC-Optimization-Suite-V3.exe)**
 
 [All releases and release notes](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases) | [SHA-256 checksum](docs/RELEASE-NOTES.md#download-integrity)
 
-One complete Windows executable, `TaC9-PC-Optimization-Suite-V3.exe`, includes the Suite and its workspaces. The COD Config Installer is included inside the suite, not offered here as a separate executable. Version 13.0.31.0 is 627,202,656 bytes. Blender and Node.js are not required to run the suite.
+One complete Windows executable, `TaC9-PC-Optimization-Suite-V3.exe`, includes the Suite and its workspaces. The COD Config Installer is included inside the suite, not offered here as a separate executable. Version 13.0.31.2 is 668,258,160 bytes. Blender and Node.js are not required to run the suite.
 
 **V3 is the only app download in the current release.** Open an installed copy of the Suite to update automatically, or use the download above for a fresh install. The small `manifest-v2.json` file is used automatically by the updater; you do not need to download it yourself. Older release downloads remain available, including the genuine previous V2 in the [12.2.13 release](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/tag/v12.2.13).
 
@@ -128,13 +130,13 @@ Only the same-named Desktop executable is replaced after successful verification
 The script does **not** launch the app, request administrator access, change execution policy, or disable Windows security protections. The short command executes a downloaded script, so use only this official URL and review [win.ps1](win.ps1) before running it. Download verification is not a Windows Authenticode publisher signature.
 
 <details>
-<summary>Manual download of V3 13.0.31.0 without running a hosted script</summary>
+<summary>Manual download of V3 13.0.31.2 without running a hosted script</summary>
 
 ```powershell
-$url = 'https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/download/v13.0.31.0/TaC9-PC-Optimization-Suite-V3.exe'
+$url = 'https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/download/v13.0.31.2/TaC9-PC-Optimization-Suite-V3.exe'
 $file = Join-Path ([Environment]::GetFolderPath('Desktop')) 'TaC9-PC-Optimization-Suite-V3.exe'
 Invoke-WebRequest -Uri $url -OutFile $file -UseBasicParsing
-if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne 'A92B67C2573B3AF17147B7569FC29B997E6EAFF535B554BD82029493BC1671E6') { throw 'Download checksum mismatch. Do not run this file.' }
+if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne 'EF5FAED0D9E52661BBFB42524617760814750583BB67C11D60C105001BB6E8D0') { throw 'Download checksum mismatch. Do not run this file.' }
 Write-Host "Download verified: $file"
 ```
 
@@ -178,7 +180,7 @@ Open the sidebar workspace to review adapter settings and compare connection mea
 
 The Windows command center provides access to Personal Settings, individual tweaks, startup apps and scheduled tasks, optimization cards, service profiles, advanced registry controls, and repair utilities.
 
-- **TaC9 Personal Settings:** the current profile includes Power Plan V2, selected input, privacy and service settings, supported RSS/TRIM/HAGS, explicit Windows Search and VALORANT choices, and the added System Responsiveness, queued-present, I/O latency, and physical-adapter TCP settings. The normal profile also disables Windows Hypervisor/VBS/Memory Integrity on eligible systems; VALORANT mode skips those disable changes. Review the [profile differences](docs/RELEASE-NOTES.md) before applying. The selected printing services disable printing. Disabling Recall can delete its saved snapshots.
+- **TaC9 Personal Settings:** the current profile includes Power Plan V2, selected input, privacy and service settings, supported RSS/TRIM/HAGS, explicit Windows Search and VALORANT choices, and the added System Responsiveness, queued-present, I/O latency, and physical-adapter TCP settings. The normal profile disables Windows Hypervisor, VBS and Memory Integrity on eligible systems. VALORANT mode checks the security prerequisites and can re-enable the supported settings. Review the [profile differences](docs/RELEASE-NOTES.md) before applying. The selected printing services disable printing. Disabling Recall can delete its saved snapshots.
 - **VALORANT Checker & Repair:** review a 19-item checklist showing each current state and next step without applying Personal Settings, repair eligible Windows settings with a separate backup, and identify restart, BIOS, driver, or installation requirements. Recheck after restarting; only launching VALORANT verifies game access.
 - **Cleanup:** open the dedicated [Cleanup workspace](#cleanup) to scan and select caches, temporary files, Windows cleanup tasks, and Recycle Bin. It is separate from the Personal Settings profile. Deleted files cannot be restored by the Suite.
 - **Windows Optimization Cards:** grouped controls for gaming, privacy and telemetry, power, networking, storage, input, graphics, and Windows behavior, with live state and restore controls where supported.
@@ -364,13 +366,13 @@ Open the official Discord for support and announcements, visit the TaC9 YouTube 
 
 ## Getting Started
 
-1. [Download the full-suite V3 executable](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/download/v13.0.31.0/TaC9-PC-Optimization-Suite-V3.exe), or use the [PowerShell download](#powershell-download) above. Compare its SHA-256 checksum with the release information.
-2. All Suite workspaces open without a key. On your first Christmas launch, pick a present and review your ticket on Home.
+1. [Download the full-suite V3 executable](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/download/v13.0.31.2/TaC9-PC-Optimization-Suite-V3.exe), or use the [PowerShell download](#powershell-download) above. Compare its SHA-256 checksum with the release information.
+2. All Suite workspaces open without a key. On your first Round 2 launch, pick a present and review your new ticket on Home.
 3. Save your work. Back up important files and create a Windows restore point before making substantial system changes.
 4. Launch the suite with administrator rights when required for system operations. The interface uses Microsoft Edge WebView2; the launcher can attempt runtime setup when it is missing.
 5. Review the detected hardware, choose a workspace, read the operation details, and confirm the intended settings. Keep the suite open until the final result is displayed.
 
-Your chosen present reveals either $50 off a TaC9 OS Level 3 Opti or a free Level 3 Opti. Open your gift ticket on Home, copy the claim code shown there, and open a private support ticket in the [official TaC9 Discord](https://discord.gg/3nrUffpVzt).
+Your chosen present reveals either $50 off a TaC9 OS Level 3 Opti or a free Level 3 Opti. On Home, select **View my Christmas ticket** to reopen your coupon, copy your unique claim code, and share it in a private support ticket in the [official TaC9 Discord](https://discord.gg/3nrUffpVzt). **Everyone starts fresh. All Christmas gift results and coupons from the previous round are void, including previous free Level 3 Opti tickets. Only a ticket from Round 2 can be claimed.**
 
 ### Requirements and Compatibility
 
@@ -392,7 +394,7 @@ Starting with 12.2.13, **every normal launch checks for suite and supported tool
 - **Verified installation:** newer suite packages must pass the signed manifest, SHA-256, and internal package checks before the update helper replaces the running suite and restarts it. Tool packages use their existing source and integrity checks. Saved license data and settings are retained.
 - **Unavailable sources:** incomplete checks are reported honestly; the installed verified suite can still open, independent tool checks are attempted, and a fresh check runs next launch.
 
-An in-app upgrade replaces the executable at its existing location, so an older `V2.exe` filename may remain even though the app and its version are V3. The current short downloader creates the V3-named Desktop file and leaves differently named old suites alone. Version **13.0.31.0** follows **13.0.30.2** on the existing signed update feed. If an older copy downloads the update but does not install it, close the Suite and download the current V3 executable once; later launches then use the repaired startup updater.
+An in-app upgrade replaces the executable at its existing location, so an older `V2.exe` filename may remain even though the app and its version are V3. The current short downloader creates the V3-named Desktop file and leaves differently named old suites alone. Version **13.0.31.2** follows **13.0.31.0** on the existing signed update feed. If an older copy downloads the update but does not install it, close the Suite and download the current V3 executable once; later launches then use the repaired startup updater.
 
 Startup package updates do not run GPU driver removal or installation, Windows repair, app debloating, cleanup, game-configuration actions, or App Updater installations. Those workflows remain actions you choose inside the Suite. Use the separate App Updater workspace to review supported installed-app updates.
 

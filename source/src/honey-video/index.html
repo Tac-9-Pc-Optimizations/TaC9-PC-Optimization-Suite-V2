@@ -26,6 +26,7 @@ if(query.has('suite')){try{theme=parent.document.documentElement.dataset.tac9The
 document.documentElement.dataset.tac9Theme=theme;
 document.documentElement.dataset.embedded=String(query.has('suite'));
 await import(theme==='christmas'?'./christmas-player.js':'./player.js');
+if (theme === 'christmas') import('./snow/snow.js').catch(() => {});
 </script>
 </head><body>
 <div id="movieSurface">

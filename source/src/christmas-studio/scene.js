@@ -247,7 +247,7 @@ if(!emblem){
     for(const source of scene.children)if(source.isLight)source.intensity*=.26;
     renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;
   }
-  poseGifts=await placeGifts(scene);
+  poseGifts=await placeGifts(scene,params.has('giftStudy')||(!giftSelection&&!choiceScene));
   if(giftSelection)giftFinale=await (await import('./gift-finale.js')).createGiftFinale(renderer,scene.getObjectByName('claimCoupon'),params.has('giftPasses')?giftSelection:null);
   if(params.has('giftPasses')){
     drawGiftPasses=await (await import('./gift-passes.js')).loadGiftPasses(scene,poseGifts.items);

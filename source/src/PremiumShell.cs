@@ -232,13 +232,13 @@ namespace TaC9.PremiumSuite
 
     internal sealed partial class PremiumShellWindow : Window
     {
-        private const string RuntimeVersion = "13.0.31.0";
+        private const string RuntimeVersion = "13.0.31.2";
 #if TAC9_FREE_EDITION
         private static readonly bool RequiresSuiteLicense = false;
 #else
         private static readonly bool RequiresSuiteLicense = true;
 #endif
-        private const string DisplayVersion = "13.0.31.0";
+        private const string DisplayVersion = "13.0.31.2";
         private const int WmGetMinMaxInfo = 0x0024;
         private const uint MonitorDefaultToNearest = 0x00000002;
         private readonly string[] arguments;
@@ -248,7 +248,7 @@ namespace TaC9.PremiumSuite
         private readonly ShellMode mode;
         private readonly JavaScriptSerializer json = new JavaScriptSerializer();
         private readonly WebView2 browser;
-        private BitmapFrame christmasWindowIcon;
+        private readonly Dictionary<string, BitmapFrame> windowIcons = new Dictionary<string, BitmapFrame>();
         private string windowTheme = "classic";
         private readonly TaC9.X3DCoreTester.HardwareMonitorService cpuTelemetry = new TaC9.X3DCoreTester.HardwareMonitorService(true);
         private readonly SemaphoreSlim telemetryLifecycle = new SemaphoreSlim(1, 1);
@@ -382,7 +382,6 @@ namespace TaC9.PremiumSuite
             PrepareV3NativePresentation(handle);
             windowSource = HwndSource.FromHwnd(handle);
             if (windowSource != null) windowSource.AddHook(WindowProcedure);
-            EnsureMaximizedAtStartup(sender, eventArgs);
         }
 
         private IntPtr WindowProcedure(IntPtr windowHandle, int message, IntPtr wordParameter, IntPtr longParameter, ref bool handled)
@@ -449,9 +448,15 @@ namespace TaC9.PremiumSuite
                     string userData = Path.Combine(
                         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                         "TaC9", "V3", "WebView2");
-#if TAC9_LOCAL_TEST
-                    if (IsV3Smoke) userData += "-Smoke";
-#endif
+                    if (IsV3Smoke)
+                    {
+                        userData += "-Smoke";
+                        int index = Array.IndexOf(arguments, "--smoke-profile-id");
+                        Guid profileId;
+                        if (index >= 0 && index + 1 < arguments.Length &&
+                            Guid.TryParseExact(arguments[index + 1], "N", out profileId))
+                            userData += "-" + profileId.ToString("N");
+                    }
                     Directory.CreateDirectory(userData);
                     CoreWebView2Environment environment = await CoreWebView2Environment.CreateAsync(null, userData);
                     await browser.EnsureCoreWebView2Async(environment);
@@ -464,6 +469,14 @@ namespace TaC9.PremiumSuite
                         "app-v3.tac9.local",
                         uiRoot,
                         CoreWebView2HostResourceAccessKind.DenyCors);
+                    // Only the packaged Suite origin may autoplay its local seasonal invitation.
+                    try
+                    {
+                        await browser.CoreWebView2.Profile.SetPermissionStateAsync(CoreWebView2PermissionKind.Autoplay,
+                            "https://app-v3.tac9.local", CoreWebView2PermissionState.Allow);
+                    }
+                    catch (NotImplementedException) { /* Older runtimes still show the timed captions. */ }
+                    catch (COMException) { /* Respect runtime or system policy. */ }
                     browser.CoreWebView2.WebMessageReceived += BrowserMessageReceived;
                     browser.CoreWebView2.ProcessFailed += async delegate(object source, CoreWebView2ProcessFailedEventArgs args)
                     {
@@ -536,30 +549,27 @@ namespace TaC9.PremiumSuite
             if (theme != "classic" && theme != "christmas") return;
             if (!IsV3Smoke) PremiumDesktopIcons.Queue(runtimeRoot, theme);
             windowTheme = theme;
-            if (theme == "classic")
+            BitmapFrame frame;
+            if (!windowIcons.TryGetValue(theme, out frame))
             {
-                ClearValue(IconProperty);
-                return;
-            }
-            if (christmasWindowIcon == null)
-            {
-                string iconPath = Path.Combine(uiRoot, "assets", "christmas-emblem.ico");
+                string iconPath = theme == "christmas" ? Path.Combine(uiRoot, "assets", "christmas-emblem.ico")
+                    : Path.Combine(runtimeRoot, "Assets", "TaC9_Launcher_Icon.ico");
                 try
                 {
                     using (var stream = File.OpenRead(iconPath))
                     {
                         var decoder = new IconBitmapDecoder(stream, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
-                        var frame = decoder.Frames.OrderByDescending(candidate => candidate.PixelWidth).FirstOrDefault();
+                        frame = decoder.Frames.OrderByDescending(candidate => candidate.PixelWidth).FirstOrDefault();
                         if (frame == null) return;
                         frame.Freeze();
-                        christmasWindowIcon = frame;
+                        windowIcons[theme] = frame;
                     }
                 }
                 catch (IOException) { return; }
                 catch (NotSupportedException) { return; }
                 catch (FormatException) { return; }
             }
-            Icon = christmasWindowIcon;
+            Icon = frame;
         }
 
         private void BrowserMessageReceived(object sender, CoreWebView2WebMessageReceivedEventArgs eventArgs)
@@ -1704,6 +1714,12 @@ namespace TaC9.PremiumSuite
                 {
                     bool windowsVerified = result != null && ResultBoolean(result, "success", false) && success;
                     IDictionary<string, object> details = data as IDictionary<string, object> ?? new Dictionary<string, object>();
+                    bool xboxCompatible = object.Equals(DictionaryValue(payload as IDictionary<string, object>, "xboxCompatible"), true);
+                    if (xboxCompatible && !object.Equals(DictionaryValue(details, "xboxCompatible"), true))
+                    {
+                        windowsVerified = false;
+                        resultMessage = "Personal Settings did not confirm Xbox protection.";
+                    }
                     data = details;
                     details["windowsVerified"] = windowsVerified;
                     details["recommendedDebloat"] = null;
@@ -1717,14 +1733,14 @@ namespace TaC9.PremiumSuite
                     }
                     else
                     {
-                        Dictionary<string, object> debloat = await RunPersonalMaintenanceStageAsync("debloat", "uninstall-recommended", "Recommended Debloat", 80, 90, reportToUi);
+                        Dictionary<string, object> debloat = await RunPersonalMaintenanceStageAsync("debloat", "uninstall-recommended", "Recommended Debloat", 80, 90, reportToUi, xboxCompatible);
                         details["recommendedDebloat"] = debloat;
                         resultMessage += " " + ResultString(debloat, "message", "Recommended Debloat needs attention.");
                         success = ResultBoolean(debloat, "success", false);
                         resultExit = ResultInteger(debloat, "exitCode", 12);
                         if (success)
                         {
-                            Dictionary<string, object> cleanup = await RunPersonalMaintenanceStageAsync("windows", "cleanup-recommended-personal", "Recommended Cleanup", 90, 99, reportToUi);
+                            Dictionary<string, object> cleanup = await RunPersonalMaintenanceStageAsync("windows", "cleanup-recommended-personal", "Recommended Cleanup", 90, 99, reportToUi, xboxCompatible);
                             details["recommendedCleanup"] = cleanup;
                             resultMessage += " " + ResultString(cleanup, "message", "Recommended Cleanup needs attention.");
                             success = ResultBoolean(cleanup, "success", false);
@@ -1767,7 +1783,7 @@ namespace TaC9.PremiumSuite
                         string completionDescription = success ? "The page has received the verified result and will refresh its live state." : resultMessage;
                         if (personalPreset)
                         {
-                            completionWarning = success && ResultBoolean(repairData, "maintenanceWarning", false);
+                            completionWarning = success && (ResultBoolean(repairData, "windowsNotes", false) || ResultBoolean(repairData, "maintenanceWarning", false));
                             completionTitle = success ? (completionWarning ? "Personal Settings finished with notes" : "Personal Settings applied") : "Personal Settings needs attention";
                             completionDescription = resultMessage;
                         }
@@ -1848,7 +1864,7 @@ namespace TaC9.PremiumSuite
             }
         }
 
-        private async Task<Dictionary<string, object>> RunPersonalMaintenanceStageAsync(string target, string action, string label, int start, int end, bool reportToUi)
+        private async Task<Dictionary<string, object>> RunPersonalMaintenanceStageAsync(string target, string action, string label, int start, int end, bool reportToUi, bool xboxCompatible)
         {
             string prefix = Path.Combine(Path.GetTempPath(), "TaC9_Personal_" + Guid.NewGuid().ToString("N"));
             string request = prefix + ".json", result = prefix + ".result", progress = prefix + ".progress";
@@ -1857,7 +1873,7 @@ namespace TaC9.PremiumSuite
             try
             {
                 if (reportToUi) SendOperation(start, 0, label, false, true, label, null);
-                File.WriteAllText(request, json.Serialize(new { confirmRecommendedMaintenance = true }), new UTF8Encoding(false));
+                File.WriteAllText(request, json.Serialize(new { confirmRecommendedMaintenance = true, xboxCompatible = xboxCompatible }), new UTF8Encoding(false));
                 exit = await RunGatewayAsync(new[] { "premium-launch", target, "premium-session-only", "1", "premium-action", action, "premium-request-file", request, "premium-result-file", result, "progress-file", progress },
                     delegate(int percent, string stage, string detail)
                     {

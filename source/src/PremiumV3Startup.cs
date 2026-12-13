@@ -139,7 +139,7 @@ namespace TaC9.PremiumSuite
             if (!IsV3Smoke) return;
             if (arguments.Contains("--christmas-first-smoke"))
                 await browser.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(
-                    "if(window===top && location.hostname==='app-v3.tac9.local')localStorage.removeItem('tac9.christmasGift.2026.v1');");
+                    "if(window===top && location.hostname==='app-v3.tac9.local')localStorage.removeItem('tac9.christmasGift.2026.round2.pick');");
             if (arguments.Contains("--honey-stall-smoke"))
                 await browser.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(@"addEventListener('DOMContentLoaded',()=>{
                   // Stall every source, including the 1080p recovery, to exercise the final static fallback.
@@ -149,6 +149,23 @@ namespace TaC9.PremiumSuite
               const audit=window.tac9V3Audit={frames:0,invalid:0,assembly:false,outro:false,waitingMotionFrames:0,idleCycles:0,fastBeforeReady:0,glassHitTest:null,errors:[]};
               let previousIdleTime=-1;
               audit.christmasPlayback={};
+              audit.santaInvitation={cues:[],audioSeconds:0,audibleElement:false};
+              audit.giftDelivery={stages:[],arrived:false,overlap:false};
+              addEventListener('tac9:christmas-home-arrival',event=>{
+                audit.giftDelivery.arrived=true;
+                audit.giftDelivery.selected=event.detail?.selected===true;
+                audit.giftDelivery.teamGone=!document.querySelector('.christmas-sleigh-flight,.santa-ticket-flight');
+              },{once:true});
+              const watchGift=new MutationObserver(()=>{
+                const delivery=audit.giftDelivery,ticket=document.querySelector('.santa-ticket-flight');
+                if(ticket?.dataset.stage && !delivery.stages.includes(ticket.dataset.stage))delivery.stages.push(ticket.dataset.stage);
+                const award=document.getElementById('christmasGift');
+                if(award && !award.hidden){
+                  delivery.overlap ||= !delivery.arrived || Boolean(document.querySelector('#bootSplash,.christmas-sleigh-flight,.santa-ticket-flight'));
+                  watchGift.disconnect();
+                }
+              });
+              if(window===top)watchGift.observe(document,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','data-stage']});
               function sampleMovie(media,kind){
                 if(!media?.getVideoPlaybackQuality || media.paused || !media.currentSrc || media.currentTime<=0)return;
                 const q=media.getVideoPlaybackQuality(),now=performance.now();
@@ -172,7 +189,15 @@ namespace TaC9.PremiumSuite
                   audit.frames++;
                   if(r.width!==innerWidth || r.height!==innerHeight || canvas.parentElement!==splash) audit.invalid++;
                   if((style.visibility==='visible' && Number(style.opacity)===1)!==(!reveal&&!choosing&&!splash.dataset.openingGift)) audit.invalid++;
-                  if(choosing && window.TaC9Splash?.state.runtimeReady)document.querySelector('#christmasGiftChoices [data-gift-choice=claret]')?.click();
+                  if(choosing){
+                    const a=document.querySelector('audio[data-santa-invitation]'),c=document.querySelector('.santa-invitation:not([hidden]) span');
+                    const narration=audit.santaInvitation;
+                    narration.beginMs ??= performance.now();
+                    if(c && !narration.cues.includes(c.textContent))narration.cues.push(c.textContent);
+                    if(a && a.currentTime>0){narration.audioSeconds=Math.max(narration.audioSeconds,a.currentTime);narration.audibleElement ||= !a.muted && a.volume>0;}
+                    if(window.TaC9Splash?.state.runtimeReady && (narration.cues.length>=3 || performance.now()-narration.beginMs>9000))
+                      document.querySelector('#christmasGiftChoices [data-gift-choice=claret]')?.click();
+                  }
                   if(splash.dataset.tac9Assembly==='assembling') audit.assembly=true;
                   if(reveal==='charging' || reveal==='expanding') audit.outro=true;
                   const state=canvas.contentWindow?.TaC9HoneySplash?.state;
@@ -202,6 +227,8 @@ namespace TaC9.PremiumSuite
                     audit.glassHitTest={mediaTime:state.time,homeReached:!!hit&&home.contains(hit),
                       workspaceInteractive:document.querySelector('.app')?.inert===false,
                       theme:holiday?'christmas':'classic',surfaceOpacity:alpha,
+                      openingMotionSeconds:holiday?state.visibleOpeningSeconds:null,
+                      giftMode:holiday?state.mode:null,
                       holidayFilm:holiday&&!glass&&player.documentElement.dataset.tac9Theme==='christmas'&&
                         (state.selectedGift===
                           window.TaC9GiftState.savedGift && state.selectedGift==='claret' &&
@@ -266,6 +293,15 @@ namespace TaC9.PremiumSuite
             }
         }
 
+        private async Task VerifySavedChristmasTicketAsync()
+        {
+            await WaitV3Async("document.getElementById('homeChristmasTicket')?.hidden === false", 9000);
+            await browser.CoreWebView2.ExecuteScriptAsync("document.getElementById('homeChristmasTicket').click()");
+            await WaitV3Async("!document.querySelector('#christmasGift').hidden && !document.querySelector('#christmasGift .gift-redemption').hidden && document.querySelector('#christmasGift code').textContent==='QA SAMPLE - NOT REDEEMABLE'", 3000);
+            await browser.CoreWebView2.ExecuteScriptAsync("document.querySelector('[data-gift-dismiss]').click()");
+            await WaitV3Async("document.querySelector('#christmasGift').hidden && document.activeElement===document.getElementById('homeChristmasTicket')", 3000);
+        }
+
         private async Task RunV3SmokeAsync()
         {
             string directory = V3SmokeDirectory();
@@ -288,8 +324,8 @@ namespace TaC9.PremiumSuite
                 if (arguments.Contains("--christmas-first-smoke") && !arguments.Contains("--simple-splash") && !arguments.Contains("--honey-stall-smoke"))
                 {
                     await WaitV3Async("document.getElementById('bootHoneyFrame')?.contentWindow?.TaC9HoneySplash?.state.time>=2.8 && window.TaC9Splash.state.handoff===null", 40000);
-                    await CaptureV3Async(directory, "christmas-star-and-rising-coupon.png");
-                    VerifyChristmasHandoffFrame(Path.Combine(directory, "christmas-star-and-rising-coupon.png"));
+                    await CaptureV3Async(directory, "christmas-gift-room-and-sleigh.png");
+                    VerifyChristmasHandoffFrame(Path.Combine(directory, "christmas-gift-room-and-sleigh.png"));
                 }
                 await WaitV3Async("window.TaC9Splash?.state.handoff !== null", 40000);
                 if (await browser.CoreWebView2.ExecuteScriptAsync("Boolean(window.TaC9Splash.state.workspacePainted && window.TaC9Splash.state.workspacePaintedAt <= window.TaC9Splash.state.handoff)") != "true")
@@ -311,20 +347,24 @@ namespace TaC9.PremiumSuite
                 {
                     if (await browser.CoreWebView2.ExecuteScriptAsync("window.TaC9GiftState.claimed && window.TaC9GiftState.savedGift==='claret' && !window.TaC9GiftState.selectedThisLaunch && document.querySelector('#christmasGift').hidden") != "true")
                         throw new Exception("A returning customer did not enter Home with their previous claim saved.");
+                    await VerifySavedChristmasTicketAsync();
                     await browser.CoreWebView2.ExecuteScriptAsync("document.querySelector('#notificationsButton').click()");
                     await WaitV3Async("!document.querySelector('#christmasGift').hidden && document.querySelector('[data-gift-claim]').hidden && !document.querySelector('#christmasGift .gift-redemption').hidden", 3000);
                     await browser.CoreWebView2.ExecuteScriptAsync("document.querySelector('[data-gift-dismiss]').click()");
                 }
                 if (arguments.Contains("--christmas-first-smoke"))
                 {
-                    await WaitV3Async("window.TaC9GiftState.savedGift==='claret' && !document.querySelector('#christmasGift').hidden", 4000);
+                    await WaitV3Async("window.TaC9GiftState.savedGift==='claret' && !document.querySelector('#christmasGift').hidden && !document.querySelector('[data-gift-claim]').disabled", 9000);
+                    if (await browser.CoreWebView2.ExecuteScriptAsync("window.tac9V3Audit.giftDelivery.arrived && !window.tac9V3Audit.giftDelivery.overlap && !document.querySelector('#bootSplash,.christmas-sleigh-flight,.santa-ticket-flight')") != "true")
+                        throw new Exception("The Home coupon appeared before the Christmas delivery finished.");
                     await browser.CoreWebView2.ExecuteScriptAsync("document.querySelector('[data-gift-claim]').click()");
                     if (await browser.CoreWebView2.ExecuteScriptAsync("window.TaC9GiftState.claimed && !document.querySelector('#bootSplash,#christmasClaimCelebration') && !document.querySelector('#christmasGift .gift-redemption').hidden") != "true")
                         throw new Exception("Claiming the coupon should reveal the code immediately on Home.");
-                    if (await browser.CoreWebView2.ExecuteScriptAsync("document.querySelector('#christmasGift code').textContent==='TaC-_-9 Christmas23' && document.querySelector('#christmasGift a').hostname==='discord.gg'") != "true")
+                    if (await browser.CoreWebView2.ExecuteScriptAsync("document.querySelector('#christmasGift code').textContent==='QA SAMPLE - NOT REDEEMABLE' && document.querySelector('#christmasGift a').hostname==='discord.gg'") != "true")
                         throw new Exception("The selected gift did not produce its redeemable coupon.");
                     await CaptureV3Async(directory, "christmas-saved-coupon.png");
                     await browser.CoreWebView2.ExecuteScriptAsync("document.querySelector('[data-gift-dismiss]').click()");
+                    await VerifySavedChristmasTicketAsync();
                 }
                 if ((arguments.Contains("--honey-stall-smoke") || arguments.Contains("--simple-splash")) &&
                     await browser.CoreWebView2.ExecuteScriptAsync("window.TaC9Splash.state.failed") != "true")
@@ -522,9 +562,17 @@ namespace TaC9.PremiumSuite
                 }
                 string errors = await browser.CoreWebView2.ExecuteScriptAsync("JSON.stringify(window.tac9V3Audit.errors)");
                 if (errors != "\"[]\"") throw new Exception("Production UI errors: " + errors);
+                // Window controls must work from either a maximized or restored desktop window.
+                var originalState = WindowState;
+                if (WindowState != WindowState.Maximized)
+                {
+                    HandleWindowCommand("maximize");
+                    await Task.Delay(300);
+                    if (WindowState != WindowState.Maximized) throw new Exception("Maximize failed from " + originalState + "; current state: " + WindowState);
+                }
                 HandleWindowCommand("maximize");
                 await Task.Delay(300);
-                if (WindowState != WindowState.Normal) throw new Exception("Windowed restore failed.");
+                if (WindowState != WindowState.Normal) throw new Exception("Windowed restore failed from Maximized; current state: " + WindowState);
                 HandleWindowCommand("maximize");
                 await Task.Delay(300);
                 if (WindowState != WindowState.Maximized) throw new Exception("Full-screen restore failed.");

@@ -26,7 +26,11 @@ for(const [metadata,width,height,frames,filename]of [
 }
 for(const file of ['honey-startup-poster.jpg','honey-startup-poster-1440.jpg','honey-startup-poster-2160.jpg','honey-startup-backdrop.png'])assert.ok(fs.statSync(path.join(source,file)).size>0);
 const christmasSource=path.join(project,'src/christmas-media');
-const christmasFiles=[];
+const christmasFiles=[
+ 'christmas-santa-invitation.wav','christmas-santa-invitation.json',
+ 'christmas-sleigh-team.webp','christmas-sleigh-back.webp','christmas-sleigh-away.webp',
+ 'christmas-sleigh-out.webm','christmas-sleigh-back.webm','christmas-sleigh-away.webm',
+].map(name=>[name,name]);
 let christmasArtworkDigest;
 let christmasGiftArtworkDigest;
 const christmasBackdropDigest=createHash('sha256')
@@ -42,7 +46,7 @@ for(const name of ['christmas-claim-room.webp','christmas-claim-lights.webp','ch
 const finaleArtworkDigest=finaleArt.digest('hex');
 const workspaceCouponDigest=createHash('sha256')
  .update(fs.readFileSync(path.join(packageRoot,'PremiumUI/assets',couponName))).digest('hex');
-assert.equal(workspaceCouponDigest,christmasCouponDigest,'The staged Home ticket must match the artwork used in the Christmas films');
+assert.equal(workspaceCouponDigest,christmasCouponDigest,'Staged Home artwork differs from the source');
 const giftPasses=path.join(project,'test-artifacts/christmas-2026/cycles/gifts');
 const giftManifest=path.join(giftPasses,'gifts.json');
 if(fs.existsSync(giftManifest)){
@@ -79,10 +83,12 @@ for(const height of [1080,1440,2160]){
   assert.deepEqual(meta.openedGifts,selectedGift?[selectedGift]:[],'Only the chosen present may open');
   assert.deepEqual(meta.giftOpenTimes,selectedGift?[.45]:[],'The chosen gift must open after selection and the idle gifts must stay closed');
   if(selectedGift){
-   assert.deepEqual(meta.finale,{startsAt:1.23,fullAt:2.80,starAt:3.10,homeAt:3.55,artworkDigest:finaleArtworkDigest},'The star-lit finale must accompany the rising coupon inside the selected film');
+   assert.deepEqual(meta.finale,{startsAt:1.23,fullAt:2.80,starAt:3.10,homeAt:3.55,artworkDigest:finaleArtworkDigest},'The selected film must reveal the star-lit room on cue');
    assert.equal(meta.observedGiftOpenTimes.length,1);
    assert.ok(Math.abs(meta.observedGiftOpenTimes[0]-.45)<=1/60+.0001,'The selected gift missed its observed opening cue');
-   assert.ok(meta.couponLeftGiftAt>.45&&meta.couponCenteredAt>meta.couponLeftGiftAt&&meta.couponCenteredAt<=3.52,'The selected gift must release its ticket before revealing the workspace');
+   assert.equal(meta.awardSurface,'home');
+   assert.equal(meta.couponLeftGiftAt,null);
+   assert.equal(meta.couponCenteredAt,null);
   }else{
    assert.equal(meta.finale,undefined,'The closed-gift waiting film must not show the finale');
    assert.deepEqual(meta.observedGiftOpenTimes,[]);
@@ -93,8 +99,8 @@ for(const height of [1080,1440,2160]){
   assert.equal(meta.turntableResolution,2048);
   assert.match(meta.artworkDigest,/^[a-f0-9]{64}$/);
   assert.equal(meta.backdropDigest,christmasBackdropDigest,'Christmas video does not include the current winter background');
-  assert.equal(meta.couponDigest,christmasCouponDigest,'Christmas film must use the current printed claim ticket');
-  assert.equal(meta.claimCode,'TaC-_-9 Christmas23','Christmas claim code differs between the Suite and its startup');
+  assert.equal(meta.couponDigest,null,'Printed coupons are opened exclusively in Home');
+  assert.equal(meta.claimCode,null,'An opening film must never expose a claim code');
   if(christmasArtworkDigest===undefined)christmasArtworkDigest=meta.artworkDigest;
   assert.equal(meta.artworkDigest,christmasArtworkDigest,'Christmas movies must come from the same ornament and snow mattes');
   assert.equal(meta.width,height===1440?2560:height===2160?3840:1920);
@@ -117,6 +123,7 @@ assert.ok(target.startsWith(packageRoot+path.sep)&&!fs.lstatSync(target).isSymbo
 fs.rmSync(target,{recursive:true});fs.mkdirSync(target);
 for(const file of ['index.html','player.js','christmas-player.js'])fs.copyFileSync(path.join(project,'src/honey-video',file),path.join(target,file));
 fs.copyFileSync(path.join(project,'src/christmas-studio/picker-motion.js'),path.join(target,'picker-motion.js'));
+require('./Stage-Christmas-Snow.cjs')(project,target);
 for(const height of [1080,1440,2160]){
  const suffix=height===1080?'':'-'+height;
  for(const [from,to]of [['honey-startup-'+height+'p60.mp4','honey'+suffix+'.mp4'],['honey-idle-slow-'+height+'p60.mp4','idle'+suffix+'.mp4'],['honey-startup-poster'+suffix+'.jpg','poster'+suffix+'.jpg']])
