@@ -59,3 +59,69 @@ body.honey-workspace-ready .app { opacity: 1; transform: none; animation: none !
 @keyframes honey-caption-gold { from { stroke-dashoffset: -16.666667; } to { stroke-dashoffset: -116.666667; } }
 @media(max-height:650px) { .honey-splash { --boot-hud-bottom: 12px; } .honey-splash .boot-center { width: min(540px, calc(100% - 40px)); } }
 @media(prefers-reduced-motion:reduce) { .honey-caption .honey-trace { animation-duration: 1.8s !important; } }
+
+/* Both the native simple-start switch and a decoder/resource failure take this same static route. */
+html[data-tac9-theme="christmas"] .boot-splash.honey-splash {
+  --christmas-still: url('./honey-splash/christmas-poster.jpg');
+  background: #071212;
+}
+html[data-tac9-theme="christmas"] .honey-splash .honey-static-fallback {
+  background: #071212 var(--christmas-still) center / cover no-repeat;
+}
+@media(min-width:1921px), (min-height:1081px) {
+  html[data-tac9-theme="christmas"] .boot-splash.honey-splash { --christmas-still: url('./honey-splash/christmas-poster-1440.jpg'); }
+}
+@media(min-width:2561px), (min-height:1441px) {
+  html[data-tac9-theme="christmas"] .boot-splash.honey-splash { --christmas-still: url('./honey-splash/christmas-poster-2160.jpg'); }
+}
+html[data-tac9-theme="christmas"] .honey-splash .honey-caption { display:none; }
+html[data-tac9-theme="christmas"] .honey-splash .boot-status {
+  color:#f4e9d1; font-size:clamp(14px,1.4vh,19px); text-shadow:0 1px 4px #020907;
+}
+html[data-tac9-theme="christmas"] .honey-splash .boot-progress-hud {
+  border:1px solid #766144; background:#04110fe8; box-shadow:0 4px 18px #0009;
+}
+html[data-tac9-theme="christmas"] .honey-splash .boot-progress-fill {
+  background:linear-gradient(90deg,#96334a,#cd8448 50%,#f5d994); box-shadow:0 0 9px #d8b36866;
+}
+html[data-tac9-theme="christmas"] .honey-splash .boot-meta { color:#e1d1ac; }
+/* Keep the entire iframe opaque. Only this top-level compositor layer fades over Home. */
+html[data-tac9-theme="christmas"] .boot-splash.honey-splash.honey-crossfade {
+  background:#06120e; opacity:0;
+  transition:opacity var(--christmas-handoff-duration,840ms) cubic-bezier(.4,0,.4,1);
+}
+#christmasGiftChoices[hidden] { display:none; }
+/* Home stays painted for the handoff. Its decoration can sleep while the
+   opaque startup room owns the screen and the video decoder is working. */
+html[data-tac9-theme="christmas"] body.booting .app *,
+html[data-tac9-theme="christmas"] body.booting .app *::before,
+html[data-tac9-theme="christmas"] body.booting .app *::after { animation-play-state:paused !important; }
+#christmasGiftChoices { position:absolute; inset:0; z-index:5; pointer-events:none; }
+#christmasGiftChoices .gift-stage {
+  position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+  width:min(100vw,177.777778vh); aspect-ratio:16/9;
+}
+#christmasGiftChoices .gift-prompt {
+  position:absolute; top:3.5%; left:50%; transform:translateX(-50%); margin:0;
+  padding:.2em .7em; white-space:nowrap; font:inherit; font-size:clamp(20px,2.6vw,48px); font-weight:800;
+  color:#fff0cd; background:#0d1b17de; border:1px solid #af925a; border-radius:4px;
+  text-shadow:0 2px 4px #0009;
+}
+#christmasGiftChoices button { pointer-events:auto; cursor:pointer; font:inherit; color:#ffedc6; }
+#christmasGiftChoices [data-gift-choice] {
+  position:absolute; display:flex; align-items:flex-end; justify-content:center; padding:0;
+  border:2px solid transparent; border-radius:12px; background:transparent;
+}
+#christmasGiftChoices [data-gift-choice="claret"] { left:25%; top:73%; width:16%; height:18%; }
+#christmasGiftChoices [data-gift-choice="evergreen"] { left:59.5%; top:70.5%; width:14.3%; height:20.5%; }
+#christmasGiftChoices [data-gift-choice="tartan"] { left:42.9%; top:78.5%; width:14%; height:18.9%; }
+#christmasGiftChoices [data-gift-choice] span, #christmasGiftChoices [data-gift-skip] {
+  padding:.25em .75em; border:1px solid #b4996b; border-radius:4px; background:#0b1b15ed;
+  font-size:clamp(13px,1.15vw,24px); font-weight:700; line-height:1.2;
+}
+#christmasGiftChoices [data-gift-choice]:is(:hover,:focus-visible) span { color:#1e2116; background:#f4d89c; }
+#christmasGiftChoices button:focus-visible { outline:2px solid #ffe3ab; outline-offset:3px; }
+#christmasGiftChoices [data-gift-skip] { position:absolute; right:2%; top:2%; min-height:40px; }
+.honey-splash:is([data-choosing-gift],[data-opening-gift]) :is(.boot-center,.boot-progress-hud) { visibility:hidden; }
+html[data-tac9-theme="christmas"] .honey-splash .honey-static-fallback { background-size:contain; }
+@media(max-width:540px) { #christmasGiftChoices [data-gift-skip] { top:auto; bottom:1%; right:1%; min-height:32px; } }

@@ -203,7 +203,7 @@ namespace TaC9.PremiumSuite
                 Send(new Dictionary<string, object> { { "type", "sensorSupportResult" }, { "busy", false }, { "success", result.Success }, { "message", result.Message } });
                 if (result.Success && !result.WindowsRestart)
                 {
-                    if (MessageBox.Show(this, result.Message + "\n\nRestart TaC9 now and return to PC Health Center? Your license and saved settings are retained. Choose No to restart it later.",
+                    if (MessageBox.Show(this, result.Message + "\n\nRestart TaC9 now and return to PC Health Center? Your saved settings are retained. Choose No to restart it later.",
                         "CPU Sensors Ready - Restart TaC9", MessageBoxButton.YesNo, MessageBoxImage.Information, MessageBoxResult.Yes) == MessageBoxResult.Yes)
                     {
                         // The verified outer launcher relaunches only after this child exits,

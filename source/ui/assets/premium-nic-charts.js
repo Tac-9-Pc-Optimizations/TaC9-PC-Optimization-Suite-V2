@@ -10,7 +10,11 @@
     {id:'fps', label:'MW4 frame rate', hud:true, optional:true, unit:'FPS', span:10, fields:[['fps','Frame rate']]},
     {id:'input', label:'MW4 input latency', hud:true, optional:true, unit:'ms', span:2, fields:[['inputLatencyMs','Input latency']]}
   ];
-  const seriesColors = ['var(--blue,#59baff)','var(--gold,#f4cf68)'];
+  const seriesColors = ['var(--nic-primary)','var(--nic-secondary)'];
+  const painters = new WeakMap();
+  global.addEventListener('tac9:appearancechange', () => {
+    document.querySelectorAll('.nic-graph-plot canvas').forEach(canvas => painters.get(canvas)?.());
+  });
   const number = value => typeof value === 'number' && Number.isFinite(value) && value >= 0;
   const format = value => value.toLocaleString(undefined,{maximumFractionDigits:6});
   let sequence = 0;
@@ -181,7 +185,9 @@
         requestedFont=font;
         if (!document.fonts.check(font)) document.fonts.load(font).then(paint,()=>{});
       }
-      const colors=[style.getPropertyValue('--blue').trim() || '#59baff',style.getPropertyValue('--gold').trim() || '#f4cf68'];
+      const colors=[style.getPropertyValue('--nic-primary').trim(),style.getPropertyValue('--nic-secondary').trim()];
+      const labelColor=style.getPropertyValue('--nic-axis').trim();
+      const gridColor=style.getPropertyValue('--nic-grid').trim();
       const ticks=[];for(let i=0; i<=14 && bounds.low+bounds.step*i<=bounds.high+bounds.step/1000;i++) ticks.push(bounds.low+bounds.step*i);
       if (Math.abs(ticks.at(-1)-bounds.high)>bounds.step/1000) ticks.push(bounds.high);
       const left=Math.ceil(Math.max(...ticks.map(n=>g.measureText(format(n)+' '+metric.unit).width)))+14;
@@ -190,8 +196,8 @@
       geometry={left,right};
       g.lineWidth=1;g.textAlign='right';g.textBaseline='middle';
       for (const tick of ticks) {
-        const pos=y(tick);g.strokeStyle='#293b48';g.beginPath();g.moveTo(left,pos);g.lineTo(right,pos);g.stroke();
-        g.fillStyle='#b5c4d1';g.fillText(format(tick)+' '+metric.unit,left-7,pos);
+        const pos=y(tick);g.strokeStyle=gridColor;g.beginPath();g.moveTo(left,pos);g.lineTo(right,pos);g.stroke();
+        g.fillStyle=labelColor;g.fillText(format(tick)+' '+metric.unit,left-7,pos);
       }
       const divisions=w<450?2:4;
       for(let i=0;i<=divisions;i++) {
@@ -199,7 +205,7 @@
         g.fillText(format(Math.round(100*end*i/divisions)/100)+' s',x(end*i/divisions),h-10);
       }
       const cursor=x(points[inspect].seconds);
-      g.setLineDash([2,4]);g.strokeStyle='#74828b';g.beginPath();g.moveTo(cursor,top);g.lineTo(cursor,bottom);g.stroke();g.setLineDash([]);
+      g.setLineDash([2,4]);g.strokeStyle=style.getPropertyValue('--nic-cursor').trim();g.beginPath();g.moveTo(cursor,top);g.lineTo(cursor,bottom);g.stroke();g.setLineDash([]);
       for(const trace of series) {
         g.strokeStyle=colors[trace.index];g.fillStyle=colors[trace.index];g.lineWidth=trace.previous?1.5:2.2;g.setLineDash(trace.previous?[5,4]:[]);
         for(const group of trace.groups) {
@@ -229,6 +235,7 @@
       if(!Object.hasOwn(steps,event.key)) return;
       event.preventDefault();inspect=Math.max(0,Math.min(points.length-1,inspect+steps[event.key]));showReadout();paint();
     };
+    painters.set(canvas,paint);
     picker.onchange=update; baseCheck.onchange=update; update();
     // The result panel attaches the chart after create() returns.
     queueMicrotask(paint);

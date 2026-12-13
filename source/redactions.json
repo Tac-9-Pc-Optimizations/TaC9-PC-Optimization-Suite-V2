@@ -1,20 +1,5 @@
 [
   {
-    "file": "engines/embedded-windows/00_APPLY_ALL_IN_ORDER.ps1",
-    "kind": "license session literal",
-    "count": 1
-  },
-  {
-    "file": "engines/embedded-windows/99_Final_Mouse_USB_HID_Safety_Restore.ps1",
-    "kind": "license session literal",
-    "count": 1
-  },
-  {
-    "file": "engines/embedded-windows/_Common.ps1",
-    "kind": "license session literal",
-    "count": 1
-  },
-  {
     "file": "engines/TaC9 V3 Windows.ps1",
     "kind": "replaced encoded Windows scripts and service catalog with published adjacent source",
     "count": 1
@@ -60,6 +45,71 @@
     "count": 1
   },
   {
+    "file": "src/christmas-media/christmas-idle-1440p-video.json",
+    "kind": "render workstation and benchmark fields omitted",
+    "count": 2
+  },
+  {
+    "file": "src/christmas-media/christmas-idle-2160p-video.json",
+    "kind": "render workstation and benchmark fields omitted",
+    "count": 2
+  },
+  {
+    "file": "src/christmas-media/christmas-idle-video.json",
+    "kind": "render workstation and benchmark fields omitted",
+    "count": 2
+  },
+  {
+    "file": "src/christmas-media/christmas-pick-claret-1440p-video.json",
+    "kind": "render workstation and benchmark fields omitted",
+    "count": 2
+  },
+  {
+    "file": "src/christmas-media/christmas-pick-claret-2160p-video.json",
+    "kind": "render workstation and benchmark fields omitted",
+    "count": 2
+  },
+  {
+    "file": "src/christmas-media/christmas-pick-claret-video.json",
+    "kind": "render workstation and benchmark fields omitted",
+    "count": 2
+  },
+  {
+    "file": "src/christmas-media/christmas-pick-evergreen-1440p-video.json",
+    "kind": "render workstation and benchmark fields omitted",
+    "count": 2
+  },
+  {
+    "file": "src/christmas-media/christmas-pick-evergreen-2160p-video.json",
+    "kind": "render workstation and benchmark fields omitted",
+    "count": 2
+  },
+  {
+    "file": "src/christmas-media/christmas-pick-evergreen-video.json",
+    "kind": "render workstation and benchmark fields omitted",
+    "count": 2
+  },
+  {
+    "file": "src/christmas-media/christmas-pick-tartan-1440p-video.json",
+    "kind": "render workstation and benchmark fields omitted",
+    "count": 2
+  },
+  {
+    "file": "src/christmas-media/christmas-pick-tartan-2160p-video.json",
+    "kind": "render workstation and benchmark fields omitted",
+    "count": 2
+  },
+  {
+    "file": "src/christmas-media/christmas-pick-tartan-video.json",
+    "kind": "render workstation and benchmark fields omitted",
+    "count": 2
+  },
+  {
+    "file": "src/PremiumChristmasDraw.cs",
+    "kind": "deployment URL configured locally",
+    "count": 1
+  },
+  {
     "file": "build-tools/Stage-V3-Honey.cjs",
     "kind": "developer tooling paths made configurable",
     "count": 3
@@ -67,6 +117,11 @@
   {
     "file": "build-tools/Export-Honey-Video.cjs",
     "kind": "developer tooling paths made configurable",
+    "count": 1
+  },
+  {
+    "file": "build-tools/Build-Christmas-Gaming-Room.cjs",
+    "kind": "developer dependency resolved through the Node module search path",
     "count": 1
   },
   {

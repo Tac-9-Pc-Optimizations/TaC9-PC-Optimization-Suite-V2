@@ -79,8 +79,11 @@ namespace TaC9.PremiumSuite
                 string ready = await browser.CoreWebView2.ExecuteScriptAsync(@"(() => {
                   const splash=document.querySelector('#bootSplash'),frame=document.querySelector('#bootHoneyFrame');
                   const canvas=frame?.contentDocument?.querySelector('#scene');
+                  const holiday=document.documentElement.dataset.tac9Theme==='christmas';
+                  const painted=holiday?frame?.contentWindow?.TaC9HoneySplash?.state.firstFramePainted:
+                    Number(canvas?.dataset.frames)>0 && canvas?.style.opacity==='1';
                   return Boolean(window.TaC9Splash?.presented && (splash?.dataset.tac9Startup==='fallback' ||
-                    (splash?.dataset.tac9Startup==='ready' && Number(canvas?.dataset.frames)>0 && canvas?.style.opacity==='1')));
+                    (splash?.dataset.tac9Startup==='ready' && painted)));
                 })()");
                 if (ready != "true") return;
                 if (IsV3Smoke)
@@ -134,33 +137,60 @@ namespace TaC9.PremiumSuite
         private async Task InstallV3SmokeAuditAsync()
         {
             if (!IsV3Smoke) return;
+            if (arguments.Contains("--christmas-first-smoke"))
+                await browser.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(
+                    "if(window===top && location.hostname==='app-v3.tac9.local')localStorage.removeItem('tac9.christmasGift.2026.v1');");
             if (arguments.Contains("--honey-stall-smoke"))
                 await browser.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(@"addEventListener('DOMContentLoaded',()=>{
-                  const video=document.querySelector('video');
                   // Stall every source, including the 1080p recovery, to exercise the final static fallback.
-                  if(video)video.addEventListener('playing',()=>setTimeout(()=>video.pause(),450));
+                  for(const video of document.querySelectorAll('video'))video.addEventListener('playing',()=>setTimeout(()=>video.pause(),450));
                 });");
             await browser.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(@"(() => {
               const audit=window.tac9V3Audit={frames:0,invalid:0,assembly:false,outro:false,waitingMotionFrames:0,idleCycles:0,fastBeforeReady:0,glassHitTest:null,errors:[]};
               let previousIdleTime=-1;
+              audit.christmasPlayback={};
+              function sampleMovie(media,kind){
+                if(!media?.getVideoPlaybackQuality || media.paused || !media.currentSrc || media.currentTime<=0)return;
+                const q=media.getVideoPlaybackQuality(),now=performance.now();
+                const file=media.currentSrc.split('/').pop();
+                let s=audit.christmasPlayback[kind];
+                if(!s || s.file!==file || q.totalVideoFrames<s.firstTotal){
+                  s=audit.christmasPlayback[kind]={file,firstTotal:q.totalVideoFrames,firstDropped:q.droppedVideoFrames,startMs:now};
+                }
+                s.dropped=q.droppedVideoFrames-s.firstDropped;
+                s.displayed=q.totalVideoFrames-s.firstTotal-s.dropped;
+                s.seconds=(now-s.startMs)/1000;
+                if(s.seconds>=.5)s.displayedFps=Math.round(s.displayed/s.seconds*10)/10;
+              }
               addEventListener('error',e=>audit.errors.push(e.message||'Asset failed: '+(e.target.src||e.target.href||'')),true);
               addEventListener('unhandledrejection',e=>audit.errors.push(String(e.reason)));
               function sample(){
                 const splash=document.querySelector('#bootSplash'),canvas=document.querySelector('#bootHoneyFrame'),hud=document.querySelector('.boot-progress-hud');
                 if(splash && canvas && hud){
                   const r=canvas.getBoundingClientRect(),style=getComputedStyle(hud),reveal=document.body.dataset.tac9Reveal||'';
+                  const choosing=splash.dataset.choosingGift==='true';
                   audit.frames++;
                   if(r.width!==innerWidth || r.height!==innerHeight || canvas.parentElement!==splash) audit.invalid++;
-                  if((style.visibility==='visible' && Number(style.opacity)===1)!==!reveal) audit.invalid++;
+                  if((style.visibility==='visible' && Number(style.opacity)===1)!==(!reveal&&!choosing&&!splash.dataset.openingGift)) audit.invalid++;
+                  if(choosing && window.TaC9Splash?.state.runtimeReady)document.querySelector('#christmasGiftChoices [data-gift-choice=claret]')?.click();
                   if(splash.dataset.tac9Assembly==='assembling') audit.assembly=true;
                   if(reveal==='charging' || reveal==='expanding') audit.outro=true;
                   const state=canvas.contentWindow?.TaC9HoneySplash?.state;
                   if(state&&state.time>3.65&&!window.TaC9Splash.state.runtimeReady)audit.fastBeforeReady++;
-                  if(!audit.glassHitTest && state?.time>=8.1 && window.TaC9Splash.state.handoff!==null){
+                  const holiday=document.documentElement.dataset.tac9Theme==='christmas';
+                  const player=canvas.contentDocument;
+                  if(holiday && player){
+                    sampleMovie(player.getElementById('idleScene'),'idle');
+                    sampleMovie(player.getElementById('scene'),'selected');
+                  }
+                  const surface=player?.getElementById('movieSurface');
+                  const alpha=holiday?Number(getComputedStyle(splash).opacity):surface?Number(canvas.contentWindow.getComputedStyle(surface).opacity):1;
+                  const midReveal=holiday?(alpha>0 && alpha<.999):state?.time>=8.1;
+                  if(!audit.glassHitTest && state && midReveal && window.TaC9Splash.state.handoff!==null){
                     const home=document.querySelector('.nav-button[data-view=home]');
                     const bounds=home?.getBoundingClientRect();
                     const hit=bounds&&document.elementFromPoint(bounds.x+bounds.width/2,bounds.y+bounds.height/2);
-                    const glass=canvas.contentDocument.getElementById('glassHoney');
+                    const glass=player.getElementById('glassHoney');
                     let coveredPixels=0;
                     if(glass?.width && glass.height){
                       const probe=document.createElement('canvas');probe.width=48;probe.height=27;
@@ -171,6 +201,12 @@ namespace TaC9.PremiumSuite
                     }
                     audit.glassHitTest={mediaTime:state.time,homeReached:!!hit&&home.contains(hit),
                       workspaceInteractive:document.querySelector('.app')?.inert===false,
+                      theme:holiday?'christmas':'classic',surfaceOpacity:alpha,
+                      holidayFilm:holiday&&!glass&&player.documentElement.dataset.tac9Theme==='christmas'&&
+                        (state.selectedGift===
+                          window.TaC9GiftState.savedGift && state.selectedGift==='claret' &&
+                          /\/christmas-pick-claret(?:-1440|-2160)?\.mp4$/.test(new URL(player.getElementById('scene').currentSrc).pathname)
+                          || state.mode==='returning' && /\/christmas-idle(?:-1440|-2160)?\.mp4$/.test(new URL(player.getElementById('idleScene').currentSrc).pathname)),
                       visibleHoneySamples:coveredPixels,glassPresent:coveredPixels>0&&canvas.contentWindow.getComputedStyle(glass).display!=='none'};
                   }
                   if(state?.waitingForHost){
@@ -210,6 +246,26 @@ namespace TaC9.PremiumSuite
                 await browser.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, file);
         }
 
+        private static void VerifyChristmasHandoffFrame(string file)
+        {
+            using (var frame = new System.Drawing.Bitmap(file))
+            {
+                // A transparent child document once presented an entirely white
+                // frame. Both the room and Home contain dark and bright details.
+                int darkest = 255, brightest = 0;
+                for (int y = frame.Height / 36; y < frame.Height; y += Math.Max(1, frame.Height / 18))
+                for (int x = frame.Width / 64; x < frame.Width; x += Math.Max(1, frame.Width / 32))
+                {
+                    var pixel = frame.GetPixel(x, y);
+                    int light = (pixel.R + pixel.G + pixel.B) / 3;
+                    darkest = Math.Min(darkest, light);
+                    brightest = Math.Max(brightest, light);
+                }
+                if (brightest - darkest < 18)
+                    throw new Exception("The Christmas startup handed off through a blank frame: " + file);
+            }
+        }
+
         private async Task RunV3SmokeAsync()
         {
             string directory = V3SmokeDirectory();
@@ -229,19 +285,47 @@ namespace TaC9.PremiumSuite
                         throw new Exception("Sensor restart did not open a new protected shell in PC Health Center.");
                     File.WriteAllText(Path.Combine(directory, "sensor-restart-passed.json"), json.Serialize(new { passed=true, previousPid=before["pid"], pid=Process.GetCurrentProcess().Id, view=mode.View, sensorInstallerExecuted=false }));
                 }
+                if (arguments.Contains("--christmas-first-smoke") && !arguments.Contains("--simple-splash") && !arguments.Contains("--honey-stall-smoke"))
+                {
+                    await WaitV3Async("document.getElementById('bootHoneyFrame')?.contentWindow?.TaC9HoneySplash?.state.time>=2.8 && window.TaC9Splash.state.handoff===null", 40000);
+                    await CaptureV3Async(directory, "christmas-star-and-rising-coupon.png");
+                    VerifyChristmasHandoffFrame(Path.Combine(directory, "christmas-star-and-rising-coupon.png"));
+                }
                 await WaitV3Async("window.TaC9Splash?.state.handoff !== null", 40000);
                 if (await browser.CoreWebView2.ExecuteScriptAsync("Boolean(window.TaC9Splash.state.workspacePainted && window.TaC9Splash.state.workspacePaintedAt <= window.TaC9Splash.state.handoff)") != "true")
                     throw new Exception("The workspace was not painted before the splash fade.");
                 await CaptureV3Async(directory, "honey-crossfade-start.png");
                 await Task.Delay(200);
                 await CaptureV3Async(directory, "honey-crossfade-middle.png");
+                if (arguments.Contains("--christmas-first-smoke") || arguments.Contains("--christmas-returning-smoke"))
+                    VerifyChristmasHandoffFrame(Path.Combine(directory, "honey-crossfade-middle.png"));
                 if (!arguments.Contains("--honey-stall-smoke") && !arguments.Contains("--simple-splash"))
                 {
                     await WaitV3Async("Boolean(window.tac9V3Audit?.glassHitTest)", 5000);
-                    if (await browser.CoreWebView2.ExecuteScriptAsync("(()=>{const hit=window.tac9V3Audit.glassHitTest;return hit.homeReached&&hit.workspaceInteractive&&hit.glassPresent})()") != "true")
-                        throw new Exception("The live Home control could not receive pointer input through the honey glass.");
+                    if (await browser.CoreWebView2.ExecuteScriptAsync("(()=>{const hit=window.tac9V3Audit.glassHitTest;return hit.homeReached&&hit.workspaceInteractive&&(hit.theme==='christmas'?hit.holidayFilm:hit.glassPresent)})()") != "true")
+                        throw new Exception("The startup scene did not reveal an interactive Home control.");
                 }
                 await WaitV3Async("!document.querySelector('#bootSplash')", 40000);
+                if (!RequiresSuiteLicense) await VerifyFreeEditionAsync(directory);
+                if (arguments.Contains("--christmas-returning-smoke"))
+                {
+                    if (await browser.CoreWebView2.ExecuteScriptAsync("window.TaC9GiftState.claimed && window.TaC9GiftState.savedGift==='claret' && !window.TaC9GiftState.selectedThisLaunch && document.querySelector('#christmasGift').hidden") != "true")
+                        throw new Exception("A returning customer did not enter Home with their previous claim saved.");
+                    await browser.CoreWebView2.ExecuteScriptAsync("document.querySelector('#notificationsButton').click()");
+                    await WaitV3Async("!document.querySelector('#christmasGift').hidden && document.querySelector('[data-gift-claim]').hidden && !document.querySelector('#christmasGift .gift-redemption').hidden", 3000);
+                    await browser.CoreWebView2.ExecuteScriptAsync("document.querySelector('[data-gift-dismiss]').click()");
+                }
+                if (arguments.Contains("--christmas-first-smoke"))
+                {
+                    await WaitV3Async("window.TaC9GiftState.savedGift==='claret' && !document.querySelector('#christmasGift').hidden", 4000);
+                    await browser.CoreWebView2.ExecuteScriptAsync("document.querySelector('[data-gift-claim]').click()");
+                    if (await browser.CoreWebView2.ExecuteScriptAsync("window.TaC9GiftState.claimed && !document.querySelector('#bootSplash,#christmasClaimCelebration') && !document.querySelector('#christmasGift .gift-redemption').hidden") != "true")
+                        throw new Exception("Claiming the coupon should reveal the code immediately on Home.");
+                    if (await browser.CoreWebView2.ExecuteScriptAsync("document.querySelector('#christmasGift code').textContent==='TaC-_-9 Christmas23' && document.querySelector('#christmasGift a').hostname==='discord.gg'") != "true")
+                        throw new Exception("The selected gift did not produce its redeemable coupon.");
+                    await CaptureV3Async(directory, "christmas-saved-coupon.png");
+                    await browser.CoreWebView2.ExecuteScriptAsync("document.querySelector('[data-gift-dismiss]').click()");
+                }
                 if ((arguments.Contains("--honey-stall-smoke") || arguments.Contains("--simple-splash")) &&
                     await browser.CoreWebView2.ExecuteScriptAsync("window.TaC9Splash.state.failed") != "true")
                     throw new Exception("The compatible startup fallback was not exercised.");
@@ -432,14 +516,10 @@ namespace TaC9.PremiumSuite
                     throw new Exception("A cleanup action route is missing.");
                 if (new[] { "appUpdaterApply", "appUpdaterSetup", "appUpdaterOpenLogs" }.Any(key => OperationRoute.Resolve(key) == null))
                     throw new Exception("An App Updater action route is missing.");
-                string statusPath = Path.Combine(directory, "license-status.txt");
-                int statusExit = await RunGatewayAsync(new[] { "premium-license-status", statusPath }, null);
-                string licenseStatus = File.Exists(statusPath) ? File.ReadAllText(statusPath).Trim() : "";
-                if (statusExit != 0 || (licenseStatus != "SAVED" && licenseStatus != "MISSING")) throw new Exception("The real license gateway did not respond.");
-                SendLicense("missing", "Enter or request a license to unlock protected tools.", null, true);
-                await WaitV3Async("!document.querySelector('#licenseOverlay')?.hidden", 5000);
-                await AuditV3LicenseLayoutAsync(directory);
-                await CaptureV3Async(directory, "v3-license.png");
+                if (RequiresSuiteLicense)
+                {
+                    await VerifyLicensedEditionAsync(directory);
+                }
                 string errors = await browser.CoreWebView2.ExecuteScriptAsync("JSON.stringify(window.tac9V3Audit.errors)");
                 if (errors != "\"[]\"") throw new Exception("Production UI errors: " + errors);
                 HandleWindowCommand("maximize");
@@ -458,7 +538,7 @@ namespace TaC9.PremiumSuite
                     customer1080AndScaledLayoutVerified=arguments.Contains("--expect-customer-layout"),
                     sensorInstallerExecuted=false,
                     screens=screens, audit=audit, nativeMessages=smokeMessages, queryRoutes=queryKeys,
-                    licenseGatewayVerified=true, codAndSocialsFree=true, testerRemoved=true,
+                    freeEditionVerified=!RequiresSuiteLicense, licenseGatewayVerified=RequiresSuiteLicense, codAndSocialsFree=true, testerRemoved=true,
                     v3BrandingVerified=true, fullScreenRestoreVerified=true,
                     maintenanceActionsExecuted=false, startupOnlineUpdateSkippedForSmoke=true
                 }));
@@ -469,6 +549,48 @@ namespace TaC9.PremiumSuite
                 File.WriteAllText(Path.Combine(directory, "v3-smoke-messages.json"), json.Serialize(smokeMessages));
             }
             finally { Close(); }
+        }
+
+        private async Task VerifyFreeEditionAsync(string directory)
+        {
+            await WaitV3Async("document.documentElement.dataset.tac9Access==='free' && !document.querySelector('#licenseButton').getClientRects().length", 5000);
+            await browser.CoreWebView2.ExecuteScriptAsync("document.querySelector('#licenseButton').click()");
+            if (await browser.CoreWebView2.ExecuteScriptAsync("document.querySelector('#licenseOverlay').hidden") != "true" ||
+                smokeMessages.Any(message => message.StartsWith("license:", StringComparison.Ordinal)))
+                throw new Exception("The free edition opened the license dialog or requested a license.");
+            string[] apps = { "windows", "gpu_debloat", "islc" };
+            foreach (string app in apps)
+            {
+                string result = Path.Combine(directory, "free-access-" + app + ".txt");
+                TryDelete(result);
+                int exit = await RunGatewayAsync(new[] { "premium-license-check", "license-app", app, "result-file", result }, null);
+                if (exit != 0 || !File.Exists(result) || File.ReadAllText(result).Trim() != "FREE")
+                    throw new Exception("The packaged gateway did not grant free access to " + app + ".");
+            }
+            string[] queryKeys = arguments.Contains("--expect-free-engines")
+                ? new[] { "windowsServices", "debloatApps", "gpuState", "islcState" }
+                : new string[0];
+            foreach (string key in queryKeys)
+            {
+                object request = key == "debloatApps" ? new { includeOther=false, includeProtected=true } : null;
+                int exit = await RunEngineRouteAsync(key, OperationRoute.ResolveQuery(key), request, false, true, false);
+                if (exit != 0) throw new Exception("The packaged read-only query " + key + " exited with code " + exit + ".");
+            }
+            File.WriteAllText(Path.Combine(directory, "free-edition-passed.json"), json.Serialize(new {
+                passed=true, apps=apps, readOnlyQueries=queryKeys, licenseScreenHidden=true, maintenanceActionsExecuted=false
+            }));
+        }
+
+        private async Task VerifyLicensedEditionAsync(string directory)
+        {
+            string statusPath = Path.Combine(directory, "license-status.txt");
+            int statusExit = await RunGatewayAsync(new[] { "premium-license-status", statusPath }, null);
+            string licenseStatus = File.Exists(statusPath) ? File.ReadAllText(statusPath).Trim() : "";
+            if (statusExit != 0 || (licenseStatus != "SAVED" && licenseStatus != "MISSING")) throw new Exception("The real license gateway did not respond.");
+            SendLicense("missing", "Enter or request a license to unlock protected tools.", null, true);
+            await WaitV3Async("!document.querySelector('#licenseOverlay')?.hidden", 5000);
+            await AuditV3LicenseLayoutAsync(directory);
+            await CaptureV3Async(directory, "v3-license.png");
         }
 
         private async Task AuditV3OptimizationSourceAsync(string directory)

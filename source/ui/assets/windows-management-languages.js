@@ -1,6 +1,22 @@
 (function (global) {
   'use strict';
   const rows = [
+    ['Choose a present', 'Elige un regalo', 'Escolha um presente', 'Choisissez un cadeau', 'Geschenk auswählen', 'اختر هدية'],
+    ['Burgundy', 'Burdeos', 'Bordô', 'Bordeaux', 'Burgunderrot', 'عنابي'],
+    ['Evergreen', 'Verde pino', 'Verde-pinho', 'Vert sapin', 'Tannengrün', 'أخضر صنوبر'],
+    ['Tartan', 'Tartán', 'Xadrez', 'Tartan', 'Schottenkaro', 'مربعات'],
+    ['Skip and enter Suite', 'Omitir y entrar en la Suite', 'Pular e entrar na Suite', 'Passer et ouvrir la Suite', 'Überspringen und Suite öffnen', 'تخطَّ وافتح التطبيق'],
+    ['Claim coupon', 'Reclamar cupón', 'Resgatar cupom', 'Obtenir le bon', 'Gutschein sichern', 'استلم القسيمة'],
+    ['Theme', 'Tema', 'Tema', 'Thème', 'Design', 'المظهر'],
+    ['You won $50 off TaC9 OS Level 3 Opti!', '¡Ganaste un descuento de 50 USD en TaC9 OS Level 3 Opti!', 'Você ganhou US$ 50 de desconto no TaC9 OS Level 3 Opti!', 'Vous gagnez 50 $ de réduction sur TaC9 OS Level 3 Opti !', 'Du hast 50 $ Rabatt auf TaC9 OS Level 3 Opti gewonnen!', 'فزت بخصم 50 دولارًا على TaC9 OS Level 3 Opti!'],
+    ['Open a support ticket in the TaC9 Discord and include this code.', 'Abre un ticket de soporte en el Discord de TaC9 e incluye este código.', 'Abra um chamado no Discord da TaC9 e inclua este código.', 'Ouvrez un ticket sur le Discord TaC9 et indiquez ce code.', 'Öffne ein Support-Ticket im TaC9-Discord und gib diesen Code an.', 'افتح تذكرة دعم في خادم TaC9 على ديسكورد وأدرج هذا الرمز.'],
+    ['Copy code', 'Copiar código', 'Copiar código', 'Copier le code', 'Code kopieren', 'نسخ الرمز'],
+    ['Press Ctrl+C', 'Pulsa Ctrl+C', 'Pressione Ctrl+C', 'Appuyez sur Ctrl+C', 'Strg+C drücken', 'اضغط Ctrl+C'],
+    ['Open TaC9 Discord', 'Abrir el Discord de TaC9', 'Abrir o Discord da TaC9', 'Ouvrir le Discord TaC9', 'TaC9-Discord öffnen', 'فتح ديسكورد TaC9'],
+    ['Dismiss', 'Cerrar', 'Fechar', 'Fermer', 'Schließen', 'إغلاق'],
+    ['Seasonal (December)', 'De temporada (diciembre)', 'Sazonal (dezembro)', 'Saisonnier (décembre)', 'Saisonal (Dezember)', 'موسمي (ديسمبر)'],
+    ['Christmas', 'Navidad', 'Natal', 'Noël', 'Weihnachten', 'عيد الميلاد'],
+    ['Classic', 'Clásico', 'Clássico', 'Classique', 'Klassisch', 'كلاسيكي'],
     ['The Suite is checking for updates. Refresh Windows Settings when the update check finishes.', 'La Suite está buscando actualizaciones. Actualiza la lista de ajustes de Windows cuando termine la comprobación.', 'A Suite está procurando atualizações. Atualize as configurações do Windows quando a verificação terminar.', 'La Suite recherche des mises à jour. Actualisez les paramètres Windows une fois la recherche terminée.', 'Die Suite sucht nach Updates. Aktualisiere die Windows-Einstellungen, sobald die Suche abgeschlossen ist.', 'تبحث الحزمة عن تحديثات. حدّث قائمة إعدادات Windows بعد انتهاء البحث.'],
     ['Windows notification switch and permission check', 'Interruptor de notificaciones de Windows y comprobación del permiso', 'Controle de notificações do Windows e verificação da permissão', 'Interrupteur des notifications Windows et vérification de l’autorisation', 'Windows-Benachrichtigungsschalter und Berechtigungsprüfung', 'مفتاح إشعارات Windows والتحقق من الإذن'],
     ['Windows policy controls notifications for this user.', 'Una directiva de Windows controla las notificaciones de este usuario.', 'Uma política do Windows controla as notificações deste usuário.', 'Une stratégie Windows contrôle les notifications de cet utilisateur.', 'Eine Windows-Richtlinie steuert die Benachrichtigungen für diesen Benutzer.', 'تتحكم سياسة Windows في إشعارات هذا المستخدم.'],

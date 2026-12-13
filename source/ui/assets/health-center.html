@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <title>TaC9 PC Health Center Preview</title>
-  <link rel="icon" type="image/png" href="./TaC9_Emblem.png">
+  <script src="./suite-appearance.js"></script>
+  <link rel="icon" type="image/png" href="./TaC9_Emblem.png" data-classic="./TaC9_Emblem.png" data-christmas="./christmas-emblem.webp">
   <link rel="preload" as="image" href="./TaC9_Emblem.png">
   <link rel="preload" as="image" href="./previews/section-backgrounds/TaC9_Section_suite_Concept_01.png">
   <link rel="preload" as="font" type="font/ttf" href="./fonts/BarlowCondensed-BlackItalic.ttf" crossorigin>
@@ -17,6 +18,8 @@
   <link rel="stylesheet" href="../suite-readability.css">
   <link rel="stylesheet" href="./suite-i18n.css">
   <link rel="stylesheet" href="./suite-theme.css">
+  <link rel="stylesheet" href="./christmas-theme.css">
+  <link rel="stylesheet" href="./health-christmas.css">
 </head>
 <body class="integrated-health">
   <section class="app-shell" aria-label="TaC9 PC Health Center interactive preview">
@@ -105,6 +108,7 @@
       </aside>
 
       <main>
+        <div class="winter-atmosphere" aria-hidden="true" hidden></div>
         <section class="health-view">
           <header class="view-header">
             <div>
@@ -142,6 +146,10 @@
           </div>
 
           <div class="view-content">
+            <div class="health-source-notice" hidden>
+              <div role="status"><strong id="healthSourceNoticeTitle"></strong><p id="healthSourceNoticeDetail"></p></div>
+              <button id="healthSourceRetry" class="outline-button" type="button" hidden>Retry</button>
+            </div>
             <aside id="cpuSensorSupport" class="cpu-sensor-support" hidden aria-label="CPU sensor support">
               <i data-lucide="cpu" aria-hidden="true"></i>
               <div><strong id="cpuSensorSupportTitle"></strong><p id="cpuSensorSupportDetail"></p><p id="cpuSensorSetupResult" role="status" aria-live="polite" hidden></p></div>

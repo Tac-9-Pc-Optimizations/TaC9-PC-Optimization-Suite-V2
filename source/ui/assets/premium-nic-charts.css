@@ -1,5 +1,19 @@
 .nic-graphs { min-width:0; display:grid; gap:10px; border:1px solid var(--line,#30404e); border-left:2px solid var(--blue,#42a8ff); border-radius:4px; padding:14px; background:var(--surface-2,#0a1016); color:var(--text,#eef2f6); }
 .nic-graphs [hidden] { display:none !important; }
+.nic-graphs {
+  --nic-axis: #b5c4d1;
+  --nic-grid: #293b48;
+  --nic-cursor: #74828b;
+  --nic-primary: var(--blue, #59baff);
+  --nic-secondary: var(--gold, #f4cf68);
+}
+html[data-tac9-theme="christmas"] .nic-graphs {
+  --nic-axis: var(--winter-ivory);
+  --nic-grid: var(--winter-rule);
+  --nic-cursor: var(--winter-brass);
+  --nic-primary: var(--winter-pine-accent);
+  --nic-secondary: var(--winter-berry);
+}
 .nic-graphs h4,.nic-graphs p { margin:0; }
 .nic-graph-bar,.nic-graph-picker,.nic-graph-overlay,.nic-graph-legend,.nic-graph-legend span { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
 .nic-graph-bar { justify-content:space-between; }

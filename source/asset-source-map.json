@@ -4,6 +4,30 @@
     "file": "ui/assets/app-updater-languages.js"
   },
   {
+    "authoring": "assets/appearance-control.css",
+    "file": "ui/assets/appearance-control.css"
+  },
+  {
+    "authoring": "assets/christmas-gift-state.js",
+    "file": "ui/assets/christmas-gift-state.js"
+  },
+  {
+    "authoring": "assets/christmas-gift.css",
+    "file": "ui/assets/christmas-gift.css"
+  },
+  {
+    "authoring": "assets/christmas-gift.js",
+    "file": "ui/assets/christmas-gift.js"
+  },
+  {
+    "authoring": "assets/christmas-theme.css",
+    "file": "ui/assets/christmas-theme.css"
+  },
+  {
+    "authoring": "assets/christmas-wordmarks.css",
+    "file": "ui/assets/christmas-wordmarks.css"
+  },
+  {
     "authoring": "assets/cleanup-languages.js",
     "file": "ui/assets/cleanup-languages.js"
   },
@@ -30,6 +54,10 @@
   {
     "authoring": "assets/health-center.js",
     "file": "ui/assets/health-center.js"
+  },
+  {
+    "authoring": "assets/health-christmas.css",
+    "file": "ui/assets/health-christmas.css"
   },
   {
     "authoring": "assets/health-readability.css",
@@ -166,6 +194,10 @@
   {
     "authoring": "assets/socials/youtube.svg",
     "file": "ui/assets/socials/youtube.svg"
+  },
+  {
+    "authoring": "assets/suite-appearance.js",
+    "file": "ui/assets/suite-appearance.js"
   },
   {
     "authoring": "assets/suite-i18n.css",

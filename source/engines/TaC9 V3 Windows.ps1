@@ -162,6 +162,56 @@ function Get-TaC9GuardRuntimeKey {
     }
 }
 
+# A verified Windows engine can authorize its descendants for the lifetime of
+# its current run. This context is inherited by the child process, never saved.
+function Get-TaC9CardProofText($Record) {
+    return ('TaC9.WindowsCard.v1|{0}|{1}|{2}|{3}|{4}|{5}|{6}' -f $Record.app_id,
+        $Record.runtime_session_hash,$Record.package_pid,$Record.build_id,$Record.engine_pid,
+        $Record.engine_start_ticks,$Record.engine_path)
+}
+
+function Set-TaC9CardParentContext($Ticket, [byte[]]$RuntimeKey) {
+    $me = [Diagnostics.Process]::GetCurrentProcess()
+    try {
+        $context = [ordered]@{
+            app_id=$Ticket.app_id; runtime_session_hash=$Ticket.runtime_session_hash
+            package_pid=$Ticket.package_pid; build_id=$Ticket.build_id
+            package_exe=$Ticket.package_exe; package_exe_hash=$Ticket.package_exe_hash
+            protected_session=$Ticket.protected_session
+            engine_pid=$me.Id; engine_start_ticks=$me.StartTime.ToUniversalTime().Ticks.ToString()
+            engine_path=$me.MainModule.FileName
+        }
+        $context['proof'] = Get-TaC9GuardHmacSha256 -Text (Get-TaC9CardProofText $context) -Key $RuntimeKey
+        $env:TAC9_WINDOWS_CARD_CONTEXT = ConvertTo-Json -InputObject $context -Compress -Depth 3
+    } finally { $me.Dispose() }
+}
+
+function Test-TaC9CardParentContext {
+    $key = $null; $engine = $null
+    try {
+        $raw = [Environment]::GetEnvironmentVariable('TAC9_WINDOWS_CARD_CONTEXT','Process')
+        if ([string]::IsNullOrWhiteSpace($raw) -or $raw.Length -gt 8192) { return $false }
+        $record = ConvertFrom-Json -InputObject $raw
+        if ($record.app_id -cne 'windows') { return $false }
+        $key = Get-TaC9GuardRuntimeKey -Record $record
+        $expected = Get-TaC9GuardHmacSha256 -Text (Get-TaC9CardProofText $record) -Key $key
+        if (-not (Test-TaC9GuardFixedTimeText $expected ([string]$record.proof))) { return $false }
+        $engine = [Diagnostics.Process]::GetProcessById([int]$record.engine_pid)
+        if ($engine.HasExited -or $engine.StartTime.ToUniversalTime().Ticks.ToString() -ne $record.engine_start_ticks -or
+            $engine.MainModule.FileName -ine $record.engine_path -or
+            [IO.Path]::GetFileName($engine.MainModule.FileName) -ine 'TaC9 Windows Engine.exe') { return $false }
+        $ancestor = $PID
+        for ($depth=0; $depth -lt 24 -and $ancestor -gt 0; $depth++) {
+            if ($ancestor -eq $engine.Id) { return $true }
+            $row = Get-CimInstance Win32_Process -Filter ("ProcessId = " + [int]$ancestor) -Property ParentProcessId -ErrorAction Stop
+            if (-not $row) { return $false }
+            $ancestor = [int]$row.ParentProcessId
+        }
+        return $false
+    } catch { return $false }
+    finally { if ($key) { [Array]::Clear($key,0,$key.Length) }; if ($engine) { $engine.Dispose() } }
+}
+
 function Test-TaC9StableLauncherAuthorization {
     param([string]$AppId, [string]$TicketPath)
     if ([string]::IsNullOrWhiteSpace($TicketPath)) { return $false }
@@ -180,7 +230,7 @@ function Test-TaC9StableLauncherAuthorization {
         try {
             $canonical = "$AppId|$($record.hwid_hash)|$($record.license_key_hash)|$($record.expires_at)|$($record.nonce)|$($record.runtime_session_hash)|$($record.package_pid)|$($record.build_id)|$($record.package_exe_hash)"
             $expected = Get-TaC9GuardHmacSha256 -Text $canonical -Key $runtimeKey
-            return (Test-TaC9GuardFixedTimeText $expected ([string]$record.token))
+            if (-not (Test-TaC9GuardFixedTimeText $expected ([string]$record.token))) { return $false }; if ($AppId -ceq 'windows') { Set-TaC9CardParentContext $record $runtimeKey }; return $true
         } finally {
             if ($runtimeKey) { [Array]::Clear($runtimeKey, 0, $runtimeKey.Length) }
         }
@@ -248,7 +298,7 @@ $AppRoot = Get-AppRoot
 # They extract to a hidden ProgramData runtime folder instead.
 $RuntimeBase = Join-Path $env:ProgramData "TaC9\WindowsRuntime"
 if ([string]::IsNullOrWhiteSpace($env:ProgramData)) { $RuntimeBase = Join-Path $env:LOCALAPPDATA "TaC9\WindowsRuntime" }
-$ScriptsDir = Join-Path $RuntimeBase "Scripts_v3_45a38d644254fa04"
+$ScriptsDir = Join-Path $RuntimeBase "Scripts_v3_6d953e10f117330a"
 $LogsDir = if (-not [string]::IsNullOrWhiteSpace($env:ProgramData)) {
     Join-Path $env:ProgramData 'TaC9\Logs\Windows'
 } else {
@@ -324,13 +374,13 @@ if ($taC9PrepareRestoreProtection) { Invoke-TaC9SilentRestoreProtectionPrep }
 function Expand-TaC9EmbeddedWindowsScripts {
     # Each payload has its own cache. An old release's marker cannot select an
     # old DISM/SFC script, and missing or modified repair files are refreshed.
-    $expectedDirectory = Join-Path $RuntimeBase 'Scripts_v3_45a38d644254fa04'
+    $expectedDirectory = Join-Path $RuntimeBase 'Scripts_v3_6d953e10f117330a'
     if ([IO.Path]::GetFullPath($ScriptsDir) -ne [IO.Path]::GetFullPath($expectedDirectory)) {
         throw 'Windows repair cache path does not match this Suite payload.'
     }
-    $marker=Join-Path $ScriptsDir '.tac9_45a38d644254fa04e6b450035b14ed8981c3de5cbc29bbbe8cc94d55007e1a68.marker'
+    $marker=Join-Path $ScriptsDir '.tac9_6d953e10f117330adfee76e053903e1066cfef814b951043c45c66900a558e7d.marker'
     $expected=@{
-            '_Common.ps1' = 'C96C7562FCD6D21C5ABC7DEB49A2AE97C0C5BC272AED788F9910FBF82922EAFC'
+            '_Common.ps1' = 'F737C616FC8B38AC3281F28B2E7327F65BF8AA16BBCC1975A619C38D630C43E2'
             '18_Dism_RestoreHealth_SOLO.ps1' = 'DC535ED80220DDEA86A0C40C4EC25504DB5ED76EBEBC6605845CE7D809709DF4'
             '19_SFC_Scannow_SOLO.ps1' = '6E8E3935BEB6E6D0421182FF4A8B6E1BFD35E36E4CEE264B5B5317432BD83697'
     }
@@ -391,7 +441,7 @@ function Expand-TaC9EmbeddedWindowsScripts {
         if ((Test-Path -LiteralPath $dstIncluded) -and (([IO.File]::GetAttributes($dstIncluded) -band [IO.FileAttributes]::ReparsePoint) -ne 0)) { throw 'Included Files cache must be a regular directory.' }
         Copy-Item -LiteralPath $srcIncluded -Destination $RuntimeBase -Recurse -Force -ErrorAction Stop
     }
-    [IO.File]::WriteAllText($marker,'45a38d644254fa04e6b450035b14ed8981c3de5cbc29bbbe8cc94d55007e1a68')
+    [IO.File]::WriteAllText($marker,'6d953e10f117330adfee76e053903e1066cfef814b951043c45c66900a558e7d')
     try { [IO.File]::SetAttributes($ScriptsDir,([IO.File]::GetAttributes($ScriptsDir) -bor [IO.FileAttributes]::Hidden -bor [IO.FileAttributes]::System)) } catch {}
 }
 Expand-TaC9EmbeddedWindowsScripts
@@ -423,11 +473,7 @@ function Write-TaC9WindowsAppActiveMarker {
         } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $runtime "WindowsAppActive.json") -Encoding UTF8 -Force
     } catch {}
 }
-# These allowlisted routes already passed the scoped launcher ticket check.
-# They do not launch legacy components that consume the licensed active marker.
-if (!$taC9GuardIdentity.StartsWith('windows_free_query-',[StringComparison]::Ordinal) -and $taC9GuardIdentity -cne 'windows_free_set-preference') {
-    Write-TaC9WindowsAppActiveMarker
-}
+# Nested free-edition cards verify the live Windows engine.
 
 # V73: root hint for hidden child tweak scripts extracted to ProgramData.
 # Embedded scripts cannot find the bundle root from ProgramData by walking parents, so child PowerShell processes inherit this.
@@ -7348,7 +7394,7 @@ function Get-TaC9ValorantScriptSteps {
 function Get-TaC9ValorantScriptHashes {
     # Re-audit these scripts before accepting an updated embedded payload.
     return @{
-        '_Common.ps1'='C96C7562FCD6D21C5ABC7DEB49A2AE97C0C5BC272AED788F9910FBF82922EAFC'
+        '_Common.ps1'='F737C616FC8B38AC3281F28B2E7327F65BF8AA16BBCC1975A619C38D630C43E2'
         '02_Disable_Telemetry.ps1'='A3F661E13C4958FF47A7EE564A7CDB08382F570A88BF607F6DC0F499FC02D0C4'
         '04_Latency_FSO_MPO_BCD.ps1'='C92FC83739E91C4C99C209040F77D3BE4CCE1C02846774A7CA186A796D94D637'
         '07_Power_Plan_CPU_Responsiveness.ps1'='94236313D5E1EB9A4909F27F46C57380F0264D32E3EAFAC1F766F227DC18722A'
@@ -7361,7 +7407,7 @@ function Get-TaC9ValorantScriptHashes {
         '41_TaC9_MSIX_Framework_Repair.ps1'='FB6E1AA525B8EF0C27507A6D6C7A9D8FE8D1F51E2B1E3EE661FF9265B7203153'
         '42_TaC9_Adobe_Content_Compatibility.ps1'='012BFC692177C74A0AEB4E447AC800113D5E5037D225EACA571D2464EFE32407'
         '44_TaC9_Start_Search_Suggestion_Protection.ps1'='51C02BB53169F89737B548EE24785B53976C6AFD052EE0E216864A9FB43E7898'
-        '99_Final_Mouse_USB_HID_Safety_Restore.ps1'='8BDC99C3076CE2C271D0733379149ABB7C6FE5764BE9E3581C704717AD2937C7'
+        '99_Final_Mouse_USB_HID_Safety_Restore.ps1'='18DED5D1D9E511F099A51BBA3EB7669D1C65ACB42C292A74AEA9C65E57763F36'
     }
 }
 

@@ -50,6 +50,43 @@ function Show-TaC9DriverVersionPicker {
         $install.Text = 'Use selected driver'; $install.AutoSize = $true; $install.DialogResult = 'OK'
         $cancel = New-Object Windows.Forms.Button
         $cancel.Text = 'Cancel'; $cancel.AutoSize = $true; $cancel.DialogResult = 'Cancel'
+        $suiteTheme = Get-Variable -Name TaC9DriverPickerTheme -Scope Script -ValueOnly -ErrorAction SilentlyContinue
+        if ($suiteTheme -ceq 'christmas' -and -not [Windows.Forms.SystemInformation]::HighContrast) {
+            $dialog.BackColor = [Drawing.ColorTranslator]::FromHtml('#0b1712')
+            $dialog.ForeColor = [Drawing.ColorTranslator]::FromHtml('#fff3dd')
+            $dialog.ShowIcon = $false
+            $label.ForeColor = [Drawing.ColorTranslator]::FromHtml('#e6c992')
+            $list.BackColor = [Drawing.ColorTranslator]::FromHtml('#11271d')
+            $list.ForeColor = $dialog.ForeColor
+            $list.BorderStyle = 'FixedSingle'
+            $list.DrawMode = 'OwnerDrawFixed'
+            $list.ItemHeight = $list.Font.Height + 6
+            $list.HorizontalExtent = ($Choices | ForEach-Object {
+                [Windows.Forms.TextRenderer]::MeasureText($_.PackageName, $list.Font).Width + 12
+            } | Measure-Object -Maximum).Maximum
+            $list.Add_DrawItem({
+                param($control, $row)
+                if ($row.Index -lt 0) { return }
+                $background = $control.BackColor
+                if (($row.State -band [Windows.Forms.DrawItemState]::Selected) -ne 0) {
+                    $background = [Drawing.ColorTranslator]::FromHtml('#723344')
+                }
+                $brush = New-Object Drawing.SolidBrush($background)
+                try { $row.Graphics.FillRectangle($brush, $row.Bounds) } finally { $brush.Dispose() }
+                $bounds = $row.Bounds
+                $bounds.X += 4
+                [Windows.Forms.TextRenderer]::DrawText($row.Graphics, [string]$control.Items[$row.Index], $control.Font,
+                    $bounds, $control.ForeColor, [Windows.Forms.TextFormatFlags]'Left,VerticalCenter,NoPrefix,SingleLine')
+                $row.DrawFocusRectangle()
+            })
+            foreach ($button in @($install,$cancel)) {
+                $button.FlatStyle = 'Flat'
+                $button.ForeColor = $dialog.ForeColor
+                $button.FlatAppearance.BorderColor = [Drawing.ColorTranslator]::FromHtml('#917b55')
+            }
+            $install.BackColor = [Drawing.ColorTranslator]::FromHtml('#5c2635')
+            $cancel.BackColor = [Drawing.ColorTranslator]::FromHtml('#1b392b')
+        }
         $buttons.Controls.Add($install); $buttons.Controls.Add($cancel)
         $layout.Controls.Add($label,0,0); $layout.Controls.Add($list,0,1); $layout.Controls.Add($buttons,0,2)
         $dialog.Controls.Add($layout); $dialog.AcceptButton = $install; $dialog.CancelButton = $cancel

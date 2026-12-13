@@ -1,0 +1,11 @@
+{
+  "source": "workstation-home.png",
+  "method": "ImageGen",
+  "prompt": "Use case: photorealistic-natural. Asset: finished widescreen 16:9 background photograph for a premium PC tuning utility's Christmas edition, 3840x2160 composition. A professional cinematic architectural/product photo of a modern enthusiast GAMING PC workstation decorated for Christmas at night. Hero subject is a gorgeous physically believable black glass-sided midtower on the right side of a walnut desk, 3/4 front, quite large, three individually recognizable circular case fans in soft cranberry-red and pine-green light with polished brass reflections, horizontal graphics card, elegant cabling, pine garland along the desk and small brass bauble outside the case. Behind it: sleek wide gaming monitor on a black arm displaying an abstract evergreen mountain/snow scene (no interface or lettering), tactile mechanical keyboard, mouse and mat. Mid-left: natural warmly lit Christmas fir tree just off center and snowy window, credible home studio with dark stained timber, caught soft reflections of red ornaments in glass. Practical warm bulbs, moonlit snow, polished editorial lighting, rich dark evergreen, burgundy, ivory, smoked glass. Composition: PC anchored at x=87%, upper part at y=14%, case base at y=77%, fit entire tower and show its front along the right edge within safe margin. A second strong hardware read is the widescreen display center-left. The image should instantly read as a high-end gaming setup. Calmer midtones through middle can sit behind panels, keep highlights on PC luminous. One coherent perspective, luxury equipment, no hands, no people, no foreground UI, no text or brand logos, no oversized gift boxes, no honey. Ultra sharp realistic materials, wide landscape 16:9.",
+  "packagedOutputs": [
+    "christmas-window.webp",
+    "christmas-window-4k.webp",
+    "christmas-window-lights.webp",
+    "christmas-window-glass.webp"
+  ]
+}

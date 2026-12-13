@@ -1,0 +1,25 @@
+.suite-appearance-control {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  min-width: 0;
+  color: #c8d6df;
+  font: inherit;
+}
+.suite-appearance-control select {
+  background: #0b1014;
+  border: 1px solid #4e616e;
+  border-radius: 4px;
+  color: #eef3f7;
+  cursor: pointer;
+  font: inherit;
+  max-width: 13rem;
+  padding: .45rem .35rem;
+  color-scheme: dark;
+}
+.suite-appearance-control select:focus-visible { outline: 2px solid #8bcfff; outline-offset: 2px; }
+html[data-tac9-theme="christmas"] .suite-appearance-control select { background: #0b1814; border-color: #8c7957; color: #fff1d2; }
+.view[data-screen="home"] .view-header .header-actions { flex-wrap: wrap; }
+@media (max-width: 640px) {
+  .view[data-screen="home"] .view-header .header-actions { justify-content: flex-start; }
+}

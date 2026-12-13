@@ -1,16 +1,22 @@
 import {DURATION,storyTime,playbackTime} from './timing.js';
-import {createGlassHoney,GLASS_REVEAL_START} from './glass-honey.js';
 const video=document.getElementById('scene');
 const idle=document.getElementById('idleScene');
 const surface=document.getElementById('movieSurface');
-const glass=createGlassHoney(document.getElementById('glassHoney'));
-let glassAvailable=false, lastGlassTime=-1;
-glass.ready.then(()=>{glassAvailable=true;lastGlassTime=-1;update();}).catch(()=>{
- video.dataset.glassUnavailable='true';
-});
-const WAIT_TIME=3.5;
 const params=new URLSearchParams(location.search);
 const embedded=params.has('suite');
+const mediaSet={finale:'honey',idle:'idle',poster:'poster'};
+let glass=null;
+let revealAt=7.2;
+let glassAvailable=false, lastGlassTime=-1;
+import('./glass-honey.js').then(async({createGlassHoney,GLASS_REVEAL_START})=>{
+  if(disposed)return;
+  revealAt=GLASS_REVEAL_START;
+  glass=createGlassHoney(document.getElementById('glassHoney'));
+  await glass.ready;
+  if(disposed)return;
+  glassAvailable=true;lastGlassTime=-1;update();
+ }).catch(()=>{video.dataset.glassUnavailable='true';});
+const WAIT_TIME=3.5;
 const physicalScale=Math.max(1,window.devicePixelRatio||1);
 const physicalWidth=innerWidth*physicalScale,physicalHeight=innerHeight*physicalScale;
 let quality=1080;
@@ -61,9 +67,9 @@ async function recoverAtLowerQuality(reason){
  try{
   for(;;){
    quality=quality===2160?1440:1080;
-   video.poster=mediaName('poster','.jpg');video.dataset.renderMode=renderMode();
+   video.poster=mediaName(mediaSet.poster,'.jpg');video.dataset.renderMode=renderMode();
    const timeout=quality===1440&&!announced?1400:4000;
-   const loaded=await Promise.allSettled([loadAt(video,mediaName('honey','.mp4'),mainTime,timeout),loadAt(idle,mediaName('idle','.mp4'),idleTime,timeout)]);
+   const loaded=await Promise.allSettled([loadAt(video,mediaName(mediaSet.finale,'.mp4'),mainTime,timeout),loadAt(idle,mediaName(mediaSet.idle,'.mp4'),idleTime,timeout)]);
    if(disposed||failed)return;
    const problem=loaded.find(result=>result.status==='rejected');
    if(!problem)break;
@@ -132,9 +138,9 @@ function update(){
   lastGlassTime=video.currentTime;
   glass.draw(lastGlassTime);
  }
- if(hostReady&&video.currentTime>=GLASS_REVEAL_START){
+ if(hostReady&&video.currentTime>=revealAt){
   if(!revealStarted){revealStarted=true;notify('reveal-start');}
-  const blend=Math.min(1,(video.currentTime-GLASS_REVEAL_START)/.85);
+  const blend=Math.min(1,(video.currentTime-revealAt)/.85);
   surface.style.opacity=String(1-blend*blend*(3-2*blend));
  }
  if(!waitingForHost&&(video.ended||video.currentTime>=Math.min(video.duration||DURATION,DURATION)-.025))complete();
@@ -151,7 +157,7 @@ async function play(){
  const generation=mediaGeneration;
  try{await video.play();}catch(error){if(generation===mediaGeneration)mediaFailure(error.name||'playback-blocked');}
 }
-function stop(){disposed=true;playing=false;mediaGeneration++;clearInterval(watchdog);clearTimeout(loading);cancelObservation();glass.dispose();for(const media of [video,idle]){media.pause();media.removeAttribute('src');media.load();}}
+function stop(){disposed=true;playing=false;mediaGeneration++;clearInterval(watchdog);clearTimeout(loading);cancelObservation();glass?.dispose();for(const media of [video,idle]){media.pause();media.removeAttribute('src');media.load();}}
 async function present(){
  if(announced||failed||disposed||recovering)return;ready=true;clearTimeout(loading);update();
  const generation=mediaGeneration;
@@ -198,8 +204,8 @@ window.TaC9HoneySplash={
  desktopReady,
  get state(){return {ready,playing,completed,failed,frames,time:video.currentTime,duration:DURATION,storyTime:storyTime(video.currentTime),autoReplay:false,renderMode:renderMode(),recovering,fallbackUsed,hostReady,waitingForHost,idleTime:idle.currentTime,idleCycles,spinMode:waitingForHost?(hostReady?'accelerating':'slow-wait'):hostReady&&video.currentTime>WAIT_TIME?'fast-sequence':'opening',activePaused:activeVideo().paused,errors:[]};}
 };
-video.poster=mediaName('poster','.jpg');
-video.src=mediaName('honey','.mp4');
-idle.src=mediaName('idle','.mp4');
+video.poster=mediaName(mediaSet.poster,'.jpg');
+video.src=mediaName(mediaSet.finale,'.mp4');
+idle.src=mediaName(mediaSet.idle,'.mp4');
 video.load();idle.load();
 if(video.readyState>=2)present();

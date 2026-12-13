@@ -1,0 +1,105 @@
+#christmasClaimCelebration {
+  position: fixed;
+  z-index: 790;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+  pointer-events: none !important;
+}
+#christmasClaimCelebration > .claim-room {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #0c110d;
+  animation: claim-room-reveal 2750ms ease both;
+}
+#christmasClaimCelebration .claim-picture {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100vw, 177.778dvh);
+  aspect-ratio: 16/9;
+  transform: translate(-50%, -50%);
+  animation: claim-camera 2750ms ease-out both;
+}
+/* A wide monitor still sees the entire star and the gifts at the foot of the tree. */
+@media (min-aspect-ratio: 20/9) {
+  #christmasClaimCelebration .claim-picture { width: 192dvh; }
+  #christmasClaimCelebration .claim-room {
+    background: linear-gradient(#0a0f0ace,#0a0f0ace),url("./christmas-claim-room.webp") center/cover;
+  }
+}
+#christmasClaimCelebration .claim-picture img {
+  position: absolute;
+  display: block;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+}
+#christmasClaimCelebration .claim-lit-branches {
+  mix-blend-mode: screen;
+  mask-image: linear-gradient(to bottom, transparent 41%, #000 53%);
+  mask-size: 100% 230%;
+  mask-repeat: no-repeat;
+  animation: claim-bulbs-rise 1270ms cubic-bezier(.33,.12,.32,.91) 70ms both;
+}
+#christmasClaimCelebration .claim-lit-star {
+  mix-blend-mode: screen;
+  animation: claim-star-ignites 920ms cubic-bezier(.28,.12,.2,1) 1010ms both;
+}
+#christmasClaimCelebration .claim-snow {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  animation: claim-weather 2750ms ease-out both;
+}
+#christmasClaimCelebration .claim-snow::before, #christmasClaimCelebration .claim-snow::after {
+  content: "";
+  position: absolute;
+  inset: -160px -4% -12%;
+  background-repeat: repeat;
+  animation: claim-falling 2750ms linear both;
+}
+#christmasClaimCelebration .claim-snow::before {
+  background-image: radial-gradient(ellipse at 21px 38px,#f1f5eeb3 1px,transparent 2px),
+    radial-gradient(ellipse at 145px 130px,#faf4dd94 1.5px,transparent 2.7px),
+    radial-gradient(ellipse at 290px 70px,#ebf4f3a8 1px,transparent 2.2px),
+    radial-gradient(ellipse at 372px 184px,#eef1dd9c 1.4px,transparent 2.6px);
+  background-size: 413px 227px;
+}
+#christmasClaimCelebration .claim-snow::after {
+  background-image: radial-gradient(ellipse at 98px 111px,#fffef2ab 1.25px,#fffbea66 2px,transparent 4px),
+    radial-gradient(ellipse at 310px 31px,#fafbfa88 2px,transparent 4px),
+    radial-gradient(ellipse at 488px 168px,#fff8dfb5 1.5px,transparent 3.6px);
+  background-size: 541px 257px;
+  --snow-drift: 27px;
+  --snow-fall: 148px;
+}
+@keyframes claim-room-reveal {
+  0% { opacity: 0; }
+  10%, 64% { opacity: 1; }
+  92%, 100% { opacity: 0; }
+}
+@keyframes claim-camera {
+  from { transform: translate(-50%, -50%) scale(1.024); }
+  to { transform: translate(-50%, -50%) scale(1); }
+}
+@keyframes claim-bulbs-rise {
+  from { mask-position: 0 0%; opacity: .26; }
+  to { mask-position: 0 100%; opacity: .99; }
+}
+@keyframes claim-star-ignites {
+  0% { opacity: 0; }
+  56% { opacity: 1; }
+  100% { opacity: .77; }
+}
+@keyframes claim-weather {
+  0%, 46% { opacity: 0; }
+  70%, 83% { opacity: .86; }
+  100% { opacity: 0; }
+}
+@keyframes claim-falling {
+  from { transform: translate3d(0,0,0); }
+  to { transform: translate3d(var(--snow-drift,12px),var(--snow-fall,85px),0); }
+}

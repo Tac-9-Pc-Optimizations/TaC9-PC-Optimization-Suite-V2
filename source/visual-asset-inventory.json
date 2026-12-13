@@ -24,6 +24,318 @@
     "reason": "Compiled design media supplied separately with the Suite"
   },
   {
+    "file": "src/christmas-studio/artwork/workstation-home.png",
+    "sha256": "c8dd23a2d5c96687c6d76c4ec1a501f9aef6cb07679b9ab8a4658d0387d8c30e",
+    "bytes": 2660885,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "src/christmas-studio/canopy.webp",
+    "sha256": "722025ae599241a17532a9ecfa7aba7e5fc7a0135119739529c883caefd501b8",
+    "bytes": 295714,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "src/christmas-studio/christmas-gift-tree-4k.webp",
+    "sha256": "05de395b28e3d2b9ddd28aae0004b2ba7d47e6701942b25bc2d9fe18b7761e67",
+    "bytes": 1536888,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "src/christmas-studio/christmas-gift-tree.webp",
+    "sha256": "9b693f50cfba2ab8c4d26939efbbf51830b2f11678e0ee37d44bd5b439fde39a",
+    "bytes": 627206,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "src/christmas-studio/christmas-gifts.glb",
+    "sha256": "60f0401bb0feeef24409ff8349dd6d9c6b5c610ed064b7b7f2ffcb0524908bf3",
+    "bytes": 10781348,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "src/christmas-studio/christmas-ornament.glb",
+    "sha256": "4401bf6e45c4de38d4cd43dffda0f07f98683ba39b71354dca9817afabb616db",
+    "bytes": 27960276,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "src/christmas-studio/christmas-window.webp",
+    "sha256": "718cba939c409f13054d22f45f0c2fac3870cc74031739f9f176082ba426feeb",
+    "bytes": 403918,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "src/christmas-studio/ornament-filigree.glb",
+    "sha256": "24099af2196997e205d3bb8adeaf0adcd8081e29c7acadda5c95fbe2d6196792",
+    "bytes": 3404024,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "src/christmas-media/christmas-idle-1080p60.mp4",
+    "sha256": "512a2e74c18146b18e1648dc1b720999498cfe979d5fbf55531cc0fdf2b58593",
+    "bytes": 17013687,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "src/christmas-media/christmas-idle-1440p60.mp4",
+    "sha256": "40c77f133ffe9312abb4c2f062c430bf6ce60c47f64393768dfa112265cb186f",
+    "bytes": 24132754,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "src/christmas-media/christmas-idle-2160p60.mp4",
+    "sha256": "1254bc62cb96e8f829ccc9564465c2ab59972dff58562462816e8f32ab80f3ab",
+    "bytes": 36510850,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "src/christmas-media/christmas-pick-claret-1080p60.mp4",
+    "sha256": "9b0bee30748ec5117b7dec273ca635e328ba7f795671e27e5b02e28b631c4c2d",
+    "bytes": 9612688,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "src/christmas-media/christmas-pick-claret-1440p60.mp4",
+    "sha256": "0342fd8e54997641292a2e71b2c0088972433412b5b580cee4f70aab23b4d453",
+    "bytes": 15490596,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "src/christmas-media/christmas-pick-claret-2160p60.mp4",
+    "sha256": "fa407d411327532f3ba769ef50b5221206e4267c04885806b7e3c62c43240495",
+    "bytes": 27413015,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "src/christmas-media/christmas-pick-evergreen-1080p60.mp4",
+    "sha256": "1c0f583cc20a7037600606f9ec02d0566ce91e9633f75c77824483e143be1d1e",
+    "bytes": 9704383,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "src/christmas-media/christmas-pick-evergreen-1440p60.mp4",
+    "sha256": "34eed59e55ebb990cfb9589a5fb1d4a02bb88e3461afe5a9926d4329c28b1c8e",
+    "bytes": 15482244,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "src/christmas-media/christmas-pick-evergreen-2160p60.mp4",
+    "sha256": "f351df694b607d7d143fe9a37fe53cf37fd8d012b4ee834f05111226752a5e4f",
+    "bytes": 27439335,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "src/christmas-media/christmas-pick-tartan-1080p60.mp4",
+    "sha256": "f158f41d5ac39ec209f22b433adaec90dcaa6ef1572761355fc9fb1366dd3128",
+    "bytes": 9692040,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "src/christmas-media/christmas-pick-tartan-1440p60.mp4",
+    "sha256": "d56052cb02f059e4f5c807649dc9e771b36957c25e7c458239536634201f29af",
+    "bytes": 15662539,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "src/christmas-media/christmas-pick-tartan-2160p60.mp4",
+    "sha256": "7af9b31277778da14c206f13c5032e0467a176a44d8e9ada44b3b722f2fe063b",
+    "bytes": 27149726,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "src/christmas-media/christmas-startup-poster-1440.jpg",
+    "sha256": "e9411b5ad0b91b8d70ac72ebc0f8203c9c8902761fde0403b7984988b656799f",
+    "bytes": 2454449,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "src/christmas-media/christmas-startup-poster-2160.jpg",
+    "sha256": "abf92fb65092726a84eed1c12f951a213707a87f2fb40acb9a289b6168dac66f",
+    "bytes": 4344033,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "src/christmas-media/christmas-startup-poster.jpg",
+    "sha256": "478ee3ec17b42ea2724b155149c4bd3604bab359920a6c55076ad0f2c4576b49",
+    "bytes": 1641310,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/christmas-coupon.webp",
+    "sha256": "fb06cdbc08a69113301c31c08ce528dece51a3e1a3772f4cb2b8ff537fe3e3e2",
+    "bytes": 50476,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/christmas-emblem.ico",
+    "sha256": "a10184ae5f1cc2f28c9a37898651d13ec33fffa871c2f4aa9ddbd8eaaf91f050",
+    "bytes": 176110,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/christmas-emblem.webp",
+    "sha256": "f60c2400ee535986125d117d1ea4597fa4dd77dc3a2bb43682f9a13ce4be927a",
+    "bytes": 173232,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/christmas-free-opti.webp",
+    "sha256": "ce9cb30068eb821869c23b1b354ed13104272bc40b37c3672af37c76c39fc332",
+    "bytes": 49348,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/christmas-garland-lights.webp",
+    "sha256": "e3b43b784e9ae143541dddb642c7f1a6e3e8af20c598f2f21ff89414d94fb357",
+    "bytes": 10720,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/christmas-garland.webp",
+    "sha256": "74388d9fc77cc402192b64a426d02c543a36616e50912cd8bc62230b22d6c5c4",
+    "bytes": 44772,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/christmas-socials/discord.webp",
+    "sha256": "8432d6e5341f0875528915a64e886d76230ad138342a8feac28bce94f52c1d03",
+    "bytes": 70500,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/christmas-socials/facebook.webp",
+    "sha256": "e734e53c90f13ed716f0159fffa9a736ccf9a81dce51496a7a2165c551529f28",
+    "bytes": 70406,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/christmas-socials/github.webp",
+    "sha256": "9e1ac3e94c1dea7d4fc1f1bf146dac050983626c84f8fed9cfe64e11f771cc26",
+    "bytes": 70126,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/christmas-socials/tiktok.webp",
+    "sha256": "f40d025b2e76474c3713e8e3fe24ebcb62ba9afc57b4eeec57820a80c6f62a94",
+    "bytes": 69250,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/christmas-socials/x.webp",
+    "sha256": "9f4969633830120ec0d4c677ead577726d20a017af58c8e71c1fb732fed09cba",
+    "bytes": 73650,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/christmas-socials/youtube.webp",
+    "sha256": "dc3c6b1ff9ecb75e2094884e38069c29c24e9a674a98ce2b1d2ad1792d1df663",
+    "bytes": 69576,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/christmas-window-4k.webp",
+    "sha256": "6c680d4ed104c58b6d1a133778f53874938ce647f9626d02638dbb4c2af7cd20",
+    "bytes": 1282056,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/christmas-window-glass.webp",
+    "sha256": "89a8480962d4eaa6db8e785321a4f953831a94f4f482b1fbfd9075213b263b18",
+    "bytes": 8418,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/christmas-window-lights.webp",
+    "sha256": "bbb811af8f82178d27a22779c37e89b92c21e4f66a1e466c54a997451eeabd00",
+    "bytes": 71182,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/christmas-window.webp",
+    "sha256": "7026324f78abf99ebb5655cc45c4da87fbc17a774a77959f8025d8c9cd5b666e",
+    "bytes": 552892,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/christmas-wordmarks/TaC9_App_Updater_Wordmark.webp",
+    "sha256": "f1eb9c8084d7d53cfecaf98bfd53d7452f220810d1f63cad45ac6732a74cb166",
+    "bytes": 42294,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/christmas-wordmarks/TaC9_Cleanup_Wordmark.webp",
+    "sha256": "b6f984e5671679d1f06620170b68865807d5a73a8bc9aaf061fe5a137b6991d3",
+    "bytes": 24212,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/christmas-wordmarks/TaC9_COD_Config_Installer_Wordmark.webp",
+    "sha256": "bec28608fa767f60b4d23f6554a011e59b20c39b8bc5b92552342260abd0bd0c",
+    "bytes": 75156,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/christmas-wordmarks/TaC9_Debloat_Tool_Wordmark.webp",
+    "sha256": "9dc24e4d265b60bed61d0c0911f17cf012db784d48473bdbc60a4ba012817845",
+    "bytes": 56332,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/christmas-wordmarks/TaC9_GPU_Studio_Wordmark.webp",
+    "sha256": "fd3dc2405cb4c132587348b065d9425ef00bc789321c8c87f1b0d4d9786c00ce",
+    "bytes": 48720,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/christmas-wordmarks/TaC9_Home_Wordmark.webp",
+    "sha256": "6c51524acdf4059a09a64b612ba67b0202807e72f6d19855dfe454aebb5fa036",
+    "bytes": 16416,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/christmas-wordmarks/TaC9_ISLC_Setup_Wordmark.webp",
+    "sha256": "d45fdb7440f8bf9ea679ad228907a39c21f52de27d802eda93520dc143b0fff7",
+    "bytes": 52546,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/christmas-wordmarks/TaC9_MW4_Network_Test_Wordmark.webp",
+    "sha256": "45616842931ede5f028bb2d9853a6553e7d5c7ca9865f26cb49c9788277f4412",
+    "bytes": 61666,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/christmas-wordmarks/TaC9_Optimization_Suite_Wordmark.webp",
+    "sha256": "972cd5e89c2d958dba788edd3a6f25efd30a4d6d1754cf35f33026e2837b9bdb",
+    "bytes": 75808,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/christmas-wordmarks/TaC9_PC_Health_Center_Wordmark.webp",
+    "sha256": "7b9733133d264307b7eab8cbc90b1c5f38c84ef5fbbec3074d78e6e38939654a",
+    "bytes": 53310,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/christmas-wordmarks/TaC9_Socials_Wordmark.webp",
+    "sha256": "35f5fcace5509e7f696f055efa7226b26c581f6559f9aca37a67959f90a75072",
+    "bytes": 83718,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/christmas-wordmarks/TaC9_Windows_Repair_Wordmark.webp",
+    "sha256": "9442b2819c8059b328948ffe0500ad618eb3c962c082eb5d27ab75b020554584",
+    "bytes": 68234,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/assets/christmas-wordmarks/TaC9_Windows_Settings_Wordmark.webp",
+    "sha256": "49d94f6080446ba0e1c9ba2cf9459e4df23d4c31f441f821d0ad61ff6ef12bbe",
+    "bytes": 57072,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
     "file": "ui/assets/gpu-studio.png",
     "sha256": "9cc2b7ace80ddc67025050aae6a8a7f065c3552cc27287296aa1f975ca2e8ada",
     "bytes": 1461269,
@@ -720,6 +1032,96 @@
     "reason": "Compiled design media supplied separately with the Suite"
   },
   {
+    "file": "ui/honey-splash/christmas-idle-1440.mp4",
+    "sha256": "40c77f133ffe9312abb4c2f062c430bf6ce60c47f64393768dfa112265cb186f",
+    "bytes": 24132754,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/honey-splash/christmas-idle-2160.mp4",
+    "sha256": "1254bc62cb96e8f829ccc9564465c2ab59972dff58562462816e8f32ab80f3ab",
+    "bytes": 36510850,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/honey-splash/christmas-idle.mp4",
+    "sha256": "512a2e74c18146b18e1648dc1b720999498cfe979d5fbf55531cc0fdf2b58593",
+    "bytes": 17013687,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/honey-splash/christmas-pick-claret-1440.mp4",
+    "sha256": "0342fd8e54997641292a2e71b2c0088972433412b5b580cee4f70aab23b4d453",
+    "bytes": 15490596,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/honey-splash/christmas-pick-claret-2160.mp4",
+    "sha256": "fa407d411327532f3ba769ef50b5221206e4267c04885806b7e3c62c43240495",
+    "bytes": 27413015,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/honey-splash/christmas-pick-claret.mp4",
+    "sha256": "9b0bee30748ec5117b7dec273ca635e328ba7f795671e27e5b02e28b631c4c2d",
+    "bytes": 9612688,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/honey-splash/christmas-pick-evergreen-1440.mp4",
+    "sha256": "34eed59e55ebb990cfb9589a5fb1d4a02bb88e3461afe5a9926d4329c28b1c8e",
+    "bytes": 15482244,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/honey-splash/christmas-pick-evergreen-2160.mp4",
+    "sha256": "f351df694b607d7d143fe9a37fe53cf37fd8d012b4ee834f05111226752a5e4f",
+    "bytes": 27439335,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/honey-splash/christmas-pick-evergreen.mp4",
+    "sha256": "1c0f583cc20a7037600606f9ec02d0566ce91e9633f75c77824483e143be1d1e",
+    "bytes": 9704383,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/honey-splash/christmas-pick-tartan-1440.mp4",
+    "sha256": "d56052cb02f059e4f5c807649dc9e771b36957c25e7c458239536634201f29af",
+    "bytes": 15662539,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/honey-splash/christmas-pick-tartan-2160.mp4",
+    "sha256": "7af9b31277778da14c206f13c5032e0467a176a44d8e9ada44b3b722f2fe063b",
+    "bytes": 27149726,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/honey-splash/christmas-pick-tartan.mp4",
+    "sha256": "f158f41d5ac39ec209f22b433adaec90dcaa6ef1572761355fc9fb1366dd3128",
+    "bytes": 9692040,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/honey-splash/christmas-poster-1440.jpg",
+    "sha256": "e9411b5ad0b91b8d70ac72ebc0f8203c9c8902761fde0403b7984988b656799f",
+    "bytes": 2454449,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/honey-splash/christmas-poster-2160.jpg",
+    "sha256": "abf92fb65092726a84eed1c12f951a213707a87f2fb40acb9a289b6168dac66f",
+    "bytes": 4344033,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui/honey-splash/christmas-poster.jpg",
+    "sha256": "478ee3ec17b42ea2724b155149c4bd3604bab359920a6c55076ad0f2c4576b49",
+    "bytes": 1641310,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
     "file": "ui/honey-splash/honey-1440.mp4",
     "sha256": "9117ca67e63ccccef3d016963ab34c257c903ed8430731487f143c74addae894",
     "bytes": 28703735,
@@ -777,6 +1179,204 @@
     "file": "ui-authoring/assets/chamber-poster.png",
     "sha256": "bcb82fceab90d2519f7d1178de7d46e2cf316f7d4baf07e1c411d2bce98c9bfa",
     "bytes": 2819152,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/christmas-claim-lights.webp",
+    "sha256": "cc4b932ba0092fafd40d725d1bc1b44dc7c31056f3de674330d6654b7c5b3aff",
+    "bytes": 68102,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/christmas-claim-room.webp",
+    "sha256": "4d637f40255536be399a522b45c1ec763daf6d3204972b4ef745f6825dc3cdcd",
+    "bytes": 1301378,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/christmas-claim-star.webp",
+    "sha256": "a2fe50814d0bfba282a1c83b5891335a21d5416bb2ba6637bdf9942418894299",
+    "bytes": 5220,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/christmas-coupon.webp",
+    "sha256": "fb06cdbc08a69113301c31c08ce528dece51a3e1a3772f4cb2b8ff537fe3e3e2",
+    "bytes": 50476,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/christmas-emblem.ico",
+    "sha256": "a10184ae5f1cc2f28c9a37898651d13ec33fffa871c2f4aa9ddbd8eaaf91f050",
+    "bytes": 176110,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/christmas-emblem.webp",
+    "sha256": "f60c2400ee535986125d117d1ea4597fa4dd77dc3a2bb43682f9a13ce4be927a",
+    "bytes": 173232,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/christmas-free-opti.webp",
+    "sha256": "ce9cb30068eb821869c23b1b354ed13104272bc40b37c3672af37c76c39fc332",
+    "bytes": 49348,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/christmas-garland-lights.webp",
+    "sha256": "e3b43b784e9ae143541dddb642c7f1a6e3e8af20c598f2f21ff89414d94fb357",
+    "bytes": 10720,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/christmas-garland.webp",
+    "sha256": "74388d9fc77cc402192b64a426d02c543a36616e50912cd8bc62230b22d6c5c4",
+    "bytes": 44772,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/christmas-socials/discord.webp",
+    "sha256": "8432d6e5341f0875528915a64e886d76230ad138342a8feac28bce94f52c1d03",
+    "bytes": 70500,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/christmas-socials/facebook.webp",
+    "sha256": "e734e53c90f13ed716f0159fffa9a736ccf9a81dce51496a7a2165c551529f28",
+    "bytes": 70406,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/christmas-socials/github.webp",
+    "sha256": "9e1ac3e94c1dea7d4fc1f1bf146dac050983626c84f8fed9cfe64e11f771cc26",
+    "bytes": 70126,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/christmas-socials/tiktok.webp",
+    "sha256": "f40d025b2e76474c3713e8e3fe24ebcb62ba9afc57b4eeec57820a80c6f62a94",
+    "bytes": 69250,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/christmas-socials/x.webp",
+    "sha256": "9f4969633830120ec0d4c677ead577726d20a017af58c8e71c1fb732fed09cba",
+    "bytes": 73650,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/christmas-socials/youtube.webp",
+    "sha256": "dc3c6b1ff9ecb75e2094884e38069c29c24e9a674a98ce2b1d2ad1792d1df663",
+    "bytes": 69576,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/christmas-window-4k.webp",
+    "sha256": "6c680d4ed104c58b6d1a133778f53874938ce647f9626d02638dbb4c2af7cd20",
+    "bytes": 1282056,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/christmas-window-glass.webp",
+    "sha256": "89a8480962d4eaa6db8e785321a4f953831a94f4f482b1fbfd9075213b263b18",
+    "bytes": 8418,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/christmas-window-lights.webp",
+    "sha256": "bbb811af8f82178d27a22779c37e89b92c21e4f66a1e466c54a997451eeabd00",
+    "bytes": 71182,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/christmas-window.webp",
+    "sha256": "7026324f78abf99ebb5655cc45c4da87fbc17a774a77959f8025d8c9cd5b666e",
+    "bytes": 552892,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/christmas-wordmarks/TaC9_App_Updater_Wordmark.webp",
+    "sha256": "f1eb9c8084d7d53cfecaf98bfd53d7452f220810d1f63cad45ac6732a74cb166",
+    "bytes": 42294,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/christmas-wordmarks/TaC9_Cleanup_Wordmark.webp",
+    "sha256": "b6f984e5671679d1f06620170b68865807d5a73a8bc9aaf061fe5a137b6991d3",
+    "bytes": 24212,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/christmas-wordmarks/TaC9_COD_Config_Installer_Wordmark.webp",
+    "sha256": "bec28608fa767f60b4d23f6554a011e59b20c39b8bc5b92552342260abd0bd0c",
+    "bytes": 75156,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/christmas-wordmarks/TaC9_CPU_Monitor_Wordmark.webp",
+    "sha256": "b116a973eb6c0749c7a753fbfd93efb8a44d6376e0df99f77a2034f1e071837e",
+    "bytes": 207824,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/christmas-wordmarks/TaC9_Debloat_Tool_Wordmark.webp",
+    "sha256": "9dc24e4d265b60bed61d0c0911f17cf012db784d48473bdbc60a4ba012817845",
+    "bytes": 56332,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/christmas-wordmarks/TaC9_GPU_Studio_Wordmark.webp",
+    "sha256": "fd3dc2405cb4c132587348b065d9425ef00bc789321c8c87f1b0d4d9786c00ce",
+    "bytes": 48720,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/christmas-wordmarks/TaC9_Home_Wordmark.webp",
+    "sha256": "6c51524acdf4059a09a64b612ba67b0202807e72f6d19855dfe454aebb5fa036",
+    "bytes": 16416,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/christmas-wordmarks/TaC9_ISLC_Setup_Wordmark.webp",
+    "sha256": "d45fdb7440f8bf9ea679ad228907a39c21f52de27d802eda93520dc143b0fff7",
+    "bytes": 52546,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/christmas-wordmarks/TaC9_MW4_Network_Test_Wordmark.webp",
+    "sha256": "45616842931ede5f028bb2d9853a6553e7d5c7ca9865f26cb49c9788277f4412",
+    "bytes": 61666,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/christmas-wordmarks/TaC9_Optimization_Suite_Wordmark.webp",
+    "sha256": "972cd5e89c2d958dba788edd3a6f25efd30a4d6d1754cf35f33026e2837b9bdb",
+    "bytes": 75808,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/christmas-wordmarks/TaC9_PC_Health_Center_Wordmark.webp",
+    "sha256": "7b9733133d264307b7eab8cbc90b1c5f38c84ef5fbbec3074d78e6e38939654a",
+    "bytes": 53310,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/christmas-wordmarks/TaC9_Socials_Wordmark.webp",
+    "sha256": "35f5fcace5509e7f696f055efa7226b26c581f6559f9aca37a67959f90a75072",
+    "bytes": 83718,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/christmas-wordmarks/TaC9_Windows_Repair_Wordmark.webp",
+    "sha256": "9442b2819c8059b328948ffe0500ad618eb3c962c082eb5d27ab75b020554584",
+    "bytes": 68234,
+    "reason": "Compiled design media supplied separately with the Suite"
+  },
+  {
+    "file": "ui-authoring/assets/christmas-wordmarks/TaC9_Windows_Settings_Wordmark.webp",
+    "sha256": "49d94f6080446ba0e1c9ba2cf9459e4df23d4c31f441f821d0ad61ff6ef12bbe",
+    "bytes": 57072,
     "reason": "Compiled design media supplied separately with the Suite"
   },
   {

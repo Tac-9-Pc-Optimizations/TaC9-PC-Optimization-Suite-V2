@@ -1,6 +1,6 @@
 function Assert-TaC9ValorantEmbeddedScripts {
-    param($RetainedAst,[string]$PolicySource)
-    . $PolicySource
+    param($RetainedAst,[string]$PolicySource,[string]$PolicyText)
+    if ($PolicyText) { . ([scriptblock]::Create($PolicyText)) } else { . $PolicySource }
     Add-Type -AssemblyName System.IO.Compression
     $expand = $RetainedAst.FindAll({param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Expand-TaC9EmbeddedWindowsScripts'},$true)
     if ($expand.Count -ne 1) { throw 'Embedded script boundary changed.' }

@@ -1,0 +1,53 @@
+﻿{
+  "finale": {
+    "startsAt": 1.23,
+    "fullAt": 2.8,
+    "starAt": 3.1,
+    "homeAt": 3.55,
+    "artworkDigest": "08ad0c2bcc68022a5a4450f03baedc503f468a9a06997f7d6da756291ec0d879"
+  },
+  "scene": "christmas",
+  "inlay": "candy",
+  "ornamentRenderer": "Blender Cycles turntable",
+  "backdropDigest": "05de395b28e3d2b9ddd28aae0004b2ba7d47e6701942b25bc2d9fe18b7761e67",
+  "couponDigest": "fb06cdbc08a69113301c31c08ce528dece51a3e1a3772f4cb2b8ff537fe3e3e2",
+  "claimCode": "TaC-_-9 Christmas23",
+  "selectedGift": "evergreen",
+  "openedGifts": [
+    "evergreen"
+  ],
+  "giftsClosedDuringWait": true,
+  "giftOpenTimes": [
+    0.45
+  ],
+  "observedGiftOpenTimes": [
+    0.4666666666666667
+  ],
+  "couponLeftGiftAt": 1.2333333333333334,
+  "couponCenteredAt": 3.5,
+  "giftRenderer": "Blender Cycles gift passes",
+  "giftArtworkDigest": "6a2ba78b2eeff3cf4b2790e43ae0c75a955cfb9ad3459cd0a2f3f468f9fb4303",
+  "angularSamples": 360,
+  "turntableResolution": 2048,
+  "snowBehindLettering": true,
+  "artworkDigest": "21bc0c2db099a83423c39f2b2fc91d00b423562062f388628fc3cad7e4a9856b",
+  "width": 1920,
+  "height": 1080,
+  "fps": 60,
+  "frames": 288,
+  "durationSeconds": 4.8,
+  "renderWidth": 3840,
+  "renderHeight": 2160,
+  "downsampleFilter": "Lanczos",
+  "crf": 17,
+  "pixelFormat": "yuv420p",
+  "codec": "H.264",
+  "singlePlayback": true,
+  "seamlessRotationLoop": false,
+  "waitTime": null,
+  "productionCamera": true,
+  "productionReady": true,
+  "fullTimelineFrames": 288,
+  "sourceErrors": [],
+  "bytes": 9704383
+}

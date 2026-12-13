@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-tac9-access="free">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,9 +7,11 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <title>TaC9 PC Optimization Suite V2</title>
+  <script src="./assets/suite-appearance.js"></script>
+  <script src="./assets/christmas-gift-state.js"></script>
   <script type="importmap">{"imports":{"three":"./assets/vendor/three/build/three.module.js","three/addons/":"./assets/vendor/three/jsm/"}}</script>
   <link rel="stylesheet" href="./visual-preview.css">
-  <link rel="icon" type="image/png" href="./assets/TaC9_Emblem.png">
+  <link rel="icon" type="image/png" href="./assets/TaC9_Emblem.png" data-classic="./assets/TaC9_Emblem.png" data-christmas="./assets/christmas-emblem.webp">
   <link rel="preload" as="image" href="./assets/TaC9_Emblem.png" fetchpriority="high">
   <link rel="preload" as="image" href="./assets/TaC9_Emblem_Background.png" fetchpriority="high">
   <link rel="preload" as="image" href="./assets/TaC9_PC_Optimizations_Background.png" fetchpriority="high">
@@ -1318,6 +1320,7 @@
     .native-standalone .nav-button:not(.active) { display: none; }
     .native-standalone .nav { align-content: start; }
     .native-free-standalone #licenseButton { display: none; }
+    html[data-tac9-access="free"] :is(#licenseButton, #licenseOverlay, .licensed-edition-only) { display: none !important; }
 
     .islc-layout { min-height: 0; display: grid; grid-template-rows: auto minmax(0,1fr); gap: 14px; }
     .islc-main { min-height: 0; display: grid; grid-template-columns: minmax(0,1.25fr) minmax(330px,.75fr); gap: 14px; }
@@ -1395,18 +1398,18 @@
     .valorant-count { display:flex; align-items:center; gap:8px; border:1px solid var(--line); border-radius:5px; padding:6px 10px; background:var(--surface-2); font-size:12px; }
     .valorant-count b { font:700 20px Arial,sans-serif; }
     .valorant-checklist { display:grid; gap:10px; }
-    .valorant-check-row { min-width:0; padding:14px; border:1px solid #27313e; border-radius:5px; background:var(--surface-2); overflow-wrap:anywhere; }
+    .valorant-check-row { min-width:0; padding:14px; border:1px solid var(--winter-rule,#27313e); border-radius:5px; background:var(--surface-2); overflow-wrap:anywhere; }
     .valorant-check-row header { display:flex; gap:10px; align-items:center; margin-bottom:12px; }
-    .valorant-check-row h3 { min-width:0; flex:1; margin:0; font-size:16px; color:#eef3f8; }
+    .valorant-check-row h3 { min-width:0; flex:1; margin:0; font-size:16px; color:var(--winter-berry,#eef3f8); }
     .valorant-check-mark { flex:0 0 30px; width:30px; height:30px; display:grid; place-items:center; border:1px solid currentColor; border-radius:50%; font:700 19px Arial,sans-serif; }
     .valorant-row-status { font:700 12px Arial,sans-serif; text-align:right; }
     .valorant-check-fields { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.4fr); gap:18px; margin:0; }
-    .valorant-check-fields dt { color:#91a3b8; font:700 11px Arial,sans-serif; text-transform:uppercase; letter-spacing:.05em; margin-bottom:5px; }
-    .valorant-check-fields dd { margin:0; color:#e2e9f1; font:400 13px/1.5 Arial,sans-serif; }
-    .valorant-check-row details { margin-top:10px; color:#a5b5c7; font:400 12px/1.5 Arial,sans-serif; }
-    .valorant-check-row details summary { cursor:pointer; color:#79bdff; }
+    .valorant-check-fields dt { color:var(--winter-label,#91a3b8); font:700 11px Arial,sans-serif; text-transform:uppercase; letter-spacing:.05em; margin-bottom:5px; }
+    .valorant-check-fields dd { margin:0; color:var(--winter-copy,#e2e9f1); font:400 13px/1.5 Arial,sans-serif; }
+    .valorant-check-row details { margin-top:10px; color:var(--winter-copy,#a5b5c7); font:400 12px/1.5 Arial,sans-serif; }
+    .valorant-check-row details summary { cursor:pointer; color:var(--winter-pine-accent,#79bdff); }
     .valorant-check-row details p { margin:6px 0 0; }
-    .valorant-count-note, .valorant-list-count { margin:8px 0; color:#a5b5c7; font-size:12px; }
+    .valorant-count-note, .valorant-list-count { margin:8px 0; color:var(--winter-label,#a5b5c7); font-size:12px; }
     .valorant-workspace .workspace-header { min-height:72px; padding-top:12px; padding-bottom:12px; }
     .valorant-workspace .workspace-heading p { font-size:12px; }
     .valorant-workspace .workspace-footer { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px; }
@@ -2008,6 +2011,7 @@
         </aside>
 
         <main>
+          <div class="winter-atmosphere" aria-hidden="true" hidden></div>
           <section class="view active" data-screen="home" aria-label="Home">
             <div class="view-header">
               <div>
@@ -2015,6 +2019,13 @@
                 <div class="subtitle">Your PC at a glance.</div>
               </div>
               <div class="header-actions">
+                <div class="suite-appearance-control"><label for="suiteAppearance">Theme</label>
+                  <select id="suiteAppearance">
+                    <option value="auto">Seasonal (December)</option>
+                    <option value="christmas">Christmas</option>
+                    <option value="classic">Classic</option>
+                  </select>
+                </div>
                 <button type="button" class="secondary-button" id="dashboardTaskManager"><i data-lucide="activity"></i> Task Manager</button>
                 <button type="button" class="secondary-button" id="dashboardRefresh"><i data-lucide="refresh-cw"></i> Refresh</button>
                 <button class="icon-button" id="notificationsButton" aria-label="Notifications" title="Notifications"><i data-lucide="bell"></i></button>
@@ -2173,7 +2184,7 @@
                   <div class="panel">
                     <div class="panel-head"><div class="panel-title"><i data-lucide="lock-keyhole"></i> Protected platform systems</div><div class="panel-meta">Verified runtime</div></div>
                     <div class="timeline">
-                      <div class="event"><time>LICENSE</time><div><strong>DPAPI license and HWID flow</strong><span>Saved key, offline cache, app authorization tickets, and free COD/Socials access carry over.</span></div></div>
+                      <div class="event licensed-edition-only"><time>LICENSE</time><div><strong>DPAPI license and HWID flow</strong><span>Saved key, offline cache, app authorization tickets, and free COD/Socials access carry over.</span></div></div>
                       <div class="event"><time>UPDATE</time><div><strong>Signed updater and rollback</strong><span>Suite plus DDU, NVCleanstall, ISLC, and NPI checks remain verified and settings-safe.</span></div></div>
                       <div class="event"><time>STATE</time><div><strong>Backups, logs, and saved choices</strong><span>Personal rollback, advanced choices, tool settings, COD originals, the previous GPU driver version, and reports retain their current storage.</span></div></div>
                     </div>
@@ -2186,7 +2197,7 @@
           <section class="view" data-screen="repair">
             <div class="view-header">
               <div><div class="eyebrow">Windows Health</div><img class="app-wordmark" src="./assets/wordmarks/TaC9_Windows_Repair_Wordmark.png" alt="TaC-_-9s Windows Repair"><div class="subtitle">Live DISM and SFC results with one completion report.</div></div>
-              <div class="header-actions"><div class="status-pill" id="repairStateBadge" style="color:#79bdff;border-color:rgba(22,137,255,.28);background:rgba(22,137,255,.07)"><span class="dot"></span> Repair controls ready</div><button class="secondary-button" data-native-key="windowsLogs"><i data-lucide="folder-open"></i> Open logs</button><button class="secondary-button optimization-source-link" type="button" data-optimization-source="logs" data-source-title="Open Windows activity logs" aria-label="View source for opening Windows logs"><i data-lucide="code"></i> Log source</button></div>
+              <div class="header-actions"><div class="status-pill" id="repairStateBadge" style="color:var(--winter-pine-accent,#79bdff);border-color:var(--winter-rule,rgba(22,137,255,.28));background:var(--winter-inset,rgba(22,137,255,.07))"><span class="dot"></span> Repair controls ready</div><button class="secondary-button" data-native-key="windowsLogs"><i data-lucide="folder-open"></i> Open logs</button><button class="secondary-button optimization-source-link" type="button" data-optimization-source="logs" data-source-title="Open Windows activity logs" aria-label="View source for opening Windows logs"><i data-lucide="code"></i> Log source</button></div>
             </div>
             <div class="content repair-layout">
               <div class="repair-main">
@@ -2239,7 +2250,7 @@
               </div>
               <div class="gpu-side">
                 <div class="panel gold-edge"><div class="panel-head"><div class="panel-title"><i data-lucide="badge-check"></i> Driver package</div></div><div class="driver-info"><label>Installed version</label><strong id="gpuDriverVersion">Reading driver</strong><span id="gpuPackageStatus">Reading package verification</span></div></div>
-                <div class="panel"><div class="panel-head"><div class="panel-title"><i data-lucide="history"></i> Last operation</div><div class="panel-meta" id="gpuLastTime">Not run</div></div><div class="repair-note" id="gpuLastResult"><strong style="color:#79bdff">GPU tools ready.</strong><br><br>The live engine records the next verified driver or profile operation here. Smooth Motion remains disabled in the approved Call of Duty profile.</div></div>
+                <div class="panel"><div class="panel-head"><div class="panel-title"><i data-lucide="history"></i> Last operation</div><div class="panel-meta" id="gpuLastTime">Not run</div></div><div class="repair-note" id="gpuLastResult"><strong style="color:var(--winter-pine-accent,#79bdff)">GPU tools ready.</strong><br><br>The live engine records the next verified driver or profile operation here. Smooth Motion remains disabled in the approved Call of Duty profile.</div></div>
               </div>
             </div>
           </section>
@@ -2391,12 +2402,13 @@
               </div>
               <div class="grid" style="grid-template-rows:auto minmax(0,1fr);gap:14px;min-height:0">
                 <div class="panel blue-edge"><div class="panel-head"><div class="panel-title"><i data-lucide="badge-check"></i> Link policy</div></div><div class="repair-note"><strong>Official destinations only.</strong><br><br>Discord opens through the installed Discord protocol when available and falls back to the verified web invite. Other links open in the default browser.</div></div>
-                <div class="panel"><div class="panel-head"><div class="panel-title"><i data-lucide="life-buoy"></i> Support</div><div class="panel-meta">Discord</div></div><div class="safety-list"><div class="safety-item"><i data-lucide="key-round"></i><div><strong>License assistance</strong><span>Purchases, renewals, key recovery, and device resets.</span></div></div><div class="safety-item"><i data-lucide="messages-square"></i><div><strong>Optimization support</strong><span>Open a ticket with the TaC9 team for suite or profile help.</span></div></div></div></div>
+                <div class="panel"><div class="panel-head"><div class="panel-title"><i data-lucide="life-buoy"></i> Support</div><div class="panel-meta">Discord</div></div><div class="safety-list"><div class="safety-item licensed-edition-only"><i data-lucide="key-round"></i><div><strong>License assistance</strong><span>Purchases, renewals, key recovery, and device resets.</span></div></div><div class="safety-item"><i data-lucide="messages-square"></i><div><strong>Optimization support</strong><span>Open a ticket with the TaC9 team for suite or profile help.</span></div></div></div></div>
               </div>
             </div>
           </section>
 
           <section class="workspace-layer" id="workspaceLayer" aria-label="TaC9 settings workspace" hidden>
+            <div class="winter-atmosphere" aria-hidden="true" hidden></div>
             <header class="workspace-header">
               <button class="workspace-back" id="workspaceBack" type="button" aria-label="Return to app overview" title="Back"><i data-lucide="arrow-left"></i></button>
               <div class="workspace-heading"><h2 id="workspaceTitle">Settings</h2><p id="workspaceSubtitle">Loading the live configuration...</p></div>
@@ -2539,6 +2551,7 @@
   <script>
     // This isolated visual preview never connects to the native maintenance runtime.
     const nativeRuntime = false;
+    const suiteRequiresLicense = document.documentElement.dataset.tac9Access === 'licensed';
     const postNative = message => {
       if (!nativeRuntime) return false;
       window.chrome.webview.postMessage(JSON.stringify(message));
@@ -3106,7 +3119,7 @@
     const bootStages = [
       [5, 'Suite update', 'Checking the signed TaC9 release manifest...'],
       [13, 'Tool catalog', 'Checking DDU, NVCleanstall, ISLC, and NVIDIA Profile Inspector...'],
-      [24, 'Runtime validation', 'Validating TaC9 runtime, license state, and protected resources...'],
+      [24, 'Runtime validation', 'Validating the TaC9 runtime and bundled tools...'],
       [40, 'Hardware discovery', 'Identifying processor, graphics, motherboard, memory, BIOS, and Windows edition/build...'],
       [58, 'Live telemetry', 'Opening the shared hardware sensor engine...'],
       [75, 'Recovery index', 'Indexing reports, rollback snapshots, and support logs...'],
@@ -3229,7 +3242,7 @@
       const name = names[key] || 'TaC9 tool';
       return {
         kicker: 'Protected Tool Gateway', title: 'Opening ' + name, description: 'Validating the TaC9 engine and required runtime files.',
-        stages: ['Request', 'License', 'Runtime', 'Launch', 'Ready'], messages: ['Receiving the native action.', 'Checking access requirements.', 'Locating the verified engine.', 'Opening the verified tool.', 'The native tool accepted the request.'],
+        stages: ['Request', 'Preflight', 'Runtime', 'Launch', 'Ready'], messages: ['Receiving the native action.', 'Checking the selected tool.', 'Locating the verified engine.', 'Opening the verified tool.', 'The native tool accepted the request.'],
         policy: 'The premium shell keeps app authorization, safety prompts, backups, and result verification active.', done: name + ' opened', status: name + ' opened'
       };
     }
@@ -3641,6 +3654,7 @@
     let pendingLicenseOpen = false;
 
     function revealLicenseOverlay() {
+      if (!suiteRequiresLicense) return;
       const overlay = document.getElementById('licenseOverlay');
       if (!overlay) return;
       pendingLicenseOpen = false;
@@ -3778,7 +3792,8 @@
       const marker = line.querySelector('strong');
       if (!marker) return;
       marker.textContent = tone;
-      marker.style.color = tone === 'WARN' || tone === 'SKIP' ? 'var(--amber)' : tone === 'OK' ? 'var(--green)' : tone === 'DONE' || tone === 'ERROR' ? 'var(--red)' : '#72bdff';
+      const colors = { WARN: 'var(--amber)', SKIP: 'var(--amber)', OK: 'var(--green)', DONE: 'var(--operation-done, var(--red))', ERROR: 'var(--red)' };
+      marker.style.color = colors[tone] || 'var(--operation-info, #72bdff)';
       line.dataset.tone = tone.toLowerCase();
     }
 
@@ -4159,7 +4174,7 @@
       setLicenseBusy(licenseBusy);
     }
     function sendLicenseCommand(command, values = {}) {
-      if (licenseBusy) return;
+      if (!suiteRequiresLicense || licenseBusy) return;
       setLicenseBusy(true);
       if (!postNative({ action: 'license', command, ...values })) setLicenseBusy(false);
     }
@@ -4182,6 +4197,7 @@
       setLicenseBusy(licenseBusy);
     }
     function updateLicense(message) {
+      if (!suiteRequiresLicense) return;
       const status = document.getElementById('licenseStatus');
       const statusText = document.getElementById('licenseStatusText');
       const saved = message.status === 'saved';
@@ -4356,6 +4372,28 @@
   <script src="./assets/premium-app-updater.js?v=1"></script>
   <link rel="stylesheet" href="./assets/premium-dashboard.css?v=1">
   <link rel="stylesheet" href="./assets/suite-theme.css">
+  <link rel="stylesheet" href="./assets/christmas-theme.css">
+  <link rel="stylesheet" href="./assets/appearance-control.css">
+  <link rel="stylesheet" href="./assets/christmas-gift.css">
+  <aside id="christmasGift" hidden aria-labelledby="christmasGiftTitle" aria-describedby="christmasGiftInstructions">
+    <img class="gift-ticket" data-src="./assets/christmas-coupon.webp" width="1536" height="768" alt="">
+    <div class="gift-claim" aria-live="polite">
+      <h2 id="christmasGiftTitle">You won $50 off TaC9 OS Level 3 Opti!</h2>
+      <p data-gift-draw-status hidden></p>
+      <button type="button" data-gift-draw-retry hidden>Retry prize check</button>
+      <button class="gift-claim-button" type="button" data-gift-claim>Claim coupon</button>
+      <div class="gift-redemption" hidden>
+      <p id="christmasGiftInstructions">Open a support ticket in the TaC9 Discord and include this code.</p>
+      <div class="gift-code"><code dir="ltr" data-i18n-skip>TaC-_-9 Christmas23</code><button type="button" data-gift-copy>Copy code</button></div>
+      <p data-gift-file hidden></p>
+      <div class="gift-actions">
+        <a href="https://discord.gg/3nrUffpVzt" target="_blank" rel="noopener noreferrer">Open TaC9 Discord</a>
+      </div>
+      </div>
+      <button type="button" data-gift-dismiss>Dismiss</button>
+    </div>
+  </aside>
+  <script src="./assets/christmas-gift.js"></script>
   <script src="./assets/premium-dashboard.js?v=1"></script>
   <script type="module">
     import * as TaC9Sphere from './visual-upgrades.js';

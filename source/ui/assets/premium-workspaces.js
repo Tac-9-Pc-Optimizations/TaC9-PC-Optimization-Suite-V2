@@ -578,9 +578,9 @@
       RestartRequired: ['Restart required', 'rotate-cw', 'var(--gold)'],
       BiosRequired: ['BIOS change needed', 'monitor-cog', 'var(--gold)'],
       Missing: ['Missing', 'circle-alert', 'var(--gold)'],
-      Unknown: ['Could not verify', 'circle-help', '#a9b7c8'],
+      Unknown: ['Could not verify', 'circle-help', 'var(--winter-label,#a9b7c8)'],
       Info: ['Information', 'info', 'var(--blue)'],
-      Unsupported: ['Not supported', 'circle-alert', '#a9b7c8']
+      Unsupported: ['Not supported', 'circle-alert', 'var(--winter-label,#a9b7c8)']
     };
     const canFix = validReport && !loading && !failed && !normalizeBoolean(report.restartRequired) && rows.some(row => normalizeBoolean(row.fixable));
     const canRestore = validReport && rows.length > 0 && !loading && !failed && normalizeBoolean(report.backupAvailable);
@@ -598,7 +598,7 @@
     if (validReport) {
       const counts = { ready:0, attention:0, unconfirmed:0, info:0 };
       rows.forEach(row => { counts[row.status === 'Pass' ? 'ready' : row.status === 'Info' ? 'info' : ['NeedsFix','RestartRequired','BiosRequired','Missing','Unsupported'].includes(row.status) ? 'attention' : 'unconfirmed']++; });
-      content += `<section id="valorantSummary" aria-live="polite"><p class="valorant-count-note">${loading || failed ? 'Previous check' : 'Checked'}: ${escapeHtml(checkedLabel)}</p><div class="valorant-counts" aria-label="${loading || failed ? 'Previous check counts' : 'Checklist counts'}"><div class="valorant-count" data-valorant-count="ready"><b style="color:var(--green)">${counts.ready}</b>Ready</div><div class="valorant-count" data-valorant-count="attention"><b style="color:var(--gold)">${counts.attention}</b>Needs attention</div><div class="valorant-count" data-valorant-count="unconfirmed"><b style="color:#b6c4d5">${counts.unconfirmed}</b>Unconfirmed</div><div class="valorant-count" data-valorant-count="info"><b style="color:var(--blue)">${counts.info}</b>Information</div></div></section>`;
+      content += `<section id="valorantSummary" aria-live="polite"><p class="valorant-count-note">${loading || failed ? 'Previous check' : 'Checked'}: ${escapeHtml(checkedLabel)}</p><div class="valorant-counts" aria-label="${loading || failed ? 'Previous check counts' : 'Checklist counts'}"><div class="valorant-count" data-valorant-count="ready"><b style="color:var(--green)">${counts.ready}</b>Ready</div><div class="valorant-count" data-valorant-count="attention"><b style="color:var(--gold)">${counts.attention}</b>Needs attention</div><div class="valorant-count" data-valorant-count="unconfirmed"><b style="color:var(--winter-ivory,#b6c4d5)">${counts.unconfirmed}</b>Unconfirmed</div><div class="valorant-count" data-valorant-count="info"><b style="color:var(--blue)">${counts.info}</b>Information</div></div></section>`;
       if (normalizeBoolean(report.restartRequired)) content += '<div class="warning" id="valorantRestartNotice">Restart Windows, then Recheck PC. Pending settings have not been verified as running.</div>';
       content += `<p class="valorant-list-count" id="valorantListCount" aria-live="polite"></p><div class="valorant-checklist${loading || failed ? ' valorant-checklist-stale' : ''}" id="valorantCheckRows" aria-label="Windows and Vanguard requirements"></div>`;
       if (!rows.length) content += '<div class="warning">No checks were returned. Recheck PC before making changes.</div>';
@@ -1552,7 +1552,7 @@
       document.getElementById('gpuLastTime').textContent = text(stage, 'Ready');
       const summary = completedWithWarnings ? 'Driver installed with notes.' : currentRun.lastError ? 'This run stopped safely.' : 'GPU tools ready.';
       const detail = completedWithWarnings ? 'The driver installation finished. Review the notes below.' : text(currentRun.lastError);
-      document.getElementById('gpuLastResult').innerHTML = `<strong style="color:${completedWithWarnings ? 'var(--amber)' : currentRun.lastError ? 'var(--orange)' : '#79bdff'}">${escapeHtml(summary)}</strong>${detail ? '<br><br>' + escapeHtml(detail) : ''}${warningHtml}${auditHtml}`;
+      document.getElementById('gpuLastResult').innerHTML = `<strong style="color:${completedWithWarnings ? 'var(--amber)' : currentRun.lastError ? 'var(--orange)' : 'var(--winter-pine-accent,#79bdff)'}">${escapeHtml(summary)}</strong>${detail ? '<br><br>' + escapeHtml(detail) : ''}${warningHtml}${auditHtml}`;
     }
   }
 
@@ -1982,7 +1982,10 @@
   document.querySelectorAll('[data-workspace]').forEach(button => button.addEventListener('click', () => openWorkspace(button.dataset.workspace)));
   document.querySelectorAll('[data-confirm-operation]').forEach(button => button.addEventListener('click', function () { requestConfirmation(this.dataset.confirmOperation, {}, this); }));
   document.querySelectorAll('.nav-button[data-view]').forEach(button => button.addEventListener('click', () => { closeWorkspace(); loadViewData(button.dataset.view); }));
-  document.getElementById('notificationsButton').addEventListener('click', () => showToast(true, 'No pending notifications', 'All current operations are complete and no action requires attention.'));
+  document.getElementById('notificationsButton').addEventListener('click', () => {
+    if (window.TaC9ChristmasGift?.open()) return;
+    showToast(true, 'No pending notifications', 'All current operations are complete and no action requires attention.');
+  });
   document.getElementById('gpuRefreshButton').addEventListener('click', () => query('gpuState'));
 
   

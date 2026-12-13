@@ -1,8 +1,9 @@
-param([string]$RetainedSource,[string]$SourceRoot,[string]$OutputPath)
+param([string]$RetainedSource,[string]$SourceRoot,[string]$OutputPath,[switch]$FreeSuiteEdition)
 $ErrorActionPreference = 'Stop'
 $text = [IO.File]::ReadAllText($RetainedSource)
 . (Join-Path $PSScriptRoot 'Stage-WindowsRepair.ps1')
-$text = ConvertTo-TaC9CurrentWindowsRepair -Source $text -SourceRoot $SourceRoot
+$freeCardHashes = if ($FreeSuiteEdition) { @{} }
+$text = ConvertTo-TaC9CurrentWindowsRepair -Source $text -SourceRoot $SourceRoot -FreeCardHashes $freeCardHashes
 $tokens = $null; $errors = $null
 $retainedAst = [Management.Automation.Language.Parser]::ParseInput($text,[ref]$tokens,[ref]$errors)
 if ($errors.Count) { throw 'Retained Windows source did not parse.' }
@@ -32,6 +33,13 @@ if ($markerCalls.Count -ne 1 -or $markerCalls[0].Extent.StartOffset -le $guardEn
 $common = [IO.File]::ReadAllText((Join-Path $SourceRoot 'PremiumHeadlessCommon.ps1'))
 $adapter = [IO.File]::ReadAllText((Join-Path $SourceRoot 'PremiumWindowsAction.ps1'))
 $compatibility = [IO.File]::ReadAllText((Join-Path $SourceRoot 'PremiumValorantCompatibility.ps1'))
+if ($FreeSuiteEdition) {
+    foreach ($name in @('_Common.ps1','99_Final_Mouse_USB_HID_Safety_Restore.ps1')) {
+        $pattern=[regex]::Escape("'"+$name+"'=")+"'[0-9A-F]{64}'"
+        if ([regex]::Matches($compatibility,$pattern).Count -ne 1) { throw "VALORANT card fingerprint missing for $name" }
+        $compatibility=[regex]::Replace($compatibility,$pattern,("'"+$name+"'='"+$freeCardHashes[$name]+"'"))
+    }
+}
 $reviewedPersonal = [IO.File]::ReadAllText((Join-Path $SourceRoot 'PremiumPersonalSettingsV2.ps1'))
 $reviewedPersonal += [Environment]::NewLine + [IO.File]::ReadAllText((Join-Path $SourceRoot 'PremiumPersonalGroups.ps1'))
 $reviewedPersonal += [Environment]::NewLine + [IO.File]::ReadAllText((Join-Path $SourceRoot 'PremiumPersonalIpv6.ps1'))
@@ -48,7 +56,7 @@ $cleanupWorkspace = [IO.File]::ReadAllText((Join-Path $SourceRoot 'PremiumCleanu
 $valorantChecker = [IO.File]::ReadAllText((Join-Path $SourceRoot 'PremiumValorantChecker.ps1'))
 $virtualizationControl = [IO.File]::ReadAllText((Join-Path $SourceRoot 'PremiumVirtualizationControl.ps1'))
 . (Join-Path $PSScriptRoot 'Stage-ValorantPersonal.ps1')
-Assert-TaC9ValorantEmbeddedScripts -RetainedAst $retainedAst -PolicySource (Join-Path $SourceRoot 'PremiumValorantCompatibility.ps1')
+Assert-TaC9ValorantEmbeddedScripts -RetainedAst $retainedAst -PolicyText $compatibility
 $personalGenerator = @($retainedAst.EndBlock.Statements | Where-Object { $_ -is [Management.Automation.Language.FunctionDefinitionAst] -and $_.Name -eq 'New-TaC9PersonalSettingsRunner' })
 if ($personalGenerator.Count -ne 1) { throw 'Personal Settings generator boundary changed.' }
 $compatibleGenerator = "function New-TaC9PersonalSettingsRunner { throw 'The older profile is archived and is not available in this release.' }"
@@ -124,6 +132,14 @@ if (-not $taC9GuardIdentity) { $taC9GuardIdentity = 'windows' }
 if (-not (Test-TaC9StableLauncherAuthorization -AppId $taC9GuardIdentity -TicketPath $taC9GuardTicket)) {
 '@
 $text = $text.Replace($guardCheck,($freeWindowsPolicy + [Environment]::NewLine + $guardSelection))
+if ($FreeSuiteEdition) {
+    $guardReturn='return (Test-TaC9GuardFixedTimeText $expected ([string]$record.token))'
+    if ($text.IndexOf($guardReturn) -lt 0 -or $text.IndexOf($guardReturn) -ne $text.LastIndexOf($guardReturn)) { throw 'Windows ticket verification boundary changed.' }
+    $contextSource=[IO.File]::ReadAllText((Join-Path $SourceRoot 'PremiumWindowsCardSession.ps1'))
+    $text=$text.Replace('function Test-TaC9StableLauncherAuthorization {',$contextSource+[Environment]::NewLine+'function Test-TaC9StableLauncherAuthorization {')
+    $text=$text.Replace($guardReturn, 'if (-not (Test-TaC9GuardFixedTimeText $expected ([string]$record.token))) { return $false }; if ($AppId -ceq ''windows'') { Set-TaC9CardParentContext $record $runtimeKey }; return $true')
+    $text=$text.Replace($markerGate,'# Nested free-edition cards verify the live Windows engine.')
+}
 [Management.Automation.Language.Parser]::ParseInput($text,[ref]$tokens,[ref]$errors) | Out-Null
 if ($errors.Count) { throw ($errors.Message -join '; ') }
 [IO.File]::WriteAllText($OutputPath,$text,[Text.UTF8Encoding]::new($false))

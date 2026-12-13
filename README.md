@@ -4,7 +4,7 @@
 
 TaC9 brings the everyday work of setting up and maintaining a gaming PC into one coordinated Windows interface. Review system information, choose Windows settings, perform a clean NVIDIA driver setup, install the TaC9 Call of Duty configuration, remove unwanted apps, review supported app updates, clean selected caches and temporary files, configure ISLC, and investigate hardware or Windows reliability issues without searching through separate tool folders.
 
-**Windows Settings, Individual Tweaks, Startup Manager, MW4 Network Test, standalone NVIDIA profile Apply, COD Config Installer, and Socials are available without a license key. Protected Suite tools require a paid key.** Get access through a ticket in the official TaC9 Discord.
+**All TaC9 Suite workspaces are free.** Open any tool without entering a license key. TaC9 OS Level 3 Opti is a separate service.
 
 **Inspect the source.** Browse the Windows settings and registry changes, follow the actions behind each Suite screen, or look up the third-party tools used by the app. The source guide identifies the release it covers. [Suite source](source/README.md) · [Optimization controls and scripts](source/OPTIMIZATION.md)
 
@@ -15,6 +15,8 @@ TaC9 brings the everyday work of setting up and maintaining a gaming PC into one
 > These screenshots show earlier V3 builds and do not include the newer Cleanup and App Updater workspaces. The current sidebar also includes Home, MW4 Network Test and Windows Settings. The COD installer screenshot shows the prepared 13.0.10 interface with results from a read-only query on the test PC. Hardware and sensor values come from the test PC, and other maintenance states use the UI test harness. No driver cleanup, repair, or app removal was performed for these screenshots. Available readings depend on your PC.
 
 ## New in V3
+
+- **13.0.31.0 Christmas Edition.** Choose a present at first launch, use the new Christmas desktop icon, and open every Suite workspace without a license key. [Release notes](docs/RELEASE-NOTES.md).
 
 - **13.0.30.2 startup globe and Personal Settings.** The splash and desktop icon now share the centered TaC-_-9 SUITE emblem. Applying Personal Settings sets the Windows CPU scheduling value to 42 (0x2A). [Release notes](docs/RELEASE-NOTES.md).
 - **13.0.30.1 desktop icon controls.** Show or hide all desktop icons or change the five Windows icons individually. The Suite checks the active Explorer desktop after applying your choice. [Release notes](docs/RELEASE-NOTES.md).
@@ -97,13 +99,13 @@ Use Home for PC information, Windows Settings for preferences, and MW4 Network T
 
 ## Download
 
-**Current app, runtime, file, and signed update-feed version: V3 13.0.30.2, release tag v13.0.30.2.**
+**Current app, runtime, file, and signed update-feed version: V3 13.0.31.0, release tag v13.0.31.0.**
 
-**[Download TaC9 V3 for Windows](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/download/v13.0.30.2/TaC9-PC-Optimization-Suite-V3.exe)**
+**[Download TaC9 V3 for Windows](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/download/v13.0.31.0/TaC9-PC-Optimization-Suite-V3.exe)**
 
 [All releases and release notes](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases) | [SHA-256 checksum](docs/RELEASE-NOTES.md#download-integrity)
 
-One complete Windows executable, `TaC9-PC-Optimization-Suite-V3.exe`, includes the Suite and its workspaces. The COD Config Installer is included inside the suite, not offered here as a separate executable. Version 13.0.30.2 is 379,785,808 bytes. Blender and Node.js are not required to run the suite.
+One complete Windows executable, `TaC9-PC-Optimization-Suite-V3.exe`, includes the Suite and its workspaces. The COD Config Installer is included inside the suite, not offered here as a separate executable. Version 13.0.31.0 is 627,202,656 bytes. Blender and Node.js are not required to run the suite.
 
 **V3 is the only app download in the current release.** Open an installed copy of the Suite to update automatically, or use the download above for a fresh install. The small `manifest-v2.json` file is used automatically by the updater; you do not need to download it yourself. Older release downloads remain available, including the genuine previous V2 in the [12.2.13 release](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/tag/v12.2.13).
 
@@ -126,19 +128,19 @@ Only the same-named Desktop executable is replaced after successful verification
 The script does **not** launch the app, request administrator access, change execution policy, or disable Windows security protections. The short command executes a downloaded script, so use only this official URL and review [win.ps1](win.ps1) before running it. Download verification is not a Windows Authenticode publisher signature.
 
 <details>
-<summary>Manual download of V3 13.0.30.2 without running a hosted script</summary>
+<summary>Manual download of V3 13.0.31.0 without running a hosted script</summary>
 
 ```powershell
-$url = 'https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/download/v13.0.30.2/TaC9-PC-Optimization-Suite-V3.exe'
+$url = 'https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/download/v13.0.31.0/TaC9-PC-Optimization-Suite-V3.exe'
 $file = Join-Path ([Environment]::GetFolderPath('Desktop')) 'TaC9-PC-Optimization-Suite-V3.exe'
 Invoke-WebRequest -Uri $url -OutFile $file -UseBasicParsing
-if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne '4E4CF1730F5A2F7422E04A94DCE066F16D27BA4C51B7965FA16B565E9E06F964') { throw 'Download checksum mismatch. Do not run this file.' }
+if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne 'A92B67C2573B3AF17147B7569FC29B997E6EAFF535B554BD82029493BC1671E6') { throw 'Download checksum mismatch. Do not run this file.' }
 Write-Host "Download verified: $file"
 ```
 
 </details>
 
-Open the downloaded executable when you are ready, then follow [Getting Started](#getting-started). Obtain and save a license key only if you want to use the protected tools. Administrator permission is required for system-changing actions; downloading the file alone does not require elevation.
+Open the downloaded executable when you are ready, then follow [Getting Started](#getting-started). Administrator permission is required for system-changing actions; downloading the file alone does not require elevation.
 
 ## Included Apps
 
@@ -362,14 +364,13 @@ Open the official Discord for support and announcements, visit the TaC9 YouTube 
 
 ## Getting Started
 
-1. [Download the full-suite V3 executable](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/download/v13.0.30.2/TaC9-PC-Optimization-Suite-V3.exe), or use the [PowerShell download](#powershell-download) above. Compare its SHA-256 checksum with the release information.
-2. **For protected tools, [join the official TaC9 Discord](https://discord.gg/3nrUffpVzt) and open a support ticket to request your license key.** The free workspaces and standalone tools open without activation.
+1. [Download the full-suite V3 executable](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/download/v13.0.31.0/TaC9-PC-Optimization-Suite-V3.exe), or use the [PowerShell download](#powershell-download) above. Compare its SHA-256 checksum with the release information.
+2. All Suite workspaces open without a key. On your first Christmas launch, pick a present and review your ticket on Home.
 3. Save your work. Back up important files and create a Windows restore point before making substantial system changes.
 4. Launch the suite with administrator rights when required for system operations. The interface uses Microsoft Edge WebView2; the launcher can attempt runtime setup when it is missing.
-5. If using protected tools, open **License**, enter the key provided through your Discord ticket, and select **Save & unlock**. Keep your key private; do not post it in a public channel or GitHub issue.
-6. Review the detected hardware, choose a workspace, read the operation details, and confirm the intended settings. Keep the suite open until the final result is displayed.
+5. Review the detected hardware, choose a workspace, read the operation details, and confirm the intended settings. Keep the suite open until the final result is displayed.
 
-**No key is needed for Apply NVIDIA Profile Inspector Profile, COD Config Installer, or Socials.** If the license dialog appears when the full suite starts, close it to use these actions. You can use Socials to reach Discord before activating the protected tools. Other GPU Studio actions and protected Suite tools still require their existing license access.
+Your chosen present reveals either $50 off a TaC9 OS Level 3 Opti or a free Level 3 Opti. Open your gift ticket on Home, copy the claim code shown there, and open a private support ticket in the [official TaC9 Discord](https://discord.gg/3nrUffpVzt).
 
 ### Requirements and Compatibility
 
@@ -391,7 +392,7 @@ Starting with 12.2.13, **every normal launch checks for suite and supported tool
 - **Verified installation:** newer suite packages must pass the signed manifest, SHA-256, and internal package checks before the update helper replaces the running suite and restarts it. Tool packages use their existing source and integrity checks. Saved license data and settings are retained.
 - **Unavailable sources:** incomplete checks are reported honestly; the installed verified suite can still open, independent tool checks are attempted, and a fresh check runs next launch.
 
-An in-app upgrade replaces the executable at its existing location, so an older `V2.exe` filename may remain even though the app and its version are V3. The current short downloader creates the V3-named Desktop file and leaves differently named old suites alone. Version **13.0.30.2** follows **13.0.30.1** on the existing signed update feed. If an older copy downloads the update but does not install it, close the Suite and download the current V3 executable once; later launches then use the repaired startup updater.
+An in-app upgrade replaces the executable at its existing location, so an older `V2.exe` filename may remain even though the app and its version are V3. The current short downloader creates the V3-named Desktop file and leaves differently named old suites alone. Version **13.0.31.0** follows **13.0.30.2** on the existing signed update feed. If an older copy downloads the update but does not install it, close the Suite and download the current V3 executable once; later launches then use the repaired startup updater.
 
 Startup package updates do not run GPU driver removal or installation, Windows repair, app debloating, cleanup, game-configuration actions, or App Updater installations. Those workflows remain actions you choose inside the Suite. Use the separate App Updater workspace to review supported installed-app updates.
 
@@ -419,7 +420,7 @@ Third-party utilities and libraries retain their own authorship and terms. The s
 
 ## Support
 
-Join the [official TaC9 Discord](https://discord.gg/3nrUffpVzt) and open a support ticket to get your license key, ask an access question, or get help interpreting an operation result. You can also find TaC9 on [YouTube](https://youtube.com/@tac9-fps) and [TikTok](https://www.tiktok.com/@tac._.9).
+Join the [official TaC9 Discord](https://discord.gg/3nrUffpVzt) and open a support ticket to claim your Christmas offer or get help interpreting an operation result. You can also find TaC9 on [YouTube](https://youtube.com/@tac9-fps) and [TikTok](https://www.tiktok.com/@tac._.9).
 
 Include the suite version, Windows build, selected app and action, the exact error, and steps to reproduce it. Before sharing screenshots or logs, remove access keys, HWIDs, account details, personal paths, and other private data. Never post a license file or private key in a public issue.
 

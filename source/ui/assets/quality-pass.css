@@ -733,10 +733,10 @@
   opacity: .86;
 }
 
-.tac9-emblem-trace.trace-blue-trail * { stroke: #159cff !important; }
-.tac9-emblem-trace.trace-blue-core * { stroke: #d8f6ff !important; }
-.tac9-emblem-trace.trace-gold-trail * { stroke: #ffc400 !important; }
-.tac9-emblem-trace.trace-gold-core * { stroke: #fff4a8 !important; }
+.tac9-emblem-trace.trace-blue-trail * { stroke: var(--emblem-trail-one, #159cff) !important; }
+.tac9-emblem-trace.trace-blue-core * { stroke: var(--emblem-core-one, #d8f6ff) !important; }
+.tac9-emblem-trace.trace-gold-trail * { stroke: var(--emblem-trail-two, #ffc400) !important; }
+.tac9-emblem-trace.trace-gold-core * { stroke: var(--emblem-core-two, #fff4a8) !important; }
 
 .action-row:hover .tac9-emblem-trace,
 .action-row:focus-visible .tac9-emblem-trace,

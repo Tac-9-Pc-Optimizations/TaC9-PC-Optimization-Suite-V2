@@ -613,7 +613,7 @@ if (-not [string]::IsNullOrWhiteSpace($premiumAction)) {
         Write-TaC9PremiumChildProgress 4 'Debloat engine ready' 'Loading protected package rules and installed application sources.'
         switch ($premiumAction) {
             'query-apps' {
-                $includeOther = [bool]$request.includeOther
+                $includeOther = $null -ne $request -and $null -ne $request.PSObject.Properties['includeOther'] -and $true.Equals($request.includeOther)
                 $includeProtected = -not $includeOther
                 if ($includeOther -and $null -ne $request -and $null -ne $request.PSObject.Properties['includeProtected']) {
                     $includeProtected = [bool]$request.PSObject.Properties['includeProtected'].Value

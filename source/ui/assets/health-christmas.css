@@ -1,0 +1,56 @@
+/* Health is a separate document. Its status, panels and foreground need their own surfaces. */
+.health-source-notice { display: none; }
+
+html[data-tac9-theme="christmas"] body.integrated-health .view-header {
+  background: linear-gradient(105deg, #0c2019 20%, #102019f5 68%, #17231aeb);
+}
+
+html[data-tac9-theme="christmas"] body.integrated-health .view-content {
+  background: #09130f;
+}
+
+html[data-tac9-theme="christmas"] body.integrated-health.production-loading .view-content {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+html[data-tac9-theme="christmas"] body.integrated-health .tab-panel.active {
+  animation: none;
+}
+
+html[data-tac9-theme="christmas"] body.integrated-health[data-health-data="pending"] .tab-panel {
+  display: none;
+}
+
+html[data-tac9-theme="christmas"] body.integrated-health .health-source-notice:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 18px 20px;
+  border: 1px solid #65735a;
+  border-inline-start: 3px solid var(--winter-brass);
+  border-radius: var(--radius);
+  background: #13251d;
+}
+
+html[data-tac9-theme="christmas"] .health-source-notice strong { color: var(--winter-ivory); font-size: 20px; }
+html[data-tac9-theme="christmas"] .health-source-notice p { color: #d4e2d5; margin: 4px 0 0; font-size: 16px; }
+html[data-tac9-theme="christmas"] body.integrated-health .module-list .empty { opacity: 1; }
+html[data-tac9-theme="christmas"] body.integrated-health :is(.health-tab,.metric-box,.panel,.chart-wrap,.health-summary,.module-list .empty) {
+  background-color: #102019;
+}
+
+html[data-tac9-theme="christmas"] body.integrated-health .source-badge.live {
+  color: #d2efd8;
+  background: #122b20;
+  border-color: #6e9271;
+}
+
+/* These stops are the visible ink on small controls, including the cranberry scan button. */
+html[data-tac9-theme="christmas"] body.integrated-health .tac9-title-svg linearGradient[id^="tac9-title-blue-"] stop:nth-child(2) { stop-color: #ffb0b5; }
+html[data-tac9-theme="christmas"] body.integrated-health .tac9-title-svg linearGradient[id^="tac9-title-blue-"] stop:nth-child(3) { stop-color: #f5a4a8; }
+html[data-tac9-theme="christmas"] body.integrated-health .tac9-title-svg linearGradient[id^="tac9-title-blue-"] stop:nth-child(4) { stop-color: #ffc0b6; }
+html[data-tac9-theme="christmas"] body.integrated-health .tac9-title-svg linearGradient[id^="tac9-title-gold-"] stop:nth-child(3) { stop-color: #a1dbae; }

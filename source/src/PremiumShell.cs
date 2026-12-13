@@ -16,6 +16,7 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Shell;
 using System.Windows.Threading;
 using Microsoft.Win32;
@@ -231,8 +232,13 @@ namespace TaC9.PremiumSuite
 
     internal sealed partial class PremiumShellWindow : Window
     {
-        private const string RuntimeVersion = "13.0.30.2";
-        private const string DisplayVersion = "13.0.30.2";
+        private const string RuntimeVersion = "13.0.31.0";
+#if TAC9_FREE_EDITION
+        private static readonly bool RequiresSuiteLicense = false;
+#else
+        private static readonly bool RequiresSuiteLicense = true;
+#endif
+        private const string DisplayVersion = "13.0.31.0";
         private const int WmGetMinMaxInfo = 0x0024;
         private const uint MonitorDefaultToNearest = 0x00000002;
         private readonly string[] arguments;
@@ -242,6 +248,8 @@ namespace TaC9.PremiumSuite
         private readonly ShellMode mode;
         private readonly JavaScriptSerializer json = new JavaScriptSerializer();
         private readonly WebView2 browser;
+        private BitmapFrame christmasWindowIcon;
+        private string windowTheme = "classic";
         private readonly TaC9.X3DCoreTester.HardwareMonitorService cpuTelemetry = new TaC9.X3DCoreTester.HardwareMonitorService(true);
         private readonly SemaphoreSlim telemetryLifecycle = new SemaphoreSlim(1, 1);
         private readonly DispatcherTimer cpuTelemetryTimer;
@@ -523,6 +531,37 @@ namespace TaC9.PremiumSuite
             }
         }
 
+        private void ApplyWindowAppearance(string theme)
+        {
+            if (theme != "classic" && theme != "christmas") return;
+            if (!IsV3Smoke) PremiumDesktopIcons.Queue(runtimeRoot, theme);
+            windowTheme = theme;
+            if (theme == "classic")
+            {
+                ClearValue(IconProperty);
+                return;
+            }
+            if (christmasWindowIcon == null)
+            {
+                string iconPath = Path.Combine(uiRoot, "assets", "christmas-emblem.ico");
+                try
+                {
+                    using (var stream = File.OpenRead(iconPath))
+                    {
+                        var decoder = new IconBitmapDecoder(stream, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
+                        var frame = decoder.Frames.OrderByDescending(candidate => candidate.PixelWidth).FirstOrDefault();
+                        if (frame == null) return;
+                        frame.Freeze();
+                        christmasWindowIcon = frame;
+                    }
+                }
+                catch (IOException) { return; }
+                catch (NotSupportedException) { return; }
+                catch (FormatException) { return; }
+            }
+            Icon = christmasWindowIcon;
+        }
+
         private void BrowserMessageReceived(object sender, CoreWebView2WebMessageReceivedEventArgs eventArgs)
         {
             Uri source;
@@ -550,6 +589,18 @@ namespace TaC9.PremiumSuite
             else if (string.Equals(action, "window", StringComparison.OrdinalIgnoreCase))
             {
                 HandleWindowCommand(Value(message, "command"));
+            }
+            else if (action == "windowAppearance")
+            {
+                ApplyWindowAppearance(Value(message, "theme"));
+            }
+            else if (action == "christmasGiftPrepare")
+            {
+                PrepareChristmasGift();
+            }
+            else if (action == "christmasGiftDraw")
+            {
+                DrawChristmasGift(Value(message, "gift"));
             }
             else if (string.Equals(action, "updateDownload", StringComparison.OrdinalIgnoreCase))
             {
@@ -640,6 +691,31 @@ namespace TaC9.PremiumSuite
             }
         }
 
+        private bool christmasDrawPending;
+        private bool christmasPreparePending;
+        private async void PrepareChristmasGift()
+        {
+            if (christmasPreparePending) return;
+            christmasPreparePending = true;
+            try { await Task.Run(() => ChristmasDraw.Prepare(IsV3Smoke)); }
+            finally { christmasPreparePending = false; }
+        }
+
+        private async void DrawChristmasGift(string gift)
+        {
+            if (christmasDrawPending) return;
+            christmasDrawPending = true;
+            try
+            {
+                var reply = await Task.Run(() => ChristmasDraw.Request(IsV3Smoke, gift));
+                if (browser.CoreWebView2 != null && browser.Source != null && browser.Source.Scheme == "https" &&
+                    browser.Source.Host == "app-v3.tac9.local")
+                    browser.CoreWebView2.PostWebMessageAsJson(json.Serialize(reply));
+            }
+            catch (InvalidOperationException) { /* The window may have closed while the request was pending. */ }
+            finally { christmasDrawPending = false; }
+        }
+
         private static object RecognizeMw4Screenshot(string path, int monitorSeconds)
         {
             bool monitor = monitorSeconds != 0;
@@ -705,7 +781,7 @@ namespace TaC9.PremiumSuite
                 await startupUpdateCheck;
                 if (closingForUpdate) return;
 #endif
-                startupLicenseValid = await CheckStartupLicenseAsync(false);
+                if (RequiresSuiteLicense) startupLicenseValid = await CheckStartupLicenseAsync(false);
             }
             SendBoot(70, "Local tool verification", "Bundled DDU, NVCleanstall, ISLC, Profile Inspector, and private engines are ready.", false);
 
@@ -1476,9 +1552,9 @@ namespace TaC9.PremiumSuite
                 return opened ? 0 : 5;
             }
 
-            if (reportToUi) SendOperation(8, 0, "Native request received.", false, true, route.DisplayName, "Checking authorization and the private premium engine.");
+            if (reportToUi) SendOperation(8, 0, "Native request received.", false, true, route.DisplayName, "Checking the selected tool and its runtime files.");
             await Task.Delay(120);
-            if (reportToUi) SendOperation(34, 1, route.Free ? "This action does not require a license." : "Using the TaC9 access session already confirmed when the suite opened.", false, true, null, null);
+            if (reportToUi) SendOperation(34, 1, !RequiresSuiteLicense || route.Free ? "Preparing the selected tool." : "Using the TaC9 access session already confirmed when the suite opened.", false, true, null, null);
 
             List<string> gatewayArguments = new List<string>();
             if (route.Update)
@@ -1545,6 +1621,13 @@ namespace TaC9.PremiumSuite
             object requestId = DictionaryValue(payload as IDictionary<string, object>, "requestId");
             try
             {
+                if (route.Target == "gpu" && route.Action == "auto-select")
+                {
+                    var fields = payload as IDictionary<string, object>;
+                    var driverRequest = fields == null ? new Dictionary<string, object>() : new Dictionary<string, object>(fields);
+                    driverRequest["suiteTheme"] = windowTheme;
+                    payload = driverRequest;
+                }
                 File.WriteAllText(requestFile, json.Serialize(payload ?? new Dictionary<string, object>()), new UTF8Encoding(false));
                 List<string> gatewayArguments = new List<string>
                 {
@@ -1663,6 +1746,8 @@ namespace TaC9.PremiumSuite
 
                 if (query)
                 {
+                    if (IsV3Smoke && arguments.Contains("--expect-free-engines") && (!success || result == null || resultExit != 0))
+                        throw new InvalidDataException(key + " returned " + resultExit + ". " + resultMessage);
                     if (broadcastQuery) SendEngineResult("query", key, success, resultMessage, data, resultExit);
                 }
                 else
@@ -1742,6 +1827,7 @@ namespace TaC9.PremiumSuite
             }
             catch (Exception exception)
             {
+                if (query && IsV3Smoke && arguments.Contains("--expect-free-engines")) throw;
                 if (query) SendEngineResult("query", key, false, exception.Message, entryCatalog
                     ? new Dictionary<string, object> { { "requestId", requestId } }
                     : string.Equals(route.Target, "appupdater", StringComparison.Ordinal) ? payload : null, 12);
@@ -1797,6 +1883,7 @@ namespace TaC9.PremiumSuite
 
         private void BeginLicenseCommand(string command, string key, string customerName)
         {
+            if (!RequiresSuiteLicense) return;
             if (string.Equals(command, "close", StringComparison.OrdinalIgnoreCase)) { licenseDetailsVisible = false; return; }
             if (string.Equals(command, "status", StringComparison.OrdinalIgnoreCase)) licenseDetailsVisible = true;
             if (licenseCommandBusy) return;

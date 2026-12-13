@@ -1,5 +1,25 @@
 # Release Notes
 
+## TaC9 Suite 13.0.31.0 · Christmas Edition
+
+**Every Suite workspace is free to use.** Open the Suite and choose a tool. Windows optimization, repair, GPU Studio, Debloat, ISLC, and the other workspaces all work without entering a license key. The TaC9 OS Level 3 Opti is a separate service.
+
+### Your Christmas present
+
+On your first Christmas launch, choose the burgundy, evergreen, or tartan present. Your chosen present reveals either $50 off a TaC9 OS Level 3 Opti or a free Level 3 Opti. Open your gift ticket on Home, copy the claim code shown there, and open a private support ticket in the [official TaC9 Discord](https://discord.gg/3nrUffpVzt).
+
+### Around the Suite
+
+- A Christmas gaming room, animated ornament, and new desktop icon welcome you into the Suite.
+- The Christmas colors carry through the workspaces, Socials emblems, menus, and PC Health Center.
+- PC Health Center shows progress while Windows collects live information and offers Retry if the read takes longer than expected.
+
+### Get the release
+
+Installed copies check automatically at startup. For a fresh installation, [download TaC9 Suite 13.0.31.0 for Windows](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/download/v13.0.31.0/TaC9-PC-Optimization-Suite-V3.exe).
+
+The Windows executable is 627,202,656 bytes. Its SHA-256 is `A92B67C2573B3AF17147B7569FC29B997E6EAFF535B554BD82029493BC1671E6`.
+
 ## V3 13.0.30.2 — December 10, 2026
 
 ### New startup animation and desktop icon

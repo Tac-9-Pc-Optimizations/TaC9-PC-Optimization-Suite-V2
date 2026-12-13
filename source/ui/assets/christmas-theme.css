@@ -1,0 +1,657 @@
+@import url("./christmas-wordmarks.css");
+
+/* Christmas finishes use the same emerald enamel, fir photography and brass keylines as the TaC9 website. */
+html[data-tac9-theme="christmas"] {
+  color-scheme: dark;
+  --winter-scene: url("./christmas-window.webp");
+  --winter-lamp-mask: url("./christmas-window-lights.webp");
+  --winter-framing: right center;
+  --winter-nav-framing: 5% center;
+  --winter-fir: url("./christmas-garland.webp");
+  --winter-lamps: url("./christmas-garland-lights.webp");
+  --winter-panel: linear-gradient(136deg, #12271f, #0a1511 25%, #080e0c 68%, #1c1217);
+  --winter-inset: linear-gradient(115deg, #0c1b15, #0a110f 64%, #181014);
+  --winter-keyline: #786544;
+  --winter-rule: #474c3a;
+  --winter-brass: #e6c992;
+  --winter-frost: #fff3dd;
+  --winter-pine-accent: #a6d0ae;
+  --winter-berry: #e3a2ab;
+  --winter-ivory: #fff3dd;
+  --winter-gauge: linear-gradient(90deg, #437e5d, #8fba91 72%, #dfc294);
+  --winter-edge: inset 0 1px #eed5a01c, inset 0 -1px #0008, 0 3px 12px #0003;
+  --winter-focus: #ceffe4;
+  --emblem-trail-one: #cf5468;
+  --emblem-core-one: #ffd9d4;
+  --emblem-trail-two: #5aab79;
+  --emblem-core-two: #d8f7de;
+  --operation-info: #dbecd7;
+  --operation-done: #a4e1bc;
+  --surface-option: #12251c;
+  --text-option: #fff3dd;
+}
+
+@media (min-width: 2400px), (min-width: 1280px) and (min-resolution: 1.5dppx) {
+  html[data-tac9-theme="christmas"] { --winter-scene: url("./christmas-window-4k.webp"); }
+}
+
+/* The current screen sets some colors locally. Keep the same palette in the independent Health document. */
+html[data-tac9-theme="christmas"] :is(body, main) {
+  --bg: #07100d;
+  --chrome: #0b1712;
+  --surface: #0c1713;
+  --surface-2: #101c17;
+  --surface-3: #1c2c22;
+  --surface-strong: #0c1712;
+  --surface-soft: #132019;
+  --line: var(--winter-rule);
+  --line-soft: #ddd7a422;
+  --text: var(--winter-ivory);
+  --muted: #bac9bd;
+  --dim: #a0ada5;
+  --blue: var(--winter-pine-accent);
+  --blue-bright: #d1e8cd;
+  --blue-soft: #72ae822b;
+  --gold: var(--winter-brass);
+  --gold-soft: #cfa35e24;
+  --green: #80e3ae;
+  --red: #ff8b97;
+  --amber: #ffd071;
+  --health-cpu-rgb: 230,201,146;
+  --health-gpu-rgb: 166,208,174;
+  --health-drive-rgb: 227,162,171;
+  --health-chart-axis: #d4d5be;
+  --health-chart-grid: #9bac812e;
+}
+
+html[data-tac9-theme="christmas"] .titlebar {
+  border-bottom-color: #a28754;
+  box-shadow: inset 0 -1px #3c2b15;
+}
+html[data-tac9-theme="christmas"] .titlebar::before {
+  background: var(--winter-lamps) center 28% / auto 139% repeat-x,
+              var(--winter-fir) center 28% / auto 139% repeat-x, #10231b;
+  opacity: .96;
+  filter: none;
+}
+html[data-tac9-theme="christmas"] .titlebar::after {
+  background: linear-gradient(90deg, #02100ced, #06100944 29%, #03110c71 50%, #020805b0 80%, #09100bed);
+}
+/* The standard Suite emblem and its animated fallback share an image slot. */
+html[data-tac9-theme="christmas"] :is(.brand-emblem-stage, .progress-emblem, .social-emblem-stage) {
+  background: url("./christmas-emblem.webp") center / contain no-repeat;
+}
+html[data-tac9-theme="christmas"] :is(.brand-emblem-stage, .progress-emblem, .social-emblem-stage) :is(canvas, .sphere-fallback) {
+  visibility: hidden;
+}
+html[data-tac9-theme="christmas"] :is(.title-emblem, .scan-emblem img) {
+  content: url("./christmas-emblem.webp");
+  object-fit: contain;
+}
+html[data-tac9-theme="christmas"] .sidebar {
+  border-inline-end-color: var(--winter-keyline);
+}
+html[data-tac9-theme="christmas"] .sidebar::before {
+  background: linear-gradient(90deg, #02090791, #030b086b 64%, #07120a1c),
+              var(--winter-scene) var(--winter-nav-framing) / auto 100% no-repeat, #09170f;
+  opacity: 1;
+  filter: none;
+}
+html[data-tac9-theme="christmas"] .sidebar::after {
+  background: var(--winter-scene) var(--winter-nav-framing) / auto 100% no-repeat;
+  mask: var(--winter-lamp-mask) var(--winter-nav-framing) / auto 100% no-repeat;
+  filter: brightness(1.28) saturate(1.1);
+  animation: tac9-winter-lamps 6.8s ease-in-out infinite alternate;
+}
+html[data-tac9-theme="christmas"] .identity {
+  background: linear-gradient(105deg, #0a1914eb, #1019126b);
+  border-color: var(--winter-rule);
+}
+html[data-tac9-theme="christmas"] .sidebar-system {
+  background: linear-gradient(135deg, #10251cf0, #070d0bf7 68%, #201718ef);
+  border-color: var(--winter-keyline);
+}
+html[data-tac9-theme="christmas"] :is(.nav-button, .suite-nav-item):hover {
+  background: #153226eb;
+  border-color: #7f8664;
+}
+html[data-tac9-theme="christmas"] :is(.nav-button, .suite-nav-item).active {
+  background: linear-gradient(105deg, #602a33f0, #30201eed 47%, #0f211aeb);
+  border-color: #b99a65;
+  box-shadow: inset 0 1px #ffeab525;
+}
+html[data-tac9-theme="christmas"] :is(.nav-button, .suite-nav-item).active::before {
+  background: var(--winter-brass);
+}
+
+html[data-tac9-theme="christmas"] main::before {
+  background: linear-gradient(108deg, #04110b70, #04110b21 45%, transparent 70%),
+              #09150e var(--winter-scene) var(--winter-framing) / cover no-repeat !important;
+  opacity: 1 !important;
+  filter: none !important;
+}
+html[data-tac9-theme="christmas"] main::after,
+html[data-tac9-theme="christmas"] .workspace-layer::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--winter-scene) var(--winter-framing) / cover no-repeat !important;
+  mask: var(--winter-lamp-mask) var(--winter-framing) / cover no-repeat;
+  opacity: .55;
+  filter: brightness(1.45) saturate(1.12);
+  animation: tac9-winter-lamps 6.8s ease-in-out infinite alternate;
+}
+/* Two differently sized snow fields loop by exactly one tile. Controls stay above the weather. */
+html[data-tac9-theme="christmas"] .winter-atmosphere {
+  display: block !important;
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  overflow: hidden;
+  contain: strict;
+  mask: url("./christmas-window-glass.webp") var(--winter-framing) / cover no-repeat;
+  pointer-events: none;
+}
+html[data-tac9-theme="christmas"] .health-view,
+html[data-tac9-theme="christmas"] .workspace-layer > :not(.winter-atmosphere) {
+  position: relative;
+  z-index: 1;
+}
+html[data-tac9-theme="christmas"] .winter-atmosphere::before,
+html[data-tac9-theme="christmas"] .winter-atmosphere::after {
+  content: "";
+  position: absolute;
+  inset: 0 -14px -240px;
+  background-repeat: repeat;
+  pointer-events: none;
+}
+html[data-tac9-theme="christmas"] .winter-atmosphere::before {
+  background-image: radial-gradient(circle at 23px 43px, #e8fbff8a .8px, transparent 1.5px),
+                    radial-gradient(circle at 132px 190px, #f0fff38c 1.1px, transparent 1.85px),
+                    radial-gradient(circle at 238px 82px, #e2edea80 .85px, transparent 1.6px),
+                    radial-gradient(circle at 312px 154px, #d4ebde73 .8px, transparent 1.45px);
+  background-size: 341px 240px;
+  animation: tac9-winter-far 17s linear infinite;
+}
+html[data-tac9-theme="christmas"] .winter-atmosphere::after {
+  background-image: radial-gradient(circle at 57px 103px, #fffdf5d1 1.1px, #e6eef274 2px, transparent 3px),
+                    radial-gradient(circle at 294px 38px, #f0f8ebe6 1px, transparent 2px),
+                    radial-gradient(circle at 450px 201px, #f3faf4b8 1.4px, transparent 2.5px);
+  background-size: 503px 224px;
+  animation: tac9-winter-near 8.5s linear infinite;
+}
+@keyframes tac9-winter-far {
+  0% { transform: translate3d(0,-240px,0); }
+  50% { transform: translate3d(-6px,-120px,0); }
+  100% { transform: translate3d(0,0,0); }
+}
+@keyframes tac9-winter-near {
+  0% { transform: translate3d(0,-224px,0); }
+  50% { transform: translate3d(11px,-112px,0); }
+  100% { transform: translate3d(0,0,0); }
+}
+@keyframes tac9-winter-lamps {
+  0%, 100% { opacity: .25; }
+  43% { opacity: .92; }
+  73% { opacity: .51; }
+}
+html[data-tac9-theme="christmas"] :is(.view-header, .page-header) {
+  border-bottom-color: #a48b5b82;
+}
+html[data-tac9-theme="christmas"] .view-header :is(.subtitle, p) {
+  color: #e7eee2;
+  text-shadow: 0 1px 3px #07100b, 0 0 9px #061009;
+}
+@media (min-width: 1181px) and (min-height: 800px) {
+  html[data-tac9-theme="christmas"] .view[data-screen="home"] .view-header {
+    min-height: clamp(104px, 13.5vh, 162px);
+  }
+}
+/* On wide desks, leave a clear view into the room beyond the work surface.
+   Compact displays keep the full working width. */
+@media (min-width: 1360px) {
+  html[data-tac9-theme="christmas"] .view[data-screen="home"] .dashboard-overview {
+    margin-inline-end: clamp(180px, 19vw, 470px);
+  }
+}
+/* At laptop widths there is no side gallery. Frame the workstation next to
+   Home's title, leaving the controls and the full width of the fact cards below. */
+@media (max-width: 1359px) {
+  html[data-tac9-theme="christmas"] .view[data-screen="home"] .view-header {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) clamp(142px,23vw,290px);
+    grid-template-areas: "heading studio" "actions studio";
+    gap: 6px 12px;
+  }
+  html[data-tac9-theme="christmas"] .view[data-screen="home"] .view-header > div:first-child { grid-area: heading; }
+  html[data-tac9-theme="christmas"] .view[data-screen="home"] .header-actions { grid-area: actions; flex-wrap: wrap; }
+  html[data-tac9-theme="christmas"] .view[data-screen="home"] .view-header::after {
+    content: ""; grid-area: studio; align-self: stretch; min-height: clamp(92px,14vh,140px);
+    pointer-events: none;
+  }
+}
+@media (min-width: 1640px) {
+  html[data-tac9-theme="christmas"] main > .view:not(.health-shell-view, [data-screen="home"]) {
+    padding-inline-end: clamp(42px, 3.3vw, 108px);
+  }
+}
+html[data-tac9-theme="christmas"] :is(.dashboard-fact, .panel, .system-strip, .config-strip,
+  .cleanup-empty, .app-updater-notice, .gpu-hero, .nic-summary, .nic-confirm,
+  .component-dialog, .scan-dialog, .optimization-source-dialog) {
+  background: var(--winter-panel);
+  border-color: var(--winter-keyline);
+  box-shadow: var(--winter-edge);
+}
+html[data-tac9-theme="christmas"] .dashboard-fact {
+  border-inline-start-color: #75a98b;
+}
+html[data-tac9-theme="christmas"] .dashboard-wide {
+  border-inline-start-color: var(--winter-brass);
+}
+html[data-tac9-theme="christmas"] .dashboard-fact dt { color: #bfddca; }
+html[data-tac9-theme="christmas"] .dashboard-fact dd { color: #f9e9c8; }
+html[data-tac9-theme="christmas"] .dashboard-fact progress::-webkit-progress-bar { background: #263a2e; }
+html[data-tac9-theme="christmas"] .dashboard-fact progress::-webkit-progress-value {
+  background: linear-gradient(90deg, #42795c, #8ec19c);
+}
+html[data-tac9-theme="christmas"] .dashboard-fact progress[data-full]::-webkit-progress-value {
+  background: #f0b650;
+}
+html[data-tac9-theme="christmas"] .panel.gold-edge { border-top-color: var(--winter-brass); }
+html[data-tac9-theme="christmas"] .panel.blue-edge { border-top-color: #729a79; }
+html[data-tac9-theme="christmas"] :is(.panel-head, .workspace-header, .dialog-head, .optimization-source-head) {
+  background: linear-gradient(100deg, #183026, #102119 55%, #241920);
+  border-bottom-color: var(--winter-rule);
+}
+html[data-tac9-theme="christmas"] :is(.action-row, .gpu-action, .islc-action, .social-link,
+  .control-row, .form-field, .cleanup-category, .app-updater-app, .repair-stage, .config-field,
+  .health-summary, .metric-card, .drive-button, .dashboard-links a) {
+  background: var(--winter-inset);
+  border-color: var(--winter-rule);
+}
+html[data-tac9-theme="christmas"] :is(.action-icon, .cleanup-empty > svg, .dashboard-links a > .lucide) {
+  color: var(--winter-brass);
+}
+html[data-tac9-theme="christmas"] :is(.action-row, .gpu-action, .islc-action, .social-link, .drive-button):enabled:hover,
+html[data-tac9-theme="christmas"] .dashboard-links a:hover {
+  background: linear-gradient(110deg, #214134, #14251d);
+  border-color: #a99770;
+}
+
+html[data-tac9-theme="christmas"] .workspace-layer {
+  background: linear-gradient(105deg, #05110ca1, #08130a65 61%, #13090b33),
+              var(--winter-scene) var(--winter-framing) / cover no-repeat, #0b1510;
+}
+html[data-tac9-theme="christmas"] :is(.workspace-toolbar, .workspace-footer, .statusbar, .view-footer,
+  .operation-foot, .health-tabs) {
+  background: #0d1a14;
+  border-color: var(--winter-rule);
+}
+html[data-tac9-theme="christmas"] :is(.health-tab, .tab, .segment button, .period-control button).active {
+  color: #ffe8b3;
+  background: #342c1e;
+  border-color: var(--winter-brass);
+}
+html[data-tac9-theme="christmas"] :is(.primary-button, .header-statuses > .primary-button) {
+  color: #fff2d7;
+  background: linear-gradient(115deg, #672a38, #48202e 72%, #39252a);
+  border-color: #c4a168;
+  box-shadow: inset 0 1px #ffe4ad33;
+}
+html[data-tac9-theme="christmas"] .primary-button:enabled:hover {
+  color: #fff5e2;
+  background: #76384a;
+  border-color: #e8c68f;
+}
+html[data-tac9-theme="christmas"] :is(.secondary-button, .outline-button, .icon-button, .title-update, .workspace-back) {
+  color: #e0efdf;
+  background: #12251d;
+  border-color: #67785e;
+}
+html[data-tac9-theme="christmas"] :is(.secondary-button, .outline-button, .icon-button, .title-update, .workspace-back):enabled:hover {
+  color: var(--winter-frost);
+  background: #244236;
+  border-color: #a5bf9d;
+}
+html[data-tac9-theme="christmas"] :is(select, textarea, .license-key-input, .search-box, .path-input) {
+  color: var(--winter-frost);
+  background-color: #08150f;
+  border-color: #65745a;
+}
+html[data-tac9-theme="christmas"] :is(input[type="checkbox"], input[type="radio"]) { accent-color: #aed4b5; }
+html[data-tac9-theme="christmas"] :is(button, select, input, a, summary, textarea, [tabindex="0"]):focus-visible {
+  outline: 2px solid var(--winter-focus);
+  outline-offset: 1px;
+}
+
+html[data-tac9-theme="christmas"] :is(.operation-dialog, .confirm-dialog) {
+  border-color: var(--winter-keyline);
+  border-top-color: var(--winter-brass);
+  background: #0a1711;
+}
+html[data-tac9-theme="christmas"] :is(.operation-dialog, .confirm-dialog)::before {
+  background: var(--winter-scene) center / cover no-repeat !important;
+  opacity: .3 !important;
+  filter: none !important;
+}
+html[data-tac9-theme="christmas"] :is(.operation-dialog, .confirm-dialog)::after {
+  background: linear-gradient(110deg, #06120dcc, #0a1915b8 60%, #231219b3) !important;
+}
+html[data-tac9-theme="christmas"] :is(.operation-head, .operation-foot) { border-color: var(--winter-rule); }
+html[data-tac9-theme="christmas"] :is(.operation-log, .console, .optimization-source-dialog pre) {
+  background: #070d0a;
+  border-color: var(--winter-rule);
+}
+html[data-tac9-theme="christmas"] .operation-overlay { background-color: #030a08cf; }
+html[data-tac9-theme="christmas"] dialog::backdrop { background-color: #030a08cf; }
+
+@media (max-width: 760px) {
+  html[data-tac9-theme="christmas"] { --winter-nav-framing: 7% center; --winter-framing: 90% center; }
+  html[data-tac9-theme="christmas"] .titlebar::before { background-size: auto 115%, auto 115%; }
+}
+html[data-tac9-theme="christmas"][data-tac9-hidden] .winter-atmosphere::before,
+html[data-tac9-theme="christmas"][data-tac9-hidden] .winter-atmosphere::after,
+html[data-tac9-theme="christmas"][data-tac9-hidden] main::after,
+html[data-tac9-theme="christmas"][data-tac9-hidden] .sidebar::after,
+html[data-tac9-theme="christmas"][data-tac9-hidden] .workspace-layer::before { animation-play-state: paused; }
+
+/* Use fir for navigation and editable controls, brass for value and focus,
+   and a dark cranberry face for the selected action. */
+html[data-tac9-theme="christmas"] :is(.app,.app-shell,.operation-overlay) :is(.suite-language-control,.suite-appearance-control,.title-update,.header-actions,.dashboard-links,.gpu-action,.islc-action,.workspace-back,.social-link,.health-tab,.nic-graph-picker,.app-updater-app,.toast) > .lucide,
+html[data-tac9-theme="christmas"] :is(.secondary-button,.icon-button,.action-icon,.component-icon.blue,.operation-head,.optimization-source-head,.optimization-source-picker) > .lucide {
+  color: var(--winter-pine-accent);
+}
+html[data-tac9-theme="christmas"] :is(.primary-button,.health-tab.active,.component-icon.gold) > .lucide,
+html[data-tac9-theme="christmas"] :is(.nav-button,.suite-nav-item).active > .lucide { color: var(--winter-brass); }
+html[data-tac9-theme="christmas"] :is(.app,.app-shell,.operation-overlay) :is(.system-mini-row,.metric,.score,.step-detail-frame,.selection-summary,.component-row),
+html[data-tac9-theme="christmas"] .summary-facts > * { border-color:var(--winter-rule); }
+html[data-tac9-theme="christmas"] .app .action-icon.gold,
+html[data-tac9-theme="christmas"] .app-shell .component-icon.gold {
+  color:var(--winter-brass);border-color:#856c4c;background-color:#33291b;
+}
+html[data-tac9-theme="christmas"] .app-shell .component-icon.blue {
+  color:var(--winter-pine-accent);border-color:#466d54;background-color:#152d20;
+}
+html[data-tac9-theme="christmas"] .app .repair-stage.active .stage-num {
+  color:var(--winter-ivory);border-color:#cda67c;background:#743642;box-shadow:0 0 0 3px #80475636;
+}
+html[data-tac9-theme="christmas"] .app [data-screen="repair"] .status-pill {
+  color:var(--winter-pine-accent);background:#142b1e;border-color:#577a60;
+}
+html[data-tac9-theme="christmas"] .app [data-screen="repair"] .status-pill .dot {background:var(--winter-pine-accent);}
+html[data-tac9-theme="christmas"] #repairStateBadge[style*="#79bdff"] {
+  color:var(--winter-pine-accent)!important;background:#142b1e!important;border-color:#577a60!important;
+}
+html[data-tac9-theme="christmas"] body.integrated-health .summary-facts > div {border-color:var(--winter-rule);}
+html[data-tac9-theme="christmas"] .chart-legend span.drive {color:var(--winter-berry);}
+html[data-tac9-theme="christmas"] body.integrated-health :is(.metric-box,.memory-config-strip > div,.reliability-metrics > div) {border-top-color:#728c6b;}
+html[data-tac9-theme="christmas"] .app-shell .fan-visual {
+  border-color:#5c795d;background:radial-gradient(circle,#65896636,#0c1711 70%);box-shadow:inset 0 0 24px #82aa7b1c;
+}
+html[data-tac9-theme="christmas"] .app-shell :is(.drive-icon,.module-list .slot) {color:var(--winter-pine-accent);border-color:#566e54;background:#14271b;}
+html[data-tac9-theme="christmas"] .app-shell .sensor-device-filter .outline-button.active {
+  color:var(--winter-ivory);border-color:var(--winter-brass);background:#58303a;
+}
+html[data-tac9-theme="christmas"] :is(.toggle.on,.segment button.active,.operation-stage.active,.scan-stages > div.active) {
+  color:var(--winter-ivory);background:#1e3729;border-color:#759e75;box-shadow:inset 0 0 0 1px #6c916c82;
+}
+html[data-tac9-theme="christmas"] :is(.app,.app-shell,.operation-overlay) :is(.progress-line,.operation-progress,.scan-progress) > :is(span,i,div):not(.tac9-surface-trace),
+html[data-tac9-theme="christmas"] :is(#repairProgressFill,#operationProgressFill,#scanProgressFill) {
+  background:var(--winter-gauge);
+}
+html[data-tac9-theme="christmas"] :is(.app,.app-shell,.operation-overlay) :is(.app-updater-selection,.pref-value,.startup-state,.personal-tweak-status,.dashboard-status,.source-location,.workspace-status,details > summary) {
+  color:var(--winter-pine-accent);
+}
+html[data-tac9-theme="christmas"] :is(.workspace-layer,.operation-overlay,.optimization-source-dialog) :is(.control-copy,.control-state,.startup-details,.pref-source,.optimization-source-picker,.license-status) {
+  color:#dedccb;
+}
+html[data-tac9-theme="christmas"] :is(.app,.app-shell,.operation-overlay) :is(select,input[type="text"],input[type="search"],textarea,button):focus-visible,
+html[data-tac9-theme="christmas"] :is(.optimization-source-dialog,dialog) :focus-visible {
+  outline-color:var(--winter-brass);box-shadow:0 0 0 2px #392a194d;
+}
+html[data-tac9-theme="christmas"] :is(.workspace-layer,dialog,.optimization-source-dialog) :is(input,select,textarea):not([type="checkbox"],[type="radio"]) {
+  color:var(--winter-ivory);border-color:#64745d;background-color:#101f17;
+}
+html[data-tac9-theme="christmas"] :is(select option:checked, .pref-tab[aria-selected="true"], .pref-tab.active,.nic-graph-picker button[aria-pressed="true"]) {
+  color:var(--winter-ivory);background-color:#6b3441;border-color:var(--winter-brass);
+}
+html[data-tac9-theme="christmas"] :is(.optimization-source-dialog,.pref-source,.workspace-layer) :is(pre,code),
+html[data-tac9-theme="christmas"] #optimizationSourceViewport {
+  color:#ebe7d6;background-color:#0c1510;border-color:#56604a;
+}
+html[data-tac9-theme="christmas"] :is(#optimizationSourceCaption,#optimizationSourceDetails summary,.pref-source summary,.personal-tweak-source summary) {color:var(--winter-pine-accent);}
+html[data-tac9-theme="christmas"] ::selection {background:#733744;color:var(--winter-ivory);}
+html[data-tac9-theme="christmas"] :is(.app main,.workspace-layer,.optimization-source-dialog,.app-shell) * {scrollbar-color:#68664c #101c14;}
+
+/* Follow the original contour path and timings on interactive surfaces. */
+html[data-tac9-theme="christmas"] .tac9-surface-trace .trace-blue-trail {stroke:#70a47c;filter:drop-shadow(0 0 2px #54a16b9c);}
+html[data-tac9-theme="christmas"] .tac9-surface-trace .trace-blue-core {stroke:#dbefda;filter:drop-shadow(0 0 1px #8db3959c);}
+html[data-tac9-theme="christmas"] .tac9-surface-trace .trace-gold-trail {stroke:#c39560;filter:drop-shadow(0 0 2px #bd8b4e9c);}
+html[data-tac9-theme="christmas"] .tac9-surface-trace .trace-gold-core {stroke:#fae8c2;filter:drop-shadow(0 0 1px #e5bb839c);}
+
+/* Keep supporting copy as deliberate as the painted titles. The shared
+   readability sheets assign literal colors after each tool's own styles. */
+html[data-tac9-theme="christmas"] {
+  --winter-copy: #ebd8b5;
+  --winter-label: #e8c38c;
+  --winter-secondary: #bbd4b5;
+  --winter-highlight: #f2a8ac;
+}
+html[data-tac9-theme="christmas"] .title-brand .brand-emblem-stage { filter: drop-shadow(0 0 6px #a981415c); }
+html[data-tac9-theme="christmas"] .app :is(.window-button,.nav-button:not(.active)) > .lucide {color:var(--winter-secondary);}
+html[data-tac9-theme="christmas"] .app :is(.nav-button small,.title-brand-meta,.title-brand-meta small,
+  .title-build-version,.brand-copy p,.statusbar .status-right,.statusbar .status-right > span,#statusText) { color: var(--winter-label); }
+html[data-tac9-theme="christmas"] .app .statusbar .status-ready {color:var(--green);}
+html[data-tac9-theme="christmas"] .app .nav-button.active small { color: var(--winter-ivory); }
+html[data-tac9-theme="christmas"] :is(.app,.app-shell,.operation-overlay,.result-toast) .tac9-premium-value {
+  text-shadow: 0 1px 1px #071109;
+}
+html[data-tac9-theme="christmas"] .app :is(.view .subtitle,.action-copy > span,
+  .score-copy > span,.repair-note,.repair-stage span,.progress-copy p,.step-copy span,.gpu-action span,
+  .gpu-hero p,.islc-action span,.safety-item span,.event span,.installer-footer p,.profile-row span,
+  .profile-footer span,.selection-summary span,.list-footer span,.workspace-heading p,.workspace-footer p,
+  .form-field p,.control-copy span,.loading-state,.table-empty,.empty-state,.workspace-note) {
+  color: var(--winter-copy);
+}
+html[data-tac9-theme="christmas"] .app :is(.control-copy small,.personal-tweak-name small,
+  .gpu-audit-row span,.event time,.gpu-action > small,.action-state > span,.repair-stage:not(.active) .stage-num,
+  .workspace-status,.control-state,.control-state select,.dashboard-fact dt,.selection-summary label,
+  .panel-meta,.summary-label,.summary-stat label,.safety-item small,.system-cell label,.config-field label,
+  .driver-info label,.installer-field label,.form-field > label,.segment button:not(.active)) {
+  color: var(--winter-secondary);
+}
+html[data-tac9-theme="christmas"] .app :is(.control-copy > strong,.personal-tweak-name > strong,
+  .license-status-title,.cleanup-choice b,.cleanup-empty h2,.app-updater-notice h2,.app-updater-app label) {
+  color: var(--winter-highlight);
+}
+html[data-tac9-theme="christmas"] .app :is(.step-copy code,.path-input,.console,.native-select,
+  .form-field select,.search-box input,.config-field strong,.system-cell strong,.table-row:not(.header),
+  .debloat-app-name strong,.summary-value,.startup-details dd,.pref-source pre,.pref-source code) {
+  color: var(--winter-ivory);
+}
+html[data-tac9-theme="christmas"] :is(.app,dialog,.operation-overlay) :is(input,textarea)::placeholder {
+  color: #a6b99b; opacity: 1;
+}
+html[data-tac9-theme="christmas"] .app .table-row.header { color: var(--winter-label); }
+html[data-tac9-theme="christmas"] .app .table-row .status-protected {color: var(--amber);}
+html[data-tac9-theme="christmas"] .app .table-row .status-safe {color: var(--green);}
+html[data-tac9-theme="christmas"] .app .gpu-audit-row strong.pending {color: var(--winter-secondary);}
+html[data-tac9-theme="christmas"] .app :is(.pref-recommendation,.pref-match,.pref-source summary,.startup-details summary) {
+  color: var(--winter-label);
+}
+html[data-tac9-theme="christmas"] .app .windows-inline-switch[aria-checked="true"] { background:#315b40; border-color:#9cc89e; }
+html[data-tac9-theme="christmas"] .app :is(.segment button.active,.pref-tabs button[aria-selected="true"],.pref-tabs button.active) {
+  color:var(--winter-ivory); background:#6b3340; border-color:#b48b57; box-shadow:inset 0 -2px #d6b477;
+}
+html[data-tac9-theme="christmas"] .operation-overlay :is(.operation-head p,.operation-foot p,
+  .license-field-note,.confirm-dialog p,.confirm-choice > span,.license-dates dd,.operation-log) {
+  color: var(--winter-copy);
+}
+html[data-tac9-theme="christmas"] .operation-overlay :is(.license-field label,.license-dates dt,
+  .operation-kicker,.operation-log time,.operation-total-time span) { color: var(--winter-label); }
+html[data-tac9-theme="christmas"] .operation-overlay :is(.license-key-input,.license-status) { color:var(--winter-ivory); }
+html[data-tac9-theme="christmas"] .operation-overlay :is(.confirm-warning,.confirm-warning span,.operation-safety-warning) { color:var(--amber); }
+html[data-tac9-theme="christmas"] .result-toast > span {color:var(--winter-copy);}
+html[data-tac9-theme="christmas"] #optimizationSourceDialog :is(.optimization-source-picker span,#optimizationSourceCaption) {color:var(--winter-label);}
+html[data-tac9-theme="christmas"] #optimizationSourceDialog :is(#optimizationSourceDetail,#optimizationSourceStatus) {color:var(--winter-secondary);}
+html[data-tac9-theme="christmas"] #optimizationSourceViewport, html[data-tac9-theme="christmas"] #optimizationSourceViewport code {
+  color: #f1e1b9; background: #0a1710; text-shadow:none;
+}
+
+html[data-tac9-theme="christmas"] .app :is(.cleanup-empty p,.cleanup-side p,.cleanup-choice span > span,
+  .cleanup-detail-body,.cleanup-report-summary p,.cleanup-group-help,.app-updater-side p,
+  .app-updater-notice:not(.error,.warning) p,.app-updater-app p,.app-updater-review-body li,.app-updater-consent) { color:var(--winter-copy); }
+html[data-tac9-theme="christmas"] .app :is(.cleanup-selection > span,.cleanup-preview-tags span,
+  .cleanup-category-meta > span,.cleanup-optional > summary > span,.cleanup-paths,.cleanup-paths code,
+  .app-updater-count,.app-updater-search-help,.app-updater-versions,.app-updater-exclude,.app-updater-app code) {color:var(--winter-secondary);}
+html[data-tac9-theme="christmas"] .app :is(.cleanup-selection > b,.cleanup-category-meta b,
+  .cleanup-report-summary b,.app-updater-search-label,.app-updater-result strong,.app-updater-versions b) {color:var(--winter-label);}
+html[data-tac9-theme="christmas"] .app .cleanup-protected summary,
+html[data-tac9-theme="christmas"] .app .cleanup-optional > summary::before {color:var(--winter-label);}
+html[data-tac9-theme="christmas"] .app :is(.cleanup-folder,.cleanup-folder svg,.cleanup-paths summary) {color:var(--winter-pine-accent);}
+html[data-tac9-theme="christmas"] .app .cleanup-availability[data-cleanup-availability="ready"],
+html[data-tac9-theme="christmas"] .app .app-updater-status:not([data-state="failed"],[data-state="error"],[data-state="not-confirmed"],[data-state="restart-required"]) {
+  color: #b7deb8; background:#14291c; border-color:#617e5c;
+}
+html[data-tac9-theme="christmas"] .app .cleanup-availability[data-cleanup-availability="empty"] {color:var(--winter-secondary);border-color:#53624d;}
+html[data-tac9-theme="christmas"] .app :is(.cleanup-choice input,.app-updater-row > input,.app-updater-exclude input,.app-updater-consent input) {accent-color:var(--winter-pine-accent);}
+html[data-tac9-theme="christmas"] .app .cleanup-small-actions button {color:var(--winter-ivory);background:#19291d;border-color:#687b5e;}
+html[data-tac9-theme="christmas"] :is(#cleanupConfirmItems,#appUpdaterConfirm .app-updater-review-body code) {color:var(--winter-ivory);}
+html[data-tac9-theme="christmas"] #cleanupConfirmNotes p {color:var(--winter-copy);}
+
+/* PC Health uses its own document. Keep the clinical status colors and use
+   the same readable text roles for storage, device metrics and event history. */
+html[data-tac9-theme="christmas"] body.integrated-health :is(.component-copy > small,.component-row small,
+  .live-reading > small,.finding small,.guidance-item small,.capacity-copy > span,.cooling-note,
+  .detail-note,.detail-status small,.scan-heading p,.scan-result small,.health-summary > small,
+  .view-header p,.cooling-list small,.source-badge small,.health-badge small,.toast span,.event-row small,
+  .evidence-body dd,.cpu-sensor-support p,.health-empty,.view-footer p,.view-footer small) {color:var(--winter-copy);}
+html[data-tac9-theme="christmas"] body.integrated-health :is(.data-table .table-head,.data-table em,
+  .counter-list span,.metric-box > span,.metric-box > small,.memory-config-strip span,.chart-legend,
+  .panel-meta,.monitor-controls label,.event-row time,.event-row time small,.evidence-body dt,.capacity-ring span,
+  .storage-facts span,.memory-usage-head span,.reliability-metrics span,.summary-facts span,
+  .summary-facts strong small,.sensor-kind-control,.sensor-device-label,.drive-button small,
+  .drive-button em,.capacity-copy > small,.module-list small,.module-list em,.detail-grid span,
+  .reliability-source,.view-footer span,.view-footer strong,.scan-heading span) {color:var(--winter-secondary);}
+html[data-tac9-theme="christmas"] body.integrated-health :is(.data-table > div:not(.table-head),.storage-facts strong,
+  .counter-list strong,.module-list b,.component-copy b,.live-reading b,.event-row b,.drive-button b,
+  .detail-grid strong,.finding b,.guidance-item b,.capacity-copy > strong,.metric-box > strong,
+  .memory-config-strip strong,.detail-status b,.sensor-kind-control select,.cpu-sensor-support strong) {color:var(--winter-ivory);}
+html[data-tac9-theme="christmas"] body.integrated-health .drive-button.active {
+  border-color:var(--winter-brass); background:#273423; box-shadow:inset 0 -2px #b89c64;
+}
+html[data-tac9-theme="christmas"] body.integrated-health .sensor-device-filter button.active {
+  color:var(--winter-ivory); background:#552c36; border-color:#ad905c; box-shadow:inset 0 -2px #c3a670;
+}
+html[data-tac9-theme="christmas"] body.integrated-health .health-tab.active {box-shadow:inset 0 -2px #c3a670;}
+html[data-tac9-theme="christmas"] body.integrated-health .guidance-item.warning b {color:var(--amber);}
+html[data-tac9-theme="christmas"] body.integrated-health .guidance-item.critical b {color:var(--red);}
+html[data-tac9-theme="christmas"] body.integrated-health :is(.compact-metrics strong,.memory-usage-head strong,
+  .data-table b,.reliability-metrics strong,.summary-facts strong,.cooling-gauge strong) {color:var(--winter-ivory);}
+html[data-tac9-theme="christmas"] body.integrated-health :is(.compact-metrics span,.metric-box strong small,
+  .evidence-verdict small,.memory-usage-head small,.reliability-metrics small,.cooling-gauge span) {color:var(--winter-secondary);}
+html[data-tac9-theme="christmas"] body.integrated-health .unsupported {color:var(--winter-secondary)!important;}
+html[data-tac9-theme="christmas"] body.integrated-health .event-row.attention em {color:var(--amber);}
+html[data-tac9-theme="christmas"] body.integrated-health .event-row.info em {color:var(--winter-pine-accent);}
+html[data-tac9-theme="christmas"] body.integrated-health .event-row.good em {color:var(--green);}
+html[data-tac9-theme="christmas"] body.integrated-health :is(.evidence-verdict > span,.memory-config-strip > div > small,
+  .metric-box > em:not(.good,.warning,.critical)) {color:var(--winter-secondary);}
+html[data-tac9-theme="christmas"] .app .personal-tweak-meta > strong {color:var(--winter-label);}
+html[data-tac9-theme="christmas"] .app .personal-tweak-meta > span {color:var(--winter-secondary);}
+html[data-tac9-theme="christmas"] .operation-head .progress-emblem {filter:drop-shadow(0 0 8px #a8783d5c);}
+html[data-tac9-theme="christmas"] .operation-overlay .operation-dialog {box-shadow:inset 0 1px #d3b37738,0 15px 54px #030704bd;}
+html[data-tac9-theme="christmas"] :is(#operationProgressFill,#repairProgressFill) {box-shadow:0 0 8px #82b48360;}
+html[data-tac9-theme="christmas"] #appUpdaterScan {box-shadow:inset 0 1px #ebd7a333;}
+html[data-tac9-theme="christmas"] #operationLog .operation-log-line:is([data-tone="live"],[data-tone="info"]) > strong {
+  color:var(--winter-pine-accent)!important;
+}
+html[data-tac9-theme="christmas"] #operationLog .operation-log-line[data-tone="done"] > strong {color:var(--green)!important;}
+html[data-tac9-theme="christmas"] #operationLog .operation-log-percent {color:var(--winter-label);}
+html[data-tac9-theme="christmas"] .app :is(.settings-summary,.settings-baseline,.windows-settings-table small,
+  .setting-state.unavailable,.setting-no-control) {color:var(--winter-secondary);}
+html[data-tac9-theme="christmas"] .app .settings-baseline {border-color:var(--winter-label);background:#b29b5512;}
+html[data-tac9-theme="christmas"] .app .windows-settings-table {color:var(--winter-copy);}
+html[data-tac9-theme="christmas"] .app .windows-settings-table :is(th,td) {border-bottom-color:var(--winter-rule);}
+html[data-tac9-theme="christmas"] .app .windows-settings-table thead th {color:var(--winter-label);background:#182a20;}
+html[data-tac9-theme="christmas"] .app .windows-settings-table tbody th {color:var(--winter-ivory);}
+html[data-tac9-theme="christmas"] .app .windows-settings-table tbody tr:nth-child(odd) {background:#82ad8310;}
+html[data-tac9-theme="christmas"] .app .windows-settings-table tbody tr:hover {background:#82ad8320;}
+html[data-tac9-theme="christmas"] .app .setting-state.different {color:var(--winter-highlight);}
+html[data-tac9-theme="christmas"] .operation-overlay .danger-button {color:#ffe7de;background:#582333;border-color:#c57c83;}
+html[data-tac9-theme="christmas"] .operation-overlay .danger-button:enabled:hover {background:#773043;border-color:#e3a1a4;}
+
+/* The rail sits in front of a lit Christmas tree. Keep every wordmark on
+   dark enamel even when the room has a bright light directly behind it. */
+html[data-tac9-theme="christmas"] .sidebar .nav-button:not(.active) {
+  background: linear-gradient(100deg, #071811f5, #0a2019e8 72%, #0d1c15ba);
+  border-color: #60765e7a;
+}
+html[data-tac9-theme="christmas"] .sidebar .nav-button:not(.active):is(:hover,:focus-visible) {
+  background: linear-gradient(105deg, #244d37, #163526 75%, #17271d);
+  border-color: #a3c69b;
+}
+html[data-tac9-theme="christmas"] .sidebar .nav-button.active {
+  background: linear-gradient(105deg, #662c3b, #47252f 76%, #2e2124);
+  border-color: #dcad83;
+}
+html[data-tac9-theme="christmas"] .sidebar .nav-button.active::before {
+  background: #ffd8b7;
+  box-shadow: 0 0 9px #d6766c80;
+}
+html[data-tac9-theme="christmas"] .app { box-shadow: inset 0 0 0 1px #a2b49a35; }
+html[data-tac9-theme="christmas"] .app .title-brand { border-color: var(--winter-rule); }
+html[data-tac9-theme="christmas"] .app :is(#globalUpdateButton,#licenseButton) { box-shadow: inset 0 0 0 1px #eac9a224; }
+html[data-tac9-theme="christmas"] .statusbar .status-divider { background: #67745e; }
+html[data-tac9-theme="christmas"] .suite-appearance-control { color: var(--winter-secondary); }
+html[data-tac9-theme="christmas"] .suite-appearance-control select:focus-visible { outline-color: var(--winter-brass); }
+html[data-tac9-theme="christmas"] select option:not(:checked) {
+  color: var(--text-option); background-color: var(--surface-option);
+}
+html[data-tac9-theme="christmas"] .app :is(.action-icon:not(.gold),.step-icon,.segment,.stage-num,#windowsPrefTabs) { border-color: #526e58; }
+html[data-tac9-theme="christmas"] .app .install-step.active,
+html[data-tac9-theme="christmas"] .app :is(.gpu-action,.islc-action).primary {
+  background: linear-gradient(105deg,#263b2c,#0e2118 70%);
+  border-color: #8da683;
+}
+html[data-tac9-theme="christmas"] .app .install-step .step-status.pending { border-color: #927857; background: #30261d; }
+html[data-tac9-theme="christmas"] .app .safety-item { border-color: var(--winter-rule); }
+html[data-tac9-theme="christmas"] .app :is(.cleanup-protected,.cleanup-group.cleanup-optional,#cleanupSelection,.app-updater-row) { border-color: #536452; }
+html[data-tac9-theme="christmas"] :is(.app,.operation-overlay) .progress-line { background: #12241a; border-color: #5f775e; }
+html[data-tac9-theme="christmas"] :is(.app,.operation-overlay) .progress-line > span { box-shadow: 0 0 9px #8ab98959; }
+html[data-tac9-theme="christmas"] #systemReadinessRing { box-shadow: 0 0 14px #7dbe8e28; }
+html[data-tac9-theme="christmas"] #systemReadinessRing::after { color: var(--winter-ivory); }
+html[data-tac9-theme="christmas"] .app .dashboard-model-title { color: var(--winter-ivory); }
+html[data-tac9-theme="christmas"] .dashboard-fact progress { color: var(--winter-pine-accent); background-color: #1e3427; }
+html[data-tac9-theme="christmas"] .app :is(#repairSummaryPercent,#repairSummaryPercent small) { text-shadow: 0 1px 2px #05130c; }
+html[data-tac9-theme="christmas"] .app .social-link::before { background: linear-gradient(135deg,#ef9f9426,transparent 48%,#86bd9822); }
+html[data-tac9-theme="christmas"] :is(.operation-overlay,.app) .progress-emblem { filter: drop-shadow(0 0 8px #b3834f59); }
+html[data-tac9-theme="christmas"] .operation-overlay :is(.license-dates,.license-status:not(.saved),#cleanupConfirmItems) { border-color: #697b62; }
+html[data-tac9-theme="christmas"] .operation-overlay :is(#operationTotalElapsed,.operation-log-message) { color: var(--winter-ivory); }
+html[data-tac9-theme="christmas"] .operation-overlay .operation-log .operation-log-time { color: var(--winter-secondary); }
+html[data-tac9-theme="christmas"] .operation-overlay .operation-log .operation-log-percent { color: var(--winter-brass); }
+html[data-tac9-theme="christmas"] .operation-overlay .operation-log:focus-visible { border-color: var(--winter-pine-accent); box-shadow: 0 0 0 2px #86b48e40; }
+html[data-tac9-theme="christmas"] .app .update-recovery { color: var(--winter-ivory); border-color: var(--winter-brass); }
+html[data-tac9-theme="christmas"] #resultToast { color: var(--winter-ivory); }
+html[data-tac9-theme="christmas"] #resultToast :is(#resultToastMessage,.toast-close) { color: var(--winter-copy); }
+html[data-tac9-theme="christmas"] #appUpdaterConfirm .app-updater-consent {
+  color: var(--winter-ivory);
+}
+html[data-tac9-theme="christmas"] #appUpdaterConfirm .app-updater-consent input {
+  accent-color: var(--winter-pine-accent);
+}
+html[data-tac9-theme="christmas"] :is(.app-updater-review-body,.operation-log,.license-body) {
+  scrollbar-color: #829479 #112218;
+}
+html[data-tac9-theme="christmas"] .app .control-row:hover { border-color: #8ca78a; }
+html[data-tac9-theme="christmas"] .app .social-link:is(:hover,:focus-visible) { box-shadow: inset 0 0 0 1px #bd996b48, 0 0 16px #7da68828; }
+html[data-tac9-theme="christmas"] .app .social-name { text-shadow: 0 1px 2px #091510; }
+html[data-tac9-theme="christmas"] .app :is(.personal-tweak-reason,.valorant-report-detail) { color: var(--winter-copy); }
+html[data-tac9-theme="christmas"] .app :is(.personal-tweak-meta span,.valorant-report-detail summary) { color: var(--winter-pine-accent); }
+html[data-tac9-theme="christmas"] .app .personal-tweak-meta strong { color: var(--winter-brass); }
+html[data-tac9-theme="christmas"] .app .personal-tweak-source-switch [aria-pressed="true"] {
+  color: var(--winter-ivory); background: #59303c; border-color: #c9a77d;
+}
+html[data-tac9-theme="christmas"] :is(.app,.operation-overlay) :is(button,select,input):disabled {
+  opacity: .77;
+}

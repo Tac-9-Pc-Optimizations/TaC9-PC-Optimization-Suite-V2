@@ -17,6 +17,7 @@ if (-not [string]::IsNullOrWhiteSpace($premiumAction)) {
     $script:TaC9GpuProfileApplyContext=$null
     try {
         $request = Read-TaC9PremiumRequest
+        $script:TaC9DriverPickerTheme = if ($request.PSObject.Properties['suiteTheme']) { [string]$request.suiteTheme } else { 'classic' }
         if ($premiumAction -in @('backup-create','auto-start','auto-select','gpu-restore','npi') -and $env:TAC9_GPU_AUTO_VALIDATE_PACKAGE_ONLY -ne '1') {
             $workflowRoot=Join-Path (Get-TaC9AutoDataRoot) 'Backups\GPU Recovery'
             [void](New-Item -ItemType Directory -Path $workflowRoot -Force -ErrorAction Stop)

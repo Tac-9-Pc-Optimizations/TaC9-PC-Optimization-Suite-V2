@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>TaC9 Christmas Studio</title><link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}html,body,#scene{display:block;margin:0;width:100%;height:100%;overflow:hidden;background:transparent}
+body.film{background:radial-gradient(ellipse at 43% 49%,#16342e 0%,#0a1a1c 33%,#040c11 64%,#020408 100%)}
+.room-plate,.room-plate img,.room-plate .warm-points{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.room-plate{transform-origin:50% 51%;isolation:isolate}.room-plate img,.room-plate .warm-points{object-fit:cover}
+.room-plate .warm-points{mix-blend-mode:screen;filter:blur(1.2px)}
+#scene{position:relative}
+#canopy{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;transform-origin:50% 0}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/build/three.module.js","three/addons/":"./vendor/jsm/"}}</script>
+<script type="module" src="./scene.js"></script></head><body><canvas id="scene"></canvas></body></html>

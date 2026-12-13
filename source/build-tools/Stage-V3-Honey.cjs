@@ -224,8 +224,17 @@ async function stage() {
       if (attr(node, 'id') === 'bootSplash') {
         const loc = node.sourceCodeLocation;
         const replacement = `<section class="boot-splash honey-splash" id="bootSplash" data-tac9-startup="loading" data-tac9-assembly="waiting" aria-busy="true" aria-label="TaC9 system preparation" aria-live="polite">
-<iframe id="bootHoneyFrame" src="./honey-splash/index.html?suite=1" title="TaC9 animated honey splash" tabindex="-1" aria-hidden="true"></iframe>
+<iframe id="bootHoneyFrame" data-src="./honey-splash/index.html?suite=1" title="TaC9 startup scene" tabindex="-1" aria-hidden="true"></iframe>
 <div class="honey-static-fallback" aria-hidden="true"></div>
+<section id="christmasGiftChoices" aria-label="Choose a Christmas present" hidden>
+  <div class="gift-stage">
+    <h1 class="gift-prompt">Choose a present</h1>
+    <button type="button" data-gift-choice="claret"><span>Burgundy</span></button>
+    <button type="button" data-gift-choice="tartan"><span>Tartan</span></button>
+    <button type="button" data-gift-choice="evergreen"><span>Evergreen</span></button>
+  </div>
+  <button type="button" data-gift-skip>Skip and enter Suite</button>
+</section>
 <div class="boot-center"><div class="honey-caption" data-i18n-skip aria-label="TAC9 SYSTEM PREPARATION"><img src="./assets/honey-caption.png" alt="TAC9 SYSTEM PREPARATION"></div><div class="boot-status" id="bootStatus">Initializing secure runtime...</div></div>
 <div class="boot-progress-hud"><div class="boot-progress" role="progressbar" aria-label="System preparation progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="bootProgress"><div class="boot-progress-fill" id="bootProgressFill"></div></div><div class="boot-meta"><span id="bootStage">Runtime validation</span><span class="boot-percent" id="bootPercent">0%</span></div></div></section>`;
         editsToApply.push({ start: loc.startOffset, end: loc.endOffset, text: replacement });

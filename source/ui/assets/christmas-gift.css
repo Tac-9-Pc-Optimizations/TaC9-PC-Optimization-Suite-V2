@@ -1,0 +1,60 @@
+#christmasGift[hidden], html:not([data-tac9-theme="christmas"]) #christmasGift { display: none; }
+#christmasGift {
+  position: fixed;
+  z-index: 760;
+  left: 50%;
+  top: 50%;
+  width: min(calc(100vw - 32px), 31vw, 55.111vh);
+  aspect-ratio: 2 / 1;
+  transform: translate(-50%, -50%);
+  color: #fff1cd;
+  pointer-events: none;
+}
+#christmasGift .gift-ticket { display: block; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 6px 15px #020804b3); }
+#christmasGift .gift-claim {
+  position: absolute;
+  inset: calc(100% + 6px) 0 auto;
+  padding: 12px clamp(12px, 1.3vw, 24px);
+  border: 1px solid #aa9063;
+  border-radius: 6px;
+  background: linear-gradient(135deg,#21372b,#101f18 60%,#331d23);
+  box-shadow: inset 0 1px #f4dfab26, 0 8px 24px #0008;
+  text-align: center;
+  pointer-events: auto;
+}
+#christmasGift h2 { margin: 0; color: #fff1c6; font-size: clamp(16px, 1.15vw, 24px); line-height: 1.15; }
+#christmasGift p { margin: 5px 0 10px; color: #f1e8d4; font-size: clamp(13px, .87vw, 17px); line-height: 1.35; }
+#christmasGift [data-gift-file], #christmasGift .gift-code code { overflow-wrap: anywhere; min-width: 0; }
+#christmasGift [data-gift-draw-retry] { cursor: pointer; color: var(--winter-pine-accent); background: #14271e; border: 1px solid #76876c; border-radius: 4px; padding: 5px 12px; }
+#christmasGift .gift-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+#christmasGift .gift-actions > * {
+  padding: 6px 14px; border: 1px solid #b79a63; border-radius: 4px; color: #fff6df;
+  background: #25493d; font: inherit; font-weight: 700; cursor: pointer; text-decoration: none;
+}
+#christmasGift .gift-actions button { background: #11221d; }
+#christmasGift .gift-code { display: flex; justify-content: center; align-items: center; gap: 10px; margin: 6px 0 10px; }
+#christmasGift .gift-code code { color: #fff4d9; font: 600 clamp(13px, 1vw, 19px) Consolas, monospace; user-select: all; }
+#christmasGift .gift-code button { color: #ffebb2; background: transparent; border: 1px solid #998351; border-radius: 4px; padding: 4px 7px; cursor: pointer; font: inherit; }
+#christmasGift .gift-code button:focus-visible { outline: 2px solid #fff1bd; outline-offset: 2px; }
+#christmasGift .gift-actions > :focus-visible { outline: 2px solid #fff1bd; outline-offset: 2px; }
+#christmasGift .gift-actions > :hover { border-color: #fff1bd; }
+body:has(#bootSplash) #christmasGift .gift-claim { visibility: hidden; }
+body:not(:has(#bootSplash)) #christmasGift:not([hidden]) .gift-claim {
+  animation: christmas-claim-arrives 320ms cubic-bezier(.2,.75,.3,1) both;
+}
+@keyframes christmas-claim-arrives {
+  from { opacity:0; translate:0 -6px; }
+  to { opacity:1; translate:0 0; }
+}
+#christmasGift [hidden] { display:none; }
+#christmasGift .gift-claim-button, #christmasGift [data-gift-dismiss] {
+  margin: 8px 4px 0; padding: 7px 15px; border-radius: 4px;
+  font: inherit; font-weight: 700; cursor: pointer;
+}
+#christmasGift .gift-claim-button { border: 1px solid #d5b582; background: linear-gradient(#913f4a,#682733); color: #fff5df; }
+#christmasGift [data-gift-dismiss] { border: 1px solid #798a78; background: #182b23; color: #f6efd9; }
+#christmasGift button:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+#christmasGift:has(.gift-redemption:not([hidden])) .gift-claim { max-height: max(140px, calc(50vh - min(7.75vw, 13.778vh) - 12px)); overflow-y: auto; }
+@media (max-width: 750px), (max-height: 540px) {
+  #christmasGift .gift-claim { left: 50%; right: auto; transform: translateX(-50%); width: min(440px, calc(100vw - 24px)); }
+}

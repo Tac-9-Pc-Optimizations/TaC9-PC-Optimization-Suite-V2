@@ -449,8 +449,8 @@
     const maximum = options.max ?? 90;
     context.clearRect(0, 0, width, height);
     context.font = '600 14px Segoe UI';
-    context.fillStyle = '#acbbcc';
-    context.strokeStyle = 'rgba(138,163,189,.13)';
+    context.fillStyle = options.axis || '#acbbcc';
+    context.strokeStyle = options.grid || 'rgba(138,163,189,.13)';
     context.lineWidth = 1;
     for (let index = 0; index <= 4; index += 1) {
       const y = pad.top + innerHeight * index / 4;
@@ -496,24 +496,34 @@
   }
 
   function drawAllCharts() {
+    const style = getComputedStyle(document.body);
+    const cpu = style.getPropertyValue('--health-cpu-rgb').trim() || '255,208,0';
+    const gpu = style.getPropertyValue('--health-gpu-rgb').trim() || '20,152,255';
+    const drive = style.getPropertyValue('--health-drive-rgb').trim() || '40,239,160';
+    const paint = {
+      axis:style.getPropertyValue('--health-chart-axis').trim(),
+      grid:style.getPropertyValue('--health-chart-grid').trim()
+    };
+    const series = (data, rgb, opacity) => ({
+      data, color:'rgb(' + rgb + ')', fill:opacity ? 'rgba(' + rgb + ',' + opacity + ')' : null
+    });
     if (state.activeTab === 'overview') {
       drawChart(byId('overviewChart'), [
-        { data: state.charts.cpu, color: '#ffd000', fill: 'rgba(255,208,0,.12)' },
-        { data: state.charts.gpu, color: '#1498ff', fill: 'rgba(20,152,255,.09)' }
-      ]);
+        series(state.charts.cpu,cpu,.12), series(state.charts.gpu,gpu,.09)
+      ],paint);
     } else if (state.activeTab === 'thermals') {
       drawChart(byId('thermalChart'), [
-        { data: state.charts.cpu, color: '#ffd000', fill: 'rgba(255,208,0,.08)' },
-        { data: state.charts.gpu, color: '#1498ff', fill: 'rgba(20,152,255,.06)' },
-        { data: state.charts.drive, color: '#28efa0', fill: null }
-      ]);
+        series(state.charts.cpu,cpu,.08), series(state.charts.gpu,gpu,.06),
+        series(state.charts.drive,drive,0)
+      ],paint);
     } else if (state.activeTab === 'memory') {
       drawChart(byId('memoryChart'), [
-        { data: state.charts.memory, color: '#1498ff', fill: 'rgba(20,152,255,.15)' }
-      ], { min: 0, max: 100, unit: '%' });
+        series(state.charts.memory,gpu,.15)
+      ], { ...paint,min:0,max:100,unit:'%' });
     }
     state.render.chartPaints += 1;
   }
+  window.addEventListener('tac9:appearancechange', queueChartDraw);
 
   function severityClass(severity) {
     if (String(severity).toLowerCase() === 'critical') return 'critical';
@@ -936,6 +946,7 @@
     state.snapshotSampleAt = Date.parse(snapshot.capturedUtc || '') || Date.now();
     applyHealthSensors(snapshot.healthSensors);
     document.body.classList.remove('production-loading');
+    setSourceNotice('ready');
     const preview = !nativeMode;
     const sourceBadge = byId('healthSourceBadge');
     sourceBadge.classList.toggle('live', !preview);
@@ -1048,8 +1059,7 @@
     state.reliabilityDays = days;
     all('[data-period]').forEach(button => button.classList.toggle('active', number(button.dataset.periodDays, button.dataset.period === 'day' ? 1 : button.dataset.period === 'month' ? 30 : 7) === days));
     if (nativeMode) {
-      document.body.classList.add('production-loading');
-      postHost({ action: 'query', key: 'healthSnapshot', payload: { days } });
+      requestSnapshot();
     } else {
       const demo = JSON.parse(JSON.stringify(demoSnapshot));
       demo.reliability.days = days;
@@ -1144,9 +1154,34 @@
     showToast('PC health report exported.');
   }
 
+  let sourceRetryTimer = 0;
+  function setSourceNotice(phase, detail) {
+    window.clearTimeout(sourceRetryTimer);
+    const hasSnapshot = Boolean(state.snapshot);
+    const ready = phase === 'ready';
+    const failed = phase === 'error';
+    const panel = document.querySelector('.health-source-notice');
+    panel.hidden = ready;
+    document.body.dataset.healthData = hasSnapshot ? 'available' : 'pending';
+    if (ready) return;
+    setText('healthSourceNoticeTitle', failed ? 'Health data unavailable' : hasSnapshot ? 'Refreshing health data' : 'Reading health data');
+    setText('healthSourceNoticeDetail', failed ? text(detail, 'Windows did not return a health report.') :
+      hasSnapshot ? 'Showing the last report while Windows reads the selected period.' : 'Your readings will appear when Windows returns its first report.');
+    byId('healthSourceRetry').hidden = !failed;
+    if (!failed) {
+      sourceRetryTimer = window.setTimeout(() => {
+        setText('healthSourceNoticeDetail', hasSnapshot ?
+          'Windows is still responding. Your last report is shown below. You can wait or retry.' :
+          'Windows has not returned its first report yet. You can wait or retry.');
+        byId('healthSourceRetry').hidden = false;
+      }, 12000);
+    }
+  }
+
   function prepareProductionPlaceholders() {
     if (!nativeMode) return;
     document.body.classList.add('production-loading');
+    setSourceNotice('loading');
     all('.component-row .component-copy small').forEach(node => { node.textContent = 'Waiting for verified provider data'; });
     all('.component-row .live-reading').forEach(node => {
       const primary = node.querySelector(':scope > b');
@@ -1160,6 +1195,7 @@
   function requestSnapshot() {
     if (!nativeMode || !state.hostActive) return;
     document.body.classList.add('production-loading');
+    setSourceNotice('loading');
     postHost({ action: 'query', key: 'healthSnapshot', payload: { days: state.reliabilityDays } });
   }
 
@@ -1183,8 +1219,9 @@
       return;
     }
     if (message.type !== 'query' || !['healthSnapshot', 'healthScan'].includes(message.key)) return;
-    if (!message.success) {
+    if (!message.success || !message.data || typeof message.data !== 'object' || Array.isArray(message.data)) {
       document.body.classList.remove('production-loading');
+      setSourceNotice('error', message.message);
       setText('healthSourceTitle', 'SOURCE ERROR');
       setText('healthSourceDetail', text(message.message, 'The native health source did not return data.'));
       if (message.key === 'healthScan') {
@@ -1217,6 +1254,7 @@
   }
 
   function wireEvents() {
+    byId('healthSourceRetry').addEventListener('click', requestSnapshot);
     byId('cpuSensorSetup').addEventListener('click', () => postHost({ action: 'installCpuSensorSupport' }));
     byId('cpuSensorCheck').addEventListener('click', requestSnapshot);
     all('.health-tab').forEach(button => button.addEventListener('click', () => setTab(button.dataset.tab)));

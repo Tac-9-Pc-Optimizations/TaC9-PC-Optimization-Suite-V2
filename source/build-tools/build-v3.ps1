@@ -2,14 +2,18 @@
 param(
     [switch]$SkipStage,
     [switch]$SkipPackaging,
+    [switch]$ChristmasLauncherIcon,
+    [switch]$EnableChristmasPrizeDraw,
+    [switch]$RequireSuiteLicense,
     [switch]$LocalTest,
     [ValidatePattern('^[a-z0-9-]*$')][string]$LocalTestLabel='',
     [ValidatePattern('^[a-z0-9][a-z0-9-]*$')][string]$CandidateLabel
 )
 $ErrorActionPreference = 'Stop'
+if ($LocalTest -and $EnableChristmasPrizeDraw) { throw 'Local test builds cannot enter the live Christmas prize draw.' }
 Set-StrictMode -Version 2.0
-$Version = '13.0.30.2'
-$ReleaseVersion = '13.0.30.2'
+$Version = '13.0.31.0'
+$ReleaseVersion = '13.0.31.0'
 $ProjectRoot = $PSScriptRoot
 $WorkspaceRoot = [IO.Path]::GetFullPath((Join-Path $ProjectRoot '..\..'))
 $WorkRoot = Join-Path $ProjectRoot 'build\v3'
@@ -140,13 +144,15 @@ if (-not $SkipStage) {
     if (-not $absoluteUi.StartsWith([IO.Path]::GetFullPath($WorkRoot) + '\', [StringComparison]::OrdinalIgnoreCase)) { throw 'Unsafe staging path' }
     if (Test-Path -LiteralPath $absoluteUi) { Remove-Item -LiteralPath $absoluteUi -Recurse -Force }
     New-Item -ItemType Directory -Path $Ui -Force | Out-Null
-    Copy-Tree (Join-Path $UiSource 'assets') (Join-Path $Ui 'assets') { param($p) $p -notmatch '(?i)^vendor\\|^spheres\\|x3d|corecycler|y-cruncher|(?:Sphere|Section)_tester|CPU[_ -]?Monitor' }
+    # The Christmas room, its light passes and snow are rendered into the selected gift films.
+    Copy-Tree (Join-Path $UiSource 'assets') (Join-Path $Ui 'assets') { param($p) $p -notmatch '(?i)^christmas-claim-(?:room|lights|star)\.webp$|^christmas-claim-celebration\.(?:js|css)$|^vendor\\|^spheres\\|x3d|corecycler|y-cruncher|(?:Sphere|Section)_tester|CPU[_ -]?Monitor' }
     & node (Join-Path $ProjectRoot 'tools\Stage-V3-Three.cjs')
     if ($LASTEXITCODE -ne 0) { throw 'Three.js dependency staging failed' }
     foreach ($name in @('visual-upgrades.js','visual-polish.css','visual-lightning.js','splash-chamber.js','suite-readability.css')) {
         Copy-Item -LiteralPath (Join-Path $UiSource $name) -Destination (Join-Path $Ui $name) -Force
     }
     $html = [IO.File]::ReadAllText((Join-Path $UiSource 'index.html'))
+    if ($RequireSuiteLicense) { $html = Replace-Required $html '<html lang="en" data-tac9-access="free">' '<html lang="en" data-tac9-access="licensed">' }
     $html = Replace-Required $html 'const nativeRuntime = false;' 'const nativeRuntime = Boolean(window.chrome?.webview);'
     $html = Replace-Required $html '// This isolated visual preview never connects to the native maintenance runtime.' '// Production actions and startup progress use the protected native runtime.'
     $html = Replace-Required $html '<link rel="stylesheet" href="./visual-preview.css">' '<meta name="tac9-edition" content="V3">'
@@ -221,6 +227,9 @@ if (-not $SkipStage) {
         }
     }
     $freeWindowsPolicy = [IO.File]::ReadAllText((Join-Path $ProjectRoot 'src\PremiumWindowsFreeActions.ps1'))
+    if (-not $RequireSuiteLicense) {
+        $gateway = Replace-Required $gateway 'function Test-TaC9SuiteRequiresLicense { return $true }' 'function Test-TaC9SuiteRequiresLicense { return $false }'
+    }
     $gateway = Replace-Required $gateway 'function Invoke-TaC9PremiumLaunch {' ($freeWindowsPolicy + [Environment]::NewLine + 'function Invoke-TaC9PremiumLaunch {')
     $gateway = Set-UpdateHashFunctions $gateway @('Get-TaC9FileSha256', 'Get-TaC9ToolFileSha256')
     Write-Text (Join-Path $PreparedRoot 'TaC9 V3 Gateway.ps1') $gateway
@@ -228,7 +237,7 @@ if (-not $SkipStage) {
     $helper = Set-UpdateHashFunctions $helper @('Get-TaC9Hash')
     Write-Text (Join-Path $PreparedRoot 'TaC9 V3 Update Helper.ps1') $helper
     & (Join-Path $ProjectRoot 'tools\Stage-V3-Gpu.ps1') -RetainedSource (Join-Path $BasePrepared 'TaC9 GPU Premium.ps1') -SourceRoot (Join-Path $ProjectRoot 'src') -OutputPath (Join-Path $PreparedRoot 'TaC9 V3 GPU.ps1')
-    & (Join-Path $ProjectRoot 'tools\Stage-V3-Windows.ps1') -RetainedSource (Join-Path $BasePrepared 'TaC9 Windows Premium.ps1') -SourceRoot (Join-Path $ProjectRoot 'src') -OutputPath (Join-Path $PreparedRoot 'TaC9 V3 Windows.ps1')
+    & (Join-Path $ProjectRoot 'tools\Stage-V3-Windows.ps1') -RetainedSource (Join-Path $BasePrepared 'TaC9 Windows Premium.ps1') -SourceRoot (Join-Path $ProjectRoot 'src') -OutputPath (Join-Path $PreparedRoot 'TaC9 V3 Windows.ps1') -FreeSuiteEdition:(-not $RequireSuiteLicense)
     $debloat = [IO.File]::ReadAllText((Join-Path $BasePrepared 'TaC9 Debloat Premium.ps1'))
     $adapterStart = $debloat.IndexOf('function Get-TaC9PremiumDebloatId {')
     $adapterEnd = $debloat.LastIndexOf('[void][System.Windows.Forms.Application]::Run($form)')
@@ -240,6 +249,10 @@ if (-not $SkipStage) {
     & (Join-Path $ProjectRoot 'tools\Stage-V3-AppUpdater.ps1') -ProjectRoot $ProjectRoot -OutputPath (Join-Path $PreparedRoot 'TaC9 V3 App Updater.ps1') -PackageRoot $PackageRoot
     & (Join-Path $ProjectRoot 'cod-source\build.ps1')
     Copy-Item -LiteralPath (Join-Path $ProjectRoot 'cod-source\output\TaC-_-9s COD Config Installer.exe') -Destination (Join-Path $PackageRoot 'Apps\COD Config Installer\TaC-_-9s COD Config Installer.exe') -Force
+}
+$accessEdition = if ($RequireSuiteLicense) { 'licensed' } else { 'free' }
+if (-not [IO.File]::ReadAllText((Join-Path $PackageRoot 'PremiumUI\index.html')).Contains('<html lang="en" data-tac9-access="' + $accessEdition + '">')) {
+    throw 'The staged UI has a different access edition. Run the build without -SkipStage.'
 }
 & (Join-Path $ProjectRoot 'tools\Stage-OptimizationSource.ps1') -ProjectRoot $ProjectRoot -PreparedRoot $PreparedRoot -PackageRoot $PackageRoot -OutputPath (Join-Path $PackageRoot 'PremiumUI\assets\optimization-source.json')
 & node (Join-Path $ProjectRoot 'tools\Stage-V3-Honey.cjs')
@@ -255,13 +268,15 @@ $shell = Join-Path $PackageRoot 'TaC-_-9s Opti.exe'
 $references = @('System.dll','System.Core.dll','System.Drawing.dll','System.Management.dll','System.Web.Extensions.dll','System.IO.Compression.dll','System.IO.Compression.FileSystem.dll',
     (Join-Path $Framework 'WPF\WindowsBase.dll'),(Join-Path $Framework 'WPF\PresentationCore.dll'),(Join-Path $Framework 'WPF\PresentationFramework.dll'),(Join-Path $Framework 'System.Xaml.dll'),
     (Join-Path $Vendor 'lib\net462\Microsoft.Web.WebView2.Core.dll'),(Join-Path $Vendor 'lib\net462\Microsoft.Web.WebView2.Wpf.dll'),(Join-Path $Hardware 'LibreHardwareMonitorLib.dll'))
-$sources = @('PremiumShell.cs','PremiumAppUpdaterForeground.cs','PremiumV3Startup.cs','HealthSnapshotCollector.cs','PremiumDashboardSnapshot.cs','PremiumAssemblyInfo.cs','HardwareMonitorService.cs','HealthSensorMonitor.cs','HealthSensorSupport.cs','CpuSensorAccess.cs') | ForEach-Object { Join-Path $ProjectRoot "src\$_" }
+$sources = @('PremiumShell.cs','PremiumDesktopIcons.cs','PremiumChristmasDraw.cs','PremiumAppUpdaterForeground.cs','PremiumV3Startup.cs','HealthSnapshotCollector.cs','PremiumDashboardSnapshot.cs','PremiumAssemblyInfo.cs','HardwareMonitorService.cs','HealthSensorMonitor.cs','HealthSensorSupport.cs','CpuSensorAccess.cs') | ForEach-Object { Join-Path $ProjectRoot "src\$_" }
 $sources += $integritySource
 $sources += @('SessionModels.cs','CpuSensorPolicy.cs') | ForEach-Object { Join-Path $HardwareSource $_ }
 $compilerArgs = @('/nologo','/target:winexe','/platform:x64','/optimize+','/debug-','/warn:4','/codepage:65001','/main:TaC9.PremiumSuite.PremiumProgram',"/out:$shell","/win32icon:$Icon","/win32manifest:$(Join-Path $ProjectRoot 'app.manifest')")
 $compilerArgs += $references | ForEach-Object { "/reference:$_" }
 $compilerArgs += '/resource:{0},TaC9.Mw4Screenshot.ps1' -f (Join-Path $ProjectRoot 'src\PremiumMw4Screenshot.ps1')
 if ($LocalTest) { $compilerArgs += '/define:TAC9_LOCAL_TEST' }
+if (-not $RequireSuiteLicense) { $compilerArgs += '/define:TAC9_FREE_EDITION' }
+if ($EnableChristmasPrizeDraw) { $compilerArgs += '/define:TAC9_CHRISTMAS_PRIZE_DRAW' }
 $compilerArgs += Get-ChildItem -LiteralPath $Hardware -File -Filter '*.dll' | ForEach-Object { '/resource:{0},TaC9.Dependencies.{1}' -f $_.FullName,$_.Name }
 $compilerArgs += $sources
 & $Csc @compilerArgs
@@ -319,7 +334,9 @@ $outer = Replace-Required $outer '__TAC9_GET_AUTHENTICATION_KEY__' $secrets.Auth
 $outerSource = Join-Path $PreparedRoot 'ProtectedLauncher-V3.cs'
 Write-Text $outerSource $outer
 $stub = Join-Path $Bin 'TaC9-V3-Stub.exe'
-& $Csc /nologo /target:winexe /platform:x64 /optimize+ "/win32icon:$Icon" "/out:$stub" /reference:System.Windows.Forms.dll /reference:System.IO.Compression.dll /reference:System.IO.Compression.FileSystem.dll $outerSource $integritySource $secretSource
+$launcherIcon = if ($ChristmasLauncherIcon) { Join-Path $PackageRoot 'PremiumUI\assets\christmas-emblem.ico' } else { $Icon }
+Require-File $launcherIcon
+& $Csc /nologo /target:winexe /platform:x64 /optimize+ "/win32icon:$launcherIcon" "/out:$stub" /reference:System.Windows.Forms.dll /reference:System.IO.Compression.dll /reference:System.IO.Compression.FileSystem.dll $outerSource $integritySource $secretSource
 if ($LASTEXITCODE -ne 0) { throw 'V3 launcher compilation failed' }
 $scan = Assert-TaC9CustomerPackageSecretFree -PackageRoot $PackageRoot -AdditionalPaths @($stub)
 $integrity = New-TaC9SignedIntegrityManifest -PackageRoot $PackageRoot -LauncherStub $stub -PrivateKeyPath $PrivateKey -PublicKeyPath $PublicKey -Version $ReleaseVersion
@@ -336,6 +353,9 @@ $hash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash
 Write-Text (Join-Path $Output 'SHA256SUMS.txt') "$hash  TaC9-PC-Optimization-Suite-V3.exe`r`n"
 $manifest = [ordered]@{product='TaC9 PC Optimization Suite V3';edition='V3';version=$ReleaseVersion;file_version=$Version;built_at=[DateTimeOffset]::Now.ToString('O');uploaded=$false;local_test=[bool]$LocalTest;exe=$exe;sha256=$hash;bytes=(Get-Item -LiteralPath $exe).Length;container_verified=$true;extraction_verified=$true;integrity_build_id=$integrity.BuildId;protected_files=$integrity.ProtectedFileCount;secret_scan_passed=$scan.Passed;preview_runtime=$false;authenticode_status=[string](Get-AuthenticodeSignature -LiteralPath $exe).Status}
 if ($CandidateLabel) { $manifest['candidate_label'] = $CandidateLabel }
+if ($ChristmasLauncherIcon) { $manifest['launcher_icon'] = 'christmas' }
+$manifest['christmas_prize_draw_enabled'] = [bool]$EnableChristmasPrizeDraw
+$manifest['access_edition'] = $accessEdition
 Write-Text (Join-Path $Output 'build-manifest.json') ($manifest | ConvertTo-Json -Depth 4)
 Write-Host '[5/5] Local V3 package built. UI/runtime smoke verification is still required before delivery.'
 $manifest | ConvertTo-Json -Depth 4

@@ -1137,6 +1137,22 @@ function Invoke-TaC9PremiumDirectGpuOpen {
     }
 }
 
+function Test-TaC9SuiteRequiresLicense { return $true } # Compiled edition
+
+function Test-TaC9SuiteLicenseFreeRuntime {
+    $context = $null
+    try {
+        $context = Get-TaC9PackageRuntimeContext
+        return $null -ne $context
+    } catch { return $false }
+    finally {
+        if ($null -ne $context) {
+            if ($context.SessionBytes) { [Array]::Clear($context.SessionBytes,0,$context.SessionBytes.Length) }
+            if ($context.RuntimeKey) { [Array]::Clear($context.RuntimeKey,0,$context.RuntimeKey.Length) }
+        }
+    }
+}
+
 function Invoke-TaC9PremiumLaunch {
     param(
         [string]$Target,
@@ -1159,7 +1175,7 @@ function Invoke-TaC9PremiumLaunch {
     $route = $routes[$key]
     $path = Join-Path $Root ([string]$route.Path)
     # Free profile apply and its read-only status use separate child identities.
-    # Never issue a paid GPU ticket without validating the paid session.
+    # Paid builds validate the license before issuing a general engine ticket.
     $Action = ([string]$Action).Trim().ToLowerInvariant()
     if ($key -eq 'appupdater' -and $Action -notin @('scan','exclude','update','setup','open-logs')) {
         Write-TaC9PremiumProgress $ProgressFile 100 'Action unavailable' 'App Updater did not receive a supported action.'
@@ -1174,7 +1190,7 @@ function Invoke-TaC9PremiumLaunch {
     if ($key -eq 'windows' -and (Get-Command Get-TaC9WindowsFreeActionIdentity -CommandType Function -ErrorAction SilentlyContinue)) {
         $freeActionIdentity = Get-TaC9WindowsFreeActionIdentity $Action
     }
-    $requiresLicense = [bool]$route.Licensed -and [string]::IsNullOrWhiteSpace($freeActionIdentity)
+    $requiresLicense = [bool]$route.Licensed -and [string]::IsNullOrWhiteSpace($freeActionIdentity) -and (Test-TaC9SuiteRequiresLicense)
     if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
         Write-TaC9PremiumErrorLog 'launch' "Missing premium engine: $path"
         return 5
@@ -1204,6 +1220,7 @@ function Invoke-TaC9PremiumLaunch {
     }
 
     if ($key -eq 'gpu' -and $Action -in @('npi-open','ncp')) {
+        if (-not $requiresLicense -and -not (Test-TaC9SuiteLicenseFreeRuntime)) { return 10 }
         return (Invoke-TaC9PremiumDirectGpuOpen -Action $Action -ResultFile $ResultFile -ProgressFile $ProgressFile)
     }
 
@@ -1213,7 +1230,8 @@ function Invoke-TaC9PremiumLaunch {
             if ($requiresLicense) {
                 $launchTicket = New-TaC9LaunchTicket -App ([string]$route.App) -LicenseKey $script:Key -HwidHash (HWID)
             } else {
-                $launchTicket = New-TaC9LaunchTicket -App $freeActionIdentity -LicenseKey '' -HwidHash ''
+                $ticketApp = if ($freeActionIdentity) { $freeActionIdentity } else { [string]$route.App }
+                $launchTicket = New-TaC9LaunchTicket -App $ticketApp -LicenseKey '' -HwidHash ''
             }
         } catch {
             if ($launchTicket) { Remove-Item -LiteralPath $launchTicket -Force -ErrorAction SilentlyContinue }
@@ -1352,6 +1370,11 @@ function Invoke-TaC9PremiumCommand {
                 $app = ([string](Get-TaC9PremiumArgument $Values 'license-app')).Trim().ToLowerInvariant()
                 $resultFile = Get-TaC9PremiumArgument $Values 'result-file'
                 if ($app -notin @('windows','gpu_debloat','islc') -or [string]::IsNullOrWhiteSpace($resultFile)) { return 11 }
+                if (-not (Test-TaC9SuiteRequiresLicense)) {
+                    if (-not (Test-TaC9SuiteLicenseFreeRuntime)) { return 10 }
+                    Set-Content -LiteralPath $resultFile -Value 'FREE' -Encoding ASCII -Force
+                    return 0
+                }
                 $valid = Test-TaC9PremiumLicense $app
                 Set-Content -LiteralPath $resultFile -Value $(if ($valid) { 'VALID' } else { 'MISSING' }) -Encoding ASCII -Force
                 return $(if ($valid) { 0 } else { 10 })
