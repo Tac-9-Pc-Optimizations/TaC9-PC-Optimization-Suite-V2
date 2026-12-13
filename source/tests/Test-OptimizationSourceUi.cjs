@@ -609,6 +609,13 @@ async function verifyFullPersonalSource(browser) {
   const browser = await chromium.launch({ headless:true, executablePath });
   try {
     if(process.argv.includes('--personal-source')) return await verifyFullPersonalSource(browser);
+    if(process.argv.includes('--source-loading')) {
+      await verifyInterruptedLoad(browser);
+      await verifyLegacyRejected(browser);
+      await verifySwitchedTopicAndUnknown(browser);
+      console.log('PASS interrupted, stale and failed catalog recovery');
+      return;
+    }
     const {page, dataRequests, offsite, errors} = await attachBrowser(browser);
     await verifyPersonalRegistryRows(page);
     assert.equal(dataRequests.length, 0, 'Viewing an individual row fetched the category catalog');

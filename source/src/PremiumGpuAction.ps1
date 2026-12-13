@@ -8,6 +8,8 @@ if (-not [string]::IsNullOrWhiteSpace($premiumAction)) {
     $workflowLock = $null
     $script:TaC9GpuCleanSuccessAction = ''
     $script:TaC9ChooseDriverVersion = $premiumAction -eq 'auto-select'
+    $script:TaC9DriverOnly61742 = $false
+    $script:TaC9DriverOnlySelection = $null
     $script:TaC9RollbackDriverVersion = $null
     $script:TaC9PremiumGpuNotice = ''
     $script:TaC9InstallDisplaySnapshot = $null
@@ -17,6 +19,14 @@ if (-not [string]::IsNullOrWhiteSpace($premiumAction)) {
     $script:TaC9GpuProfileApplyContext=$null
     try {
         $request = Read-TaC9PremiumRequest
+        # The release notice may request exactly one pinned package. Never
+        # reinterpret a malformed request as a normal Auto or Choose install.
+        if ($request.PSObject.Properties['nvidiaUpdate']) {
+            if ($premiumAction -cne 'auto-select' -or $request.nvidiaUpdate -isnot [string] -or $request.nvidiaUpdate -cne '617.42-driver-only') {
+                throw 'Invalid NVIDIA driver update request. No driver or profile changes were started.'
+            }
+            $script:TaC9DriverOnly61742 = $true
+        }
         $script:TaC9DriverPickerTheme = if ($request.PSObject.Properties['suiteTheme']) { [string]$request.suiteTheme } else { 'classic' }
         if ($premiumAction -in @('backup-create','auto-start','auto-select','gpu-restore','npi') -and $env:TAC9_GPU_AUTO_VALIDATE_PACKAGE_ONLY -ne '1') {
             $workflowRoot=Join-Path (Get-TaC9AutoDataRoot) 'Backups\GPU Recovery'
@@ -100,7 +110,7 @@ if (-not [string]::IsNullOrWhiteSpace($premiumAction)) {
             }
         }
 
-        Write-TaC9PremiumChildProgress 4 'GPU engine ready' 'Reading the NVIDIA driver version, verified profile, and hardware preflight.'
+        Write-TaC9PremiumChildProgress 4 'GPU engine ready' 'Checking the NVIDIA driver version and hardware.'
         switch ($premiumAction) {
             'backup-create' {
                 Assert-TaC9GpuToolsIdle
@@ -160,10 +170,13 @@ if (-not [string]::IsNullOrWhiteSpace($premiumAction)) {
                     $premiumPause = Invoke-TaC9AutoPauseUpdates
                     Write-TaC9AutoLog ('Windows Update: ' + $premiumPause.Reason)
                 }
-                $selectionText = if ($rollingBack) { 'Preparing your previous driver '+$script:TaC9RollbackDriverVersion+' with NVCleanstall.' } elseif ($script:TaC9ChooseDriverVersion) { 'Loading compatible Game Ready versions for your selection.' } else { 'Selecting and validating the newest compatible WHQL Game Ready package.' }
+                $selectionText = if ($script:TaC9DriverOnly61742) { 'Checking whether Game Ready 617.42 WHQL is available for this GPU.' } elseif ($rollingBack) { 'Preparing your previous driver '+$script:TaC9RollbackDriverVersion+' with NVCleanstall.' } elseif ($script:TaC9ChooseDriverVersion) { 'Loading compatible Game Ready versions for your selection.' } else { 'Selecting and validating the newest compatible WHQL Game Ready package.' }
                 Write-TaC9PremiumChildProgress 12 'GPU preflight passed' $selectionText
                 Invoke-TaC9AutomaticNormalInstall
                 $state = Read-TaC9AutoState
+                if ($script:TaC9DriverOnly61742 -and ($state.SelectedDriverVersion -cne '617.42' -or -not $state.PackageReady -or -not (Test-TaC9AutoVerifiedGameReadyState $state))) {
+                    throw 'The requested 617.42 Game Ready WHQL package was not verified.'
+                }
                 if ($env:TAC9_GPU_AUTO_VALIDATE_PACKAGE_ONLY -eq '1') {
                     Write-TaC9PremiumResult $true 'The compatible WHQL Game Ready package passed non-destructive validation.' ([pscustomobject]@{ status=[string]$state.Status; stage=[string]$state.Stage; canContinue=$false }) 0
                     break
@@ -179,11 +192,15 @@ if (-not [string]::IsNullOrWhiteSpace($premiumAction)) {
                     Write-TaC9PremiumResult $true 'DDU selection automation passed without cleaning or changing the driver.' ([pscustomobject]@{ status=[string]$state.Status; stage=[string]$state.Stage; canContinue=$false }) 0
                     break
                 }
-                Write-TaC9PremiumChildProgress 65 'DDU cleanup verified' 'Installing the prepared driver, validating NVIDIA Control Panel, and applying the TaC9 profile.'
+                $installText = if ($script:TaC9DriverOnly61742) { 'Installing driver 617.42 and restoring NVIDIA Control Panel.' } else { 'Installing the prepared driver, validating NVIDIA Control Panel, and applying the TaC9 profile.' }
+                Write-TaC9PremiumChildProgress 65 'DDU cleanup verified' $installText
                 Invoke-TaC9InstallPreparedDriver
                 $state = Read-TaC9AutoState
-                $completedMessage=if ($rollingBack) { 'Your previous driver and the TaC9 profile were installed. Restart Windows normally when convenient. Your previous-driver record was kept.' } else { 'Automatic GPU Debloat completed. Restart Windows normally when convenient.' }
-                Write-TaC9GpuCompletedResult -State $state -Message $completedMessage -Data ([pscustomobject]@{ status=[string]$state.Status; stage=[string]$state.Stage; driver=[string]$state.DriverAfter; rebootRequired=$true;rollback=$rollingBack })
+                if ($script:TaC9DriverOnly61742 -and ($state.Status -notin @('Completed','CompletedWithWarnings') -or -not $state.DduVerified -or -not $state.DriverInstalled -or -not $state.ControlPanelReady -or $state.DriverAfter -cne '32.0.16.1742' -or $state.ProfileApplied -or (Test-TaC9GpuDisplayStepFinished $state))) {
+                    throw 'The 617.42 driver-only installation could not be verified. Check GPU Activity for details.'
+                }
+                $completedMessage=if ($script:TaC9DriverOnly61742) { 'NVIDIA driver 617.42 installed and verified. The TaC9 profile was skipped. Restart Windows normally when convenient.' } elseif ($rollingBack) { 'Your previous driver and the TaC9 profile were installed. Restart Windows normally when convenient. Your previous-driver record was kept.' } else { 'Automatic GPU Debloat completed. Restart Windows normally when convenient.' }
+                Write-TaC9GpuCompletedResult -State $state -Message $completedMessage -Data ([pscustomobject]@{ status=[string]$state.Status; stage=[string]$state.Stage; driver=[string]$state.DriverAfter; rebootRequired=$true;rollback=$rollingBack;driverOnly=$script:TaC9DriverOnly61742 })
             }
             'gpu-preflight' {
                 Write-TaC9PremiumChildProgress 10 'GPU utility preflight' 'Closing known GPU tuning, overclocking, overlay, and monitoring utilities.'
@@ -201,7 +218,7 @@ if (-not [string]::IsNullOrWhiteSpace($premiumAction)) {
                 $npiResult = Invoke-TaC9StandaloneNpiProfile
                 Write-TaC9PremiumChildProgress 95 'NVIDIA profile saved' 'NVIDIA confirmed the profile import and save.'
                 Write-TaC9PremiumResult $true 'The bundled TaC9 NVIDIA profile was imported and saved. Only the settings contained in the profile were applied.' ([pscustomobject]@{
-                    profile='621.24.txt';profileHash=$npiResult.ProfileHash;npiVersion=$npiResult.NpiVersion;profileOnly=$true
+                    profile='617.42.txt';profileHash=$npiResult.ProfileHash;npiVersion=$npiResult.NpiVersion;profileOnly=$true
                     warning=$false;warnings=@();profileWarnings=@()
                 }) 0
             }
@@ -280,6 +297,8 @@ if (-not [string]::IsNullOrWhiteSpace($premiumAction)) {
             $script:TaC9GpuInstallStart=$null
             $script:TaC9GpuInstallRecoveryPath=$null
             $script:TaC9GpuProfileApplyContext=$null
+            $script:TaC9DriverOnly61742=$false
+            $script:TaC9DriverOnlySelection=$null
             if ($workflowLock) { $workflowLock.Dispose() }
         }
     }

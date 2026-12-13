@@ -306,6 +306,39 @@ namespace TaC9.PremiumSuite
             await WaitV3Async("document.querySelector('#christmasGift').hidden && document.activeElement===document.getElementById('homeChristmasTicket')", 3000);
         }
 
+        private async Task VerifyNvidiaNoticeAsync(string directory)
+        {
+            bool repeat = arguments.Contains("--expect-nvidia-notice-seen");
+            if (!repeat && !arguments.Contains("--expect-nvidia-notice")) return;
+            await WaitV3Async(@"localStorage.getItem('tac9.nvidiaProfile.13.0.31.4.seen')==='1' &&
+                !document.querySelector('#bootSplash') && document.querySelector('#christmasGift').hidden", 15000);
+            const string visible = @"(() => {
+                const notice=document.getElementById('nvidiaProfileNotice');
+                return Boolean(notice && !notice.hidden && notice.getClientRects().length);
+            })()";
+            if (repeat)
+            {
+                await Task.Delay(700);
+                if (await browser.CoreWebView2.ExecuteScriptAsync(visible) != "false")
+                    throw new Exception("The NVIDIA profile notice repeated after it was seen.");
+            }
+            else
+            {
+                await WaitV3Async(visible, 5000);
+                await WaitV3Async(@"(() => {
+                    const notice=document.getElementById('nvidiaProfileNotice');
+                    return notice.dataset.operation==='npi' && notice.textContent.includes('617.42')
+                        && !document.getElementById('nvidiaProfileAction').disabled;
+                })()", 5000);
+                await CaptureV3Async(directory, "nvidia-profile-notice.png");
+                await browser.CoreWebView2.ExecuteScriptAsync("document.getElementById('nvidiaProfileDismiss').click()");
+                await WaitV3Async("!(" + visible + ")", 3000);
+            }
+            File.WriteAllText(Path.Combine(directory, "nvidia-notice.json"), json.Serialize(new {
+                passed=true, priorTicketRestored=true, shown=!repeat, displayedAgain=false
+            }));
+        }
+
         private async Task RunV3SmokeAsync()
         {
             string directory = V3SmokeDirectory();
@@ -355,6 +388,7 @@ namespace TaC9.PremiumSuite
                     await browser.CoreWebView2.ExecuteScriptAsync("document.querySelector('#notificationsButton').click()");
                     await WaitV3Async("!document.querySelector('#christmasGift').hidden && document.querySelector('[data-gift-claim]').hidden && !document.querySelector('#christmasGift .gift-redemption').hidden", 3000);
                     await browser.CoreWebView2.ExecuteScriptAsync("document.querySelector('[data-gift-dismiss]').click()");
+                    await VerifyNvidiaNoticeAsync(directory);
                 }
                 if (arguments.Contains("--christmas-first-smoke"))
                 {

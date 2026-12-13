@@ -113,6 +113,7 @@
     }
     loadTicket();
     showNewTicket();
+    window.dispatchEvent(new Event('tac9:christmas-ticket-changed'));
   }
   function checkDraw() {
     if (drawRequested || !state?.savedGift || !isChristmas() || !window.chrome?.webview?.postMessage) return;
@@ -130,6 +131,7 @@
     if (gift.contains(document.activeElement)) (returnFocus?.isConnected && !returnFocus.hidden ? returnFocus : bell)?.focus({preventScroll: true});
     returnFocus = undefined;
     gift.hidden = true;
+    window.dispatchEvent(new Event('tac9:christmas-ticket-changed'));
     homeButton?.setAttribute('aria-expanded', 'false');
     bell?.setAttribute('aria-expanded', 'false');
   }
@@ -139,6 +141,7 @@
     loadTicket();
 
     gift.hidden = false;
+    window.dispatchEvent(new Event('tac9:christmas-ticket-changed'));
     if (result || smokeFixture) acknowledgeVisibleAward();
     homeButton?.setAttribute('aria-expanded', 'true');
     bell?.setAttribute('aria-controls', 'christmasGift');
@@ -231,5 +234,10 @@
     if (!window.TaC9ChristmasHomeArrival) arrived = true;
     onReady();
   }
-  window.TaC9ChristmasGift = {open};
+  window.TaC9ChristmasGift = {
+    open,
+    get pendingPresentation() {
+      return !gift.hidden || (isChristmas() && state?.awaitingPresentation && !drawFailed && !dismissedThisLaunch);
+    }
+  };
 })();

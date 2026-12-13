@@ -11,6 +11,78 @@
   let loaded = false;
   let timer;
 
+  const notice = document.getElementById('nvidiaProfileNotice');
+  const noticeAction = document.getElementById('nvidiaProfileAction');
+  const driverAction = document.getElementById('nvidiaDriverAction');
+  const noticeKey = 'tac9.nvidiaProfile.13.0.31.4.seen';
+  let noticeDone = false;
+  let noticeReady = false;
+  let homeArrived = !window.TaC9ChristmasHomeArrival;
+  try { noticeDone = localStorage.getItem(noticeKey) === '1'; } catch { /* Session-only in a restricted WebView. */ }
+
+  function updateNotice() {
+    if (!noticeReady || noticeDone) return;
+    notice.hidden = !homeArrived || !!document.getElementById('bootSplash') ||
+      document.visibilityState !== 'visible' || !screen.classList.contains('active') ||
+      !!window.TaC9ChristmasGift?.pendingPresentation;
+    if (!notice.hidden) requestAnimationFrame(() => {
+      if (!notice.hidden && notice.getClientRects().length && document.visibilityState === 'visible') {
+        try { localStorage.setItem(noticeKey, '1'); } catch { /* Keep the notice usable this launch. */ }
+      }
+    });
+  }
+
+  function prepareNotice(adapters) {
+    if (noticeDone || !core.nativeRuntime) return;
+    const nvidia = adapters.filter(gpu => gpu.nvidiaHardware || /\bNVIDIA\b|\bGeForce\b|\bQuadro\b/i.test([gpu.vendor, gpu.name].join(' ')));
+    noticeReady = nvidia.length > 0;
+    if (!noticeReady) { notice.hidden = true; return; }
+    const nativeDrivers = nvidia.filter(gpu => !/Microsoft Basic Display Adapter/i.test(gpu.name) && !/^Microsoft\b/i.test(gpu.vendor));
+    const drivers = nativeDrivers.map(gpu => window.TaC9Workspace.normalizeNvidiaDriverVersion(gpu.driver));
+    const installed = drivers.includes('61742');
+    const known = drivers.length && drivers.every(Boolean);
+    let message;
+    if (installed) {
+      message = 'Driver 617.42 is installed. Apply the new TaC9 NVIDIA Profile Inspector settings.';
+    } else if (!nativeDrivers.length) {
+      message = 'Windows is using a basic display driver. Install 617.42 if supported, restart Windows, then apply the NVIDIA profile in GPU Studio.';
+    } else if (known) {
+      message = 'Install driver 617.42, then restart and apply the profile in GPU Studio. You can also apply just the profile to your current driver.';
+    } else {
+      message = 'Check your driver in GPU Studio. Install 617.42 if supported, or apply just the new profile if 617.42 is already installed.';
+    }
+    notice.dataset.operation = installed ? 'npi' : 'gpuChoose';
+    document.getElementById('nvidiaProfileMessage').textContent = message;
+    driverAction.disabled = installed;
+    driverAction.textContent = installed ? 'Driver installed' : 'Install driver only';
+    noticeAction.disabled = !nativeDrivers.length;
+    updateNotice();
+  }
+
+  function dismissNotice() {
+    noticeDone = true;
+    notice.hidden = true;
+    try { localStorage.setItem(noticeKey, '1'); } catch { /* Session-only dismissal. */ }
+  }
+
+  document.getElementById('nvidiaProfileDismiss').addEventListener('click', dismissNotice);
+  driverAction.addEventListener('click', () => {
+    if (core.isBusy() || driverAction.disabled) return;
+    document.querySelector('.nav-button[data-view="gpu"]').click();
+    window.TaC9Workspace.confirmNvidiaDriverUpdate(driverAction);
+  });
+  noticeAction.addEventListener('click', () => {
+    const action = document.querySelector('.gpu-action[data-confirm-operation="npi"]');
+    if (core.isBusy() || !action || action.disabled) return;
+    document.querySelector('.nav-button[data-view="gpu"]').click();
+    action.click();
+  });
+  window.TaC9ChristmasHomeArrival?.then(() => { homeArrived = true; updateNotice(); });
+  window.addEventListener('tac9-startup-complete', updateNotice);
+  window.addEventListener('tac9:christmas-ticket-changed', updateNotice);
+  window.addEventListener('tac9:appearancechange', updateNotice);
+  document.addEventListener('visibilitychange', updateNotice);
+
   function el(tag, text, className) {
     const node = document.createElement(tag);
     if (className) node.className = className;
@@ -85,6 +157,7 @@
     fields(ram, [['In use', gib(m.usedBytes)], ['Available', gib(m.availableBytes)], ['Modules', m.modules], ['Speed', unit(m.speedMTs, 'MT/s')], ['Type', m.type]]);
     meter(ram, m.usedBytes, m.totalBytes, 'Memory in use');
     const gpus = Array.isArray(data.gpus) && data.gpus.length ? data.gpus : [{}];
+    prepareNotice(gpus);
     for (const gpu of gpus) fields(card(group, 'Graphics', value(gpu.name)), [['Vendor', gpu.vendor, true], ['Dedicated memory', gib(gpu.vramBytes)], ['Driver', gpu.driver, true]]);
     const platform = card(group, 'Platform and security', [board.manufacturer, board.model].filter(Boolean).join(' '), true);
     fields(platform, [['BIOS', board.bios, true], ['Firmware', board.firmware], ['Secure Boot', security.secureBoot], ['Virtualization-based security', security.vbs],
@@ -120,6 +193,16 @@
     }, 30000);
   }
   function receive(message) {
+    if (message.type === 'operationResult' && message.success) {
+      if (message.key === 'npi') dismissNotice();
+      if (message.key === 'gpuChoose' && message.data?.driverOnly === true) {
+        driverAction.disabled = true;
+        driverAction.textContent = 'Driver installed';
+        notice.dataset.operation = 'npi';
+        noticeAction.disabled = false;
+        document.getElementById('nvidiaProfileMessage').textContent = 'Driver 617.42 is installed. Restart Windows, then apply the profile in GPU Studio.';
+      }
+    }
     if (message.key === 'openTaskManager' && message.type === 'operationResult') {
       if (!message.success) status.textContent = message.message || 'Task Manager could not open.';
       return true;
@@ -136,6 +219,7 @@
     return true;
   }
   function loadWhenVisible() {
+    updateNotice();
     if (!loaded && screen.classList.contains('active') && !document.body.classList.contains('booting')) request();
   }
   refresh.addEventListener('click', request);

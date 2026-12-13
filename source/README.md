@@ -2,14 +2,14 @@
 
 Start with the feature you use in the app. For a Windows change, the Optimization guide takes you from the button to the code that reads the current setting, saves its previous value where supported, and applies or restores it. [Optimization controls and scripts](OPTIMIZATION.md)
 
-This snapshot covers **TaC9 Suite 13.0.31.3** and package build ID `6cb00701-c082-4395-b807-96a7360a840d`. [GitHub release](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/tag/v13.0.31.3)
+This snapshot covers **TaC9 Suite 13.0.31.4** and package build ID `8df72f3f-a958-460f-9bad-9c3d25d2d294`. [GitHub release](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/tag/v13.0.31.4)
 
 | What you want to inspect | Where to look |
 | --- | --- |
 | TaC9 Personal Settings, individual tweaks, Windows preferences, Services and advanced registry choices | [Optimization guide](OPTIMIZATION.md) · [Windows card scripts](engines/embedded-windows/) · [Settings data](settings/) |
 | Recommended Debloat and Cleanup | [Bundled app list](settings/debloat-app-list.json) · [Debloat action](src/PremiumDebloatAction.ps1) · [Cleanup worker](src/PremiumCleanupWorkspace.ps1) |
 | Windows repair and VALORANT checks | [Windows engine](engines/TaC9%20V3%20Windows.ps1) · [Repair result handling](src/PremiumRepairVerdicts.ps1) · [VALORANT checker](src/PremiumValorantChecker.ps1) |
-| GPU installation, driver choice, rollback and NVIDIA Profile Inspector | [GPU engine](engines/TaC9%20V3%20GPU.ps1) · [Standalone profile action](src/PremiumGpuStandaloneProfile.ps1) · [621.24 profile](settings/nvidia/621.24.txt) |
+| GPU installation, driver choice, rollback and NVIDIA Profile Inspector | [GPU engine](engines/TaC9%20V3%20GPU.ps1) · [Standalone profile action](src/PremiumGpuStandaloneProfile.ps1) · [617.42 profile](src/nvidia/617.42.txt) |
 | Call of Duty config installer and the four bundled game config files | [Installer code](cod/src/) · [Config files](cod/payload/) |
 | App Updater, Suite update verification and the replacement helper | [App Updater](engines/TaC9%20V3%20App%20Updater.ps1) · [Gateway](engines/TaC9%20V3%20Gateway.ps1) · [Update helper](engines/TaC9%20V3%20Update%20Helper.ps1) |
 | ISLC setup | [ISLC action](src/PremiumIslcAction.ps1) · [ISLC engine](engines/TaC9%20ISLC%20Premium.ps1) |

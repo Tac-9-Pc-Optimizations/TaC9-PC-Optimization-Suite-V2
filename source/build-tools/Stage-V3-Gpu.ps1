@@ -21,6 +21,10 @@ $text = [IO.File]::ReadAllText($RetainedSource)
 foreach ($variable in ($variables | Sort-Object { $_.Extent.StartOffset } -Descending)) {
     $text = $text.Remove($variable.Extent.StartOffset, $variable.Extent.EndOffset - $variable.Extent.StartOffset).Insert($variable.Extent.StartOffset, '$matchingProcesses')
 }
+# Refresh retained profile paths and status text before inserting the current
+# package copier, whose hash table still recognizes retired export names.
+if (-not $text.Contains('NVIDIA Profile Inspector\621.24.txt')) { throw 'Retained NVIDIA profile path changed.' }
+$text = $text.Replace('621.24.txt', '617.42.txt')
 # Preserve ticket verification helpers while making the action identity explicit.
 # This runs before any retained GPU UI or command dispatcher.
 $accessStart = $text.IndexOf('$taC9GuardTicket = Get-TaC9GuardArgument', [StringComparison]::Ordinal)
@@ -60,7 +64,7 @@ $text = $text.Remove($importExtent.StartOffset, $importExtent.EndOffset - $impor
 $profileCacheMarker = '$NpiProfile = Initialize-TaC9GpuNpiProfile -BundledProfile $NpiBundledProfile'
 if ($text.IndexOf($profileCacheMarker) -lt 0 -or $text.IndexOf($profileCacheMarker) -ne $text.LastIndexOf($profileCacheMarker)) { throw 'NVIDIA profile startup cache boundary changed.' }
 $profileCacheReplacement = @'
-$NpiProfile = if ((Get-TaC9GuardArgument -Values @($args) -Name 'premium-action').Trim() -ieq 'npi') {
+$NpiProfile = if ((Get-TaC9GuardArgument -Values @($args) -Name 'premium-action').Trim() -in @('npi','auto-select')) {
     $NpiBundledProfile
 } else { Initialize-TaC9GpuNpiProfile -BundledProfile $NpiBundledProfile }
 '@
@@ -129,11 +133,20 @@ $text = $text.Remove($previewExtent.StartOffset, $previewExtent.EndOffset - $pre
 $openGlSkippedMarker = '$result | Add-Member -NotePropertyName OpenGlSelectionSkipped -NotePropertyValue ([bool]$controlPanelSettings.Skipped) -Force'
 if ($text.IndexOf($openGlSkippedMarker) -lt 0 -or $text.IndexOf($openGlSkippedMarker) -ne $text.LastIndexOf($openGlSkippedMarker)) { throw 'NVIDIA profile warning result boundary changed.' }
 $text = $text.Replace($openGlSkippedMarker, '$result | Add-Member -NotePropertyName OpenGlSelectionSkipped -NotePropertyValue ([bool]$controlPanelSettings.OpenGlSelectionSkipped) -Force' + "`r`n    " + '$result | Add-Member -NotePropertyName Advanced3DPreview -NotePropertyValue $controlPanelSettings.Advanced3DPreview -Force')
+# The notice uses the same validated package and DDU pipeline as Choose.
+# Check before validation-only completion and again before cleanup can start.
+$readyMarker = '        $state.PackageReady = $true'
+$profileMarker = '        if (-not $state.ProfileApplied) {'
+foreach ($boundary in @($readyMarker,$profileMarker)) {
+    if ($text.IndexOf($boundary) -lt 0 -or $text.IndexOf($boundary) -ne $text.LastIndexOf($boundary)) { throw 'The driver-only install boundary changed.' }
+}
+$text = $text.Replace($readyMarker, $readyMarker + "`r`n" + '        if ($script:TaC9DriverOnly61742) { Assert-TaC9DriverOnlyPackage -Folder $DebloatGpuFolder -State $state }')
+$text = $text.Replace($profileMarker, '        if ($script:TaC9DriverOnly61742) { Complete-TaC9DriverOnlyInstall -State $state; return }' + "`r`n" + $profileMarker)
 # Guard the retained entry points as well as the premium action dispatcher.
 # Test environment flags cannot bypass these checks and reach a destructive
 # operation. Dry-run display/profile inspection does not require recovery.
 $guarded = @{
-    'Start-TaC9AutoManualDdu' = 'Assert-TaC9GpuInstallReady'
+    'Start-TaC9AutoManualDdu' = 'Assert-TaC9GpuInstallReady' + "`r`n    " + 'if ($script:TaC9DriverOnly61742) { Assert-TaC9DriverOnlyPackage -Folder $DebloatGpuFolder -State (Read-TaC9AutoState) }'
     'Invoke-TaC9AutomaticDduCleanup' = 'Assert-TaC9GpuInstallReady'
     'Invoke-TaC9InstallPreparedDriver' = 'Assert-TaC9GpuInstallReady'
     'Invoke-TaC9NvidiaTextProfileImport' = 'Assert-TaC9GpuProfileMutationReady'

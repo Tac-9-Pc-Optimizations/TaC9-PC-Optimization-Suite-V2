@@ -1,6 +1,6 @@
 # TaC9 CLEAN NPI PROFILE UPDATE
-$script:TaC9NpiProfileDescription = "Step 11 automatically applies the approved 621.24.txt NVIDIA full-driver profile and saves it through NVAPI. No manual import is required."
-$script:TaC9NpiProfilePopup = "Step 11 automatically imports and saves the approved 621.24.txt NVIDIA profile. No file picker or manual Apply Changes step is required."
+$script:TaC9NpiProfileDescription = "Step 11 automatically applies the approved 617.42.txt NVIDIA full-driver profile and saves it through NVAPI. No manual import is required."
+$script:TaC9NpiProfilePopup = "Step 11 automatically imports and saves the approved 617.42.txt NVIDIA profile. No file picker or manual Apply Changes step is required."
 $env:TAC9_ALLOW_BASIC_DISPLAY = "1"
 $env:TAC9_GPU_UNLOCKED = "1"
 $script:TaC9AllowBasicDisplay = $true
@@ -1893,13 +1893,13 @@ $DduExe = Get-TaC9UpdatedToolExe -ToolId 'ddu' -Filter 'Display Driver Uninstall
 $NpiBundledFolder = Join-Path $ScriptRoot "Included Files\NVIDIA Profile Inspector"
 $NpiBundledExe = Join-Path $NpiBundledFolder "nvidiaProfileInspector.exe"
 $NpiExe = Get-TaC9UpdatedToolExe -ToolId 'npi' -Filter 'nvidiaProfileInspector.exe' -BundledPath $NpiBundledExe
-$NpiBundledProfile = Join-Path $ScriptRoot "Included Files\NVIDIA Profile Inspector\621.24.txt"
-$NpiProfile = if ((Get-TaC9GuardArgument -Values @($args) -Name 'premium-action').Trim() -ieq 'npi') {
+$NpiBundledProfile = Join-Path $ScriptRoot "Included Files\NVIDIA Profile Inspector\617.42.txt"
+$NpiProfile = if ((Get-TaC9GuardArgument -Values @($args) -Name 'premium-action').Trim() -in @('npi','auto-select')) {
     $NpiBundledProfile
 } else { Initialize-TaC9GpuNpiProfile -BundledProfile $NpiBundledProfile }
 $NpiDesktopFolder = Join-Path $TaC9DesktopRoot "NVIDIA Profile Inspector"
 $NpiDesktopExe = Join-Path $NpiDesktopFolder "nvidiaProfileInspector.exe"
-$NpiDesktopProfile = Join-Path $NpiDesktopFolder "621.24.txt"
+$NpiDesktopProfile = Join-Path $NpiDesktopFolder "617.42.txt"
 $NpiBundledSource = "Bundled offline nvidiaProfileInspector.zip"
 $MicrosoftStoreInstaller = Join-Path $ScriptRoot "Included Files\05_Microsoft_Store_Installer\Microsoft Store Installer.exe"
 $TaC9NvidiaInstaller = Join-Path $ScriptRoot "Included Files\TaC9 NVIDIA Control Panel Installer.exe"
@@ -2327,7 +2327,7 @@ function Get-SimpleDescription {
         }
 
         "Step\s*11\b|NVIDIA Profile Inspector|Apply NVIDIA Profile" {
-            return "ONE-CLICK NVIDIA PROFILE APPLY:`r`n`r`nClick Step 11 once. TaC9 automatically imports the approved 621.24.txt full-driver profile through NVAPI, saves the NVIDIA driver profile database, and confirms success.`r`n`r`nNo NPI window, file picker, Import menu, or Apply Changes click is required."
+            return "ONE-CLICK NVIDIA PROFILE APPLY:`r`n`r`nClick Step 11 once. TaC9 automatically imports the approved 617.42.txt full-driver profile through NVAPI, saves the NVIDIA driver profile database, and confirms success.`r`n`r`nNo NPI window, file picker, Import menu, or Apply Changes click is required."
         }
         "Step\s*12\b|NVIDIA Control Panel" {
             switch ($ImageIndex) {
@@ -2961,8 +2961,8 @@ function Copy-TaC9NpiPackageToDesktop {
         $bundledExe = Join-Path $bundledNpiFolder 'nvidiaProfileInspector.exe'
         # Every apply route uses the profile supplied with this Suite build.
         # A separately updated Inspector engine must not bring an old TXT back.
-        $profileSource = Join-Path $bundledNpiFolder '621.24.txt'
-        if (-not (Test-Path -LiteralPath $profileSource -PathType Leaf)) { throw 'The bundled 621.24.txt NVIDIA profile is missing.' }
+        $profileSource = Join-Path $bundledNpiFolder '617.42.txt'
+        if (-not (Test-Path -LiteralPath $profileSource -PathType Leaf)) { throw 'The bundled 617.42.txt NVIDIA profile is missing.' }
         [void](Stop-TaC9NpiInstances)
         $srcInfo = Get-TaC9LatestNpiSourceFolder -BundledFolder $bundledNpiFolder -UpdatedFolder $UpdatedFolderOverride
         $srcNpiFolder = [IO.Path]::GetFullPath([string]$srcInfo.Folder).TrimEnd('\')
@@ -2983,20 +2983,43 @@ function Copy-TaC9NpiPackageToDesktop {
             [void](New-Item -ItemType Directory -Path (Split-Path $destination -Parent) -Force)
             if ($file.FullName -ine $destination) { Copy-Item -LiteralPath $file.FullName -Destination $destination -Force -ErrorAction Stop }
         }
-        $profileDestination = Join-Path $desktopRoot '621.24.txt'
-        if ([IO.Path]::GetFullPath($profileSource) -ine $profileDestination) { Copy-Item -LiteralPath $profileSource -Destination $profileDestination -Force -ErrorAction Stop }
         $desktopExe = Join-Path $desktopRoot 'nvidiaProfileInspector.exe'
         $desktopVersion = Get-TaC9NpiExecutableVersion $desktopExe
         $desktopHash = (Get-FileHash -LiteralPath $desktopExe -Algorithm SHA256 -ErrorAction Stop).Hash
         if ($desktopVersion -ne $srcVersion -or $desktopHash -ne $srcHash) { throw 'NVIDIA Profile Inspector copy verification failed.' }
+        $profileDestination = Join-Path $desktopRoot '617.42.txt'
+        $existingHash = if (Test-Path -LiteralPath $profileDestination -PathType Leaf) {
+            (Get-FileHash -LiteralPath $profileDestination -Algorithm SHA256 -ErrorAction Stop).Hash
+        }
+        if ($existingHash -ne $profileHash) {
+            # This release reuses an older filename. Preserve a custom same-name
+            # export atomically, and retire only the known original Suite bytes.
+            $suffix = [guid]::NewGuid().ToString('N')
+            $temporary = Join-Path $desktopRoot ("617.42-$suffix.tmp")
+            try {
+                [IO.File]::Copy($profileSource, $temporary)
+                if ((Get-FileHash -LiteralPath $temporary -ErrorAction Stop).Hash -ne $profileHash) { throw 'NVIDIA profile staging failed.' }
+                if ($existingHash) {
+                    $preserved = Join-Path $desktopRoot ("617.42 - previous $suffix.txt")
+                    [IO.File]::Replace($temporary, $profileDestination, $preserved)
+                    if ((Get-FileHash -LiteralPath $preserved -ErrorAction Stop).Hash -eq '58B8859112FBA87B5923133B19F9A707D3C0E5C3649CA0387662D76BADF97D97') {
+                        Remove-Item -LiteralPath $preserved -Force -ErrorAction Stop
+                    }
+                } else {
+                    [IO.File]::Move($temporary, $profileDestination)
+                }
+            } finally {
+                if ([IO.File]::Exists($temporary)) { [IO.File]::Delete($temporary) }
+            }
+        }
         if ((Get-FileHash -LiteralPath $profileDestination -Algorithm SHA256 -ErrorAction Stop).Hash -ne $profileHash) { throw 'NVIDIA profile copy verification failed.' }
         # Retire only byte-identical Suite exports after the replacement verifies.
         # Other user exports, including modified files with these names, stay intact.
         $retiredProfiles = @{
+            '621.24.txt' = '865DA97C8EF232D6424CC69BA166F75D0BF0D047ACB6EC37A2D8B2674365434E'
             '621.14.txt' = '6C36D24C7395F6BE12AB37F4DB103CE2540189625F68E9264A939175CB2CBE9D'
             '620.21.txt' = '0A4D1558A5EDC7736D895AFC902BD666CBBD36617CCB139FB6D7F122C12CE8C8'
             '617.21.txt' = 'F1AE0B7B1DAF8744AA3E8A37B304B43A6DEB9F80F5533310FB7E6782A3F5E0FC'
-            '617.42.txt' = '58B8859112FBA87B5923133B19F9A707D3C0E5C3649CA0387662D76BADF97D97'
             '617.14_.txt' = 'A104E72E6D21AE7EC5391AAEDB4868471B1510B29C6E6CBC9D37FC5E369F8F3E'
             '616.56.txt' = '30FEED3F1E10A1EE4723DC826A545F7B9177D4193143825E87E1D36DEE9A89B6'
             'best.txt' = '5F719CE4B7CF25718952E4360BD7CA7C89AC662F2B8F566C4BF8B99A292D7EFB'
@@ -3007,8 +3030,8 @@ function Copy-TaC9NpiPackageToDesktop {
                 Remove-Item -LiteralPath $retired -Force -ErrorAction Stop
             }
         }
-        @('TaC9 NVIDIA Profile Inspector', '', 'Suite profile: 621.24.txt', ('SHA-256: ' + $profileHash), '', 'Use Apply NVIDIA Profile Inspector in GPU Studio to apply this profile.', 'Opening Inspector by itself lets you review or edit the saved driver settings.') | Set-Content -LiteralPath (Join-Path $desktopRoot 'READ_ME_IMPORT_PROFILE.txt') -Encoding UTF8
-        return [pscustomobject]@{Success=$true;Message='Copied and verified NVIDIA Profile Inspector and 621.24.txt.';Folder=$desktopRoot;Exe=$desktopExe;Profile=$profileDestination;Source=$srcInfo.Source;Version=$desktopVersion;Sha256=$desktopHash}
+        @('TaC9 NVIDIA Profile Inspector', '', 'Suite profile: 617.42.txt', ('SHA-256: ' + $profileHash), '', 'Use Apply NVIDIA Profile Inspector in GPU Studio to apply this profile.', 'Opening Inspector by itself lets you review or edit the saved driver settings.') | Set-Content -LiteralPath (Join-Path $desktopRoot 'READ_ME_IMPORT_PROFILE.txt') -Encoding UTF8
+        return [pscustomobject]@{Success=$true;Message='Copied and verified NVIDIA Profile Inspector and 617.42.txt.';Folder=$desktopRoot;Exe=$desktopExe;Profile=$profileDestination;Source=$srcInfo.Source;Version=$desktopVersion;Sha256=$desktopHash}
     } catch {
         return [pscustomobject]@{Success=$false;Message=$_.Exception.Message;Folder=$NpiDesktopFolder;Exe=$null;Profile=$NpiBundledProfile;Source='Error';Version=$null;Sha256=$null}
     }
@@ -3171,7 +3194,7 @@ function Open-NPI {
     Set-StepView "Step 11 - Apply NVIDIA Profile" @(
         "13_NVIDIA_Profile_Inspector_Global_Profile.png"
     ) @(
-        "ONE-CLICK NVIDIA PROFILE APPLY:`r`n`r`n1. Step 11 prepares the current NVIDIA Profile Inspector package and the approved 621.24.txt TaC9 profile.`r`n2. It imports and saves the full profile automatically through NVAPI.`r`n3. The NVIDIA driver supplies the valid physical-GPU choices, and TaC9 selects the installed GPU for OpenGL.`r`n4. NVIDIA Control Panel is set to Use the advanced 3D image settings.`r`n5. No file picker, Import menu, or manual Apply Changes click is required."
+        "ONE-CLICK NVIDIA PROFILE APPLY:`r`n`r`n1. Step 11 prepares the current NVIDIA Profile Inspector package and the approved 617.42.txt TaC9 profile.`r`n2. It imports and saves the full profile automatically through NVAPI.`r`n3. The NVIDIA driver supplies the valid physical-GPU choices, and TaC9 selects the installed GPU for OpenGL.`r`n4. NVIDIA Control Panel is set to Use the advanced 3D image settings.`r`n5. No file picker, Import menu, or manual Apply Changes click is required."
     )
 
     try {
@@ -3207,9 +3230,9 @@ function Open-NPI {
         Write-TaC9StartupLog $openGlDescription
         Set-TaC9AutoNpiAppliedMarker -ProfileHash $profileHash -NpiVersion $result.NpiVersion
         try {
-            $status.Text = "STEP 11 COMPLETE:`r`n`r`nThe approved TaC9 NVIDIA profile was imported and saved automatically.`r`n`r`n$openGlDescription`r`nProfile: 621.24.txt`r`nSHA256: $profileHash`r`nNVIDIA Profile Inspector engine: $($result.NpiVersion)`r`n`r`nContinue to Step 12 - NVIDIA CP."
+            $status.Text = "STEP 11 COMPLETE:`r`n`r`nThe approved TaC9 NVIDIA profile was imported and saved automatically.`r`n`r`n$openGlDescription`r`nProfile: 617.42.txt`r`nSHA256: $profileHash`r`nNVIDIA Profile Inspector engine: $($result.NpiVersion)`r`n`r`nContinue to Step 12 - NVIDIA CP."
         } catch {}
-        Show-Info "TaC9 NVIDIA Profile Applied" "The approved 621.24.txt NVIDIA profile was imported and saved automatically.`n`n$openGlDescription`n`nContinue to Step 12 - NVIDIA CP."
+        Show-Info "TaC9 NVIDIA Profile Applied" "The approved 617.42.txt NVIDIA profile was imported and saved automatically.`n`n$openGlDescription`n`nContinue to Step 12 - NVIDIA CP."
     } catch {
         try { Write-TaC9StartupLog ("Step 11 automatic NVIDIA profile import failed: " + $_.Exception.Message) } catch {}
         try { $status.Text = "STEP 11 ERROR:`r`n`r`nThe NVIDIA profile was not marked complete because NVAPI did not confirm the import and save.`r`n`r`n$($_.Exception.Message)" } catch {}
@@ -3867,7 +3890,7 @@ function Get-TaC9IslcSettingsSnapshot {
 function Initialize-TaC9PersistentNpiProfile {
     param([string]$PackageRoot)
     $bundledFolder = Get-TaC9BundledToolFolder -ToolId 'npi' -PackageRoot $PackageRoot
-    $bundled = Get-Item -LiteralPath (Join-Path $bundledFolder '621.24.txt') -ErrorAction Stop
+    $bundled = Get-Item -LiteralPath (Join-Path $bundledFolder '617.42.txt') -ErrorAction Stop
     if (-not $bundled) { throw 'The bundled TaC9 NVIDIA profile was not found.' }
 
     $profileRoot = Join-Path (Get-TaC9ProfilesRoot) 'NVIDIA Profile Inspector'
@@ -9334,6 +9357,7 @@ function Wait-TaC9AutomaticDduCommandLine {
 
 function Start-TaC9AutoManualDdu {
     Assert-TaC9GpuInstallReady
+    if ($script:TaC9DriverOnly61742) { Assert-TaC9DriverOnlyPackage -Folder $DebloatGpuFolder -State (Read-TaC9AutoState) }
 
     if (-not (Test-Path -LiteralPath $DduExe -PathType Leaf)) { throw 'Display Driver Uninstaller is missing.' }
     if (Test-TaC9AutoDduRunning) { throw 'DDU is already open.' }
@@ -9882,6 +9906,7 @@ function Invoke-TaC9AutomaticNormalInstall {
         $state = Read-TaC9AutoState
         Set-TaC9AutoDriverSelectionState -State $state -Selection $buildResult.Selection -Validation $buildResult.Validation
         $state.PackageReady = $true
+        if ($script:TaC9DriverOnly61742) { Assert-TaC9DriverOnlyPackage -Folder $DebloatGpuFolder -State $state }
         Set-TaC9AutoStage $state 'PackageReady' ('Fresh Game Ready ' + $state.SelectedDriverVersion + ' WHQL package verified for ' + $state.SelectedGpu + '.') 40
 
         if ($env:TAC9_GPU_AUTO_VALIDATE_PACKAGE_ONLY -eq '1') {
@@ -10056,6 +10081,7 @@ function Invoke-TaC9InstallPreparedDriver {
             Write-TaC9AutoLog 'NVIDIA Control Panel was already verified for this run.'
         }
 
+        if ($script:TaC9DriverOnly61742) { Complete-TaC9DriverOnlyInstall -State $state; return }
         if (-not $state.ProfileApplied) {
             Set-TaC9AutoStage $state 'ApplyingProfile' 'Applying the approved TaC9 NVIDIA profile...' 90
             $npiResult = Invoke-TaC9AutoNpiProfile
@@ -11804,6 +11830,55 @@ function Get-TaC9CompatibleDriverChoices {
     return @($choices | Sort-Object @{Expression={ [version]$_.Version }; Descending=$true})
 }
 
+# The notice is an exact-version request. Bind it to the verified hardware
+# selection from this run, then re-read the final package before launching DDU.
+function Assert-TaC9DriverOnlyPackage {
+    param([Parameter(Mandatory)][string]$Folder, [Parameter(Mandatory)][object]$State)
+    $selection = $script:TaC9DriverOnlySelection
+    if (-not $selection -or $selection.Version -cne '617.42' -or $State.SelectedDriverVersion -cne '617.42' -or
+        $State.SelectedDriverPackage -cne $selection.PackageName -or $State.SelectedDriverPlatform -cne $selection.Platform -or
+        -not $State.PackageReady -or -not $State.NvCleanstallPackageVerified -or -not (Test-TaC9AutoVerifiedGameReadyState $State)) {
+        throw 'The selected package does not match Game Ready 617.42 WHQL for this GPU. DDU was not started.'
+    }
+    $verified = Confirm-TaC9NvGameReadyPackage -Folder $Folder -Selection $selection
+    if ($verified.Version -cne '617.42' -or -not $verified.MatchingInfFiles.Count) {
+        throw 'The downloaded package is missing the requested 617.42 driver. DDU was not started.'
+    }
+    foreach ($inf in $verified.MatchingInfFiles) {
+        $path = Join-Path (Join-Path $Folder 'Display.Driver') $inf
+        $versions = @(Select-String -LiteralPath $path -Pattern '^\s*DriverVer\s*=' -ErrorAction Stop)
+        if ($versions.Count -ne 1 -or $versions[0].Line -notmatch '^\s*DriverVer\s*=\s*[^,]+,\s*32\.0\.16\.1742\s*(?:;.*)?$') {
+            throw "The display driver in $inf could not be verified as 617.42. DDU was not started."
+        }
+    }
+    Write-TaC9AutoLog 'Verified the 617.42 Game Ready package and matching display INF versions before DDU.'
+}
+
+function Complete-TaC9DriverOnlyInstall {
+    param([Parameter(Mandatory)][object]$State)
+    # Preserve the user's modes after DDU, without any adaptive tuning,
+    # Control Panel overrides, NPI import or per-game settings.
+    $warnings = @($script:TaC9InstallDisplayCaptureWarnings)
+    try {
+        $restored = Restore-TaC9InstallDisplayModes -DryRun $false -CustomOnly $false
+        if ($restored) { $warnings += @($restored.Warnings) }
+    } catch {
+        $warnings += 'Some original display modes could not be restored. ' + $_.Exception.Message
+    }
+    $State.DisplaySettingsWarnings = $warnings
+    $State.DriverAfter = Get-TaC9AutoCurrentDriverVersion
+    if ($State.SelectedDriverVersion -cne '617.42' -or $State.DriverAfter -cne '32.0.16.1742') {
+        throw 'Windows did not confirm NVIDIA driver 617.42 at the final check.'
+    }
+    $State.Status = if (@(Get-TaC9GpuCompletionWarnings $State).Count) { 'CompletedWithWarnings' } else { 'Completed' }
+    $State.Stage = 'Completed'
+    $State.LastError = $null
+    $State.CompletedUtc = (Get-Date).ToUniversalTime().ToString('o')
+    Save-TaC9AutoState $State
+    Set-TaC9AutoUiStatus 'NVIDIA driver 617.42 verified. Restart Windows normally when convenient.' 100
+    Write-TaC9AutoLog 'Completed driver-only installation of 617.42. Profile import and display tuning skipped.'
+}
+
 function Select-TaC9SavedDriverChoice {
     param([Parameter(Mandatory)][object[]]$Choices,[Parameter(Mandatory)][string]$Version)
     if ($Version -notmatch '^\d{3}\.\d{2}$') { throw 'The saved NVIDIA driver version is invalid.' }
@@ -11979,7 +12054,14 @@ function Select-TaC9NvLatestWhqlGameReadyDriver {
     } while (!$choices.Count -and (Get-Date) -lt $deadline)
     if (!$choices.Count) { throw 'The NVIDIA device ID, platform, or compatible WHQL Game Ready driver list did not finish loading. No driver was selected.' }
     $choice = $choices[0]
-    if ($script:TaC9RollbackDriverVersion) { $choice=Select-TaC9SavedDriverChoice -Choices $choices -Version $script:TaC9RollbackDriverVersion }
+    if ($script:TaC9DriverOnly61742) {
+        $target = @($choices | Where-Object { $_.Version -ceq '617.42' })
+        if ($target.Count -ne 1) {
+            throw 'NVCleanstall did not offer a unique compatible 617.42 WHQL Game Ready driver for this GPU. No alternative was selected and DDU was not started.'
+        }
+        $choice = $target[0]
+    }
+    elseif ($script:TaC9RollbackDriverVersion) { $choice=Select-TaC9SavedDriverChoice -Choices $choices -Version $script:TaC9RollbackDriverVersion }
     elseif ($script:TaC9ChooseDriverVersion) { $choice = Show-TaC9DriverVersionPicker -Choices $choices -GpuName $deviceName }
     $root = Wait-TaC9NvDriverListReady -Process $Process -TimeoutSeconds $TimeoutSeconds
     $currentName = Get-TaC9NvControlText -Root $root -AutomationId 'DeviceName'
@@ -12010,6 +12092,7 @@ function Select-TaC9NvLatestWhqlGameReadyDriver {
     $deviceName = if ([string]::IsNullOrWhiteSpace($finalName)) { 'NVIDIA display adapter ('+$finalIdentity.DeviceCode+')' } else { $finalName.Trim() }
     $choice | Add-Member -NotePropertyName GpuName -NotePropertyValue $deviceName -Force
     $choice | Add-Member -NotePropertyName DeviceCode -NotePropertyValue $finalIdentity.DeviceCode -Force
+    if ($script:TaC9DriverOnly61742) { $script:TaC9DriverOnlySelection = $choice }
     Write-TaC9AutoLog ('Selected compatible Game Ready driver: ' + $choice.PackageName + '; NVIDIA PCI device ID=' + $finalIdentity.DeviceCode + '; GPU=' + $deviceName)
     return $choice
 }
@@ -16296,6 +16379,8 @@ if (-not [string]::IsNullOrWhiteSpace($premiumAction)) {
     $workflowLock = $null
     $script:TaC9GpuCleanSuccessAction = ''
     $script:TaC9ChooseDriverVersion = $premiumAction -eq 'auto-select'
+    $script:TaC9DriverOnly61742 = $false
+    $script:TaC9DriverOnlySelection = $null
     $script:TaC9RollbackDriverVersion = $null
     $script:TaC9PremiumGpuNotice = ''
     $script:TaC9InstallDisplaySnapshot = $null
@@ -16305,6 +16390,14 @@ if (-not [string]::IsNullOrWhiteSpace($premiumAction)) {
     $script:TaC9GpuProfileApplyContext=$null
     try {
         $request = Read-TaC9PremiumRequest
+        # The release notice may request exactly one pinned package. Never
+        # reinterpret a malformed request as a normal Auto or Choose install.
+        if ($request.PSObject.Properties['nvidiaUpdate']) {
+            if ($premiumAction -cne 'auto-select' -or $request.nvidiaUpdate -isnot [string] -or $request.nvidiaUpdate -cne '617.42-driver-only') {
+                throw 'Invalid NVIDIA driver update request. No driver or profile changes were started.'
+            }
+            $script:TaC9DriverOnly61742 = $true
+        }
         $script:TaC9DriverPickerTheme = if ($request.PSObject.Properties['suiteTheme']) { [string]$request.suiteTheme } else { 'classic' }
         if ($premiumAction -in @('backup-create','auto-start','auto-select','gpu-restore','npi') -and $env:TAC9_GPU_AUTO_VALIDATE_PACKAGE_ONLY -ne '1') {
             $workflowRoot=Join-Path (Get-TaC9AutoDataRoot) 'Backups\GPU Recovery'
@@ -16388,7 +16481,7 @@ if (-not [string]::IsNullOrWhiteSpace($premiumAction)) {
             }
         }
 
-        Write-TaC9PremiumChildProgress 4 'GPU engine ready' 'Reading the NVIDIA driver version, verified profile, and hardware preflight.'
+        Write-TaC9PremiumChildProgress 4 'GPU engine ready' 'Checking the NVIDIA driver version and hardware.'
         switch ($premiumAction) {
             'backup-create' {
                 Assert-TaC9GpuToolsIdle
@@ -16448,10 +16541,13 @@ if (-not [string]::IsNullOrWhiteSpace($premiumAction)) {
                     $premiumPause = Invoke-TaC9AutoPauseUpdates
                     Write-TaC9AutoLog ('Windows Update: ' + $premiumPause.Reason)
                 }
-                $selectionText = if ($rollingBack) { 'Preparing your previous driver '+$script:TaC9RollbackDriverVersion+' with NVCleanstall.' } elseif ($script:TaC9ChooseDriverVersion) { 'Loading compatible Game Ready versions for your selection.' } else { 'Selecting and validating the newest compatible WHQL Game Ready package.' }
+                $selectionText = if ($script:TaC9DriverOnly61742) { 'Checking whether Game Ready 617.42 WHQL is available for this GPU.' } elseif ($rollingBack) { 'Preparing your previous driver '+$script:TaC9RollbackDriverVersion+' with NVCleanstall.' } elseif ($script:TaC9ChooseDriverVersion) { 'Loading compatible Game Ready versions for your selection.' } else { 'Selecting and validating the newest compatible WHQL Game Ready package.' }
                 Write-TaC9PremiumChildProgress 12 'GPU preflight passed' $selectionText
                 Invoke-TaC9AutomaticNormalInstall
                 $state = Read-TaC9AutoState
+                if ($script:TaC9DriverOnly61742 -and ($state.SelectedDriverVersion -cne '617.42' -or -not $state.PackageReady -or -not (Test-TaC9AutoVerifiedGameReadyState $state))) {
+                    throw 'The requested 617.42 Game Ready WHQL package was not verified.'
+                }
                 if ($env:TAC9_GPU_AUTO_VALIDATE_PACKAGE_ONLY -eq '1') {
                     Write-TaC9PremiumResult $true 'The compatible WHQL Game Ready package passed non-destructive validation.' ([pscustomobject]@{ status=[string]$state.Status; stage=[string]$state.Stage; canContinue=$false }) 0
                     break
@@ -16467,11 +16563,15 @@ if (-not [string]::IsNullOrWhiteSpace($premiumAction)) {
                     Write-TaC9PremiumResult $true 'DDU selection automation passed without cleaning or changing the driver.' ([pscustomobject]@{ status=[string]$state.Status; stage=[string]$state.Stage; canContinue=$false }) 0
                     break
                 }
-                Write-TaC9PremiumChildProgress 65 'DDU cleanup verified' 'Installing the prepared driver, validating NVIDIA Control Panel, and applying the TaC9 profile.'
+                $installText = if ($script:TaC9DriverOnly61742) { 'Installing driver 617.42 and restoring NVIDIA Control Panel.' } else { 'Installing the prepared driver, validating NVIDIA Control Panel, and applying the TaC9 profile.' }
+                Write-TaC9PremiumChildProgress 65 'DDU cleanup verified' $installText
                 Invoke-TaC9InstallPreparedDriver
                 $state = Read-TaC9AutoState
-                $completedMessage=if ($rollingBack) { 'Your previous driver and the TaC9 profile were installed. Restart Windows normally when convenient. Your previous-driver record was kept.' } else { 'Automatic GPU Debloat completed. Restart Windows normally when convenient.' }
-                Write-TaC9GpuCompletedResult -State $state -Message $completedMessage -Data ([pscustomobject]@{ status=[string]$state.Status; stage=[string]$state.Stage; driver=[string]$state.DriverAfter; rebootRequired=$true;rollback=$rollingBack })
+                if ($script:TaC9DriverOnly61742 -and ($state.Status -notin @('Completed','CompletedWithWarnings') -or -not $state.DduVerified -or -not $state.DriverInstalled -or -not $state.ControlPanelReady -or $state.DriverAfter -cne '32.0.16.1742' -or $state.ProfileApplied -or (Test-TaC9GpuDisplayStepFinished $state))) {
+                    throw 'The 617.42 driver-only installation could not be verified. Check GPU Activity for details.'
+                }
+                $completedMessage=if ($script:TaC9DriverOnly61742) { 'NVIDIA driver 617.42 installed and verified. The TaC9 profile was skipped. Restart Windows normally when convenient.' } elseif ($rollingBack) { 'Your previous driver and the TaC9 profile were installed. Restart Windows normally when convenient. Your previous-driver record was kept.' } else { 'Automatic GPU Debloat completed. Restart Windows normally when convenient.' }
+                Write-TaC9GpuCompletedResult -State $state -Message $completedMessage -Data ([pscustomobject]@{ status=[string]$state.Status; stage=[string]$state.Stage; driver=[string]$state.DriverAfter; rebootRequired=$true;rollback=$rollingBack;driverOnly=$script:TaC9DriverOnly61742 })
             }
             'gpu-preflight' {
                 Write-TaC9PremiumChildProgress 10 'GPU utility preflight' 'Closing known GPU tuning, overclocking, overlay, and monitoring utilities.'
@@ -16489,7 +16589,7 @@ if (-not [string]::IsNullOrWhiteSpace($premiumAction)) {
                 $npiResult = Invoke-TaC9StandaloneNpiProfile
                 Write-TaC9PremiumChildProgress 95 'NVIDIA profile saved' 'NVIDIA confirmed the profile import and save.'
                 Write-TaC9PremiumResult $true 'The bundled TaC9 NVIDIA profile was imported and saved. Only the settings contained in the profile were applied.' ([pscustomobject]@{
-                    profile='621.24.txt';profileHash=$npiResult.ProfileHash;npiVersion=$npiResult.NpiVersion;profileOnly=$true
+                    profile='617.42.txt';profileHash=$npiResult.ProfileHash;npiVersion=$npiResult.NpiVersion;profileOnly=$true
                     warning=$false;warnings=@();profileWarnings=@()
                 }) 0
             }
@@ -16568,6 +16668,8 @@ if (-not [string]::IsNullOrWhiteSpace($premiumAction)) {
             $script:TaC9GpuInstallStart=$null
             $script:TaC9GpuInstallRecoveryPath=$null
             $script:TaC9GpuProfileApplyContext=$null
+            $script:TaC9DriverOnly61742=$false
+            $script:TaC9DriverOnlySelection=$null
             if ($workflowLock) { $workflowLock.Dispose() }
         }
     }

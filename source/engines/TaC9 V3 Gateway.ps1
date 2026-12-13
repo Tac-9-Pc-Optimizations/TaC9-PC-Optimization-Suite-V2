@@ -121,7 +121,7 @@ Initialize-TaC9StableData
 
 $LicenseFile = $script:TaC9LicenseFile
 $Endpoint = "https://example.invalid/tac9/configure-locally"
-$Version = "13.0.31.3"
+$Version = "13.0.31.4"
 
 $script:Key = ""
 $InstallSavedMarker = Join-Path $script:TaC9LicenseRoot "customer_key_saved.flag"
@@ -449,7 +449,7 @@ function Start-TaC9CodConfigInstaller {
 }
                                                               # TAC9_VERIFIED_TOOL_UPDATER_BEGIN
 $script:TaC9ToolUpdaterSchema = 1
-$script:TaC9ToolUpdaterUserAgent = 'TaC9-PC-Optimization-Suite/13.0.31.3'
+$script:TaC9ToolUpdaterUserAgent = 'TaC9-PC-Optimization-Suite/13.0.31.4'
 $script:TaC9ToolUpdaterSevenZipExeHash = '83967F1B02B43C4EFEDA302795722C809E0E81B8307DE73558D10484D5676A7D'
 $script:TaC9ToolUpdaterSevenZipDllHash = '69FD4DF057985C40E510E2FAC182881C7F85E90AA13EC703F763A8FDB2CE61F8'
 $script:TaC9ToolUpdaterWebCache = @{}
@@ -812,7 +812,7 @@ function Get-TaC9IslcSettingsSnapshot {
 function Initialize-TaC9PersistentNpiProfile {
     param([string]$PackageRoot)
     $bundledFolder = Get-TaC9BundledToolFolder -ToolId 'npi' -PackageRoot $PackageRoot
-    $bundled = Get-Item -LiteralPath (Join-Path $bundledFolder '621.24.txt') -ErrorAction Stop
+    $bundled = Get-Item -LiteralPath (Join-Path $bundledFolder '617.42.txt') -ErrorAction Stop
     if (-not $bundled) { throw 'The bundled TaC9 NVIDIA profile was not found.' }
 
     $profileRoot = Join-Path (Get-TaC9ProfilesRoot) 'NVIDIA Profile Inspector'
@@ -1074,7 +1074,7 @@ function Invoke-TaC9ToolUpdateCheck {
 
 
 # TAC9_SIGNED_MANUAL_UPDATE_BEGIN
-$script:TaC9AppVersion = [version]'13.0.31.3'
+$script:TaC9AppVersion = [version]'13.0.31.4'
 $script:TaC9UpdatePublicKeyXml = @'
 <RSAKeyValue><Modulus>o/eq8qWnibwa1E+DpZdlI3ssXslY18+MgYMM5eRir3M8LG3iD70stzDYEzkyOZggHVdGgb7dH6j3eUAFFpITwqF5ygiSzxQvFji0hZoVFrzjHHwsNSt6Wivbs483gBgRoCbuynjjFWuoknIAoOdwkvNpS5xMNxTJOjSlBEQ/pYpUTLTQZYzBlsMNwpECs2pVO6Atw5/K/Q549vlduww9obNS4YQ4pr2ieVXN6foDJUxPhMnqN3u689+IVePmeixaszjjeNRZCEfKFmGjxtvurdbxhkKiex9y6SUfOvpHLy1l2QodJhZDITYStx1r8AwCAAVSoFRCpnEip3T9Ai6oTk84BbP7RBdlq97rVL1QIJ08wewqHsHmfGLojiAEmC/+K9qhLVVQZ/mmquAi+w6I3+L6HLSOoPK2kz8wADYlSIucYT1RlZfHbd/fR/j6s+dOrUFfiZ6+nmcfjgjEal3L61BqOTdd0d7Fk3ISqZb+9csqNNjVV3XeiZiWu1+P/zH1</Modulus><Exponent>AQAB</Exponent></RSAKeyValue>
 '@
@@ -3244,7 +3244,7 @@ function Invoke-TaC9PremiumDirectGpuOpen {
         if ($Action -eq 'npi-open') {
             $folder = Join-Path $Root 'Apps\GPU\Included Files\NVIDIA Profile Inspector'
             $executable = Join-Path $folder 'nvidiaProfileInspector.exe'
-            $profile = Join-Path $folder '621.24.txt'
+            $profile = Join-Path $folder '617.42.txt'
             if (-not (Test-Path -LiteralPath $executable -PathType Leaf) -or -not (Test-Path -LiteralPath $profile -PathType Leaf)) {
                 throw 'The verified NVIDIA Profile Inspector package or TaC9 profile is missing.'
             }
@@ -3255,7 +3255,7 @@ function Invoke-TaC9PremiumDirectGpuOpen {
             }
             $version = [string](Get-Item -LiteralPath $executable).VersionInfo.ProductVersion
             Write-TaC9PremiumProgress $ProgressFile 100 'NVIDIA Profile Inspector ready' 'The verified portable NVIDIA Profile Inspector was opened.'
-            Write-TaC9PremiumGatewayResult $ResultFile $true 'The verified portable NVIDIA Profile Inspector was opened.' ([pscustomobject]@{ version=$version; profile='621.24.txt' }) 0
+            Write-TaC9PremiumGatewayResult $ResultFile $true 'The verified portable NVIDIA Profile Inspector was opened.' ([pscustomobject]@{ version=$version; profile='617.42.txt' }) 0
             Write-TaC9PremiumGatewaySupportEvent 'Open NVIDIA Profile Inspector' $true 0
             return 0
         }

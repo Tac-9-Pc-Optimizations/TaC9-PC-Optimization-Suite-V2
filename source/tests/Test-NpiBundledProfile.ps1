@@ -2,9 +2,9 @@
 param([string]$GpuSource='', [string]$GatewaySource='', [string]$PayloadRoot='')
 $ErrorActionPreference='Stop'
 $project=Split-Path $PSScriptRoot -Parent
-if (-not $GpuSource) { $GpuSource=Join-Path $project 'build\release\prepared-sources\TaC9 GPU Premium.ps1' }
-if (-not $GatewaySource) { $GatewaySource=Join-Path $project 'build\release\prepared-sources\TaC9 Premium Gateway.ps1' }
-if (-not $PayloadRoot) { $PayloadRoot=Join-Path $project 'build\release\payload\TaC9' }
+if (-not $GpuSource) { $GpuSource=Join-Path $project 'build\v3\prepared\TaC9 V3 GPU.ps1' }
+if (-not $GatewaySource) { $GatewaySource=Join-Path $project 'build\v3\prepared\TaC9 V3 Gateway.ps1' }
+if (-not $PayloadRoot) { $PayloadRoot=Join-Path $project 'build\v3\payload\TaC9' }
 $fixture=Join-Path $project ('build\tests\npi-profile-'+[guid]::NewGuid().ToString('N'))
 [void](New-Item -ItemType Directory -Path $fixture -Force)
 $script:checks=0
@@ -18,11 +18,13 @@ function Import-Function([string]$path,[string]$name) {
     $body=$fn[0].Extent.Text.Replace("[Environment]::GetFolderPath('LocalApplicationData')",'$fixture')
     . ([scriptblock]::Create($body.Replace('function '+$name,'function script:'+$name)))
 }
-$profileName='621.24.txt'
+$profileName='617.42.txt'
 $realProfile=Join-Path $PayloadRoot ('Apps\GPU\Included Files\NVIDIA Profile Inspector\'+$profileName)
-Check ((Get-FileHash -LiteralPath $realProfile).Hash -eq '865DA97C8EF232D6424CC69BA166F75D0BF0D047ACB6EC37A2D8B2674365434E') 'Exact 621.24 user export shipped'
-Check ((Get-Item -LiteralPath $realProfile).Length -eq 4928734) 'Exact user export length retained'
-foreach($retiredName in @('best.txt','616.56.txt','617.14_.txt','617.42.txt','617.21.txt','620.21.txt','621.14.txt')) {
+Check ((Get-FileHash -LiteralPath $realProfile).Hash -eq '016FC7DC0BB64D31099B440CFC32A597C284BC948453DCE631C0F35F8A18C5F7') 'Exact December 617.42 user export shipped'
+Check ((Get-Item -LiteralPath $realProfile).Length -eq 4931902) 'Exact user export length retained'
+$old62124=Join-Path $project 'build\release\payload\TaC9\Apps\GPU\Included Files\NVIDIA Profile Inspector\621.24.txt'
+Check ((Get-FileHash -LiteralPath $old62124).Hash -eq '865DA97C8EF232D6424CC69BA166F75D0BF0D047ACB6EC37A2D8B2674365434E') 'Retired 621.24 fixture is the exact former Suite export'
+foreach($retiredName in @('best.txt','616.56.txt','617.14_.txt','621.24.txt','617.21.txt','620.21.txt','621.14.txt')) {
     Check (-not (Test-Path -LiteralPath (Join-Path (Split-Path $realProfile -Parent) $retiredName))) ($retiredName+' retired from bundle')
 }
 $oldBest=Join-Path $project 'backups\before-61714-profile-20260922\best.txt'
@@ -50,7 +52,7 @@ $NpiBundledProfile=Join-Path $bundle $profileName
 [IO.File]::WriteAllText((Join-Path $bundle 'best.txt'),'stale best export from tool update')
 [IO.File]::WriteAllText((Join-Path $bundle '616.56.txt'),'old export from tool update')
 [IO.File]::WriteAllText((Join-Path $bundle '617.14_.txt'),'retired 617.14 export from tool update')
-[IO.File]::WriteAllText((Join-Path $bundle '617.42.txt'),'retired 617.42 export from tool update')
+[IO.File]::WriteAllText((Join-Path $bundle '621.24.txt'),'retired 621.24 export from tool update')
 [IO.File]::WriteAllText((Join-Path $bundle '620.21.txt'),'retired 620.21 export from tool update')
 [IO.File]::WriteAllText((Join-Path $bundle '621.14.txt'),'retired 621.14 export from tool update')
 [IO.File]::WriteAllText((Join-Path $bundle '617.21.txt'),'retired 617.21 export from tool update')
@@ -108,11 +110,11 @@ $NpiProfile=$active
 [IO.File]::WriteAllText($active,'stale overridden variable')
 $result=Copy-TaC9NpiPackageToDesktop
 Check $result.Success ('Copy succeeded: '+$result.Message)
-Check ((Split-Path -Leaf $result.Profile) -eq $profileName -and (Get-FileHash -LiteralPath $result.Profile).Hash -eq $newHash) 'Copy uses bundled 621.24 despite stale cached variable'
+Check ((Split-Path -Leaf $result.Profile) -eq $profileName -and (Get-FileHash -LiteralPath $result.Profile).Hash -eq $newHash) 'Copy uses bundled 617.42 despite stale cached variable'
 Check (-not (Test-Path -LiteralPath (Join-Path $NpiDesktopFolder 'best.txt'))) 'Tool never copies its stale best export'
 Check (-not (Test-Path -LiteralPath (Join-Path $NpiDesktopFolder '616.56.txt'))) 'Updated tool never copies its old export'
 Check (-not (Test-Path -LiteralPath (Join-Path $NpiDesktopFolder '617.14_.txt'))) 'Tool never copies its retired 617.14 export'
-Check (-not (Test-Path -LiteralPath (Join-Path $NpiDesktopFolder '617.42.txt'))) 'Tool never copies its retired 617.42 export'
+Check (-not (Test-Path -LiteralPath (Join-Path $NpiDesktopFolder '621.24.txt'))) 'Tool never copies its retired 621.24 export'
 Check (-not (Test-Path -LiteralPath (Join-Path $NpiDesktopFolder '620.21.txt'))) 'Tool never copies its retired 620.21 export'
 Check (-not (Test-Path -LiteralPath (Join-Path $NpiDesktopFolder '621.14.txt'))) 'Tool never copies its retired 621.14 export'
 Check (-not (Test-Path -LiteralPath (Join-Path $NpiDesktopFolder '617.21.txt'))) 'Tool never copies its retired 617.21 export'
@@ -125,7 +127,7 @@ $updated=Join-Path $fixture 'Updated Inspector'
 [IO.File]::WriteAllText((Join-Path $updated 'best.txt'),'old best carried by refreshed tool')
 [IO.File]::WriteAllText((Join-Path $updated '616.56.txt'),'old 616.56 carried by refreshed tool')
 [IO.File]::WriteAllText((Join-Path $updated '617.14_.txt'),'old 617.14 carried by refreshed tool')
-[IO.File]::WriteAllText((Join-Path $updated '617.42.txt'),'old 617.42 carried by refreshed tool')
+[IO.File]::WriteAllText((Join-Path $updated '621.24.txt'),'old 621.24 carried by refreshed tool')
 [IO.File]::WriteAllText((Join-Path $updated '620.21.txt'),'old 620.21 carried by refreshed tool')
 [IO.File]::WriteAllText((Join-Path $updated '621.14.txt'),'old 621.14 carried by refreshed tool')
 [IO.File]::WriteAllText((Join-Path $updated '617.21.txt'),'old 617.21 carried by refreshed tool')
@@ -134,8 +136,8 @@ $updated=Join-Path $fixture 'Updated Inspector'
 $result=Copy-TaC9NpiPackageToDesktop -UpdatedFolderOverride $updated
 Check $result.Success 'Refreshed Inspector tool copied successfully'
 Check ((Get-FileHash -LiteralPath $result.Exe).Hash -eq (Get-FileHash -LiteralPath (Join-Path $updated 'nvidiaProfileInspector.exe')).Hash) 'Refreshed tool executable selected'
-Check ((Get-FileHash -LiteralPath $result.Profile).Hash -eq $newHash) 'Refreshed tool cannot replace the bundled 621.24 profile'
-foreach($excluded in @('best.txt','616.56.txt','617.14_.txt','617.42.txt','617.21.txt','620.21.txt','621.14.txt','tool-export.nip')) {
+Check ((Get-FileHash -LiteralPath $result.Profile).Hash -eq $newHash) 'Refreshed tool cannot replace the bundled 617.42 profile'
+foreach($excluded in @('best.txt','616.56.txt','617.14_.txt','621.24.txt','617.21.txt','620.21.txt','621.14.txt','tool-export.nip')) {
     Check (-not (Test-Path -LiteralPath (Join-Path $NpiDesktopFolder $excluded))) ($excluded+' from refreshed tool not copied')
 }
 $readme=Get-Content -LiteralPath (Join-Path $NpiDesktopFolder 'READ_ME_IMPORT_PROFILE.txt') -Raw
@@ -145,7 +147,7 @@ $retiredProfiles=@{
     'best.txt'=$oldBest
     '616.56.txt'=(Join-Path $project 'backups\before-best-profile-20260919\616.56.txt')
     '617.14_.txt'=$old61714
-    '617.42.txt'=$old61742
+    '621.24.txt'=$old62124
     '620.21.txt'=$old62021
     '621.14.txt'=$old62114
     '617.21.txt'=$old61721
@@ -154,6 +156,8 @@ foreach($retiredName in $retiredProfiles.Keys) {
     Copy-Item -LiteralPath $retiredProfiles[$retiredName] -Destination (Join-Path $NpiDesktopFolder $retiredName) -Force
 }
 # A failed tool verification must leave pre-existing retired exports in place.
+$sameName = Join-Path $NpiDesktopFolder $profileName
+Copy-Item -LiteralPath $old61742 -Destination $sameName -Force
 function Get-TaC9NpiExecutableVersion {
     param($Path)
     if($Path -eq (Join-Path $NpiDesktopFolder 'nvidiaProfileInspector.exe')) { return [version]'2.0.0.0' }
@@ -161,6 +165,7 @@ function Get-TaC9NpiExecutableVersion {
 }
 $result=Copy-TaC9NpiPackageToDesktop
 Check (-not $result.Success) 'Unverified tool copy cannot report success'
+Check ((Get-FileHash -LiteralPath $sameName).Hash -eq (Get-FileHash -LiteralPath $old61742).Hash) 'Failed verification preserves older same-name export'
 foreach($retiredName in $retiredProfiles.Keys) {
     $desktopRetired=Join-Path $NpiDesktopFolder $retiredName
     Check ((Test-Path -LiteralPath $desktopRetired) -and (Get-FileHash -LiteralPath $desktopRetired).Hash -eq (Get-FileHash -LiteralPath $retiredProfiles[$retiredName]).Hash) ($retiredName+' preserved when replacement verification fails')
@@ -168,12 +173,20 @@ foreach($retiredName in $retiredProfiles.Keys) {
 function Get-TaC9NpiExecutableVersion { param($Path) return [version]'3.0.0.0' }
 $result=Copy-TaC9NpiPackageToDesktop
 Check $result.Success 'Verified replacement copied before retired exports are removed'
+Check ((Get-FileHash -LiteralPath $sameName).Hash -eq $newHash) 'Earlier 617.42 export replaced with current bytes'
+Check (@(Get-ChildItem -LiteralPath $NpiDesktopFolder -Filter '617.42 - previous *.txt').Count -eq 0) 'Known original 617.42 export retired'
 foreach($retiredName in $retiredProfiles.Keys) {
     Check (-not (Test-Path -LiteralPath (Join-Path $NpiDesktopFolder $retiredName))) ('Exact retired '+$retiredName+' removed after successful copy')
     [IO.File]::WriteAllText((Join-Path $NpiDesktopFolder $retiredName),('user modified '+$retiredName+' export'))
 }
+[IO.File]::WriteAllText($sameName,'customized 617.42')
 $result=Copy-TaC9NpiPackageToDesktop -UpdatedFolderOverride $updated
 Check $result.Success 'Refreshed tool copy succeeds alongside modified user exports'
+$preserved=@(Get-ChildItem -LiteralPath $NpiDesktopFolder -Filter '617.42 - previous *.txt')
+Check ($preserved.Count -eq 1 -and [IO.File]::ReadAllText($preserved[0].FullName) -ceq 'customized 617.42') 'Custom 617.42 export preserved byte-for-byte'
+Check ((Get-FileHash -LiteralPath $result.Profile).Hash -eq $newHash) 'Apply still selects current 617.42 export after a filename collision'
+$result=Copy-TaC9NpiPackageToDesktop
+Check ($result.Success -and @(Get-ChildItem -LiteralPath $NpiDesktopFolder -Filter '617.42 - previous *.txt').Count -eq 1) 'Repeated staging creates no duplicate backup'
 foreach($retiredName in $retiredProfiles.Keys) {
     Check ((Get-Content -LiteralPath (Join-Path $NpiDesktopFolder $retiredName) -Raw) -eq ('user modified '+$retiredName+' export')) ('Modified user '+$retiredName+' preserved byte-for-byte')
 }

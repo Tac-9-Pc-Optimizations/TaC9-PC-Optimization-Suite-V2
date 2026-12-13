@@ -1,5 +1,24 @@
 # Release Notes
 
+## TaC9 Suite 13.0.31.4
+
+### NVIDIA Profile Inspector update
+
+GPU Studio now uses the updated **617.42.txt** profile for standalone imports, automatic installations, chosen driver versions, and rollbacks.
+
+The Suite updates when you open it. On PCs with NVIDIA graphics, a one-time **NVIDIA 617.42 update** notice on Home guides you through the next step. Save your work and close games first.
+
+- **Already running NVIDIA 617.42?** The notice shows **Driver installed**. Select **Apply profile only** and confirm to import the new settings and keep your installed driver.
+- **Need driver 617.42?** Select **Install driver only**. The Suite checks compatibility and selects that exact version for a clean installation. This option runs driver cleanup and leaves the new profile for you to apply separately.
+
+After the driver installation, restart Windows. Open **GPU Studio → Apply NVIDIA Profile Inspector Profile** to import the new settings. The regular full installation workflows in GPU Studio still apply the profile as part of setup.
+
+Your Christmas Round 2 ticket stays available on Home. Each PC keeps its original pick.
+
+### Download integrity
+
+For a fresh install, [download TaC9 Suite 13.0.31.4 for Windows](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/download/v13.0.31.4/TaC9-PC-Optimization-Suite-V3.exe). The executable is 677,410,544 bytes. Its SHA-256 is `1FEBF10E62A1138D3CDBA5130E7CBC1B222558481B8A3095119E1F67006751E6`.
+
 ## TaC9 Suite 13.0.31.3
 
 ### Christmas tickets

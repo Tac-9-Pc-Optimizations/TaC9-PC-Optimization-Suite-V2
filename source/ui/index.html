@@ -2034,6 +2034,17 @@
 
             <div class="content home-content">
               <div class="dashboard-overview" id="dashboardOverview">
+                <aside class="dashboard-fact nvidia-profile-notice" id="nvidiaProfileNotice" aria-labelledby="nvidiaProfileTitle" hidden>
+                  <div role="status">
+                    <h3 id="nvidiaProfileTitle"><i data-lucide="monitor-cog" aria-hidden="true"></i> NVIDIA 617.42 update</h3>
+                    <p id="nvidiaProfileMessage"></p>
+                  </div>
+                  <div class="nvidia-notice-actions">
+                    <button type="button" class="secondary-button" id="nvidiaDriverAction">Install driver only</button>
+                    <button type="button" class="secondary-button" id="nvidiaProfileAction">Apply profile only</button>
+                  </div>
+                  <button type="button" class="icon-button" id="nvidiaProfileDismiss" aria-label="Dismiss NVIDIA update" title="Dismiss"><i data-lucide="x" aria-hidden="true"></i></button>
+                </aside>
                 <div class="dashboard-home-actions">
                 <nav class="dashboard-links" aria-label="TaC9 community">
                   <a href="https://discord.gg/3nrUffpVzt" target="_blank" rel="noopener noreferrer" aria-label="Community Discord"><i data-lucide="messages-square" aria-hidden="true"></i><span class="dashboard-link-label" aria-hidden="true">Community Discord</span></a>
@@ -2250,7 +2261,7 @@
             <div class="content gpu-layout">
               <div class="gpu-main">
                 <div class="gpu-hero"><div><div class="model">Detected graphics processor</div><h2 id="gpuDetectedName">Detecting graphics processor</h2><p id="gpuDetectedDetail">Waiting for verified Windows hardware inventory</p></div><div class="gpu-mark" id="gpuDetectedMark">GPU</div></div>
-                <div class="panel blue-edge"><div class="panel-head"><div class="panel-title"><i data-lucide="wrench"></i> GPU actions</div><div class="panel-meta" id="gpuWorkflowState">Ready</div></div><div class="gpu-action-grid"><button class="gpu-action primary" data-confirm-operation="gpu"><i data-lucide="sparkles"></i><span><strong>One-click Automatic GPU Debloat</strong><span>Verify and prepare the newest compatible WHQL Game Ready package, run DDU automatically, install the clean driver, apply the NVIDIA profile, and validate every stage. Restart Windows normally when it finishes.</span></span><small>Run</small></button><button class="gpu-action primary" data-confirm-operation="npi"><i data-lucide="sliders-horizontal"></i><span><strong>Apply NVIDIA Profile Inspector Profile</strong><span>No license key required. Import and save only the settings included in the bundled TaC9 NVIDIA profile.</span></span><small>Apply</small></button><button class="gpu-action" data-native-key="ncp"><i data-lucide="panel-top"></i><span><strong>NVIDIA Control Panel</strong><span>Install if missing, initialize, and open the native NVIDIA panel.</span></span><small>Open</small></button><button class="gpu-action" data-native-key="npiOpen"><i data-lucide="folder-open"></i><span><strong>Open Profile Inspector</strong><span>Open the updated portable NPI package and TaC9 profile.</span></span><small>Open</small></button></div></div>
+                <div class="panel blue-edge"><div class="panel-head"><div class="panel-title"><i data-lucide="wrench"></i> GPU actions</div><div class="panel-meta" id="gpuWorkflowState">Ready</div></div><div class="gpu-action-grid"><button class="gpu-action primary" data-confirm-operation="gpu"><i data-lucide="sparkles"></i><span><strong>One-click Automatic GPU Debloat</strong><span>Verify and prepare the newest compatible WHQL Game Ready package, run DDU automatically, install the clean driver, apply the NVIDIA profile, and validate every stage. Restart Windows normally when it finishes.</span></span><small>Run</small></button><button class="gpu-action primary" data-confirm-operation="npi"><i data-lucide="sliders-horizontal"></i><span><strong>Apply NVIDIA Profile Inspector Profile</strong><span>No key required. Import and save the new TaC9 617.42 profile without reinstalling your driver.</span></span><small>Apply</small></button><button class="gpu-action" data-native-key="ncp"><i data-lucide="panel-top"></i><span><strong>NVIDIA Control Panel</strong><span>Install if missing, initialize, and open the native NVIDIA panel.</span></span><small>Open</small></button><button class="gpu-action" data-native-key="npiOpen"><i data-lucide="folder-open"></i><span><strong>Open Profile Inspector</strong><span>Open Profile Inspector and the bundled TaC9 617.42 profile.</span></span><small>Open</small></button></div></div>
               </div>
               <div class="gpu-side">
                 <div class="panel gold-edge"><div class="panel-head"><div class="panel-title"><i data-lucide="badge-check"></i> Driver package</div></div><div class="driver-info"><label>Installed version</label><strong id="gpuDriverVersion">Reading driver</strong><span id="gpuPackageStatus">Reading package verification</span></div></div>
@@ -2434,7 +2445,7 @@
           <div class="button-row"><button class="secondary-button" id="updateRecoveryRetry" type="button">Check for updates</button><button class="secondary-button" id="updateRecoveryDownload" type="button">Download latest</button></div>
         </div>
         <div class="status-left"><span class="status-ready"><span class="dot"></span> READY</span><span class="status-divider"></span><span id="statusText">Command Center loaded</span></div>
-        <div class="status-right"><span id="runtimeVersion">TaC9 V3 Runtime 13.0.31.3</span><span class="status-divider"></span><span id="runtimeMode">Native suite V3 runtime</span></div>
+        <div class="status-right"><span id="runtimeVersion">TaC9 V3 Runtime 13.0.31.4</span><span class="status-divider"></span><span id="runtimeMode">Native suite V3 runtime</span></div>
       </footer>
     </section>
   </div>
@@ -3178,7 +3189,7 @@
       },
       npi: {
         kicker: 'NVIDIA Profile Inspector',
-        title: 'Applying bundled TaC9 NVIDIA profile',
+        title: 'Applying the TaC9 617.42 NVIDIA profile',
         description: 'Only settings from the bundled TaC9 NVIDIA profile are imported and saved.',
         stages: ['Driver check', 'Profile check', 'Import', 'Save', 'Complete'],
         messages: ['Checking the installed NVIDIA driver.', 'Checking the bundled NVIDIA profile.', 'Importing only the settings included in the bundled TaC9 profile.', 'Saving the imported NVIDIA profile settings.', 'Confirming that the profile import and save completed.'],
@@ -3212,7 +3223,22 @@
       }
     };
 
-    function resolveOperationProfile(key) {
+    function resolveOperationProfile(key, payload) {
+      if (key === 'gpuChoose' && payload?.nvidiaUpdate === '617.42-driver-only') return {
+        ...operationProfiles.gpu,
+        kicker: 'NVIDIA driver only',
+        title: 'Installing NVIDIA driver 617.42',
+        description: 'Verify 617.42 compatibility, run DDU and install the clean driver.',
+        messages: [
+          'Checking your GPU and driver 617.42 compatibility.',
+          'Preparing the verified 617.42 package.',
+          'Running DDU cleanup.',
+          'Installing the clean 617.42 driver.',
+          'Verifying the installed driver version.'
+        ],
+        done: 'NVIDIA driver 617.42 installed',
+        status: 'Restart Windows. Apply the profile separately in GPU Studio.'
+      };
       if (operationProfiles[key]) return operationProfiles[key];
       if (key === 'islcFresh') return {
         ...operationProfiles.islc,
@@ -3289,6 +3315,10 @@
     });
     async function runPreviewOperation(key, trigger, payload) {
       if (activeOperation || updateRecoveryBusy) return;
+      if (trigger?.id === 'nvidiaDriverAction' && (key !== 'gpuChoose' || payload?.nvidiaUpdate !== '617.42-driver-only')) {
+        document.getElementById('statusText').textContent = 'Driver request stopped. Reopen the 617.42 update on Home.';
+        return;
+      }
       activeOperation = true;
       activeOperationKey = key;
       activeOperationStarted = Date.now();
@@ -3297,7 +3327,7 @@
       personalOperationToolLines = Object.create(null);
       personalOperationHasWarnings = false;
       activeOperationTrigger = trigger || null;
-      const profile = resolveOperationProfile(key);
+      const profile = resolveOperationProfile(key, payload);
       const operationTexture = resolveSphereTexture(key);
       setSphereTexture('operation', operationTexture);
       if (['repairFull', 'dism', 'sfc'].includes(key)) {
@@ -3320,7 +3350,7 @@
       setLiveText(document.getElementById('operationTitle'), profile.title);
       document.getElementById('operationDescription').textContent = profile.description;
       document.getElementById('operationPolicy').textContent = profile.policy;
-      document.getElementById('operationSafetyWarning').hidden = key !== 'gpu';
+      document.getElementById('operationSafetyWarning').hidden = key !== 'gpu' && payload?.nvidiaUpdate !== '617.42-driver-only';
       stageHost.innerHTML = isPersonalSettingsOperation(key)
         ? '<div class="operation-stage active"><strong>Current activity</strong><span>Starting</span></div>'
         : profile.stages.map((label,index) => `<div class="operation-stage${index === 0 ? ' active' : ''}"><strong>${label}</strong><span>${index === 0 ? 'Starting' : 'Queued'}</span></div>`).join('');
@@ -3494,7 +3524,7 @@ if(document.querySelector('.view.active[data-screen="socials"]')&&window.ensureT
       const runtimeLabel = mode && mode.standalone ? 'Native standalone runtime' : 'Native suite runtime';
       const buildId = mode && typeof mode.buildId === 'string' ? mode.buildId.replace(/[^a-fA-F0-9-]/g, '') : '';
       document.getElementById('runtimeMode').textContent = buildId ? `${runtimeLabel} | Build ${buildId.slice(0, 8).toUpperCase()}` : runtimeLabel;
-      document.getElementById('runtimeVersion').textContent = 'TaC9 V3 Runtime ' + ((mode && mode.version) || '13.0.31.3');
+      document.getElementById('runtimeVersion').textContent = 'TaC9 V3 Runtime ' + ((mode && mode.version) || '13.0.31.4');
       const fullVersion = mode && typeof mode.runtimeVersion === 'string' ? mode.runtimeVersion : '';
       const topBuildVersion = document.getElementById('topBuildVersion');
       // Show only the running native binary's full version, never a release label or cached value.

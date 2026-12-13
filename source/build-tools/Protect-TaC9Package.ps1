@@ -36,7 +36,7 @@ function Test-TaC9IntegrityProtectedFile {
     if ($normalized -match '(?i)^Apps\\[^\\]+\\Assets\\') { return $true }
     if ($extension -in @('.exe','.dll','.config','.json','.pow','.nip','.html','.png','.webp','.jpg','.jpeg','.ico')) { return $true }
     if ($normalized -in @(
-        'Apps\GPU\Included Files\NVIDIA Profile Inspector\621.24.txt',
+        'Apps\GPU\Included Files\NVIDIA Profile Inspector\617.42.txt',
         'Apps\GPU\Included Files\NVIDIA Profile Inspector\Reference.xml',
         'Apps\GPU\Text Notes\04_NVCLEANSTALL_SETTINGS_TO_APPLY.txt'
     )) { return $true }

@@ -139,7 +139,7 @@
     gpuRestore: ['Roll back to your previous driver?', 'NVCleanstall will prepare and verify your saved previous version before DDU removes the current driver. The Suite will install that version and apply its normal settings. Your previous driver record will be kept. Close games and GPU tools first; the screens may briefly go black.'],
     gpuChoose: ['Choose a driver for Automatic GPU Debloat?', 'Choose a compatible Game Ready / WHQL version in the driver picker. After selection, TaC9 will prepare and verify that package, run DDU, install the driver, and apply the NVIDIA profile. Windows Update is temporarily paused and its previous state is restored afterward. The display may flicker or briefly go black.'],
     gpu: ['Run one-click Automatic GPU Debloat?', 'Close games and GPU applications first. TaC9 will verify and prepare the newest compatible WHQL Game Ready package, run DDU with GPU / NVIDIA / Clean and do NOT restart, install the clean driver, apply the approved NVIDIA profile, verify every stage, and restore the temporary Windows Update protection. The display may flicker or briefly go black.'],
-    npi: ['Apply the NVIDIA profile?', 'No license key is required. TaC9 will import and save only the settings included in the bundled NVIDIA profile.'],
+    npi: ['Apply the TaC9 617.42 NVIDIA profile?', 'TaC9 will import and save the settings from 617.42.txt. Your installed driver stays in place.'],
     islcFresh: ['Reset and configure a fresh ISLC copy?', 'TaC9 will close old ISLC instances, remove only ISLC-owned configuration and startup entries, prepare the verified current copy, auto-apply the detected RAM profile, start monitoring, verify the live values, and minimize ISLC.'],
     islc: ['Apply the detected ISLC profile?', 'TaC9 will use the detected RAM size, normalize startup, apply the thresholds, and verify the running state.'],
     islc16: ['Apply the 16 GB ISLC profile?', 'Apply the 14000 MB list and 1024 MB free-memory thresholds.'],
@@ -341,6 +341,12 @@
     document.getElementById('confirmXboxChoice').hidden = true;
     document.getElementById('confirmRiskWarning').hidden = true;
     document.getElementById('confirmAccept').disabled = false;
+  }
+
+  function confirmNvidiaDriverUpdate(trigger) {
+    requestConfirmation('gpuChoose', {nvidiaUpdate:'617.42-driver-only'}, trigger,
+      'Install NVIDIA driver 617.42 only?',
+      'Close games and GPU tools. TaC9 will verify 617.42 for your GPU, run DDU to remove the current driver and install 617.42. Your display may briefly go black. Restart Windows afterward, then select Apply NVIDIA Profile Inspector Profile in GPU Studio to apply the settings separately.');
   }
 
   function acceptConfirmation() {
@@ -1541,14 +1547,17 @@
     const reportedDriver = text(data.currentDriver, text(currentRun.selectedDriver));
     if (reportedDriver) document.getElementById('gpuDriverVersion').textContent = reportedDriver;
     document.getElementById('gpuPackageStatus').textContent = normalizeBoolean(audit.packageVerified) ? 'NVCleanstall package verified' : 'Package verification pending';
+    const driverOnly = state.gpuLast?.driverOnly || currentRun.driverOnly === true;
     const auditRows = [
       ['GPU utility preflight', normalizeBoolean(audit.gpuAppsClosed), Array.isArray(audit.closedGpuApps) && audit.closedGpuApps.length ? audit.closedGpuApps.length + ' closed' : normalizeBoolean(audit.gpuAppsClosed) ? 'Clear' : 'Pending'],
       ['NVCleanstall ' + text(audit.nvCleanstallVersion, ''), normalizeBoolean(audit.packageVerified), normalizeBoolean(audit.nvCleanstallCompleted) ? 'Verified' : normalizeBoolean(audit.nvCleanstallLaunched) ? 'Running' : 'Pending'],
       ['DDU cleanup', normalizeBoolean(audit.dduVerified), normalizeBoolean(audit.dduVerified) ? 'Log verified' : normalizeBoolean(audit.dduCompleted) ? 'Unverified' : 'Pending'],
       ['Clean driver install', normalizeBoolean(audit.driverInstalled), normalizeBoolean(audit.driverInstalled) ? 'Verified' : 'Pending'],
+    ];
+    if (!driverOnly) auditRows.push(
       ['NVIDIA profile', normalizeBoolean(audit.profileApplied), normalizeBoolean(audit.profileApplied) ? 'Applied' : 'Pending'],
       ['Display settings', normalizeBoolean(audit.displaySettingsApplied), displayWarnings.length ? 'Display warnings' : normalizeBoolean(audit.displaySettingsApplied) ? 'Applied' : normalizeBoolean(audit.displaySettingsAttempted) ? 'Not applied' : 'Pending', displayWarnings.length > 0]
-    ];
+    );
     const auditHtml = `<div class="gpu-audit">${auditRows.map(row => `<div class="gpu-audit-row"><span>${escapeHtml(row[0])}</span><strong class="${row[3] ? 'display-warning' : row[1] ? '' : 'pending'}">${escapeHtml(row[2])}</strong></div>`).join('')}</div>`;
     const warningHtml = completedWithWarnings && completionWarnings.length ? `<ul class="gpu-display-warnings">${completionWarnings.map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ul>` : '';
     if (state.gpuLast) {
@@ -1785,7 +1794,8 @@
         warnings: gpuWarning ? array(data.warnings) : [],
         companionWarnings: gpuWarning ? array(data.companionWarnings) : [],
         audit: data.audit || {},
-        label: gpuLabels[message.key] || 'GPU operation',
+        driverOnly: data.driverOnly === true,
+        label: data.driverOnly === true ? 'NVIDIA 617.42 driver only' : gpuLabels[message.key] || 'GPU operation',
         message: text(message.message, message.success ? 'The operation completed and its result was accepted.' : 'The operation stopped without reporting success.'),
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       };
@@ -2076,7 +2086,7 @@
   });
 
   
-  window.TaC9Workspace = { handleQuery, handleOperationResult, handleCacheRefresh, open: openWorkspace, close: closeWorkspace, loadViewData, state };
+  window.TaC9Workspace = { handleQuery, handleOperationResult, handleCacheRefresh, open: openWorkspace, close: closeWorkspace, loadViewData, normalizeNvidiaDriverVersion, confirmNvidiaDriverUpdate, state };
   loadViewData(state.view);
   iconRefresh();
 })();

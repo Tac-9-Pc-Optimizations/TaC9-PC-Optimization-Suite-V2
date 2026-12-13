@@ -28,6 +28,29 @@
 .dashboard-volume + .dashboard-volume { border-top:1px solid #27353d; }
 .dashboard-status { margin:0; color:#cfdfec; font-size:12px; overflow-wrap:anywhere; }
 .dashboard-status:empty { display:none; }
+.nvidia-profile-notice[hidden] { display:none!important; }
+.dashboard-overview .nvidia-profile-notice {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto auto;
+  gap:12px;
+  align-items:center;
+  padding:15px 18px;
+  border-inline-start:3px solid var(--gold);
+}
+.nvidia-profile-notice h3 { display:flex; align-items:center; gap:9px; }
+.nvidia-notice-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.nvidia-profile-notice[data-operation="npi"] #nvidiaProfileAction,
+.nvidia-profile-notice[data-operation="gpuChoose"] #nvidiaDriverAction { border-color:var(--gold)!important; }
+.nvidia-profile-notice h3 .lucide { width:21px; height:21px; color:var(--blue); }
+.nvidia-profile-notice p { margin:0; font-size:17px; line-height:1.35; color:var(--text); }
+.nvidia-profile-notice button > .tac9-surface-trace {
+  width:calc(100% + 2px)!important; height:calc(100% + 2px)!important; overflow:hidden;
+}
+@container (max-width:930px) {
+  .dashboard-overview .nvidia-profile-notice { grid-template-columns:minmax(0,1fr) auto; }
+  #nvidiaProfileDismiss { grid-row:1; grid-column:2; align-self:start; }
+  .nvidia-notice-actions { grid-column:1/-1; }
+}
 @container (max-width:560px) { .dashboard-facts { grid-template-columns:minmax(0,1fr); } }
 @media (max-width:1180px) {
   [data-screen="home"] .view-header { display:grid; grid-template-columns:minmax(0,1fr); }

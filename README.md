@@ -16,6 +16,8 @@ TaC9 brings the everyday work of setting up and maintaining a gaming PC into one
 
 ## New in V3
 
+- **13.0.31.4 NVIDIA Profile Inspector update.** The new 617.42 profile is available throughout GPU Studio. A one-time notice on Home shows which step to take for your installed NVIDIA driver. [Release notes](docs/RELEASE-NOTES.md)
+
 - **13.0.31.3 Christmas tickets and Personal Settings source.** Reopen your verified gift ticket from Home. Read the launcher, Apply, Restore, Debloat and Cleanup code in Personal Settings. [Release notes](docs/RELEASE-NOTES.md).
 
 - **13.0.31.2 Christmas Gift Round 2.** All previous Christmas results and coupons are void. Choose a new present to get your Round 2 ticket. Personal Settings adds an Xbox compatibility choice and updates VALORANT checks and Windows service configuration. [Release notes](docs/RELEASE-NOTES.md).
@@ -103,13 +105,13 @@ Use Home for PC information, Windows Settings for preferences, and MW4 Network T
 
 ## Download
 
-**Current app, runtime, file, and signed update-feed version: V3 13.0.31.3, release tag v13.0.31.3.**
+**Current app, runtime, file, and signed update-feed version: V3 13.0.31.4, release tag v13.0.31.4.**
 
-**[Download TaC9 V3 for Windows](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/download/v13.0.31.3/TaC9-PC-Optimization-Suite-V3.exe)**
+**[Download TaC9 V3 for Windows](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/download/v13.0.31.4/TaC9-PC-Optimization-Suite-V3.exe)**
 
 [All releases and release notes](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases) | [SHA-256 checksum](docs/RELEASE-NOTES.md#download-integrity)
 
-One complete Windows executable, `TaC9-PC-Optimization-Suite-V3.exe`, includes the Suite and its workspaces. The COD Config Installer is included inside the suite, not offered here as a separate executable. Version 13.0.31.3 is 668,258,160 bytes. Blender and Node.js are not required to run the suite.
+One complete Windows executable, `TaC9-PC-Optimization-Suite-V3.exe`, includes the Suite and its workspaces. The COD Config Installer is included inside the suite, not offered here as a separate executable. Version 13.0.31.4 is 677,410,544 bytes. Blender and Node.js are not required to run the suite.
 
 **V3 is the only app download in the current release.** Open an installed copy of the Suite to update automatically, or use the download above for a fresh install. The small `manifest-v2.json` file is used automatically by the updater; you do not need to download it yourself. Older release downloads remain available, including the genuine previous V2 in the [12.2.13 release](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/tag/v12.2.13).
 
@@ -132,13 +134,13 @@ Only the same-named Desktop executable is replaced after successful verification
 The script does **not** launch the app, request administrator access, change execution policy, or disable Windows security protections. The short command executes a downloaded script, so use only this official URL and review [win.ps1](win.ps1) before running it. Download verification is not a Windows Authenticode publisher signature.
 
 <details>
-<summary>Manual download of V3 13.0.31.3 without running a hosted script</summary>
+<summary>Manual download of V3 13.0.31.4 without running a hosted script</summary>
 
 ```powershell
-$url = 'https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/download/v13.0.31.3/TaC9-PC-Optimization-Suite-V3.exe'
+$url = 'https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/download/v13.0.31.4/TaC9-PC-Optimization-Suite-V3.exe'
 $file = Join-Path ([Environment]::GetFolderPath('Desktop')) 'TaC9-PC-Optimization-Suite-V3.exe'
 Invoke-WebRequest -Uri $url -OutFile $file -UseBasicParsing
-if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne '261A2633647F9C8E05F3E92307BC3FC04FF72C3F98C6B05F3B6ACB6CD4891CE2') { throw 'Download checksum mismatch. Do not run this file.' }
+if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne '1FEBF10E62A1138D3CDBA5130E7CBC1B222558481B8A3095119E1F67006751E6') { throw 'Download checksum mismatch. Do not run this file.' }
 Write-Host "Download verified: $file"
 ```
 
@@ -238,7 +240,9 @@ When an NVIDIA driver is already installed, the Suite also reads each monitor's 
 
 Rollback installs the previous driver with the Suite's settings. It does not restore every old custom setting or a Windows image. You can also apply the supplied profile without reinstalling, open NVIDIA Control Panel, or open Profile Inspector.
 
-**Apply NVIDIA Profile Inspector Profile requires no license key.** Close games, then select **GPU Studio → Apply NVIDIA Profile Inspector Profile**. This standalone action imports and saves the exact bundled **621.24.txt** profile. Settings contained in the profile apply; it does not run extra Control Panel installation or initialization, select the advanced 3D option, force refresh-rate/OpenGL choices, or perform a separate ReBAR refresh. Updating the Suite alone does not apply the profile. Automatic driver installation and rollback retain their existing setup steps and license requirements.
+**NVIDIA profile update.** Close games first. If you already use driver **617.42**, select **Apply profile only** in the one-time notice on Home or open **GPU Studio → Apply NVIDIA Profile Inspector Profile**. Confirm to import and save the [new 617.42 profile](source/src/nvidia/617.42.txt). This action changes only the settings in the profile.
+
+If you need driver 617.42, select **Install driver only** on Home. The Suite checks compatibility and selects that exact version for a clean installation. Restart Windows and apply the profile separately in GPU Studio. The regular full installation and rollback workflows in GPU Studio include the updated profile.
 
 **[Read the installation and rollback guide](docs/GPU-ROLLBACK.md)** for the steps, backup behavior, and recovery instructions.
 
@@ -368,7 +372,7 @@ Open the official Discord for support and announcements, visit the TaC9 YouTube 
 
 ## Getting Started
 
-1. [Download the full-suite V3 executable](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/download/v13.0.31.3/TaC9-PC-Optimization-Suite-V3.exe), or use the [PowerShell download](#powershell-download) above. Compare its SHA-256 checksum with the release information.
+1. [Download the full-suite V3 executable](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/download/v13.0.31.4/TaC9-PC-Optimization-Suite-V3.exe), or use the [PowerShell download](#powershell-download) above. Compare its SHA-256 checksum with the release information.
 2. All Suite workspaces open without a key. On your first Round 2 launch, pick a present and review your new ticket on Home.
 3. Save your work. Back up important files and create a Windows restore point before making substantial system changes.
 4. Launch the suite with administrator rights when required for system operations. The interface uses Microsoft Edge WebView2; the launcher can attempt runtime setup when it is missing.
@@ -396,7 +400,7 @@ Starting with 12.2.13, **every normal launch checks for suite and supported tool
 - **Verified installation:** newer suite packages must pass the signed manifest, SHA-256, and internal package checks before the update helper replaces the running suite and restarts it. Tool packages use their existing source and integrity checks. Saved license data and settings are retained.
 - **Unavailable sources:** incomplete checks are reported honestly; the installed verified suite can still open, independent tool checks are attempted, and a fresh check runs next launch.
 
-An in-app upgrade replaces the executable at its existing location, so an older `V2.exe` filename may remain even though the app and its version are V3. The current short downloader creates the V3-named Desktop file and leaves differently named old suites alone. Version **13.0.31.3** follows **13.0.31.2** on the existing signed update feed. If an older copy downloads the update but does not install it, close the Suite and download the current V3 executable once; later launches then use the repaired startup updater.
+An in-app upgrade replaces the executable at its existing location, so an older `V2.exe` filename may remain even though the app and its version are V3. The current short downloader creates the V3-named Desktop file and leaves differently named old suites alone. Version **13.0.31.4** follows **13.0.31.3** on the existing signed update feed. If an older copy downloads the update but does not install it, close the Suite and download the current V3 executable once; later launches then use the repaired startup updater.
 
 Startup package updates do not run GPU driver removal or installation, Windows repair, app debloating, cleanup, game-configuration actions, or App Updater installations. Those workflows remain actions you choose inside the Suite. Use the separate App Updater workspace to review supported installed-app updates.
 

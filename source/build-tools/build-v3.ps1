@@ -12,8 +12,8 @@ param(
 $ErrorActionPreference = 'Stop'
 if ($LocalTest -and $EnableChristmasPrizeDraw) { throw 'Local test builds cannot enter the live Christmas prize draw.' }
 Set-StrictMode -Version 2.0
-$Version = '13.0.31.3'
-$ReleaseVersion = '13.0.31.3'
+$Version = '13.0.31.4'
+$ReleaseVersion = '13.0.31.4'
 $ProjectRoot = $PSScriptRoot
 $WorkspaceRoot = [IO.Path]::GetFullPath((Join-Path $ProjectRoot '..\..'))
 $WorkRoot = Join-Path $ProjectRoot 'build\v3'
@@ -117,6 +117,10 @@ foreach ($path in @($Csc, $PrivateKey, $PublicKey, (Join-Path $BasePackage 'TaC9
 $ScriptRoot = 'ScriptRoot'
 . (Join-Path $LegacyRoot 'src\ps2exe-noextract.ps1')
 
+$npiRelative = 'Apps\GPU\Included Files\NVIDIA Profile Inspector'
+$stagedNpi = [IO.Path]::GetFullPath((Join-Path $PackageRoot $npiRelative))
+$profileSource = Join-Path $ProjectRoot 'src\nvidia\617.42.txt'
+$profileHash = '016FC7DC0BB64D31099B440CFC32A597C284BC948453DCE631C0F35F8A18C5F7'
 if (-not $SkipStage) {
     Require-File $SensorSetup
     if ((Get-FileHash -LiteralPath $SensorSetup -Algorithm SHA256).Hash -ne '1F519A22E47187F70A1379A48CA604981C4FCF694F4E65B734AAA74A9FBA3032') { throw 'PawnIO installer hash mismatch' }
@@ -125,12 +129,20 @@ if (-not $SkipStage) {
     Write-Host '[1/5] Staging V3 visuals with the retained production engines...'
     # Rebuild the generated Inspector folder so retired exports cannot survive
     # Copy-Tree's overlay when the bundled profile filename changes.
-    $npiRelative = 'Apps\GPU\Included Files\NVIDIA Profile Inspector'
-    Require-File (Join-Path (Join-Path $BasePackage $npiRelative) '621.24.txt')
-    $stagedNpi = [IO.Path]::GetFullPath((Join-Path $PackageRoot $npiRelative))
+    Require-File $profileSource
     if (-not $stagedNpi.StartsWith([IO.Path]::GetFullPath($WorkRoot) + '\', [StringComparison]::OrdinalIgnoreCase)) { throw 'Unsafe Inspector staging path' }
     if (Test-Path -LiteralPath $stagedNpi) { Remove-Item -LiteralPath $stagedNpi -Recurse -Force }
-    Copy-Tree $BasePackage $PackageRoot { param($p) -not $p.StartsWith('PremiumUI\') -and $p -notmatch '(?i)\\X3D\\|corecycler|y-cruncher|\.tac9-integrity' }
+    Copy-Tree $BasePackage $PackageRoot {
+        param($p)
+        if ($p.StartsWith($npiRelative + '\', [StringComparison]::OrdinalIgnoreCase) -and $p -match '\.(txt|nip)$') {
+            return [IO.Path]::GetFileName($p) -eq 'LICENSE.txt'
+        }
+        -not $p.StartsWith('PremiumUI\') -and $p -notmatch '(?i)\\X3D\\|corecycler|y-cruncher|\.tac9-integrity'
+    }
+    Copy-Item -LiteralPath $profileSource -Destination $stagedNpi -Force
+    $profileReadme = "TaC9 NVIDIA Profile Inspector`r`n`r`nActive profile: 617.42.txt`r`nSHA256: $profileHash`r`n`r`nUse Apply NVIDIA Profile Inspector in GPU Studio to import and save the profile.`r`n"
+    Write-Text (Join-Path $stagedNpi 'TaC9 NPI Profile ReadMe.txt') $profileReadme
+    Write-Text (Join-Path $PackageRoot 'Apps\GPU\TaC9_NPI_Profile_Update_ReadMe.txt') $profileReadme
     & (Join-Path $ProjectRoot 'tools\Copy-PremiumDebloatCatalog.ps1') -Destination (Join-Path $PackageRoot 'Apps\Debloat\AppList.json')
     Copy-Tree (Split-Path $SensorSetup -Parent) (Join-Path $PackageRoot 'SensorSupport')
     $frameTimingSource = Join-Path $ProjectRoot 'vendor\FrameTiming'
@@ -172,6 +184,7 @@ if (-not $SkipStage) {
     # Retain the signed update endpoint; the higher major version prevents V2 downgrades.
     Copy-Item -LiteralPath (Join-Path $ProjectRoot 'src\channel-v2.json') -Destination (Join-Path $PackageRoot 'Update\channel.json') -Force
     $gateway = [IO.File]::ReadAllText((Join-Path $BasePrepared 'TaC9 Premium Gateway.ps1'))
+    $gateway = Replace-Required $gateway '621.24.txt' '617.42.txt'
     $gateway = Replace-Required $gateway '12.2.13.0' $Version
     $gateway = Replace-Required $gateway '$Version = "11.2"' ('$Version = "' + $ReleaseVersion + '"')
     $gateway = $gateway.Replace('TaC9\V2\Update', 'TaC9\V3\Update')
@@ -249,6 +262,9 @@ if (-not $SkipStage) {
     & (Join-Path $ProjectRoot 'tools\Stage-V3-AppUpdater.ps1') -ProjectRoot $ProjectRoot -OutputPath (Join-Path $PreparedRoot 'TaC9 V3 App Updater.ps1') -PackageRoot $PackageRoot
     & (Join-Path $ProjectRoot 'cod-source\build.ps1')
     Copy-Item -LiteralPath (Join-Path $ProjectRoot 'cod-source\output\TaC-_-9s COD Config Installer.exe') -Destination (Join-Path $PackageRoot 'Apps\COD Config Installer\TaC-_-9s COD Config Installer.exe') -Force
+}
+if ((Get-FileHash -LiteralPath (Join-Path $stagedNpi '617.42.txt') -Algorithm SHA256).Hash -ne $profileHash) {
+    throw 'The staged NVIDIA profile differs from the verified 617.42 export.'
 }
 $accessEdition = if ($RequireSuiteLicense) { 'licensed' } else { 'free' }
 if (-not [IO.File]::ReadAllText((Join-Path $PackageRoot 'PremiumUI\index.html')).Contains('<html lang="en" data-tac9-access="' + $accessEdition + '">')) {

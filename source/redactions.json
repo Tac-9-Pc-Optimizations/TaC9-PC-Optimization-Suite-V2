@@ -155,6 +155,11 @@
     "count": 2
   },
   {
+    "file": "tests/Test-ChristmasFramePacing.cjs",
+    "kind": "test dependencies resolved through the Node module search path",
+    "count": 2
+  },
+  {
     "file": "tests/Test-ChristmasPrizeDraw.cs",
     "kind": "issued holiday ticket",
     "count": 2

@@ -1103,7 +1103,7 @@ function Invoke-TaC9PremiumDirectGpuOpen {
         if ($Action -eq 'npi-open') {
             $folder = Join-Path $Root 'Apps\GPU\Included Files\NVIDIA Profile Inspector'
             $executable = Join-Path $folder 'nvidiaProfileInspector.exe'
-            $profile = Join-Path $folder '621.24.txt'
+            $profile = Join-Path $folder '617.42.txt'
             if (-not (Test-Path -LiteralPath $executable -PathType Leaf) -or -not (Test-Path -LiteralPath $profile -PathType Leaf)) {
                 throw 'The verified NVIDIA Profile Inspector package or TaC9 profile is missing.'
             }
@@ -1114,7 +1114,7 @@ function Invoke-TaC9PremiumDirectGpuOpen {
             }
             $version = [string](Get-Item -LiteralPath $executable).VersionInfo.ProductVersion
             Write-TaC9PremiumProgress $ProgressFile 100 'NVIDIA Profile Inspector ready' 'The verified portable NVIDIA Profile Inspector was opened.'
-            Write-TaC9PremiumGatewayResult $ResultFile $true 'The verified portable NVIDIA Profile Inspector was opened.' ([pscustomobject]@{ version=$version; profile='621.24.txt' }) 0
+            Write-TaC9PremiumGatewayResult $ResultFile $true 'The verified portable NVIDIA Profile Inspector was opened.' ([pscustomobject]@{ version=$version; profile='617.42.txt' }) 0
             Write-TaC9PremiumGatewaySupportEvent 'Open NVIDIA Profile Inspector' $true 0
             return 0
         }

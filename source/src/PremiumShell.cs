@@ -232,13 +232,13 @@ namespace TaC9.PremiumSuite
 
     internal sealed partial class PremiumShellWindow : Window
     {
-        private const string RuntimeVersion = "13.0.31.3";
+        private const string RuntimeVersion = "13.0.31.4";
 #if TAC9_FREE_EDITION
         private static readonly bool RequiresSuiteLicense = false;
 #else
         private static readonly bool RequiresSuiteLicense = true;
 #endif
-        private const string DisplayVersion = "13.0.31.3";
+        private const string DisplayVersion = "13.0.31.4";
         private const int WmGetMinMaxInfo = 0x0024;
         private const uint MonitorDefaultToNearest = 0x00000002;
         private readonly string[] arguments;
@@ -1546,6 +1546,12 @@ namespace TaC9.PremiumSuite
             }
         }
 
+        private static bool IsNvidiaDriverOnly(string key, object payload)
+        {
+            return key == "gpuChoose" &&
+                object.Equals(DictionaryValue(payload as IDictionary<string, object>, "nvidiaUpdate"), "617.42-driver-only");
+        }
+
         private async Task<int> RunMappedOperationCoreAsync(string key, object payload, bool reportToUi)
         {
             OperationRoute route = OperationRoute.Resolve(key);
@@ -1562,7 +1568,8 @@ namespace TaC9.PremiumSuite
                 return opened ? 0 : 5;
             }
 
-            if (reportToUi) SendOperation(8, 0, "Native request received.", false, true, route.DisplayName, "Checking the selected tool and its runtime files.");
+            if (reportToUi) SendOperation(8, 0, "Native request received.", false, true,
+                IsNvidiaDriverOnly(key, payload) ? "Install NVIDIA driver 617.42" : route.DisplayName, "Checking the selected tool and its runtime files.");
             await Task.Delay(120);
             if (reportToUi) SendOperation(34, 1, !RequiresSuiteLicense || route.Free ? "Preparing the selected tool." : "Using the TaC9 access session already confirmed when the suite opened.", false, true, null, null);
 
@@ -1629,6 +1636,7 @@ namespace TaC9.PremiumSuite
             bool individualTweak = IsIndividualTweakAction(key);
             bool personalPreset = !query && key == "windowsApplyPersonal";
             object requestId = DictionaryValue(payload as IDictionary<string, object>, "requestId");
+            bool nvidiaDriverOnly = IsNvidiaDriverOnly(key, payload);
             try
             {
                 if (route.Target == "gpu" && route.Action == "auto-select")
@@ -1709,6 +1717,17 @@ namespace TaC9.PremiumSuite
                     if (data == null) data = new Dictionary<string, object> { { "requestId", DictionaryValue(payload as IDictionary<string, object> ?? new Dictionary<string, object>(), "requestId") } };
                 }
                 if (exitCode != 0 && resultExit == 0) resultExit = exitCode;
+                if (nvidiaDriverOnly && success && exitCode == 0 && resultExit == 0)
+                {
+                    var receipt = data as IDictionary<string, object>;
+                    if (receipt == null || !object.Equals(DictionaryValue(receipt, "driverOnly"), true) ||
+                        HardwareInfo.FormatGpuDriver("NVIDIA", DictionaryString(receipt, "driver")) != "617.42")
+                    {
+                        success = false;
+                        resultExit = 12;
+                        resultMessage = "The Suite could not verify the driver-only installation of NVIDIA 617.42. Check GPU Studio before retrying.";
+                    }
+                }
                 success = success && exitCode == 0 && resultExit == 0;
                 if (personalPreset)
                 {
@@ -1797,6 +1816,11 @@ namespace TaC9.PremiumSuite
                         if (entryChange)
                         {
                             completionTitle = success ? route.DisplayName + " updated" : route.DisplayName + " stopped";
+                            completionDescription = resultMessage;
+                        }
+                        if (nvidiaDriverOnly)
+                        {
+                            completionTitle = success ? "NVIDIA driver 617.42 installed" : "NVIDIA 617.42 installation stopped";
                             completionDescription = resultMessage;
                         }
                         if (gpuAction && completionWarning)

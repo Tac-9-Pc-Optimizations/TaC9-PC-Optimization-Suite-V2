@@ -6,6 +6,55 @@ function Get-TaC9CompatibleDriverChoices {
     return @($choices | Sort-Object @{Expression={ [version]$_.Version }; Descending=$true})
 }
 
+# The notice is an exact-version request. Bind it to the verified hardware
+# selection from this run, then re-read the final package before launching DDU.
+function Assert-TaC9DriverOnlyPackage {
+    param([Parameter(Mandatory)][string]$Folder, [Parameter(Mandatory)][object]$State)
+    $selection = $script:TaC9DriverOnlySelection
+    if (-not $selection -or $selection.Version -cne '617.42' -or $State.SelectedDriverVersion -cne '617.42' -or
+        $State.SelectedDriverPackage -cne $selection.PackageName -or $State.SelectedDriverPlatform -cne $selection.Platform -or
+        -not $State.PackageReady -or -not $State.NvCleanstallPackageVerified -or -not (Test-TaC9AutoVerifiedGameReadyState $State)) {
+        throw 'The selected package does not match Game Ready 617.42 WHQL for this GPU. DDU was not started.'
+    }
+    $verified = Confirm-TaC9NvGameReadyPackage -Folder $Folder -Selection $selection
+    if ($verified.Version -cne '617.42' -or -not $verified.MatchingInfFiles.Count) {
+        throw 'The downloaded package is missing the requested 617.42 driver. DDU was not started.'
+    }
+    foreach ($inf in $verified.MatchingInfFiles) {
+        $path = Join-Path (Join-Path $Folder 'Display.Driver') $inf
+        $versions = @(Select-String -LiteralPath $path -Pattern '^\s*DriverVer\s*=' -ErrorAction Stop)
+        if ($versions.Count -ne 1 -or $versions[0].Line -notmatch '^\s*DriverVer\s*=\s*[^,]+,\s*32\.0\.16\.1742\s*(?:;.*)?$') {
+            throw "The display driver in $inf could not be verified as 617.42. DDU was not started."
+        }
+    }
+    Write-TaC9AutoLog 'Verified the 617.42 Game Ready package and matching display INF versions before DDU.'
+}
+
+function Complete-TaC9DriverOnlyInstall {
+    param([Parameter(Mandatory)][object]$State)
+    # Preserve the user's modes after DDU, without any adaptive tuning,
+    # Control Panel overrides, NPI import or per-game settings.
+    $warnings = @($script:TaC9InstallDisplayCaptureWarnings)
+    try {
+        $restored = Restore-TaC9InstallDisplayModes -DryRun $false -CustomOnly $false
+        if ($restored) { $warnings += @($restored.Warnings) }
+    } catch {
+        $warnings += 'Some original display modes could not be restored. ' + $_.Exception.Message
+    }
+    $State.DisplaySettingsWarnings = $warnings
+    $State.DriverAfter = Get-TaC9AutoCurrentDriverVersion
+    if ($State.SelectedDriverVersion -cne '617.42' -or $State.DriverAfter -cne '32.0.16.1742') {
+        throw 'Windows did not confirm NVIDIA driver 617.42 at the final check.'
+    }
+    $State.Status = if (@(Get-TaC9GpuCompletionWarnings $State).Count) { 'CompletedWithWarnings' } else { 'Completed' }
+    $State.Stage = 'Completed'
+    $State.LastError = $null
+    $State.CompletedUtc = (Get-Date).ToUniversalTime().ToString('o')
+    Save-TaC9AutoState $State
+    Set-TaC9AutoUiStatus 'NVIDIA driver 617.42 verified. Restart Windows normally when convenient.' 100
+    Write-TaC9AutoLog 'Completed driver-only installation of 617.42. Profile import and display tuning skipped.'
+}
+
 function Select-TaC9SavedDriverChoice {
     param([Parameter(Mandatory)][object[]]$Choices,[Parameter(Mandatory)][string]$Version)
     if ($Version -notmatch '^\d{3}\.\d{2}$') { throw 'The saved NVIDIA driver version is invalid.' }
@@ -181,7 +230,14 @@ function Select-TaC9NvLatestWhqlGameReadyDriver {
     } while (!$choices.Count -and (Get-Date) -lt $deadline)
     if (!$choices.Count) { throw 'The NVIDIA device ID, platform, or compatible WHQL Game Ready driver list did not finish loading. No driver was selected.' }
     $choice = $choices[0]
-    if ($script:TaC9RollbackDriverVersion) { $choice=Select-TaC9SavedDriverChoice -Choices $choices -Version $script:TaC9RollbackDriverVersion }
+    if ($script:TaC9DriverOnly61742) {
+        $target = @($choices | Where-Object { $_.Version -ceq '617.42' })
+        if ($target.Count -ne 1) {
+            throw 'NVCleanstall did not offer a unique compatible 617.42 WHQL Game Ready driver for this GPU. No alternative was selected and DDU was not started.'
+        }
+        $choice = $target[0]
+    }
+    elseif ($script:TaC9RollbackDriverVersion) { $choice=Select-TaC9SavedDriverChoice -Choices $choices -Version $script:TaC9RollbackDriverVersion }
     elseif ($script:TaC9ChooseDriverVersion) { $choice = Show-TaC9DriverVersionPicker -Choices $choices -GpuName $deviceName }
     $root = Wait-TaC9NvDriverListReady -Process $Process -TimeoutSeconds $TimeoutSeconds
     $currentName = Get-TaC9NvControlText -Root $root -AutomationId 'DeviceName'
@@ -212,6 +268,7 @@ function Select-TaC9NvLatestWhqlGameReadyDriver {
     $deviceName = if ([string]::IsNullOrWhiteSpace($finalName)) { 'NVIDIA display adapter ('+$finalIdentity.DeviceCode+')' } else { $finalName.Trim() }
     $choice | Add-Member -NotePropertyName GpuName -NotePropertyValue $deviceName -Force
     $choice | Add-Member -NotePropertyName DeviceCode -NotePropertyValue $finalIdentity.DeviceCode -Force
+    if ($script:TaC9DriverOnly61742) { $script:TaC9DriverOnlySelection = $choice }
     Write-TaC9AutoLog ('Selected compatible Game Ready driver: ' + $choice.PackageName + '; NVIDIA PCI device ID=' + $finalIdentity.DeviceCode + '; GPU=' + $deviceName)
     return $choice
 }

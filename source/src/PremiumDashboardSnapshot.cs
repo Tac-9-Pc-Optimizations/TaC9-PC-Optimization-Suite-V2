@@ -218,7 +218,8 @@ namespace TaC9.PremiumSuite
                 // Win32_VideoController.AdapterRAM is a DWORD and can truncate modern GPUs.
                 // Resolve the 64-bit value from the driver key for this specific PnP instance.
                 long? bytes = key == null ? null : Number(RegistryValue(@"SYSTEM\CurrentControlSet\Control\Class\" + key, "HardwareInformation.qwMemorySize"));
-                return new Row { {"name",name},{"vendor",Text(Value(gpu,"AdapterCompatibility"))},
+                bool nvidiaHardware = device != null && device.StartsWith(@"PCI\VEN_10DE&", StringComparison.OrdinalIgnoreCase);
+                return new Row { {"name",name},{"vendor",Text(Value(gpu,"AdapterCompatibility"))},{"nvidiaHardware",nvidiaHardware},
                     {"vramBytes",bytes > 0 ? bytes : null},{"driver",driver == null ? null : HardwareInfo.FormatGpuDriver(name ?? "",driver)} };
             }).ToArray();
         }
