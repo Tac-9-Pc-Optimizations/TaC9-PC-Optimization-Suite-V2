@@ -22,6 +22,11 @@ const selector = key => '[' + sourceKey + '="' + key + '"]';
 const workspaces = ['personal', 'personal-tweaks', 'valorant-checker', 'cards', 'cache-cleanup',
   'startup-manager', 'windows-preferences', 'nic-gaming', 'services', 'registry', 'repair-tools', 'caution'];
 const serviceKeys = inventory.services.entries.map(row => 'service:' + row.name);
+const diagnosticSources = {
+  'diagnostic:dismCheck': /dism\.exe"?\s+\/Online\s+\/Cleanup-Image\s+\/CheckHealth\s+\/English\b/i,
+  'diagnostic:dismScan': /dism\.exe"?\s+\/Online\s+\/Cleanup-Image\s+\/ScanHealth\s+\/English\b/i,
+  'diagnostic:sfcVerify': /sfc\.exe"?\s+\/verifyonly\b/i
+};
 const catalogCards = inventory.cards.map(card => ({
   order: card.id, name: card.name, soloOnly: card.soloOnly, selected: false,
   category: [17, 18, 19].includes(card.id) ? 'Windows Image Repair' : 'Windows',
@@ -60,7 +65,7 @@ function checkCatalog() {
   assert.equal(inventory.cards.length, 34);
   assert.equal(serviceKeys.length, 168);
   assert.equal(inventory.advancedControls.length, 8);
-  const expected = [...workspaces, 'scheduled-tasks', 'logs', 'debloat', ...serviceKeys,
+  const expected = [...workspaces, ...Object.keys(diagnosticSources), 'scheduled-tasks', 'logs', 'debloat', ...serviceKeys,
     ...inventory.cards.map(row => 'card:' + row.id), ...inventory.advancedControls.map(row => 'registry:' + row.id)];
   for (const key of expected) assert.ok(catalog.topics[key]?.length || catalog.groups[key]?.length, 'Missing source topic: ' + key);
   const groupKeys = key => catalog.groups[key].map(child => child.key).sort();
@@ -97,6 +102,11 @@ function checkCatalog() {
       assert.ok(section.label && typeof section.text === 'string' && section.text.trim(), 'Empty excerpt in ' + key);
       assert.ok(!Object.hasOwn(section,'file') && !Object.hasOwn(section,'line'), 'Shared-file pointer in ' + key);
     }
+  }
+  for (const [key, pattern] of Object.entries(diagnosticSources)) {
+    const code = catalog.topics[key].map(entry => entry.text).join('\n');
+    assert.match(code, pattern, key);
+    assert.doesNotMatch(code, /\/(?:RestoreHealth|scannow|StartComponentCleanup|ResetBase)\b/i, key);
   }
   const repair = n => catalog.topics['card:'+n].map(entry=>entry.text).join('\n');
   assert.match(repair(17),/restorehealth/i); assert.match(repair(17),/scannow/i);
@@ -459,6 +469,14 @@ async function verifyMainAndCards(page) {
   }
 }
 
+async function selectRepairSourceTab(page, tab) {
+  const button = page.locator('[data-screen="repair"] [data-repair-page="' + tab + '"]');
+  await button.click();
+  assert.equal(await button.getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.locator('#repairDiagnostics').isVisible(), tab === 'diagnostics');
+  assert.equal(await page.locator('#repairChanges').isVisible(), tab === 'repairs');
+}
+
 async function verifyOtherWorkspaces(page) {
   await openWorkspace(page, 'personal');
   await deliver(page, 'windowsPersonal', { backupAvailable: true, windowsSearch: 'Enable' });
@@ -532,8 +550,16 @@ async function verifyOtherWorkspaces(page) {
   await view(page, page.locator('#cleanupContent article ' + selector(cleanupKey)).first(), cleanupKey,
     catalog.topics[cleanupKey]?.length ? {} : {inline:'User temporary files'});
   await page.locator('.nav-button[data-view="repair"]').click();
-  for (const key of ['logs', 'card:17', 'card:18', 'card:19']) {
-    await view(page, page.locator('[data-screen="repair"] ' + selector(key)), key);
+  await view(page, page.locator('[data-screen="repair"] ' + selector('logs')), 'logs');
+  await selectRepairSourceTab(page, 'diagnostics');
+  stats.diagnosticSourceOpens = 0;
+  for (const key of Object.keys(diagnosticSources)) {
+    await view(page, page.locator('#repairDiagnostics ' + selector(key)), key);
+    stats.diagnosticSourceOpens++;
+  }
+  await selectRepairSourceTab(page, 'repairs');
+  for (const key of ['card:17', 'card:18', 'card:19']) {
+    await view(page, page.locator('#repairChanges ' + selector(key)), key);
   }
 }
 
@@ -578,7 +604,8 @@ async function verifyLegacyRejected(browser) {
   try {
     const {page} = fixture;
     await page.locator('.nav-button[data-view="repair"]').click();
-    await page.locator('[data-screen="repair"] '+selector('card:18')).click();
+    await selectRepairSourceTab(page, 'repairs');
+    await page.locator('#repairChanges '+selector('card:18')).click();
     await page.locator('#optimizationSourceRetry').waitFor();
     assert.equal(await page.locator('#optimizationSourceCode').textContent(),'');
     assert.ok(await page.locator('#optimizationSourcePanel').isHidden());

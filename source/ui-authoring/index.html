@@ -2238,39 +2238,70 @@
 
           <section class="view" data-screen="repair">
             <div class="view-header">
-              <div><div class="eyebrow">Windows Health</div><img class="app-wordmark" src="./assets/wordmarks/TaC9_Windows_Repair_Wordmark.png" alt="TaC-_-9s Windows Repair"><div class="subtitle">Live DISM and SFC results with one completion report.</div></div>
+              <div><div class="eyebrow">Windows Health</div><img class="app-wordmark" src="./assets/wordmarks/TaC9_Windows_Repair_Wordmark.png" alt="TaC-_-9s Windows Repair"><div class="subtitle">Check Windows, review results or start a repair.</div></div>
               <div class="header-actions"><div class="status-pill" id="repairStateBadge" style="color:var(--winter-pine-accent,#79bdff);border-color:var(--winter-rule,rgba(22,137,255,.28));background:var(--winter-inset,rgba(22,137,255,.07))"><span class="dot"></span> Repair controls ready</div><button class="secondary-button" data-native-key="windowsLogs"><i data-lucide="folder-open"></i> Open logs</button><button class="secondary-button optimization-source-link" type="button" data-optimization-source="logs" data-source-title="Open Windows activity logs" aria-label="View source for opening Windows logs"><i data-lucide="code"></i> Log source</button></div>
             </div>
             <div class="content repair-layout">
               <div class="repair-main">
-                <div class="stage-track">
+                <div class="repair-selector">
+                  <div class="repair-environment" id="repairEnvironment" role="status">
+                    <i data-lucide="shield-check" aria-hidden="true"></i>
+                    <div><strong id="repairEdition">Checking Windows setup</strong><p id="repairAdvice">Diagnostics can check Windows without changing system files.</p></div>
+                  </div>
+                  <div class="repair-options" role="group" aria-label="Windows repair options">
+                    <button type="button" data-repair-page="diagnostics" aria-controls="repairDiagnostics" aria-pressed="true"><i data-lucide="scan-line"></i> Diagnostics</button>
+                    <button type="button" data-repair-page="repairs" aria-controls="repairChanges" aria-pressed="false"><i data-lucide="wrench"></i> <span id="repairTabLabel">Advanced repairs</span></button>
+                  </div>
+                </div>
+                <div class="stage-track" id="repairDiagnostics">
                   <div class="repair-stage-entry">
-                    <button class="repair-stage active" data-confirm-operation="repairFull"><div class="stage-num">01</div><div><strong>DISM + SFC Full Repair</strong><span>Recommended first option</span></div></button>
+                    <button type="button" class="repair-stage" data-confirm-operation="dismCheck"><div class="stage-num">01</div><div><strong>Quick check</strong><span>Read previous DISM corruption flags.</span></div></button>
+                    <button class="secondary-button optimization-source-link" type="button" data-optimization-source="diagnostic:dismCheck" data-source-title="DISM CheckHealth" aria-label="View source for DISM CheckHealth"><i data-lucide="code"></i> View source</button>
+                  </div>
+                  <div class="repair-stage-entry">
+                    <button type="button" class="repair-stage" data-confirm-operation="dismScan"><div class="stage-num">02</div><div><strong>Component scan</strong><span>Scan the Windows component store.</span></div></button>
+                    <button class="secondary-button optimization-source-link" type="button" data-optimization-source="diagnostic:dismScan" data-source-title="DISM ScanHealth" aria-label="View source for DISM ScanHealth"><i data-lucide="code"></i> View source</button>
+                  </div>
+                  <div class="repair-stage-entry">
+                    <button type="button" class="repair-stage" data-confirm-operation="sfcVerify"><div class="stage-num">03</div><div><strong>System file check</strong><span>Verify protected Windows files.</span></div></button>
+                    <button class="secondary-button optimization-source-link" type="button" data-optimization-source="diagnostic:sfcVerify" data-source-title="SFC VerifyOnly" aria-label="View source for SFC VerifyOnly"><i data-lucide="code"></i> View source</button>
+                  </div>
+                </div>
+                <div class="stage-track" id="repairChanges" hidden>
+                  <div class="repair-stage-entry">
+                    <button class="repair-stage" data-confirm-operation="repairFull"><div class="stage-num">01</div><div><strong>DISM + SFC Full Repair</strong><span id="repairFullHint">Repair Windows, then system files.</span></div></button>
                     <button class="secondary-button optimization-source-link" type="button" data-optimization-source="card:17" data-source-title="DISM + SFC Full Repair" aria-label="View source for DISM + SFC Full Repair"><i data-lucide="code"></i> View source</button>
                   </div>
                   <div class="repair-stage-entry">
-                    <button class="repair-stage" data-confirm-operation="dism"><div class="stage-num">02</div><div><strong>DISM RestoreHealth</strong><span>Windows image only</span></div></button>
+                    <button class="repair-stage" data-confirm-operation="dism"><div class="stage-num">02</div><div><strong>DISM RestoreHealth</strong><span>Repair the component store.</span></div></button>
                     <button class="secondary-button optimization-source-link" type="button" data-optimization-source="card:18" data-source-title="DISM RestoreHealth" aria-label="View source for DISM RestoreHealth"><i data-lucide="code"></i> View source</button>
                   </div>
                   <div class="repair-stage-entry">
-                    <button class="repair-stage" data-confirm-operation="sfc"><div class="stage-num">03</div><div><strong>SFC Scannow</strong><span>Protected system files only</span></div></button>
+                    <button class="repair-stage" data-confirm-operation="sfc"><div class="stage-num">03</div><div><strong>SFC Scannow</strong><span>Repair protected system files.</span></div></button>
                     <button class="secondary-button optimization-source-link" type="button" data-optimization-source="card:19" data-source-title="SFC Scannow" aria-label="View source for SFC Scannow"><i data-lucide="code"></i> View source</button>
                   </div>
                 </div>
                 <div class="panel blue-edge progress-panel">
-                  <div class="progress-hero"><div class="progress-emblem"><img class="sphere-fallback" src="./assets/spheres-runtime/TaC9_Sphere_repair.webp" alt="Windows Repair rotating progress emblem"><canvas id="repairProgressSphere" aria-hidden="true"></canvas></div><div class="progress-copy"><div class="task">Current operation</div><h2 id="repairCurrentTitle">Ready for Windows repair</h2><p id="repairCurrentDetail">Choose the combined repair, DISM only, or SFC only. Live Windows progress remains inside this page.</p></div><div class="progress-number" id="repairCurrentPercent">0%</div></div>
+                  <div class="progress-hero"><div class="progress-emblem"><img class="sphere-fallback" src="./assets/spheres-runtime/TaC9_Sphere_repair.webp" alt="Windows Repair rotating progress emblem"><canvas id="repairProgressSphere" aria-hidden="true"></canvas></div><div class="progress-copy"><div class="task">Current operation</div><h2 id="repairCurrentTitle">Ready to check Windows</h2><p id="repairCurrentDetail">Choose a diagnostic above. The results will appear here.</p></div><div class="progress-number" id="repairCurrentPercent">0%</div></div>
                   <div class="progress-line"><span id="repairProgressFill" style="--progress:0%"></span></div>
-                  <div class="console" id="repairConsole"><span class="ok">READY</span>     No repair process is running. TaC9 will keep the completion prompt locked until the selected Windows tools have actually exited.</div>
+                  <div class="console" id="repairConsole"><span class="ok">READY</span>     Waiting for a selection.</div>
                 </div>
               </div>
               <div class="repair-side">
                 <div class="panel gold-edge">
                   <div class="panel-head"><div class="panel-title"><i data-lucide="timer"></i> Session</div><div class="panel-meta" id="repairElapsed">00:00:00</div></div>
-                  <div class="summary-box"><div class="summary-value" id="repairSummaryPercent">0<small>% COMPLETE</small></div><div class="summary-label" id="repairSummaryLabel">Waiting for a repair selection</div><div class="summary-grid"><div class="summary-stat"><label>Errors</label><strong id="repairErrorCount" style="color:var(--green)">0</strong></div><div class="summary-stat"><label>Restart</label><strong>Not requested</strong></div></div></div>
+                  <div class="summary-box"><div class="summary-value" id="repairSummaryPercent">0<small>% COMPLETE</small></div><div class="summary-label" id="repairSummaryLabel">No operation started</div><div class="summary-grid"><div class="summary-stat"><label>Errors</label><strong id="repairErrorCount" style="color:var(--green)">0</strong></div><div class="summary-stat"><label>Restart</label><strong>Not requested</strong></div></div></div>
                 </div>
                 <div class="panel">
-                  <div class="panel-head"><div class="panel-title"><i data-lucide="shield-check"></i> Repair policy</div></div>
-                  <div class="repair-note"><strong>Do not close the app during repair.</strong><br><br>The final prompt appears only after DISM and SFC are both complete. TaC9 then reports whether corruption was found, repaired, or remains unresolved.<br><br>Console windows remain hidden and a complete session log is saved automatically.</div>
+                  <div class="panel-head"><div class="panel-title"><i data-lucide="life-buoy"></i> Recovery</div></div>
+                  <div class="repair-recovery">
+                    <button type="button" class="secondary-button" data-recovery="openSystemProtection"><i data-lucide="shield-plus"></i> System Protection</button>
+                    <p>Open Windows and choose Create to save a restore point before repairs.</p>
+                    <button type="button" class="secondary-button" data-recovery="openSystemRestore"><i data-lucide="history"></i> Open System Restore</button>
+                    <p>Review available restore points in the Windows wizard.</p>
+                    <button type="button" class="secondary-button" data-workspace="personal"><i data-lucide="archive-restore"></i> Personal Settings backup</button>
+                    <p>Open Personal Settings to review your saved backup and restore options.</p>
+                  </div>
                 </div>
                 <button class="secondary-button" data-workspace="valorant-checker"><i data-lucide="shield-check"></i> VALORANT Checker &amp; Repair</button>
                 <button class="secondary-button" data-workspace="cards"><i data-lucide="sliders-horizontal"></i> View all Windows controls</button>
@@ -2487,6 +2518,7 @@
   <div class="operation-overlay" id="cleanupConfirm" hidden>
     <section class="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="cleanupConfirmTitle" aria-describedby="cleanupConfirmNotes">
       <h2 id="cleanupConfirmTitle">Clean the selected categories?</h2><p id="cleanupConfirmItems"></p><div id="cleanupConfirmNotes"></div>
+      <label class="repair-consent" id="cleanupRepairRiskWarning" hidden><input type="checkbox" id="cleanupRepairRiskCheck"><span>I understand that component cleanup removes older Windows components on this custom or unverified installation.</span></label>
       <div class="button-row"><button type="button" class="secondary-button" id="cleanupConfirmCancel">Cancel</button><button type="button" class="primary-button" id="cleanupConfirmAccept">Clean selected</button></div>
     </section>
   </div>
@@ -2538,6 +2570,7 @@
     <section class="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmMessage">
       <h2 id="confirmTitle">Confirm operation</h2>
       <p id="confirmMessage" tabindex="0">Review this operation before TaC9 applies it.</p>
+      <label class="repair-consent" id="repairRiskWarning" hidden><input type="checkbox" id="repairRiskCheck"><span>I understand that a repair can replace customized Windows files. I know how to recover this PC.</span></label>
       <details id="confirmDebloatTargets" hidden><summary>Selected apps</summary><ul></ul></details>
       <div class="confirm-choice" id="confirmXboxChoice" hidden>
         <strong>Uninstall all detected Xbox components?</strong>
@@ -3126,6 +3159,8 @@
       if (key === 'windowsRegistry') return sphereTextures.windowsRegistry;
       if (key === 'windowsRepairTools') return sphereTextures.windowsRepairTools;
       if (key === 'windowsCaution') return sphereTextures.windowsCaution;
+      if (key === 'dismCheck' || key === 'dismScan') return sphereTextures.dism;
+      if (key === 'sfcVerify') return sphereTextures.sfc;
       if (key === 'repairFull') return sphereTextures.repair;
       if (key === 'dism') return sphereTextures.dism;
       if (key === 'sfc') return sphereTextures.sfc;
@@ -3379,13 +3414,16 @@
       const profile = resolveOperationProfile(key, payload);
       const operationTexture = resolveSphereTexture(key);
       setSphereTexture('operation', operationTexture);
-      if (['repairFull', 'dism', 'sfc'].includes(key)) {
+      if (isRepairTool(key)) {
+        const diagnostic = diagnosticKeys.includes(key);
+        document.getElementById('repairConsole').dataset.started = 'true';
+        document.querySelectorAll('.repair-stage').forEach(b => b.classList.toggle('active',b.dataset.confirmOperation === key));
         const repairTitles = { repairFull: 'Starting DISM + SFC full repair', dism: 'Starting DISM RestoreHealth', sfc: 'Starting SFC Scannow' };
         setSphereTexture('repair', operationTexture);
-        setLiveText(document.getElementById('repairCurrentTitle'), repairTitles[key]);
-        document.getElementById('repairCurrentDetail').textContent = 'The Windows servicing engine will report live progress here and verify the final process exit state.';
-        document.getElementById('repairStateBadge').innerHTML = '<span class="dot"></span> Repair running';
-        document.getElementById('repairConsole').innerHTML = '<span class="info">START</span>     Preparing the selected Windows repair.';
+        setLiveText(document.getElementById('repairCurrentTitle'), repairTitles[key] || profile.title);
+        document.getElementById('repairCurrentDetail').textContent = diagnostic ? profile.description : 'Keep the Suite open until the selected repair finishes.';
+        document.getElementById('repairStateBadge').innerHTML = '<span class="dot"></span> ' + (diagnostic ? 'Checking Windows' : 'Repair running');
+        document.getElementById('repairConsole').innerHTML = '<span class="info">START</span>     ' + (diagnostic ? 'Checking Windows without repairs.' : 'Preparing the selected Windows repair.');
       }
       const overlay = document.getElementById('operationOverlay');
       const close = document.getElementById('operationClose');
@@ -3858,7 +3896,43 @@
       setLiveText(document.getElementById('systemReadinessDetail'), `${safeDetected} of ${safeTotal} hardware and operating-system details were detected during startup. This is scan completeness, not a performance score.`);
     }
 
+    let repairMode = 'unknown';
+    const repairKeys = ['repairFull', 'dism', 'sfc'];
+    const diagnosticKeys = ['dismCheck', 'dismScan', 'sfcVerify'];
+    const isRepairTool = key => repairKeys.includes(key) || diagnosticKeys.includes(key);
+    function selectRepairPage(page) {
+      const check = page === 'diagnostics';
+      document.getElementById('repairDiagnostics').hidden = !check;
+      document.getElementById('repairChanges').hidden = check;
+      document.querySelectorAll('[data-repair-page]').forEach(button => {
+        button.setAttribute('aria-pressed', String(button.dataset.repairPage === page));
+      });
+      if (!document.getElementById('repairConsole').dataset.started) {
+        setLiveText(document.getElementById('repairCurrentTitle'), check ? 'Ready to check Windows' : 'Ready for Windows repair');
+        document.getElementById('repairCurrentDetail').textContent = check
+          ? 'Choose a diagnostic above. You can review the results before deciding on a repair.'
+          : 'Choose a repair above. Keep the Suite open until Windows finishes.';
+      }
+    }
+    function applyRepairMode(mode) {
+      repairMode = ['tac9','standard'].includes(mode) ? mode : 'unknown';
+      const standard = repairMode === 'standard';
+      document.querySelector('[data-screen="repair"]').dataset.repairMode = repairMode;
+      document.getElementById('repairEdition').textContent = standard ? 'Standard Windows' :
+        repairMode === 'tac9' ? 'TaC9 OS detected' : 'Windows setup unverified';
+      document.getElementById('repairAdvice').textContent = standard
+        ? 'No TaC9 OS setup files found. Use Diagnostics to check Windows without repairs.'
+        : (repairMode === 'tac9' ? 'Start with a check. ' : 'Some setup files are missing or unreadable. ') +
+          'Diagnostics leave system files unchanged. Advanced repairs can replace customized files.';
+      document.getElementById('repairTabLabel').textContent = standard ? 'Repairs' : 'Advanced repairs';
+      document.getElementById('repairFullHint').textContent = standard ? 'Recommended for a full repair' : 'Repair Windows, then system files.';
+      selectRepairPage(standard ? 'repairs' : 'diagnostics');
+    }
+    document.querySelectorAll('[data-repair-page]').forEach(button =>
+      button.addEventListener('click', () => selectRepairPage(button.dataset.repairPage)));
+
     function applyNativeIdleState(mode) {
+      applyRepairMode(mode?.repairMode);
       const runtimeLabel = mode && mode.standalone ? 'Native standalone runtime' : 'Native suite runtime';
       const buildId = mode && typeof mode.buildId === 'string' ? mode.buildId.replace(/[^a-fA-F0-9-]/g, '') : '';
       document.getElementById('runtimeMode').textContent = buildId ? `${runtimeLabel} | Build ${buildId.slice(0, 8).toUpperCase()}` : runtimeLabel;
@@ -3902,7 +3976,7 @@
       const value = formatOperationTotalTime(activeOperationStarted ? Date.now() - activeOperationStarted : 0);
       const total = document.getElementById('operationTotalElapsed');
       if (total && total.textContent !== value) total.textContent = value;
-      if (['repairFull', 'dism', 'sfc'].includes(activeOperationKey)) {
+      if (isRepairTool(activeOperationKey)) {
         const repairElapsed = document.getElementById('repairElapsed');
         if (repairElapsed && repairElapsed.textContent !== value) repairElapsed.textContent = value;
       }
@@ -4232,7 +4306,7 @@
         }
       }
       if (message.status) document.getElementById('statusText').textContent = message.status;
-      if (['repairFull', 'dism', 'sfc'].includes(activeOperationKey)) {
+      if (isRepairTool(activeOperationKey)) {
         const rounded = Math.round(value);
         setLiveText(document.getElementById('repairCurrentPercent'), rounded + '%');
         document.getElementById('repairProgressFill').style.setProperty('--progress', value + '%');
@@ -4248,7 +4322,11 @@
           repairConsole.scrollTop = repairConsole.scrollHeight;
         }
         if (message.done) {
-          document.getElementById('repairStateBadge').innerHTML = '<span class="dot"></span> ' + (message.success ? 'Repair verified' : 'Repair stopped');
+          const diagnostic = diagnosticKeys.includes(activeOperationKey);
+          const verdict = diagnostic ? (message.success ? 'Check complete' : 'Review results') : (message.success ? 'Repair verified' : 'Repair stopped');
+          document.getElementById('repairStateBadge').innerHTML = '<span class="dot"></span> ' + verdict;
+          setLiveText(document.getElementById('repairCurrentTitle'), message.title || verdict);
+          document.getElementById('repairCurrentDetail').textContent = message.description || message.message || verdict;
           setLiveText(document.getElementById('repairErrorCount'), message.success ? '0' : '1');
           document.getElementById('repairErrorCount').style.color = message.success ? 'var(--green)' : 'var(--red)';
         }
@@ -4483,7 +4561,8 @@
     attachSuiteSurfaceTraces();
     startLightningField();
     runBootSequence();
-    window.TaC9Core = { nativeRuntime, postNative, runPreviewOperation, operationProfiles, isBusy: () => activeOperation || updateRecoveryBusy };
+    window.TaC9Core = { nativeRuntime, postNative, runPreviewOperation, operationProfiles, repairKeys, diagnosticKeys,
+      get repairMode() { return repairMode; }, isBusy: () => activeOperation || updateRecoveryBusy };
   </script>
   <link rel="stylesheet" href="./assets/premium-startup-manager.css?v=1">
   <link rel="stylesheet" href="./assets/premium-optimization-source.css?v=3">
@@ -4515,6 +4594,7 @@
   <link rel="stylesheet" href="./assets/optimization-lists.css">
   <link rel="stylesheet" href="./assets/optimization-guide.css">
   <link rel="stylesheet" href="./assets/suite-type-scale.css">
+  <link rel="stylesheet" href="./assets/repair-compatibility.css">
   <aside id="christmasGift" hidden aria-labelledby="christmasGiftTitle" aria-describedby="christmasGiftInstructions">
     <img class="gift-ticket" data-src="./assets/christmas-coupon.webp" width="1536" height="768" alt="">
     <span class="gift-code-overlay" data-gift-code-overlay dir="ltr" aria-hidden="true" hidden></span>

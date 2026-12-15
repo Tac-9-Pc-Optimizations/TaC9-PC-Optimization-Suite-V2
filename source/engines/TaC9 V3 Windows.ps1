@@ -6777,6 +6777,9 @@ function Get-TaC9PremiumSupportOperationLabel {
         'cleanup-open-folder' { return 'Cleanup folder' }
         'valorant-repair' { return 'Repair VALORANT Windows settings' }
         'valorant-restore' { return 'Restore VALORANT repair backup' }
+        'dism-check' { return 'DISM CheckHealth (flags only)' }
+        'dism-scan' { return 'DISM ScanHealth (scan only)' }
+        'sfc-verify' { return 'SFC VerifyOnly (scan only)' }
         'repair-full' { return 'DISM and SFC repair' }
         'dism' { return 'DISM repair' }
         'sfc' { return 'SFC repair' }
@@ -6816,7 +6819,14 @@ function Write-TaC9PremiumSupportEvent {
         $line = '{0} | {1} | {2} | code {3}' -f (Get-Date).ToString('yyyy-MM-dd HH:mm:ss'), $label, $status, $ExitCode
         # Support logs stay shareable. Only fixed labels and numeric totals, never paths or payloads.
         if ($null -ne $Outcome) {
-            if ($Action -eq 'apply-personal') {
+            if ($Action -in @('dism-check','dism-scan','sfc-verify') -and $Outcome.diagnosticOnly) {
+                $result = switch ($Outcome.verdict) {
+                    'clean' { if ($Action -eq 'dism-check') { 'no flag' } else { 'clean' } }
+                    'remaining' { 'issue detected' }
+                    default { 'unconfirmed' }
+                }
+                $line+=' | '+$result+' | no repair | native exit '+[int]$Outcome.nativeExitCode
+            } elseif ($Action -eq 'apply-personal') {
                 if ($Outcome.windowsNotes) { $line+=' | review notes' }
                 if ($Outcome.failureCount) { $line+=' | failed settings '+[int]$Outcome.failureCount }
             } elseif ($Action -eq 'uninstall-recommended') {
@@ -16409,6 +16419,9 @@ function Resolve-TaC9PremiumWindowsCardSelection {
     param([object[]]$Orders)
     $selected=@($Orders | ForEach-Object { Resolve-TaC9PremiumWindowsCard -Order $_ } | Sort-Object Order -Unique)
     if (-not $selected.Count) { throw 'No Windows controls were selected.' }
+    if (@($selected | Where-Object { [int]$_.Order -in @(17,18,19) }).Count) {
+        throw 'Open Windows Repair and review the selected repair separately.'
+    }
     if ($selected.Count -gt 1 -and @($selected | Where-Object { [int]$_.Order -eq 38 }).Count) {
         throw 'Apply TaC-_-9 Power Plan (Original) on its own. It cannot run together with other Windows controls.'
     }
@@ -16683,12 +16696,150 @@ function Invoke-TaC9PremiumWindowsCardRestore {
     [pscustomobject]@{success=($failed -eq 0);message=$message;card=$updated}
 }
 
+function Get-TaC9WindowsDiagnosticCommand {
+    param([Parameter(Mandatory)][string]$Action)
+    # The request picks a diagnostic only. No request text becomes an executable or an argument.
+    switch ($Action) {
+        'dism-check' { return [pscustomobject]@{title='Check component store flags';exe='dism.exe';arguments='/Online /Cleanup-Image /CheckHealth /English'} }
+        'dism-scan'  { return [pscustomobject]@{title='Scan component store';exe='dism.exe';arguments='/Online /Cleanup-Image /ScanHealth /English'} }
+        'sfc-verify' { return [pscustomobject]@{title='Verify protected system files';exe='sfc.exe';arguments='/verifyonly'} }
+        default { throw 'Select a supported Windows diagnostic.' }
+    }
+}
+
+function Get-TaC9WindowsDiagnosticReport {
+    param([ValidateSet('dism-check','dism-scan','sfc-verify')][string]$Action,[int]$ExitCode,[string]$Text)
+    # Classify only this invocation's output. A zero exit or a generic completion
+    # message (including on non-English systems) is not a clean verdict.
+    $output = ($Text.Replace([string][char]0,'') -replace '\s+',' ').Trim()
+    $isSfc = $Action -eq 'sfc-verify'
+    $tool = if ($isSfc) { 'SFC' } else { 'DISM' }
+    $log = if ($isSfc) { '%WINDIR%\Logs\CBS\CBS.log' } else { '%WINDIR%\Logs\DISM\dism.log' }
+    $errorMatch = [regex]::Match($output,'(?i)\berror\s*:\s*(0x[0-9a-f]+|\d+)\b')
+    $restart = $ExitCode -eq 3010 -or $output -match 'system repair pending|restart (?:is )?required|requires (?:a )?reboot'
+    $failed = $errorMatch.Success -or $output -match 'could not perform the requested operation|could not start the repair service|DISM failed|failed processing command'
+    $verdict='unverified'
+    $label='Diagnostic result unconfirmed'
+    $message="Windows did not provide a recognized $tool result. Review $log."
+    $found=$null
+    if ($restart) {
+        $label='Restart and check again'
+        $message="Restart Windows to finish pending changes, then run this diagnostic again."
+    } elseif ($failed) {
+        $label="$tool could not complete the check"
+        $code=if ($errorMatch.Success) { $errorMatch.Groups[1].Value } else { $ExitCode }
+        $message="Windows reported error $code. Review $log."
+    } elseif ($isSfc -and $output -match 'Windows Resource Protection found (?:integrity violations|corrupt files)') {
+        $found=$true
+        $verdict='remaining'
+        $label='Protected file changes detected'
+        $message="SFC found integrity violations. Review $log before deciding whether to repair these files."
+    } elseif (!$isSfc -and $output -match 'component store (?:is (?:not repairable|non-repairable)|cannot be repaired|can not be repaired)') {
+        $found=$true
+        $verdict='remaining'
+        $label='Component store cannot be repaired'
+        $message='Windows marked this component store as non-repairable. Review recovery options before proceeding.'
+    } elseif (!$isSfc -and $output -match 'component store is (?:repairable|corrupted)|(?<!No )component store corruption (?:was )?detected') {
+        $found=$true
+        $verdict='remaining'
+        $label='Component store corruption detected'
+        $message='Windows flagged the component store. Review your Windows image and recovery options before attempting repair.'
+    } elseif ($ExitCode -ne 0) {
+        $label="$tool did not finish successfully"
+        $message="$tool returned exit code $ExitCode. Review $log."
+    } elseif ($isSfc -and $output -match 'Windows Resource Protection did not find any integrity violations') {
+        $found=$false
+        $verdict='clean'
+        $label='Protected files verified'
+        $message='SFC found no integrity violations in protected Windows files.'
+    } elseif (!$isSfc -and $output -match 'No component store corruption (?:was )?detected') {
+        $verdict='clean'
+        if ($Action -eq 'dism-check') {
+            $label='No corruption flag recorded'
+            $message='Windows has no existing corruption flag. Run Component scan for a full check.'
+        } else {
+            $found=$false
+            $label='No component store corruption found'
+            $message='DISM completed the scan and found no component store corruption.'
+        }
+    }
+    $message+=' No repair was run.'
+    $phase=[pscustomobject]@{
+        phase=$tool;state=if ($verdict -eq 'unverified') { 'unknown' } else { $verdict }
+        healthy=($verdict -eq 'clean');corruptionFound=$found;repaired=$false
+        restartRequired=$restart;message=$message;exitCode=$ExitCode
+    }
+    [pscustomobject]@{
+        diagnosticOnly=$true;action=$Action;completed=($verdict -ne 'unverified');healthy=$phase.healthy
+        corruptionFound=$found;repairPerformed=$false;verdict=$verdict;verdictLabel=$label
+        restartRequired=$restart;summary=$message;nativeExitCode=$ExitCode
+        dism=if (!$isSfc) { $phase } else { $null }
+        sfc=if ($isSfc) { $phase } else { $null }
+    }
+}
+
+function Invoke-TaC9WindowsDiagnostic {
+    param([Parameter(Mandatory)][string]$Action)
+    $cmd=Get-TaC9WindowsDiagnosticCommand -Action $Action
+    $system=[Environment]::SystemDirectory
+    if ([Environment]::Is64BitOperatingSystem -and ![Environment]::Is64BitProcess) {
+        $system=Join-Path ([Environment]::GetFolderPath('Windows')) 'Sysnative'
+    }
+    $exe=Join-Path $system $cmd.exe
+    if (!(Test-Path -LiteralPath $exe -PathType Leaf)) { throw ($cmd.exe+' is unavailable on this version of Windows. No repair was run.') }
+    $process=New-Object Diagnostics.Process
+    $process.StartInfo.FileName=$exe
+    $process.StartInfo.Arguments=$cmd.arguments
+    $process.StartInfo.UseShellExecute=$false
+    $process.StartInfo.CreateNoWindow=$true
+    $process.StartInfo.RedirectStandardOutput=$true
+    $process.StartInfo.RedirectStandardError=$true
+    try {
+        Write-TaC9PremiumChildProgress 4 $cmd.title 'Checking Windows without making repairs.'
+        if (!$process.Start()) { throw 'The Windows diagnostic did not start.' }
+        # Drain both pipes concurrently. Some SFC builds emit NUL-padded output.
+        $errors=$process.StandardError.ReadToEndAsync()
+        $buffer=New-Object char[] 4096
+        $output=New-Object Text.StringBuilder
+        $timer=[Diagnostics.Stopwatch]::StartNew()
+        $lastUpdate=-1
+        $progress=4
+        do {
+            $read=$process.StandardOutput.ReadAsync($buffer,0,$buffer.Length)
+            while (!$read.Wait(3000)) {
+                Write-TaC9PremiumChildProgress $progress $cmd.title ('Waiting for Windows. Elapsed '+$timer.Elapsed.ToString('hh\:mm\:ss'))
+            }
+            $count=$read.Result
+            if (!$count) { break }
+            $chunk=([string]::new($buffer,0,$count)).Replace([string][char]0,'')
+            [void]$output.Append($chunk)
+            $matchesFound=[regex]::Matches($chunk,'(?<!\d)(100|[0-9]{1,2})(?:[.,]\d+)?\s*%')
+            if ($matchesFound.Count -and [int]$timer.Elapsed.TotalSeconds -gt $lastUpdate) {
+                $lastUpdate=[int]$timer.Elapsed.TotalSeconds
+                $nativePercent=[int]$matchesFound[$matchesFound.Count-1].Groups[1].Value
+                $progress=[Math]::Max($progress,[Math]::Min(98,$nativePercent))
+                Write-TaC9PremiumChildProgress $progress $cmd.title ('Windows reported '+$nativePercent+'%. Waiting for the final verdict.')
+            }
+        } while ($true)
+        $process.WaitForExit()
+        $report=Get-TaC9WindowsDiagnosticReport -Action $Action -ExitCode $process.ExitCode -Text ($output.ToString()+' '+$errors.Result)
+        Write-TaC9PremiumChildProgress 100 $report.verdictLabel $report.summary
+        return $report
+    } finally { $process.Dispose() }
+}
+
 $script:TaC9PremiumSupportArea = 'Windows'
 $premiumAction = Get-TaC9PremiumAction
 if (-not [string]::IsNullOrWhiteSpace($premiumAction)) {
     $exitCode = 0
     try {
         $request = Read-TaC9PremiumRequest
+        if ($premiumAction -in @('dism-check','dism-scan','sfc-verify')) {
+            $diagnostic = Invoke-TaC9WindowsDiagnostic -Action $premiumAction
+            $exitCode = if ($diagnostic.completed -and $diagnostic.healthy) { 0 } else { 13 }
+            Write-TaC9PremiumResult ($exitCode -eq 0) $diagnostic.summary $diagnostic $exitCode
+            exit $exitCode
+        }
         if ($premiumAction -notlike 'query-*' -and $premiumAction -notin @('open-logs','launch-mw4')) { Clear-TaC9PremiumWindowsCatalogCache }
         Write-TaC9PremiumChildProgress 2 'Windows engine ready' 'Loading saved choices, live settings, and protected operation definitions.'
 
@@ -16834,7 +16985,7 @@ if (-not [string]::IsNullOrWhiteSpace($premiumAction)) {
                 if (-not ($request.PSObject.Properties.Name -contains 'scanId') -or -not ($request.PSObject.Properties.Name -contains 'selectedIds')) { throw 'Scan your PC and select cleanup categories first.' }
                 $confirmRecycle=$request.PSObject.Properties.Name -contains 'confirmRecycleBin' -and $request.confirmRecycleBin -is [bool] -and $request.confirmRecycleBin
                 $confirmShaders=$request.PSObject.Properties.Name -contains 'confirmShaderReset' -and $request.confirmShaderReset -is [bool] -and $request.confirmShaderReset
-                $confirmDeep=$request.PSObject.Properties.Name -contains 'confirmDeepCleanup' -and $request.confirmDeepCleanup -is [bool] -and $request.confirmDeepCleanup
+                $confirmDeep=$request.PSObject.Properties.Name -ccontains 'confirmDeepCleanup' -and $request.confirmDeepCleanup -is [bool] -and $request.confirmDeepCleanup
                 $outcome=Invoke-TaC9CleanupWorkspace -ScanId ([string]$request.scanId) -SelectedIds @($request.selectedIds) -ConfirmRecycleBin $confirmRecycle -ConfirmShaderReset $confirmShaders -ConfirmDeepCleanup $confirmDeep -LogRoot (Join-Path $LogsDir 'Cleanup') -OnProgress {
                     param($percent,$detail,$state,$step,$total)
                     Write-TaC9PremiumChildProgress $percent 'Cleanup' $detail $state $step $total

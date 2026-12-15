@@ -107,6 +107,7 @@
     const size = row.estimateKnown !== false ? bytes(row.bytes) : liveTemp(row) ? 'Size unavailable' : 'Windows manages size';
     return `<article class="cleanup-category" data-cleanup-state="${row.availabilityState}">
       <label class="cleanup-choice"><input type="checkbox" data-cleanup-id="${id}" ${state.selected.has(row.id) ? 'checked ' : ''}${row.available && !busy() ? '' : 'disabled '} aria-describedby="cleanup-detail-${id}"><span><b>${escape(row.label)}</b>
+        ${kind(row) === 'deep' && core.repairMode !== 'standard' ? '<span>Advanced servicing. Removes older Windows components. Review before selecting.</span>' : ''}
         ${row.id === 'recycle-bin' ? '<span>Permanently empties your entire Recycle Bin. Runs last.</span>' : ''}</span></label>
       <div class="cleanup-category-meta"><span class="cleanup-availability" data-cleanup-availability="${row.availabilityState}">${escape(availabilityLabel(row))}</span><b>${size}</b></div>
       <details class="cleanup-paths" data-cleanup-disclosure="${detailsKey}" ${state.expanded.has(detailsKey) ? 'open' : ''}>
@@ -208,6 +209,11 @@ return `<section class="cleanup-report panel ${result.success ? 'blue-edge' : 'g
     if (state.pending.confirmRecycleBin) notes.push('Permanently empty your Windows account’s entire Recycle Bin across all drives, including items added since scanning.');
     if (state.pending.confirmShaderReset) notes.push('Shader reset: games will rebuild deleted cache; the next launch may take longer and temporarily stutter. Closing games can allow more cache files to be cleaned.');
     if (state.pending.confirmDeepCleanup) notes.push('Deep cleanup uses Windows servicing to remove superseded Windows component versions and can take several minutes. It does not use ResetBase.');
+    const protectedCleanup = state.pending.confirmDeepCleanup && core.repairMode !== 'standard';
+    document.getElementById('cleanupRepairRiskWarning').hidden = !protectedCleanup;
+    document.getElementById('cleanupRepairRiskCheck').checked = false;
+    document.getElementById('cleanupConfirmAccept').disabled = protectedCleanup;
+    if (protectedCleanup) notes.push(core.repairMode === 'tac9' ? 'TaC9 OS detected. Save a backup before component cleanup.' : 'Windows setup could not be verified. Save a backup before component cleanup.');
     document.getElementById('cleanupConfirmItems').textContent = rows.map(row => row.label).join(', ');
     document.getElementById('cleanupConfirmNotes').innerHTML = notes.map(note => `<p>${escape(note)}</p>`).join('');
     state.trigger = document.activeElement;
@@ -222,6 +228,10 @@ return `<section class="cleanup-report panel ${result.success ? 'blue-edge' : 'g
   function clean() {
     if (!state.pending || busy()) return;
     const payload = state.pending;
+    if (payload.confirmDeepCleanup && core.repairMode !== 'standard') {
+      if (document.getElementById('cleanupRepairRiskWarning').hidden || !document.getElementById('cleanupRepairRiskCheck').checked) return;
+      payload.confirmCustomServicing = true;
+    }
     if (!state.scan || payload.scanId !== state.scan.scanId) { cancelConfirmation(); return; }
     cancelConfirmation();
     if (!core.nativeRuntime) { state.error = 'Cleanup is available only in the Windows Suite. No files were changed.'; render(); return; }
@@ -294,13 +304,19 @@ return `<section class="cleanup-report panel ${result.success ? 'blue-edge' : 'g
   });
   document.getElementById('cleanupClearSelection').addEventListener('click', () => { if (!busy()) { state.selected.clear(); render(); } });
   document.getElementById('cleanupConfirmCancel').addEventListener('click', cancelConfirmation);
+  document.getElementById('cleanupRepairRiskCheck').addEventListener('change', function () {
+    if (!document.getElementById('cleanupRepairRiskWarning').hidden)
+      document.getElementById('cleanupConfirmAccept').disabled = !this.checked;
+  });
   document.getElementById('cleanupConfirmAccept').addEventListener('click', clean);
   document.getElementById('cleanupConfirm').addEventListener('click', event => { if (event.target.id === 'cleanupConfirm') cancelConfirmation(); });
   document.getElementById('cleanupConfirm').addEventListener('keydown', event => {
     if (event.key === 'Escape') { event.stopPropagation(); cancelConfirmation(); }
     if (event.key === 'Tab') {
-      const first = document.getElementById('cleanupConfirmCancel');
-      const last = document.getElementById('cleanupConfirmAccept');
+      const cancel = document.getElementById('cleanupConfirmCancel');
+      const accept = document.getElementById('cleanupConfirmAccept');
+      const first = document.getElementById('cleanupRepairRiskWarning').hidden ? cancel : document.getElementById('cleanupRepairRiskCheck');
+      const last = accept.disabled ? cancel : accept;
       if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
     }

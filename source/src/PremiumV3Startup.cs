@@ -472,6 +472,17 @@ namespace TaC9.PremiumSuite
                             await WaitV3Async("document.getElementById('workspaceLayer').hidden", 3000);
                         }
                     }
+                    if (screen == "repair")
+                    {
+                        string expectedPage = repairMode == "standard" ? "repairChanges" : "repairDiagnostics";
+                        string pageMode = await browser.CoreWebView2.ExecuteScriptAsync("document.querySelector('[data-screen=repair]').dataset.repairMode");
+                        string pageId = await browser.CoreWebView2.ExecuteScriptAsync("document.querySelector('.repair-main .stage-track:not([hidden])')?.id");
+                        if (pageMode != json.Serialize(repairMode) || pageId != json.Serialize(expectedPage))
+                            throw new Exception("Windows Repair did not reflect native OS detection.");
+                        if (new[] { "dismCheck", "dismScan", "sfcVerify" }.Any(k => OperationRoute.Resolve(k) == null))
+                            throw new Exception("Missing diagnostic route.");
+                        File.WriteAllText(Path.Combine(directory, "repair-mode.json"), json.Serialize(new { mode = repairMode, page = expectedPage }));
+                    }
                     if (screen == "cleanup") await AuditV3CleanupAsync(directory);
                     if (screen == "app-updater") await AuditV3AppUpdaterAsync(directory);
                     if (screen == "health")

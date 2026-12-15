@@ -16,6 +16,8 @@ TaC9 brings the everyday work of setting up and maintaining a gaming PC into one
 
 ## New in V3
 
+- **13.0.31.6 Windows Repair.** The Suite detects TaC9 OS and opens diagnostics first. Check for problems without automatically running repairs. [Release notes](docs/RELEASE-NOTES.md)
+
 - **13.0.31.5 Personal Settings and Individual Tweaks.** Review the profile, answer three questions and choose Debloat and Cleanup separately afterward. Find individual tweaks by category or search. [Release notes](docs/RELEASE-NOTES.md).
 
 - **13.0.31.4 NVIDIA Profile Inspector update.** The new 617.42 profile is available throughout GPU Studio. A one-time notice on Home shows which step to take for your installed NVIDIA driver. [Release notes](docs/RELEASE-NOTES.md)
@@ -107,13 +109,13 @@ Use Home for PC information, Windows Settings for preferences, and MW4 Network T
 
 ## Download
 
-**Current app, runtime, file, and signed update-feed version: V3 13.0.31.5, release tag v13.0.31.5.**
+**Current app, runtime, file, and signed update-feed version: V3 13.0.31.6, release tag v13.0.31.6.**
 
-**[Download TaC9 V3 for Windows](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/download/v13.0.31.5/TaC9-PC-Optimization-Suite-V3.exe)**
+**[Download TaC9 V3 for Windows](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/download/v13.0.31.6/TaC9-PC-Optimization-Suite-V3.exe)**
 
 [All releases and release notes](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases) | [SHA-256 checksum](docs/RELEASE-NOTES.md#download-integrity)
 
-One complete Windows executable, `TaC9-PC-Optimization-Suite-V3.exe`, includes the Suite and its workspaces. The COD Config Installer is included inside the suite, not offered here as a separate executable. Version 13.0.31.5 is 677,478,864 bytes. Blender and Node.js are not required to run the suite.
+One complete Windows executable, `TaC9-PC-Optimization-Suite-V3.exe`, includes the Suite and its workspaces. The COD Config Installer is included inside the suite, not offered here as a separate executable. Version 13.0.31.6 is 677,495,072 bytes. Blender and Node.js are not required to run the suite.
 
 **V3 is the only app download in the current release.** Open an installed copy of the Suite to update automatically, or use the download above for a fresh install. The small `manifest-v2.json` file is used automatically by the updater; you do not need to download it yourself. Older release downloads remain available, including the genuine previous V2 in the [12.2.13 release](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/tag/v12.2.13).
 
@@ -136,13 +138,13 @@ Only the same-named Desktop executable is replaced after successful verification
 The script does **not** launch the app, request administrator access, change execution policy, or disable Windows security protections. The short command executes a downloaded script, so use only this official URL and review [win.ps1](win.ps1) before running it. Download verification is not a Windows Authenticode publisher signature.
 
 <details>
-<summary>Manual download of V3 13.0.31.5 without running a hosted script</summary>
+<summary>Manual download of V3 13.0.31.6 without running a hosted script</summary>
 
 ```powershell
-$url = 'https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/download/v13.0.31.5/TaC9-PC-Optimization-Suite-V3.exe'
+$url = 'https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/download/v13.0.31.6/TaC9-PC-Optimization-Suite-V3.exe'
 $file = Join-Path ([Environment]::GetFolderPath('Desktop')) 'TaC9-PC-Optimization-Suite-V3.exe'
 Invoke-WebRequest -Uri $url -OutFile $file -UseBasicParsing
-if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne '9073AF5CEF6BEFCF4C90548494EF410E41528F1465AAD30F9BFA32B04B7D7751') { throw 'Download checksum mismatch. Do not run this file.' }
+if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne 'B58CA674BBDFB8FE536ECDD86719B027662D7D1953487BE6545B64395C5E36F7') { throw 'Download checksum mismatch. Do not run this file.' }
 Write-Host "Download verified: $file"
 ```
 
@@ -158,7 +160,7 @@ Open the downloaded executable when you are ready, then follow [Getting Started]
 | [Windows Settings](#windows-settings) | Desktop, taskbar, gaming and Windows preferences with supported live updates. |
 | [MW4 Network Test](#mw4-network-test) | Ethernet adapter settings, live match connection measurements and comparisons. |
 | [Optimization Suite](#optimization-suite) | Individual tweaks, startup apps, scheduled tasks, Windows optimization controls, personal settings, service profiles, and selected advanced settings. |
-| [Windows Repair](#windows-repair) | Combined DISM + SFC repair, individual repair modes, live progress, and saved results. |
+| [Windows Repair](#windows-repair) | Automatic TaC9 OS detection, diagnostic scans, optional DISM and SFC repairs and saved results. |
 | [GPU Studio](#gpu-studio) | One-click NVIDIA driver cleanup, debloat, newest compatible driver installation, and TaC9 profile setup. |
 | [COD Config Installer](#cod-config-installer) | Game- and platform-specific configuration installation, original-file backups, and guarded shader-cache cleanup. |
 | [Debloat Tool](#debloat-tool) | Application discovery, reviewed uninstall selections, and constrained app-owned leftover cleanup. |
@@ -210,9 +212,23 @@ Optional or caution-marked settings should be reviewed individually. More disabl
 
 ### Windows Repair
 
-**A guided Windows image and system-file repair workspace with the real operation kept visible.**
+Windows Repair checks for matching pairs of files left by TaC9 OS setup. Installing the Suite or applying Personal Settings alone does not mark a PC as TaC9 OS.
 
-Choose **DISM + SFC Full Repair** to repair the Windows component image first, then check protected system files. Individual **DISM RestoreHealth** and **SFC Scannow** modes are also available when you only need one part of the workflow.
+- **TaC9 OS** opens on Diagnostics.
+- **Uncertain identification** uses the same precautions when the Suite finds part of a pair or cannot read the markers.
+- **Standard Windows** shows repair options first when the Suite finds no markers. A customized image with all markers removed can also appear this way.
+
+| Diagnostic | What it checks |
+|---|---|
+| DISM CheckHealth | Reports whether Windows has already flagged the component store as damaged. |
+| DISM ScanHealth | Scans the component store for corruption. |
+| SFC VerifyOnly | Checks protected Windows files for integrity violations. |
+
+These checks never start repairs automatically. If Windows returns an inconclusive result, review `%WINDIR%\Logs\DISM\dism.log` for DISM or `%WINDIR%\Logs\CBS\CBS.log` for SFC.
+
+On TaC9 OS or when the installation is uncertain, read and acknowledge the warning before proceeding with an advanced repair or DISM component cleanup. Repairs may change customized Windows files. Back up important files before proceeding.
+
+Choose **DISM + SFC Full Repair** to repair the component store first and then check and repair protected system files. **DISM RestoreHealth** and **SFC Scannow** are also available separately.
 
 - Runs DISM before SFC in the combined repair mode and waits for the processes to finish.
 - Displays repair progress, elapsed time, session status, and an activity log inside the suite.
@@ -220,7 +236,7 @@ Choose **DISM + SFC Full Repair** to repair the Windows component image first, t
 - Saves a session log for troubleshooting and keeps the restart decision explicit.
 - Opens the separate **VALORANT Checker & Repair** for game prerequisite checks and supported Windows fixes.
 
-Keep the app open during a repair. Some DISM failures require a matching Windows repair source or further investigation; a repair tool cannot resolve every hardware or Windows problem.
+Keep the app open during a repair. Some DISM failures require a matching Windows repair source or further investigation.
 
 ![Windows Repair with repair-mode selection, operation progress, session details, and repair policy](docs/screenshots/repair.png)
 
@@ -343,7 +359,7 @@ Open **Cleanup → Scan**, review category sizes and availability, then choose *
 - **Choose separately:** NVIDIA/AMD/DirectX shaders, detected Black Ops 7 and MW4 shader caches for Battle.net/Steam/Xbox, archived Windows error reports, and Windows component cleanup.
 - Temp files, browser caches, crash dumps, and archived error reports have **no age cutoff**. File cleanup skips in-use, protected, or changed-after-scan items. Partial scans identify the captured batch; scan again after cleaning to check what remains.
 - **TaC9 setup and recovery files** removes only verified leftovers from completed Suite updates. The installed Suite, rollback copy, and required recovery files are preserved.
-- **Windows component cleanup** runs DISM StartComponentCleanup without ResetBase when servicing is idle. It removes superseded components; it does not run RestoreHealth repair. Delivery Optimization uses Windows' cache cleanup command and preserves pinned content.
+- **Windows component cleanup** runs DISM StartComponentCleanup without ResetBase when servicing is idle. It removes superseded components and leaves RestoreHealth to Windows Repair. On TaC9 OS or when identification is uncertain, the Suite asks you to acknowledge the warning before proceeding. Delivery Optimization uses Windows' cache cleanup command and preserves pinned content.
 - **Recycle Bin is last in Recommended and runs last.** Its confirmation covers your Windows account's entire Recycle Bin across all drives, including items added after scanning. Windows then reports whether the bin is empty.
 
 File cleanup preserves browser passwords, cookies, history, downloads, game configs, saves, and Suite backups. **This protection does not cover items already in the Recycle Bin when it is selected for emptying.** Deleted files cannot be restored by the Suite. Keep crash dumps unchecked when needed for support; clearing shader caches can cause longer loads or stutter while games rebuild them.
@@ -376,7 +392,7 @@ Open the official Discord for support and announcements, visit the TaC9 YouTube 
 
 ## Getting Started
 
-1. [Download the full-suite V3 executable](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/download/v13.0.31.5/TaC9-PC-Optimization-Suite-V3.exe), or use the [PowerShell download](#powershell-download) above. Compare its SHA-256 checksum with the release information.
+1. [Download the full-suite V3 executable](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/download/v13.0.31.6/TaC9-PC-Optimization-Suite-V3.exe), or use the [PowerShell download](#powershell-download) above. Compare its SHA-256 checksum with the release information.
 2. All Suite workspaces open without a key. On your first Round 2 launch, pick a present and review your new ticket on Home.
 3. Save your work. Back up important files and create a Windows restore point before making substantial system changes.
 4. Launch the suite with administrator rights when required for system operations. The interface uses Microsoft Edge WebView2; the launcher can attempt runtime setup when it is missing.
@@ -404,7 +420,7 @@ Starting with 12.2.13, **every normal launch checks for suite and supported tool
 - **Verified installation:** newer suite packages must pass the signed manifest, SHA-256, and internal package checks before the update helper replaces the running suite and restarts it. Tool packages use their existing source and integrity checks. Saved license data and settings are retained.
 - **Unavailable sources:** incomplete checks are reported honestly; the installed verified suite can still open, independent tool checks are attempted, and a fresh check runs next launch.
 
-An in-app upgrade replaces the executable at its existing location, so an older `V2.exe` filename may remain even though the app and its version are V3. The current short downloader creates the V3-named Desktop file and leaves differently named old suites alone. Version **13.0.31.5** follows **13.0.31.4** on the existing signed update feed. If an older copy downloads the update but does not install it, close the Suite and download the current V3 executable once; later launches then use the repaired startup updater.
+An in-app upgrade replaces the executable at its existing location, so an older `V2.exe` filename may remain even though the app and its version are V3. The current short downloader creates the V3-named Desktop file and leaves differently named old suites alone. Version **13.0.31.6** follows **13.0.31.5** on the existing signed update feed. If an older copy downloads the update but does not install it, close the Suite and download the current V3 executable once; later launches then use the repaired startup updater.
 
 Startup package updates do not run GPU driver removal or installation, Windows repair, app debloating, cleanup, game-configuration actions, or App Updater installations. Those workflows remain actions you choose inside the Suite. Use the separate App Updater workspace to review supported installed-app updates.
 

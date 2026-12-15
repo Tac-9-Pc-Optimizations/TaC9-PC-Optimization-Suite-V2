@@ -148,9 +148,25 @@
     islcRevert: ['Revert ISLC startup?', 'TaC9 will stop ISLC and remove duplicate TaC9 startup entries without deleting the utility.']
     ,repairFull: ['Run the full Windows repair?', 'DISM RestoreHealth and SFC Scannow will run in sequence. Their live percentages and final exit states stay inside this page.']
     ,dism: ['Run DISM RestoreHealth?', 'DISM will repair the Windows component store while its live percentage and final exit state stay inside this page.']
-    ,sfc: ['Run SFC Scannow?', 'SFC will verify protected Windows files while its live percentage and final result stay inside this page.']
+    ,sfc: ['Run SFC Scannow?', 'SFC will check protected Windows files and replace damaged copies where possible.']
     ,
   };
+
+  const checks = {
+    dismCheck: ['DISM CheckHealth', 'Read existing corruption flags. This quick check does not scan for new problems.'],
+    dismScan: ['DISM ScanHealth', 'Scan the Windows component store for corruption. This can take several minutes.'],
+    sfcVerify: ['SFC VerifyOnly', 'Check protected Windows files for integrity violations without replacing them.']
+  };
+  Object.entries(checks).forEach(([key,[name,description]]) => {
+    confirmationCopy[key] = ['Run ' + name + '?', description + ' No repair will run.'];
+    core.operationProfiles[key] = {
+      kicker:'Windows diagnostics', title:name, description,
+      stages:['Prepare','Start','Check','Verify','Report'],
+      messages:['Preparing the diagnostic.', 'Starting the Windows tool.', 'Checking Windows.', 'Reading the result.', 'Reporting the result.'],
+      policy:'This diagnostic does not repair files. Keep the Suite open until the results appear.',
+      done:'Diagnostic complete', status:'Review the diagnostic result'
+    };
+  });
 
   Object.assign(core.operationProfiles, {
     windowsValorantRepair: { ...profile('VALORANT Checker', 'Repairing Windows settings for VALORANT', 'Save a repair backup, apply supported Windows changes, and check the resulting state.', ['Check', 'Backup', 'Repair', 'Verify', 'Report']), done: 'Windows repair finished', status: 'Review the checker results', policy: 'Pending restarts, BIOS changes, missing components, and driver issues remain visible. The checker does not launch VALORANT or guarantee that Vanguard will allow play.' },
@@ -298,6 +314,14 @@
   }
 
   function requestConfirmation(key, payload, trigger, title, message) {
+    const customRepair = core.repairMode !== 'standard' && core.repairKeys.includes(key);
+    if (customRepair) {
+      title = confirmationCopy[key][0];
+      message = (core.repairMode === 'tac9' ? 'TaC9 OS detected. ' : 'Windows setup could not be verified. ') +
+        'This can replace customized system files. Back up your PC first. To check for problems without repairs, cancel and open Windows Repair → Diagnostics.';
+    }
+    document.getElementById('repairRiskWarning').hidden = !customRepair;
+    document.getElementById('repairRiskCheck').checked = false;
     const copy = confirmationCopy[key] || ['Confirm this operation?', 'TaC9 will validate the current state, apply the requested change, and refresh this page with the verified result.'];
     state.confirmation = { key, payload: payload || {}, trigger: trigger || null };
     document.getElementById('confirmTitle').textContent = title || copy[0];
@@ -314,9 +338,9 @@
       ? 'Selected: ' + protectedNames.join(', ') + '. Removing these may break Store installs, account sign-in, Settings links, repair flows, or apps that depend on them. Locked system packages, frameworks, drivers, registries, services, tasks, and Windows paths remain unavailable.'
       : '';
     if (key === 'debloatApply') updateDebloatConfirmationChoice(false);
-    else document.getElementById('confirmAccept').disabled = false;
+    else document.getElementById('confirmAccept').disabled = customRepair;
     document.getElementById('confirmOverlay').hidden = false;
-    document.getElementById('confirmAccept').focus();
+    document.getElementById(customRepair ? 'confirmCancel' : 'confirmAccept').focus();
     iconRefresh();
   }
 
@@ -351,7 +375,11 @@
 
   function acceptConfirmation() {
     const pending = state.confirmation;
-    if (!pending) return;
+    if (!pending || document.getElementById('confirmAccept').disabled) return;
+    if (core.repairMode !== 'standard' && core.repairKeys.includes(pending.key)) {
+      if (document.getElementById('repairRiskWarning').hidden || !document.getElementById('repairRiskCheck').checked) return;
+      pending.payload.confirmCustomServicing = true;
+    }
     cancelConfirmation();
     core.runPreviewOperation(pending.key, pending.trigger, pending.payload);
   }
@@ -1313,7 +1341,12 @@
   }
 
   function cardsForWorkspace(kind) {
-    const rows = array(state.data.windowsCatalog);
+    const rows = array(state.data.windowsCatalog).map(item => {
+      if (core.repairMode === 'standard' || ![17,18,19].includes(Number(item.order))) return item;
+      const key = core.repairKeys[Number(item.order) - 17];
+      return { ...item, soloOnly:true, description:'Advanced repair. ' + confirmationCopy[key][1] +
+        ' This can replace customized files. For checks only, open Windows Repair → Diagnostics.' };
+    });
     if (kind === 'repair-tools') return rows.filter(item => /Windows Image Repair|Network Repair/i.test(text(item.category)));
     if (kind === 'caution') return rows.filter(item => !item.soloOnly && (Number(item.order) >= 22 || /Caution|Privacy|Debloat|Browser|File Explorer|System/i.test(text(item.category))));
     return rows;
@@ -2099,6 +2132,10 @@
   }
 
   function handleOperationResult(message) {
+    if (message.key === 'openSystemProtection' || message.key === 'openSystemRestore') {
+      showToast(!!message.success, message.success ? 'Windows recovery' : 'Recovery tool unavailable', message.message);
+      return;
+    }
     if (window.TaC9NicGaming.handleResult(message) || window.TaC9NicConnection?.handleResult?.(message) || window.TaC9Mw4Launcher.handleResult(message)) return;
     if (window.TaC9StartupManager.handleResult(message)) return;
     if (window.TaC9WindowsPreferences.handleResult(message)) return;
@@ -2357,6 +2394,15 @@
 
   document.getElementById('workspaceBack').addEventListener('click', backWorkspace);
   document.getElementById('confirmCancel').addEventListener('click', cancelConfirmation);
+  document.getElementById('repairRiskCheck').addEventListener('change', function () {
+    if (!document.getElementById('repairRiskWarning').hidden && core.repairKeys.includes(state.confirmation?.key))
+      document.getElementById('confirmAccept').disabled = !this.checked;
+  });
+  document.querySelectorAll('[data-recovery]').forEach(button => button.addEventListener('click', () => {
+    if (core.isBusy()) return showToast(false,'Operation in progress','Wait for the current operation to finish.');
+    if (!core.nativeRuntime) return showToast(false,'Windows only','Open the Windows Suite to access recovery tools.');
+    core.postNative({action:'run',key:button.dataset.recovery});
+  }));
   document.getElementById('confirmAccept').addEventListener('click', acceptConfirmation);
   document.getElementById('confirmXboxNo').addEventListener('click', () => updateDebloatConfirmationChoice(false));
   document.getElementById('confirmXboxYes').addEventListener('click', () => updateDebloatConfirmationChoice(true));

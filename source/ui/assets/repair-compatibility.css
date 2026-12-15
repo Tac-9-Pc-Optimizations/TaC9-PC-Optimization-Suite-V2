@@ -1,0 +1,73 @@
+/* Match the active Suite palette on both the Windows and TaC9 OS paths. */
+[data-screen="repair"], .repair-consent {
+  --repair-edge:var(--winter-rule,#354253);
+  --repair-muted:var(--winter-label,#bfccdb);
+  --repair-text:var(--winter-frost,#f3f7ff);
+  --repair-accent:var(--winter-pine-accent,#75beff);
+  --repair-warm:var(--winter-brass,#ffcf50);
+}
+.app .repair-main, .app .repair-side { min-width:0; gap:14px; }
+.app .repair-main { grid-template-rows:auto auto auto; }
+.repair-selector {
+  background:var(--winter-inset,#070a0e);
+  border:1px solid var(--repair-edge); border-radius:5px;
+  overflow:hidden;
+}
+.repair-environment { display:flex; padding:16px 18px; gap:14px; align-items:center; }
+.repair-environment > svg { flex:none; width:28px; height:28px; color:var(--repair-warm); }
+[data-repair-mode="standard"] .repair-environment > svg { color:var(--repair-accent); }
+.repair-environment strong { color:var(--repair-text); font-size:21px; }
+.repair-environment p, .repair-recovery p {
+  color:var(--repair-muted); margin:3px 0 0; font-size:16px; line-height:1.4;
+}
+.repair-options { display:flex; border-top:1px solid var(--repair-edge); }
+.repair-options button {
+  flex:1; display:flex; gap:8px; justify-content:center; align-items:center; cursor:pointer;
+  padding:12px 8px; border:0; background:#0003; color:var(--repair-muted);
+  font-family:var(--tac9-ui-family,inherit); font-size:18px;
+}
+.repair-options svg { width:18px; height:18px; flex:none; }
+.repair-options button + button { border-left:1px solid var(--repair-edge); }
+.repair-options button[aria-pressed=true] {
+  color:var(--repair-accent); box-shadow:inset 0 -3px var(--repair-accent); background:#89ddb014;
+}
+.repair-options button:hover {color:var(--repair-warm); background:#ffffff0c;}
+.repair-options button:focus-visible {outline:2px solid var(--repair-warm);outline-offset:-4px}
+.app .repair-main .stage-track[hidden], .repair-consent[hidden] { display:none !important; }
+.app .repair-main .stage-track { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.app .repair-main .repair-stage { gap:8px; padding:14px 12px; align-items:start; min-height:108px; }
+.app .repair-main .repair-stage strong { overflow-wrap:anywhere; }
+.app .repair-main .repair-stage-entry + .repair-stage-entry { border-left:1px solid var(--repair-edge); }
+.app .repair-main .repair-stage-entry > .optimization-source-link { justify-content:center; }
+.app .repair-side .repair-recovery { padding:14px 16px; display:grid; gap:6px; }
+.app .repair-recovery p { margin:0 0 10px; }
+.app .repair-recovery button {white-space:normal; height:auto; min-height:42px; justify-content:flex-start; }
+.repair-consent {
+  display:flex; align-items:flex-start; gap:12px; padding:14px; margin:12px 0;
+  color:var(--repair-text); font-size:17px; line-height:1.45; cursor:pointer;
+  background:var(--winter-inset,#12161b); border:1px solid var(--repair-edge);border-radius:4px;
+}
+.repair-consent input { flex:none; width:20px; height:20px; margin-top:2px; accent-color:var(--repair-accent); }
+.repair-consent:focus-within { outline:2px solid var(--repair-warm); }
+/* At smaller window sizes let both blocks grow and scroll together.
+   Grid's auto tracks otherwise shrink to fit the short viewport. */
+@media (max-width:1450px) {
+  .app .content.repair-layout {display:flex; flex-direction:column; align-items:stretch; overflow-y:auto; }
+  .app .repair-layout > :is(.repair-main,.repair-side) {flex:0 0 auto; width:100%; }
+  .app .repair-layout .repair-side { grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:auto auto; }
+  .app .repair-layout .repair-side > button {grid-column:auto;}
+  .app .repair-main .console {min-height:160px;}
+  .app .repair-main > .progress-panel {grid-template-rows:auto auto minmax(160px,1fr);}
+}
+@media (min-width:1451px) and (max-width:1540px), (max-width:970px) {
+  .app .repair-main .stage-track { grid-template-columns:minmax(0,1fr); }
+  .app .repair-main .repair-stage-entry { grid-template-columns:minmax(0,1fr) auto; grid-template-rows:auto; align-items:center; }
+  .app .repair-main .repair-stage-entry + .repair-stage-entry { border-left:0; border-top:1px solid var(--repair-edge); }
+  .app .repair-main .repair-stage { align-items:center; min-height:78px; height:100%; }
+  .app .repair-main .repair-stage-entry > .optimization-source-link { margin:6px 10px; }
+}
+@media (max-width:970px) {
+  .app .repair-layout .repair-side { grid-template-columns:minmax(0,1fr); }
+  .app [data-screen="repair"] .view-header {flex-wrap:wrap; gap:8px}
+  .app [data-screen="repair"] .header-actions {flex-wrap:wrap}
+}

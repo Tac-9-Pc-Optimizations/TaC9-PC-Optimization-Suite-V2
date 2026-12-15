@@ -12,8 +12,8 @@ param(
 $ErrorActionPreference = 'Stop'
 if ($LocalTest -and $EnableChristmasPrizeDraw) { throw 'Local test builds cannot enter the live Christmas prize draw.' }
 Set-StrictMode -Version 2.0
-$Version = '13.0.31.5'
-$ReleaseVersion = '13.0.31.5'
+$Version = '13.0.31.6'
+$ReleaseVersion = '13.0.31.6'
 $ProjectRoot = $PSScriptRoot
 $WorkspaceRoot = [IO.Path]::GetFullPath((Join-Path $ProjectRoot '..\..'))
 $WorkRoot = Join-Path $ProjectRoot 'build\v3'

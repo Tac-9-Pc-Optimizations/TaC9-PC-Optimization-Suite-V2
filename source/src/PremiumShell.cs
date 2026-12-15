@@ -232,13 +232,13 @@ namespace TaC9.PremiumSuite
 
     internal sealed partial class PremiumShellWindow : Window
     {
-        private const string RuntimeVersion = "13.0.31.5";
+        private const string RuntimeVersion = "13.0.31.6";
 #if TAC9_FREE_EDITION
         private static readonly bool RequiresSuiteLicense = false;
 #else
         private static readonly bool RequiresSuiteLicense = true;
 #endif
-        private const string DisplayVersion = "13.0.31.5";
+        private const string DisplayVersion = "13.0.31.6";
         private const int WmGetMinMaxInfo = 0x0024;
         private const uint MonitorDefaultToNearest = 0x00000002;
         private readonly string[] arguments;
@@ -246,6 +246,7 @@ namespace TaC9.PremiumSuite
         private readonly string uiRoot;
         private readonly string gatewayPath;
         private readonly ShellMode mode;
+        private readonly string repairMode = RepairCompatibility.Detect();
         private readonly JavaScriptSerializer json = new JavaScriptSerializer();
         private readonly WebView2 browser;
         private readonly Dictionary<string, BitmapFrame> windowIcons = new Dictionary<string, BitmapFrame>();
@@ -797,6 +798,7 @@ namespace TaC9.PremiumSuite
             {
                 { "type", "mode" },
                 { "startupRiskRequired", true },
+                { "repairMode", repairMode },
                 { "standalone", mode.Standalone },
                 { "version", DisplayVersion },
                 { "runtimeVersion", RuntimeVersion },
@@ -1159,6 +1161,25 @@ namespace TaC9.PremiumSuite
         private async void BeginOperation(string key, object payload)
         {
             if (string.IsNullOrWhiteSpace(key)) return;
+            if (key == "openSystemProtection" || key == "openSystemRestore")
+            {
+                if (!startupRiskAccepted || activeMaintenanceOperations > 0 || closingForUpdate || updateRecovery.InProgress)
+                {
+                    SendEngineResult("operationResult", key, false, !startupRiskAccepted ? StartupRiskMessage : "Wait for the current operation to finish before opening recovery tools.", null, 4);
+                    return;
+                }
+                string utility = key == "openSystemProtection" ? "SystemPropertiesProtection.exe" : "rstrui.exe";
+                string label = key == "openSystemProtection" ? "System Protection" : "System Restore";
+                try
+                {
+                    string tool = Path.Combine(Environment.SystemDirectory, utility);
+                    if (!File.Exists(tool)) throw new FileNotFoundException();
+                    using (Process process = Process.Start(new ProcessStartInfo(tool) { UseShellExecute = true })) { }
+                    SendEngineResult("operationResult", key, true, label + " opened. Follow the steps in Windows.", null, 0);
+                }
+                catch (Exception) { SendEngineResult("operationResult", key, false, label + " could not open. Check that this tool is available in your Windows installation.", null, 12); }
+                return;
+            }
             if (key == "openTaskManager")
             {
                 if (!startupRiskAccepted)
@@ -1542,6 +1563,16 @@ namespace TaC9.PremiumSuite
             return values.FirstOrDefault(value => !string.IsNullOrWhiteSpace(value)) ?? string.Empty;
         }
 
+        // Use the host's detection result, never a mode supplied by the page.
+        private static bool AllowsServicing(string detected, string action, IDictionary<string, object> payload)
+        {
+            if (detected == "standard") return true;
+            bool repair = action == "repair-full" || action == "dism" || action == "sfc";
+            bool deep = action == "cleanup-selected" && object.Equals(DictionaryValue(payload, "confirmDeepCleanup"), true);
+            if (!repair && !deep) return true;
+            return object.Equals(DictionaryValue(payload, "confirmCustomServicing"), true);
+        }
+
         private async Task<int> RunMappedOperationAsync(string key, object payload, bool reportToUi)
         {
             bool inline = IsInlineWindowsSetting(key);
@@ -1557,6 +1588,13 @@ namespace TaC9.PremiumSuite
             if (string.Equals(key, "codOpenFolder", StringComparison.Ordinal) || string.Equals(key, "windowsCleanupOpenFolder", StringComparison.Ordinal) || string.Equals(key, "appUpdaterOpenLogs", StringComparison.Ordinal))
                 return await RunEngineRouteAsync(key, OperationRoute.Resolve(key), payload, false, false);
             OperationRoute requestedRoute = OperationRoute.Resolve(key);
+            if (requestedRoute != null && !AllowsServicing(repairMode, requestedRoute.Action, payload as IDictionary<string, object>))
+            {
+                const string notice = "Review the custom Windows warning and confirm this operation before continuing.";
+                if (reportToUi) SendOperation(0, 0, notice, true, false, "Confirmation required", notice);
+                SendEngineResult("operationResult", key, false, notice, null, 4);
+                return 4;
+            }
             bool personalPreset = key == "windowsApplyPersonal";
             object confirmed = DictionaryValue(payload as IDictionary<string, object>, "confirmRecommendedMaintenance");
             // The first confirmation authorizes Windows settings only. Reject legacy automatic maintenance.
@@ -1773,6 +1811,24 @@ namespace TaC9.PremiumSuite
                     if (data == null) data = new Dictionary<string, object> { { "requestId", DictionaryValue(payload as IDictionary<string, object> ?? new Dictionary<string, object>(), "requestId") } };
                 }
                 if (exitCode != 0 && resultExit == 0) resultExit = exitCode;
+                if (route.Action == "dism-check" || route.Action == "dism-scan" || route.Action == "sfc-verify")
+                {
+                    // A successful process exit is insufficient evidence of a completed scan.
+                    var scan = data as IDictionary<string, object>;
+                    if (success && (result == null || !object.Equals(ResultValue(result, "success"), true)
+                        || exitCode != 0 || resultExit != 0 || !object.Equals(DictionaryValue(scan, "action"), route.Action)
+                        || !object.Equals(DictionaryValue(scan, "diagnosticOnly"), true)
+                        || !object.Equals(DictionaryValue(scan, "repairPerformed"), false)
+                        || !object.Equals(DictionaryValue(scan, "completed"), true)
+                        || !object.Equals(DictionaryValue(scan, "healthy"), true)
+                        || !object.Equals(DictionaryValue(scan, "verdict"), "clean")))
+                    {
+                        success = false;
+                        resultExit = 12;
+                        data = null;
+                        resultMessage = "Windows did not return a verified diagnostic result. Review the logs. No repair was run.";
+                    }
+                }
                 if (nvidiaDriverOnly && success && exitCode == 0 && resultExit == 0)
                 {
                     var receipt = data as IDictionary<string, object>;
@@ -1874,7 +1930,8 @@ namespace TaC9.PremiumSuite
                 {
                     if (reportToUi)
                     {
-                        bool repairAction = string.Equals(key, "repairFull", StringComparison.OrdinalIgnoreCase)
+                        bool repairAction = key == "dismCheck" || key == "dismScan" || key == "sfcVerify"
+                            || string.Equals(key, "repairFull", StringComparison.OrdinalIgnoreCase)
                             || string.Equals(key, "dism", StringComparison.OrdinalIgnoreCase)
                             || string.Equals(key, "sfc", StringComparison.OrdinalIgnoreCase);
                         IDictionary<string, object> repairData = data as IDictionary<string, object>;
@@ -2678,6 +2735,72 @@ namespace TaC9.PremiumSuite
         }
     }
 
+    internal static class RepairCompatibility
+    {
+        // Match files delivered together by an OS installer. The Suite, an applied
+        // profile, a power plan, or a particular Windows edition proves nothing.
+        internal static string Detect()
+        {
+            try
+            {
+                return Detect(
+                    Environment.GetFolderPath(Environment.SpecialFolder.Windows),
+                    Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+                    Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+                    IsMarker);
+            }
+            catch (System.Security.SecurityException) { return "unknown"; }
+            catch (UnauthorizedAccessException) { return "unknown"; }
+            catch (IOException) { return "unknown"; }
+        }
+
+        private static bool IsMarker(string path)
+        {
+            // File.Exists would silently treat denied access as a stock install.
+            FileAttributes attributes = File.GetAttributes(path);
+            if ((attributes & (FileAttributes.Directory | FileAttributes.ReparsePoint)) != 0)
+                throw new IOException("Unexpected OS setup marker type.");
+            return true;
+        }
+
+        internal static string Detect(string windows, string programs, string data, Func<string, bool> probe)
+        {
+            bool uncertain = false;
+            // Keep pairs within one deployment family. Two unrelated leftovers
+            // should never count as proof of the installed operating system.
+            if (Pair(windows, @"Setup\TaC9ProBrand\Install.ps1", @"Setup\TaC9ProBrand\Install.vbs", probe, ref uncertain)
+                || Pair(windows, @"Setup\Scripts\Apply-TaC9-BeforeLogin.ps1", @"Setup\Scripts\TaC9_Run_BeforeLogin_Hidden.vbs", probe, ref uncertain)
+                || Pair(programs, @"TaC9\OS First Entry\TaC9-OS-FirstEntry.exe", @"TaC9\OS First Entry\Register-LoginSplash.ps1", probe, ref uncertain)
+                || Pair(data, @"TaC9\PostBoot\Initialize-TaC9-Ltsc.ps1", @"TaC9\PostBoot\TaC9_PostBoot_Runtimes_Brave_SYSTEM.xml", probe, ref uncertain))
+                return "tac9";
+            return uncertain ? "unknown" : "standard";
+        }
+
+        private static bool Pair(string root, string first, string second, Func<string, bool> probe, ref bool uncertain)
+        {
+            if (string.IsNullOrWhiteSpace(root) || !Path.IsPathRooted(root))
+            {
+                uncertain = true;
+                return false;
+            }
+            bool a = Present(root, first, probe, ref uncertain);
+            bool b = Present(root, second, probe, ref uncertain);
+            if (a != b) uncertain = true;
+            return a && b;
+        }
+
+        private static bool Present(string root, string name, Func<string, bool> probe, ref bool uncertain)
+        {
+            try { return probe(Path.Combine(root, name)); }
+            catch (FileNotFoundException) { return false; }
+            catch (DirectoryNotFoundException) { return false; }
+            catch (UnauthorizedAccessException) { uncertain = true; }
+            catch (System.Security.SecurityException) { uncertain = true; }
+            catch (IOException) { uncertain = true; }
+            return false;
+        }
+    }
+
     internal sealed class ShellMode
     {
         public string View { get; private set; }
@@ -2762,6 +2885,9 @@ namespace TaC9.PremiumSuite
             if (normalized == "windowsCleanupSelected") return Route("windows", "cleanup-selected", "Cleanup", "Selected cleanup finished. Review files removed and skipped in the report.", true, false);
             if (normalized == "windowsCleanupOpenFolder") return Route("windows", "cleanup-open-folder", "Cleanup folder", "The selected cleanup folder opened.", true, false);
             if (normalized == "windowsRestorePersonal") return Route("windows", "restore-personal", "Personal Settings restore", "The latest validated Personal Settings backup was restored.", false, false);
+            if (normalized == "dismCheck") return Route("windows", "dism-check", "DISM CheckHealth", "Windows checked for previously recorded corruption.", false, false);
+            if (normalized == "dismScan") return Route("windows", "dism-scan", "DISM ScanHealth", "Windows scanned its component store.", false, false);
+            if (normalized == "sfcVerify") return Route("windows", "sfc-verify", "SFC VerifyOnly", "Windows verified its protected files.", false, false);
             if (normalized == "repairFull") return Route("windows", "repair-full", "DISM + SFC Full Repair", "DISM and SFC completed and their exit states were verified.", false, false);
             if (normalized == "dism") return Route("windows", "dism", "DISM RestoreHealth", "DISM RestoreHealth completed and its exit state was verified.", false, false);
             if (normalized == "sfc") return Route("windows", "sfc", "SFC Scannow", "SFC Scannow completed and its exit state was verified.", false, false);

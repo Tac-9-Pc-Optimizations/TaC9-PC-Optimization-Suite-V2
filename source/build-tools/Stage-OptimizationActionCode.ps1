@@ -47,6 +47,20 @@ function Get-TaC9OptimizationActionCode {
         return $nodes[0].Extent.Text
     }
 
+    # Derive each diagnostic preview from the exact executable and argument
+    # strings in the packaged worker. No runtime request supplies command text.
+    $commands=FunctionText 'Get-TaC9WindowsDiagnosticCommand'
+    foreach ($check in @(
+        @('dism-check','dismCheck','DISM CheckHealth','dism.exe','/Online /Cleanup-Image /CheckHealth /English'),
+        @('dism-scan','dismScan','DISM ScanHealth','dism.exe','/Online /Cleanup-Image /ScanHealth /English'),
+        @('sfc-verify','sfcVerify','SFC VerifyOnly','sfc.exe','/verifyonly')
+    )) {
+        $line=@($commands -split '\r?\n' | Where-Object { $_.Trim().StartsWith("'"+$check[0]+"'") })
+        if ($line.Count -ne 1 -or $line[0] -cnotmatch "exe='([^']+)';arguments='([^']+)'") { throw "Review diagnostic source for $($check[0])." }
+        $tool=$Matches[1]; $argsText=$Matches[2]
+        if ($tool -cne $check[3] -or $argsText -cne $check[4]) { throw "Unexpected diagnostic command for $($check[0])." }
+        $result['diagnostic:'+$check[1]]=@(SourceBlock $check[2] ('& "$env:SystemRoot\System32\'+$tool+'" '+$argsText))
+    }
     $dismFile='18_Dism_RestoreHealth_SOLO.ps1'
     $sfcFile='19_SFC_Scannow_SOLO.ps1'
     $dismPath=SourceBlock 'DISM executable' (Excerpt (SourceText $dismFile) '$dism = Join-Path' 'if (-not (Test-Path -LiteralPath $dism))')

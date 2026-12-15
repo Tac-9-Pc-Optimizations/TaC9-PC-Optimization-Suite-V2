@@ -22,6 +22,7 @@ $acceptance=Get-ShellFragment 'private void AcceptStartupRisk(' 'private bool mw
 $dictionary=Get-ShellFragment 'private static object DictionaryValue(' 'private static string DictionaryString('
 $route=Get-ShellFragment 'internal sealed class OperationRoute' 'internal sealed class HardwareInfo'
 $policy=Get-ShellFragment 'internal sealed class UpdateRecoveryPolicy' 'internal sealed class PersonalProgressEventReader'
+$servicing=Get-ShellFragment 'private static bool AllowsServicing(' 'private async Task<int> RunMappedOperationAsync('
 $run=Get-ShellFragment 'private async Task<int> RunMappedOperationAsync(' 'private async Task<int> RunMappedOperationCoreAsync('
 $inline=Get-ShellFragment 'private static bool IsIndividualTweakAction(' 'private async Task<int> RunEngineRouteAsync('
 $read=Get-ShellFragment 'private static bool IsStartupRead(' 'private async void BeginQuery('
@@ -40,12 +41,14 @@ public sealed class StartupRiskFixture
     $route
     $policy
     $inline
+    $servicing
     $run
     $read
     bool closingForUpdate, sensorSupportBusy = false, changingInlineSetting, applyingPersonalPreset;
     int activeMaintenanceOperations, activeAppUpdaterOperations, activeGatewayOperations=0;
     readonly UpdateRecoveryPolicy updateRecovery=new UpdateRecoveryPolicy();
     public int Prompts, Calls, FailedResults, FailedOverlays;
+    public string repairMode = "standard";
     public bool Accepted { get { return startupRiskAccepted; } }
     public Dictionary<string,object> Reply;
     void Send(object result) { Reply = (Dictionary<string,object>)result; }
@@ -75,6 +78,14 @@ public sealed class StartupRiskFixture
     {
         object payload=new Dictionary<string,object> { { "confirmRecommendedMaintenance", false }, { "windowsSearch", "Enable" }, { "xboxCompatible", false }, { "valorant", true } };
         return RunMappedOperationAsync(key,payload,show).GetAwaiter().GetResult();
+    }
+    public int Service(string key, bool deep, object confirmation)
+    {
+        var request = new Dictionary<string,object> {
+            { "repairMode", "standard" }, { "confirmed", true }, { "confirmDeepCleanup", deep }
+        };
+        if (confirmation != null) request["confirmCustomServicing"] = confirmation;
+        return RunMappedOperationAsync(key,request,true).GetAwaiter().GetResult();
     }
     Task<int> RunMappedOperationCoreAsync(string key,object payload,bool show) { Calls++; return Task.FromResult(0); }
     Task<int> RunEngineRouteAsync(string key,OperationRoute route,object payload,bool report,bool query) { Calls++; return Task.FromResult(0); }
@@ -122,6 +133,28 @@ Assert-Gate ($gate.Prompts -eq 1) 'Repeated confirmation retriggered setup'
 $gate.Query('appUpdaterExclusions')
 Assert-Gate ($gate.Calls -eq 1 -and $gate.Run('windowsApplyPersonal',$true) -eq 0 -and $gate.Run('windowsSetPreference',$true) -eq 0 -and $gate.Calls -eq 3) 'Confirmed operations did not reach the stub'
 Assert-Gate (![StartupRiskFixture]::new().Accepted) 'The next Suite window inherited acceptance'
+foreach ($mode in @('tac9','unknown','standard')) {
+    $gate = [StartupRiskFixture]::new()
+    $gate.repairMode = $mode
+    Assert-Gate ($gate.Service('repairFull',$false,$true) -eq 4 -and !$gate.Calls) "Servicing confirmation bypassed startup acceptance ($mode)"
+    $gate.Confirm($true,$true,$false,$true)
+    foreach ($key in @('dismCheck','dismScan','sfcVerify','windowsCleanupSelected')) {
+        $before = $gate.Calls
+        Assert-Gate ($gate.Service($key,$false,$null) -eq 0 -and $gate.Calls -eq $before+1) "Additional repair prompt for diagnostics or normal cleanup ($mode, $key)"
+    }
+    foreach ($key in @('repairFull','dism','sfc','windowsCleanupSelected')) {
+        $deep = $key -eq 'windowsCleanupSelected'
+        foreach ($value in @($null,$false,1,'true',$true)) {
+            $before = $gate.Calls
+            $code = $gate.Service($key,$deep,$value)
+            if ($mode -eq 'standard' -or ($value -is [bool] -and $value)) {
+                Assert-Gate ($code -eq 0 -and $gate.Calls -eq $before+1) "Confirmed dispatch blocked ($mode, $key)"
+            } else {
+                Assert-Gate ($code -eq 4 -and $gate.Calls -eq $before) "Missing or invalid servicing confirmation accepted ($mode, $key)"
+            }
+        }
+    }
+}
 Assert-Gate ($source.Contains('{ "startupRiskRequired", true }') -and $source -match 'action == "acceptStartupRisk"\)\s*\{\s*AcceptStartupRisk\(message\)') 'Browser contract missing'
 Assert-Gate ($sensors -match 'PromptForCpuSensorsOnHealthEntry\(\)\s*\{\s*if \(!startupRiskAccepted' -and $sensors -match 'InstallCpuSensorSupportAsync\(\)\s*\{\s*if \(!startupRiskAccepted') 'Sensor install bypass'
 Assert-Gate ($smoke.Contains('await VerifyStartupRiskAsync(directory);') -and $smoke.Contains("getElementById('startupRiskContinue').click()")) 'Smoke does not exercise the live acceptance controls'

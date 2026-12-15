@@ -1,5 +1,31 @@
 # Release Notes
 
+## TaC9 Suite 13.0.31.6
+
+### Windows Repair recognizes TaC9 OS
+
+- On **TaC9 OS**, Windows Repair opens **Diagnostics** first. DISM RestoreHealth, SFC Scannow and the combined repair are under **Advanced repairs**. You must acknowledge that repairs can replace customized files before continuing.
+- On **standard Windows**, the existing repair options appear first. You can switch to Diagnostics at any time.
+- The Suite checks for matching setup files from TaC9 OS installations. Installing the Suite or applying Personal Settings alone does not identify a PC as TaC9 OS. Partial or unreadable setup files trigger the extra precautions. If all identifying files have been removed, the Suite shows the standard Windows layout.
+
+### Check Windows without running a repair
+
+- **Quick check** uses DISM CheckHealth to read existing corruption flags. It does not scan for new problems.
+- **Component scan** uses DISM ScanHealth to look for corruption in the Windows component store.
+- **System file check** uses SFC VerifyOnly to check protected files without replacing them.
+
+Each check includes **View source**. A finding never starts a repair automatically. If the Suite cannot verify the result, review the Windows logs before deciding what to do.
+
+### Recovery and cleanup
+
+Open System Protection to create a restore point, start the Windows System Restore wizard or review the backup in Personal Settings. Windows recovery tools must be available on your installation.
+
+DISM component cleanup stays out of Recommended Cleanup. On TaC9 OS and unverified installations, selecting it in Deep Cleanup also requires a separate acknowledgment. Back up important files before servicing Windows.
+
+### Download integrity
+
+For a fresh install, [download TaC9 Suite 13.0.31.6 for Windows](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/download/v13.0.31.6/TaC9-PC-Optimization-Suite-V3.exe). The executable is 677,495,072 bytes. Its SHA-256 is `B58CA674BBDFB8FE536ECDD86719B027662D7D1953487BE6545B64395C5E36F7`.
+
 ## TaC9 Suite 13.0.31.5
 
 ### Personal Settings

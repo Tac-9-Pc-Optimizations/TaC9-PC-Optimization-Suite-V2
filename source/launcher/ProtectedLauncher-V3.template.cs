@@ -15,8 +15,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("TaC-_-9s PC Optimizations")]
 [assembly: AssemblyProduct("TaC9 PC Optimization Suite V3")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 TaC-_-9s PC Optimizations")]
-[assembly: AssemblyVersion("13.0.31.5")]
-[assembly: AssemblyFileVersion("13.0.31.5")]
+[assembly: AssemblyVersion("13.0.31.6")]
+[assembly: AssemblyFileVersion("13.0.31.6")]
 
 internal static class ProtectedLauncher
 {

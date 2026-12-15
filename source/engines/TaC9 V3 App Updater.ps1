@@ -316,6 +316,9 @@ function Get-TaC9PremiumSupportOperationLabel {
         'cleanup-open-folder' { return 'Cleanup folder' }
         'valorant-repair' { return 'Repair VALORANT Windows settings' }
         'valorant-restore' { return 'Restore VALORANT repair backup' }
+        'dism-check' { return 'DISM CheckHealth (flags only)' }
+        'dism-scan' { return 'DISM ScanHealth (scan only)' }
+        'sfc-verify' { return 'SFC VerifyOnly (scan only)' }
         'repair-full' { return 'DISM and SFC repair' }
         'dism' { return 'DISM repair' }
         'sfc' { return 'SFC repair' }
@@ -355,7 +358,14 @@ function Write-TaC9PremiumSupportEvent {
         $line = '{0} | {1} | {2} | code {3}' -f (Get-Date).ToString('yyyy-MM-dd HH:mm:ss'), $label, $status, $ExitCode
         # Support logs stay shareable. Only fixed labels and numeric totals, never paths or payloads.
         if ($null -ne $Outcome) {
-            if ($Action -eq 'apply-personal') {
+            if ($Action -in @('dism-check','dism-scan','sfc-verify') -and $Outcome.diagnosticOnly) {
+                $result = switch ($Outcome.verdict) {
+                    'clean' { if ($Action -eq 'dism-check') { 'no flag' } else { 'clean' } }
+                    'remaining' { 'issue detected' }
+                    default { 'unconfirmed' }
+                }
+                $line+=' | '+$result+' | no repair | native exit '+[int]$Outcome.nativeExitCode
+            } elseif ($Action -eq 'apply-personal') {
                 if ($Outcome.windowsNotes) { $line+=' | review notes' }
                 if ($Outcome.failureCount) { $line+=' | failed settings '+[int]$Outcome.failureCount }
             } elseif ($Action -eq 'uninstall-recommended') {

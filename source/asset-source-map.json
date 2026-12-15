@@ -180,6 +180,10 @@
     "file": "ui/assets/quality-pass.css"
   },
   {
+    "authoring": "assets/repair-compatibility.css",
+    "file": "ui/assets/repair-compatibility.css"
+  },
+  {
     "authoring": "assets/socials/discord.svg",
     "file": "ui/assets/socials/discord.svg"
   },
