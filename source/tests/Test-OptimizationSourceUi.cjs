@@ -28,7 +28,8 @@ const catalogCards = inventory.cards.map(card => ({
   state: card.onDemand ? 'Action' : 'Mixed', description: '', summary: ''
 }));
 const stats = {cards: 0, trackedSettings: 0, cardRegistryRows: 0, services: 0, advanced: 0,
-  advancedRegistryRows: 0, individualRegistryRows: 0, individualChoiceMenus: 0, individualSourceOpens: 0, realBrowserOpens: 0};
+  advancedRegistryRows: 0, individualRegistryRows: 0, individualChoiceMenus: 0, individualSourceOpens: 0,
+  individualRiskPrompts: 0, individualEffects: 0, realBrowserOpens: 0};
 
 function readPersonalTweakFixture() {
   const command = `
@@ -159,6 +160,47 @@ async function openWorkspace(page, key) {
   await page.locator('.command-catalog [data-workspace="' + key + '"]').click();
 }
 
+async function captureTweakScreen(page, name) {
+  const target = process.env.TAC9_CAPTURE_PATH;
+  if (!target) return;
+  fs.mkdirSync(target, {recursive: true});
+  await page.evaluate(() => document.fonts.ready);
+  await page.screenshot({path: path.join(target, name + '.png')});
+}
+
+async function reviewTweakRisk(page, catalog, action, capture = false) {
+  const dialog = page.locator('#personalTweaksRisk');
+  const check = dialog.locator('#tweaksRiskCheck');
+  const proceed = dialog.locator('#tweaksRiskContinue');
+  const writes = page.locator('#workspaceBody select[data-personal-choice] option[data-write-action]');
+  await dialog.waitFor({state:'visible'});
+  stats.individualRiskPrompts++;
+  assert.ok(await dialog.evaluate(el => el.matches(':modal')), 'The warning blocks the underlying workspace');
+  assert.match(await dialog.innerText(), /rstrui\.exe/i, 'Explain how to open System Restore');
+  assert.ok(!await check.isChecked() && await proceed.isDisabled(), 'Every entry requires a fresh decision');
+  await deliver(page, 'windowsPersonalTweaks', catalog);
+  assert.ok(await dialog.isVisible(), 'A fresh inventory response cannot dismiss the warning');
+  assert.ok(await writes.count() > 0, 'The read-only inventory loaded behind the prompt');
+  assert.ok(await writes.evaluateAll(options => options.every(option => option.disabled)), 'Write actions are disabled before consent');
+  if (capture) await captureTweakScreen(page, 'individual-risk');
+  if (action === 'escape') await page.keyboard.press('Escape');
+  else if (action === 'back') await dialog.locator('#tweaksRiskBack').click();
+  else {
+    await check.check();
+    assert.ok(await proceed.isEnabled(), 'Consent enables Continue');
+    assert.ok(await writes.evaluateAll(options => options.every(option => option.disabled)), 'Checking the box alone cannot enable writes');
+    await proceed.click();
+  }
+  await dialog.waitFor({state:'detached'});
+  if (action !== 'continue') {
+    await page.locator('#workspaceLayer').waitFor({state:'hidden'});
+    assert.ok(await page.locator('.command-catalog [data-workspace="personal-tweaks"]').isVisible());
+  } else {
+    assert.ok(await writes.evaluateAll(options => options.length > 0 && options.every(option => !option.disabled)), 'Continue unlocks eligible actions');
+    if (capture) await captureTweakScreen(page, 'individual');
+  }
+}
+
 async function view(page, button, key, options = {}) {
   const count = await page.evaluate(() => window.testNativeMessages.length);
   const dialog = page.locator('#optimizationSourceDialog');
@@ -223,8 +265,10 @@ async function verifyEntries(page, wrapper, keys) {
 async function verifyPersonalRegistryRows(page) {
   const catalog = readPersonalTweakFixture();
   assert.equal(catalog.items.length, 34);
-  await openWorkspace(page, 'personal-tweaks');
-  await deliver(page, 'windowsPersonalTweaks', catalog);
+  for (const action of ['back', 'escape', 'continue']) {
+    await openWorkspace(page, 'personal-tweaks');
+    await reviewTweakRisk(page, catalog, action, action === 'continue');
+  }
   const list = page.locator('#workspaceBody .personal-tweak-list');
   const allRows = list.locator('article[data-settings-row]');
   await allRows.first().waitFor();
@@ -232,7 +276,9 @@ async function verifyPersonalRegistryRows(page) {
     const details = row.querySelector('details');
     const source = row.querySelector('button[data-personal-source]');
     const menu = row.querySelector('select[data-personal-choice]');
+    const effect = row.querySelector('.tweak-effect');
     return {id: row.dataset.settingsRow, expanded: details?.open, summary: details?.querySelector('summary')?.textContent.trim(),
+      effect: effect?.getClientRects().length ? effect.innerText.trim() : '',
       raw: details?.querySelector('pre')?.textContent, source: source?.dataset.personalSource,
       choices: menu ? [...menu.options].filter(option => !option.disabled && ['apply','reset','undo'].includes(option.value)).map(option => option.value) : null,
       inspect: !!menu?.querySelector('option[value="source"]:enabled'),
@@ -242,9 +288,14 @@ async function verifyPersonalRegistryRows(page) {
       separate: !!source && !!menu && !details?.contains(source) && !details?.contains(menu)
         && !source.contains(menu) && !row.querySelector('[role="switch"],input[type="range"]')};
   }));
-  assert.deepEqual(rendered.map(row => row.id), catalog.items.map(item => item.id));
-  for (const [n, row] of rendered.entries()) {
-    const item = catalog.items[n];
+  // Display order follows category, while registry values and actions still belong to the original ID.
+  assert.deepEqual(rendered.map(row => row.id).sort(), catalog.items.map(item => item.id).sort());
+  const byId = new Map(catalog.items.map(item => [item.id, item]));
+  for (const row of rendered) {
+    const item = byId.get(row.id);
+    assert.ok(row.effect && row.effect !== item.label && row.effect !== item.description,
+      'Missing plain-language effect for ' + item.id);
+    stats.individualEffects++;
     assert.ok(item.registryValues?.trim(), 'Missing registry values for ' + item.id);
     assert.equal(row.expanded, false, item.id);
     assert.equal(row.summary, 'Registry values', item.id);
@@ -330,6 +381,13 @@ async function verifyPersonalRegistryRows(page) {
   await page.locator('#personalResetSource').click();
   assert.equal(normalizedLines(await page.locator('#personalSourceCode').textContent()), normalizedLines(item.resetSource));
   await page.evaluate(() => window.TaC9Workspace.close());
+  // A previous Continue cannot carry over to a fresh entry from the Personal Settings page.
+  await openWorkspace(page, 'personal');
+  await deliver(page, 'windowsPersonal', {backupAvailable: false, windowsSearch: 'Enable'});
+  await page.locator('#personalWhatThisDoes > summary').click();
+  await page.locator('#personalBrowseTweaks').click();
+  await reviewTweakRisk(page, catalog, 'continue');
+  await page.evaluate(() => window.TaC9Workspace.close());
 }
 
 async function verifyMainAndCards(page) {
@@ -340,6 +398,7 @@ async function verifyMainAndCards(page) {
       key: 'Enter', files: key === 'personal', group: Boolean(catalog.groups[key]), backdrop: key === 'cards'
     });
     assert.ok(await page.locator('#workspaceLayer').isHidden(), 'Reading source opened ' + key);
+    assert.equal(await page.locator('#personalTweaksRisk').count(), 0, 'Reading source does not open a write consent dialog');
   }
   console.log('Verified source from every command-center entry before any inventory query.');
   await openWorkspace(page, 'cards');
@@ -404,6 +463,8 @@ async function verifyOtherWorkspaces(page) {
   await openWorkspace(page, 'personal');
   await deliver(page, 'windowsPersonal', { backupAvailable: true, windowsSearch: 'Enable' });
   await view(page, page.locator('#workspaceSourceButton'), 'personal', {key:'Enter',files:true});
+  assert.equal(await page.locator('#personalWhatThisDoes').evaluate(el => el.open), false);
+  await page.locator('#personalWhatThisDoes > summary').click();
   for (const key of ['debloat', 'cache-cleanup']) {
     await view(page, page.locator('#workspaceBody ' + selector(key)), key);
   }

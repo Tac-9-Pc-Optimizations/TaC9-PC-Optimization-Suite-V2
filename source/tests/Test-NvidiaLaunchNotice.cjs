@@ -1,4 +1,5 @@
 // Run against the staged WebView with a read-only, synthetic native bridge.
+// TAC9_UI_ROOT can supply just the two notification modules before restaging.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const http = require('node:http');
@@ -6,6 +7,7 @@ const path = require('node:path');
 const {chromium} = require('playwright');
 const {serve} = require('./Test-ChristmasFramePacing.cjs');
 const project = path.resolve(__dirname, '..');
+const modules = process.env.TAC9_UI_ROOT;
 const output = path.join(project,'test-artifacts/nvidia-launch-notice');
 assert.ok(!process.argv.includes('--candidate'),'This test uses only the staged Suite assets.');
 const key = 'tac9.nvidiaProfile.13.0.31.4.seen';
@@ -26,6 +28,10 @@ const cases = [
 async function test(browser,port,[id,gpus,action]){
   const context=await browser.newContext({viewport:{width:id==='mixed'?1280:1650,height:900}});
   await context.route(url=>url.hostname!=='127.0.0.1',route=>route.abort());
+  if(modules) for(const file of ['premium-dashboard.js','christmas-gift.js']){
+    await context.route(url=>url.origin==='http://127.0.0.1:'+port && url.pathname==='/assets/'+file,route=>
+      route.fulfill({path:path.resolve(modules,'assets',file),contentType:'text/javascript'}));
+  }
   await context.addInitScript(({id,gpus})=>{
     if(window!==top)return;
     localStorage.setItem('tac9.suite.appearance.v1',id==='classic'?'classic':'christmas');
@@ -35,6 +41,7 @@ async function test(browser,port,[id,gpus,action]){
     const listeners=[];
     window.receiveTestMessage=data=>listeners.forEach(fn=>fn({data}));
     window.testActions=[];
+    window.draws=[];
     window.chrome=window.chrome||{};
     window.chrome.webview={
       addEventListener:(type,fn)=>{if(type==='message')listeners.push(fn);},
@@ -42,21 +49,36 @@ async function test(browser,port,[id,gpus,action]){
         const data=typeof raw==='string'?JSON.parse(raw):raw;
         if(data.action==='splashReady')setTimeout(()=>window.TaC9Splash.startIntro(),20);
         if(data.action==='run')window.testActions.push(data);
+        if(data.action==='christmasGiftDraw')window.draws.push(data.gift);
         if(data.key==='dashboardSnapshot')setTimeout(()=>window.receiveTestMessage({type:'query',success:true,key:data.key,data:{windows:{edition:'Windows 11'},gpus}}),20);
       }
     };
-    addEventListener('DOMContentLoaded',()=>setTimeout(()=>window.receiveTestMessage({type:'boot',value:100,stage:'Ready',message:'Ready',done:true}),150));
+    addEventListener('DOMContentLoaded',()=>{
+      document.body.setAttribute('data-risk-pending','');
+      setTimeout(()=>window.receiveTestMessage({type:'boot',value:100,stage:'Ready',message:'Ready',done:true}),150);
+    });
   },{id,gpus});
   const page=await context.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   page.setDefaultTimeout(16000);
   const notice=page.locator('#nvidiaProfileNotice');
   const marker=()=>page.evaluate(k=>localStorage.getItem(k),key);
+  const accept=()=>page.evaluate(()=>{
+    document.body.removeAttribute('data-risk-pending');
+    window.dispatchEvent(new Event('tac9-risk-accepted'));
+  });
   try{
     await page.goto('http://127.0.0.1:'+port+'/index.html?safeSplash=1',{waitUntil:'domcontentloaded'});
     await page.waitForSelector('#dashboardFacts:not([hidden])',{state:'attached'});
     await page.waitForSelector('#bootSplash',{state:'detached'});
     await page.evaluate(()=>window.TaC9ChristmasHomeArrival);
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    assert.equal(await notice.isVisible(),false,'Risk notice takes precedence over driver information.');
+    assert.equal(await marker(),null,'A covered NVIDIA notice must not count as seen.');
+    assert.deepEqual(await page.evaluate(()=>window.draws),[],'No gift draw before acceptance.');
+    assert.equal(await page.locator('#christmasGift').isVisible(),false);
+    await accept();
+    assert.deepEqual(await page.evaluate(()=>window.draws),id.endsWith('ticket')?['evergreen']:[]);
     if(id==='pending-ticket'||id==='offline-ticket'){
       assert.equal(await notice.isVisible(),false);
       assert.equal(await marker(),null);
@@ -91,6 +113,8 @@ async function test(browser,port,[id,gpus,action]){
       await page.waitForSelector('#dashboardFacts:not([hidden])',{state:'attached'});
       await page.waitForSelector('#bootSplash',{state:'detached'});
       await page.evaluate(()=>window.TaC9ChristmasHomeArrival);
+      assert.equal(await notice.isVisible(),false);
+      await accept();
       assert.equal(await notice.isVisible(),false);
     } else {
       if(id==='different'){
@@ -141,6 +165,6 @@ async function test(browser,port,[id,gpus,action]){
       passed.push(scenario[0]);
       console.log('OK',scenario[0]);
     }
-    fs.writeFileSync(path.join(output,'proof.json'),JSON.stringify({staged:true,passed,realGpuActions:0,productionDraws:0},null,2));
+    fs.writeFileSync(path.join(output,'proof.json'),JSON.stringify({staged:!modules,passed,realGpuActions:0,productionDraws:0},null,2));
   }finally{await browser.close();server.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

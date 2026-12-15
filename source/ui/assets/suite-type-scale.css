@@ -1,0 +1,140 @@
+/* Reading sizes for both palettes. Chrome and text scale independently of the artwork. */
+:root {
+  --suite-caption: 16px;
+  --suite-copy: clamp(18px, 1.1vw, 20px);
+  --suite-heading: clamp(22px, 1.35vw, 25px);
+  --suite-title-height: clamp(32px, 2vw, 36px);
+}
+body .app {font-size:var(--suite-copy)}
+.app :is(.subtitle,.action-copy > span,.action-state > span,.score-copy > span,.metric label,.metric strong,
+  .event time,.event span,.event strong,.repair-stage span,.progress-copy p,.summary-label,.summary-stat label,
+  .repair-note,.sensor label,.sensor span,.path-input,.step-copy span,.step-copy code,.installer-footer p,
+  .search-box input,.table-row:not(.header),.table-empty,.list-footer span,.selection-summary span,
+  .safety-item span,.warning,.warning p,.gpu-hero p,.profile-row span,.driver-info span,.gpu-audit-row span,
+  .gpu-audit-row strong,.gpu-action span,.gpu-action > small,.profile-footer span,.workspace-footer p,
+  .workspace-status,.workspace-note,.workspace-heading p,.empty-state,.identity-sub,.islc-action span,
+  .control-copy > span,.control-copy small,.control-state,.form-field p,.form-field label,.native-select,
+  .loading-state,.pref-choice,.pref-filter,.startup-state,.startup-details,.optimization-list .setting-row-receipt,
+  .panel p,details summary,.panel h3,.plan-topic small,.setting-state,.card-settings-table td) {
+  font-size:var(--suite-copy);line-height:1.42;
+}
+.app :is(.eyebrow,.panel-meta,.system-cell label,.config-field label,.installer-field label,.driver-info label,
+  .table-row.header,.risk,.step-status,.action-state strong,.summary-stat strong,.inline-state,.pref-recommendation,
+  .status-pill,.nav-button small,.title-brand-copy small,.statusbar,.statusbar span,.console,.console .ok,
+  .stage-num,.summary-value small,.system-mini-row > span,.sidebar-system .ready,.search-box span,.workspace-counter,
+  .segment button,.telemetry-cell label,.telemetry-cell strong small,.social-handle,.optimization-section span,
+  .suite-language-control select,.suite-appearance-control select) {font-size:var(--suite-caption);line-height:1.35}
+.app :is(.safety-item strong,.action-copy strong,.profile-row strong,.driver-info strong,.config-field strong,
+  .system-cell strong,.gpu-action strong,.step-copy strong,.repair-stage strong,.preset-row > strong,.preset-row > b,
+  .control-copy strong,.binary-choice strong,.control-state strong,.workspace-heading h2,.panel-title,.op-tool-group h3,
+  .optimization-section,.system-mini-row > strong) {font-size:var(--suite-heading);line-height:1.3}
+.app :is(.primary-button,.secondary-button,.title-update,.danger-button) {font-size:var(--suite-copy)}
+.app :is(.primary-button,.secondary-button,.title-update,.danger-button) .tac9-title-svg,
+.operation-overlay :is(.primary-button,.secondary-button,.danger-button) .tac9-title-svg {
+  min-height:var(--suite-title-height);height:var(--suite-title-height);max-height:none;max-width:100%;
+}
+.app :is(.action-state,.panel-meta,.workspace-status,.status-pill,.inline-state,.summary-stat,.step-status,
+  .system-cell label,.driver-info label,.config-field label,.preset-row,.dashboard-link-label) .tac9-title-svg,
+.operation-overlay :is(.operation-stage,.operation-total-time) .tac9-title-svg {
+  width:auto;height:34px;max-height:none;max-width:100%;
+}
+.app :is(.workspace-header,.workspace-footer,.workspace-toolbar,.button-row,.panel-head) {min-width:0}
+.app :is(.workspace-heading,.workspace-status,.workspace-footer p,.panel-head p) {overflow-wrap:anywhere}
+.app .search-box input {min-width:0}
+.app #topBuildVersion {font-size:16px}
+.app .titlebar .window-title.wordmark-trace-host {min-width:0;max-width:100%}
+.app .titlebar .window-wordmark {min-width:0;max-width:100%;object-fit:contain}
+#optimizationSourceViewport code, .app .personal-tweak-source {font-size:16px;line-height:1.5}
+.optimization-source-dialog :is(.optimization-source-picker,select,summary,#optimizationSourceCaption,button) {font-size:18px}
+.app .status-pill {height:auto;min-height:38px;padding-block:4px}
+.app .islc-layout .config-strip {height:auto;min-height:max-content;max-height:none}
+.app .islc-layout {grid-template-rows:max-content max-content;overflow-y:auto;align-content:start;scrollbar-width:thin}
+.app .islc-layout .islc-main {min-height:0;align-items:start;overflow:visible}
+.app .islc-main > .grid {grid-template-rows:auto auto !important;align-content:start;grid-template-columns:minmax(0,1fr)}
+.app .islc-main > .grid > .panel {height:auto;min-height:min-content}
+.app .islc-main .preset-list {min-width:0;grid-template-columns:minmax(0,1fr)}
+.app .islc-main .islc-actions {grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}
+.app .islc-main .islc-action > span > strong {font-size:20px}
+.app .islc-main .safety-item {grid-template-columns:auto minmax(0,1fr)}
+#nicMatchPanel .nic-match[open] {height:auto;min-height:max-content;max-height:none;overflow:visible}
+.app .nic-workspace .nic-match-fields > div {max-width:100%}
+.app .nic-workspace .nic-match-fields :is(input,select) {min-width:0}
+@media(max-width:1420px) {
+  .app .islc-layout .config-strip {grid-template-columns:repeat(2,minmax(0,1fr)) auto}
+  .app .islc-layout .config-action {grid-column:3;grid-row:1/3}
+}
+@media(max-width:1100px) {
+  .app .islc-layout .config-strip {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .app .islc-layout .config-action {grid-column:1/-1;grid-row:auto}
+  .app .islc-layout .islc-main {grid-template-columns:minmax(0,1fr)}
+}
+.app .islc-main .preset-row {min-width:0;grid-template-columns:minmax(54px,22%) minmax(0,1fr);column-gap:12px}
+.app .islc-main .preset-row > * {min-width:0}
+.app .islc-main .preset-panel {container-type:inline-size}
+@container (max-width:370px) {
+  .app .islc-main .preset-list {padding-inline:6px}
+  .app .islc-main .preset-row {padding-inline:8px}
+}
+.app #dashboardStatus, .app #gpuDetectionText, .app #islcProfileText {font-size:var(--suite-caption)}
+.app #dashboardOverview .dashboard-model {font-size:clamp(22px,1.4vw,29px)}
+.app #dashboardOverview .dashboard-fact {font-size:clamp(19px,1.2vw,24px)}
+.app .identity .wordmark-trace-host,.app .identity .identity-wordmark {max-width:100%}
+@media(min-width:861px) {
+  .app .nav-button > .nav-label {height:clamp(34px,2.4vw,40px)}
+  .app .nav-label > .suite-localized-wordmark {height:100%}
+  .app .nav-button .nav-wordmark,.app .nav-button .suite-localized-wordmark > .tac9-title-svg {
+    width:auto;height:100%;max-width:100%;object-fit:contain;
+  }
+}
+
+/* Task descriptions, scan summaries and review dialogs. */
+.app .app-updater-layout :is(p,.app-updater-search-label,.app-updater-app label,.app-updater-tools select),
+.app .cleanup-layout :is(p,.cleanup-choice,.cleanup-choice b,.cleanup-detail-body,.cleanup-notice,.cleanup-result b),
+.app .nic-workspace :is(p,select,label,summary,.nic-option),.app .workspace-layer :is(.nic-driver-picker select,.nic-session-field select),
+.app :is(.app-updater-review-body,.cleanup-report-summary p,.cleanup-result p,.cleanup-result-details),
+.app .app-updater-main #appUpdaterSearchHelp,#cleanupConfirmNotes p,
+.operation-overlay :is(.operation-head p,.operation-foot p,.operation-kicker,.operation-stage span,.operation-stage strong,
+  .operation-total-time strong,.license-status,.license-key-input,.confirm-dialog p,.confirm-choice > span,
+  .confirm-warning,.confirm-warning span,.operation-safety-warning,.danger-button),
+.result-toast span {font-size:var(--suite-copy);line-height:1.45}
+.app :is(.app-updater-versions,.app-updater-app code,.app-updater-status,.app-updater-exclude,
+  .app-updater-review-body code,.app-updater-count,.app-updater-scope b,.cleanup-choice span > span,.cleanup-choice em,
+  .cleanup-category-meta > span,.cleanup-category-meta .cleanup-availability,.cleanup-folder,.cleanup-paths,
+  .cleanup-paths code,.cleanup-protected summary,.cleanup-result-count,.cleanup-detail-body code,.pref-source pre),
+.operation-overlay :is(.operation-log,.operation-log time,.operation-total-time span),.result-toast small {
+  font-size:var(--suite-caption);line-height:1.45;
+}
+.operation-overlay :is(.confirm-choice > strong,.confirm-warning strong),.result-toast strong {font-size:var(--suite-heading)}
+#findOptimizationTool,#personalPlan,#personalMaintenanceDialog,#personalMaintenanceDialog p,
+#personalMaintenanceDialog footer p,#personalPlan .plan-topic small,#personalPlan .plan-topic p {font-size:var(--suite-copy)}
+#personalPlan .plan-heading,#personalWhatThisDoes > summary {font-size:var(--suite-heading)}
+#personalPlan b,:is(#personalPlan,#personalMaintenanceDialog) .plan-answers label {font-size:20px}
+:is(#personalPlan,#personalMaintenanceDialog) .plan-prompt {font-size:clamp(22px,2.45cqw,26px)}
+
+/* Keep current state, source and technical values reachable without repeating registry data. */
+#personalTweaksRisk .risk-choice {margin-top:14px}
+#workspaceBody .personal-tweak-list {max-width:1280px;margin-inline:auto;gap:9px}
+#workspaceBody .personal-tweak-item {
+  grid-template-columns:minmax(0,1fr) minmax(166px,18%);gap:10px 22px;min-height:0;
+  padding:13px 20px;align-items:center;
+}
+.personal-tweak-item .control-copy {display:flex;flex-wrap:wrap;align-items:center;gap:4px 20px}
+.personal-tweak-item .control-copy > :is(strong,.tweak-effect,small) {flex-basis:100%;margin:0}
+.personal-tweak-item .control-copy .tweak-effect {color:var(--winter-ivory,#d8e5f1)}
+.personal-tweak-item .pref-source {margin:0;min-width:0;max-width:100%}
+.personal-tweak-item .pref-source[open] {flex-basis:100%}
+#workspaceBody .personal-tweak-item .pref-source summary {font-size:17px;cursor:pointer;padding-block:6px}
+#workspaceBody .personal-tweak-item .optimization-source-link {
+  margin:0;min-height:34px;height:auto;padding:2px 10px;gap:7px;line-height:1.3;font-size:17px;
+}
+#workspaceBody .personal-tweak-item .optimization-source-link .tac9-title-svg {min-height:28px;height:28px}
+.personal-tweak-item .pref-controls {display:grid;grid-template-columns:minmax(0,1fr);gap:3px}
+.personal-tweak-item .pref-controls label {display:grid;gap:5px;min-width:0}
+.personal-tweak-item .pref-controls :is(span,small) {font-size:16px;color:var(--winter-label,#b5cddd)}
+.personal-tweak-item .pref-controls select {width:100%;min-height:42px;padding:6px 10px;cursor:pointer}
+.personal-tweak-item[data-state="Applied"] .pref-controls select {color:var(--winter-pine-accent,#76e2b2)}
+.personal-tweak-item :is(summary,button,select):focus-visible {outline:2px solid var(--winter-brass,#ffd85e);outline-offset:3px}
+@container (max-width:600px) {
+  #workspaceBody .personal-tweak-item {grid-template-columns:minmax(0,1fr);padding:12px}
+  .personal-tweak-item .pref-controls label {grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center}
+}

@@ -15,6 +15,7 @@
   const noticeAction = document.getElementById('nvidiaProfileAction');
   const driverAction = document.getElementById('nvidiaDriverAction');
   const noticeKey = 'tac9.nvidiaProfile.13.0.31.4.seen';
+  const riskPending = () => document.body.hasAttribute('data-risk-pending');
   let noticeDone = false;
   let noticeReady = false;
   let homeArrived = !window.TaC9ChristmasHomeArrival;
@@ -22,11 +23,11 @@
 
   function updateNotice() {
     if (!noticeReady || noticeDone) return;
-    notice.hidden = !homeArrived || !!document.getElementById('bootSplash') ||
+    notice.hidden = riskPending() || !homeArrived || !!document.getElementById('bootSplash') ||
       document.visibilityState !== 'visible' || !screen.classList.contains('active') ||
       !!window.TaC9ChristmasGift?.pendingPresentation;
     if (!notice.hidden) requestAnimationFrame(() => {
-      if (!notice.hidden && notice.getClientRects().length && document.visibilityState === 'visible') {
+      if (!riskPending() && !notice.hidden && notice.getClientRects().length && document.visibilityState === 'visible') {
         try { localStorage.setItem(noticeKey, '1'); } catch { /* Keep the notice usable this launch. */ }
       }
     });
@@ -60,6 +61,7 @@
   }
 
   function dismissNotice() {
+    if (riskPending()) return;
     noticeDone = true;
     notice.hidden = true;
     try { localStorage.setItem(noticeKey, '1'); } catch { /* Session-only dismissal. */ }
@@ -67,18 +69,19 @@
 
   document.getElementById('nvidiaProfileDismiss').addEventListener('click', dismissNotice);
   driverAction.addEventListener('click', () => {
-    if (core.isBusy() || driverAction.disabled) return;
+    if (riskPending() || core.isBusy() || driverAction.disabled) return;
     document.querySelector('.nav-button[data-view="gpu"]').click();
     window.TaC9Workspace.confirmNvidiaDriverUpdate(driverAction);
   });
   noticeAction.addEventListener('click', () => {
     const action = document.querySelector('.gpu-action[data-confirm-operation="npi"]');
-    if (core.isBusy() || !action || action.disabled) return;
+    if (riskPending() || core.isBusy() || !action || action.disabled) return;
     document.querySelector('.nav-button[data-view="gpu"]').click();
     action.click();
   });
   window.TaC9ChristmasHomeArrival?.then(() => { homeArrived = true; updateNotice(); });
   window.addEventListener('tac9-startup-complete', updateNotice);
+  window.addEventListener('tac9-risk-accepted', updateNotice);
   window.addEventListener('tac9:christmas-ticket-changed', updateNotice);
   window.addEventListener('tac9:appearancechange', updateNotice);
   document.addEventListener('visibilitychange', updateNotice);

@@ -1,0 +1,30 @@
+:is(#startupRiskDialog,#personalTweaksRisk):not([open]) {display:none!important}
+:is(#startupRiskDialog,#personalTweaksRisk) {
+  margin:auto; width:min(660px,calc(100vw - 28px)); max-height:calc(100dvh - 28px);
+  overflow:auto; padding:clamp(16px,3.5vh,27px); color:var(--winter-frost,#f3f6f9);
+  background:var(--winter-panel,#07090c); border:1px solid var(--winter-keyline,#42536a);
+  border-top:3px solid var(--winter-brass,#facd28); border-radius:9px;
+  font:400 19px/1.4 var(--tac9-ui-family, "TaC9 Display",sans-serif);
+  box-shadow:0 16px 75px #000a; overscroll-behavior:contain;
+}
+:is(#startupRiskDialog,#personalTweaksRisk)::backdrop {background:rgb(0 3 5 / 78%); backdrop-filter:blur(6px)}
+:is(#startupRiskDialog,#personalTweaksRisk) header {display:flex; gap:13px; align-items:center}
+:is(#startupRiskDialog,#personalTweaksRisk) header svg {width:40px; height:40px; flex:none; color:var(--winter-brass,#facd28)}
+:is(#startupRiskDialog,#personalTweaksRisk) header span {color:var(--winter-pine-accent,#82c5ff); font-size:18px; text-transform:uppercase}
+:is(#startupRiskDialog,#personalTweaksRisk) h2 {font:400 28px/1.15 var(--tac9-ui-family); margin:0}
+:is(#startupRiskDialog,#personalTweaksRisk) p {margin:14px 0; font:inherit}
+:is(#startupRiskDialog,#personalTweaksRisk) .risk-recovery {
+  border:1px solid var(--winter-rule,#2a3541); background:#0004; padding:15px 17px; border-radius:6px;
+}
+:is(#startupRiskDialog,#personalTweaksRisk) .risk-recovery strong {color:var(--winter-brass,#ffe18b); font-weight:400}
+:is(#startupRiskDialog,#personalTweaksRisk) .risk-recovery p {margin:3px 0 12px; color:var(--winter-ivory,#d1dce6); font-size:17px}
+:is(#startupRiskDialog,#personalTweaksRisk) .risk-recovery p:last-child {margin-bottom:0}
+:is(#startupRiskDialog,#personalTweaksRisk) kbd {font:600 16px/1.35 Consolas,monospace; border-radius:3px; padding:1px 5px; background:#ffffff13}
+:is(#startupRiskDialog,#personalTweaksRisk) .risk-limit {font-size:18px; color:var(--winter-label,#c9d2dc)}
+:is(#startupRiskDialog,#personalTweaksRisk) .risk-choice {display:flex; align-items:center; gap:12px; cursor:pointer; padding-block:4px}
+:is(#startupRiskConfirm,#tweaksRiskCheck) {flex:none; margin:0; width:21px; height:21px; accent-color:var(--winter-pine-accent,#88caff)}
+#startupRiskError {color:var(--winter-berry,#ff9999)}
+:is(#startupRiskDialog,#personalTweaksRisk) footer {display:flex; justify-content:flex-end; flex-wrap:wrap; gap:10px; margin-top:18px}
+:is(#startupRiskDialog,#personalTweaksRisk) button {font:400 19px/1.25 var(--tac9-ui-family); min-height:43px; min-width:110px}
+:is(#startupRiskDialog,#personalTweaksRisk) button:disabled {cursor:not-allowed; opacity:.46}
+:is(#startupRiskDialog,#personalTweaksRisk) :focus-visible {outline:2px solid var(--winter-brass,#ffe18b);outline-offset:3px}

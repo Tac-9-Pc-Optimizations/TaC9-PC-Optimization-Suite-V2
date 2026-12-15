@@ -1262,6 +1262,15 @@
     .operation-total-time strong { color: #d8e0eb; font-family: "Cascadia Mono",Consolas,monospace; font-size: 11px; font-variant-numeric: tabular-nums; }
     .operation-body { min-height: 0; padding: 18px; display: flex; flex: 1 1 auto; flex-direction: column; gap: 14px; overflow: hidden; background: rgba(0,0,0,.58); }
     .operation-stage-list { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 7px; }
+    #operationStages.personal-maintenance { grid-template-columns: repeat(3,minmax(0,1fr)); }
+    #operationStages.personal-maintenance strong { white-space: normal; }
+    #operationOverlay:has(.personal-maintenance) #operationDescription {
+      max-height: min(7em, 16dvh);
+      overflow-y: auto;
+      overflow-wrap: anywhere;
+    }
+    #operationStages [data-maintenance-state="ERROR"] { border-color: var(--red); }
+    #operationStages [data-maintenance-state="ERROR"] span { color: var(--red); }
     .operation-stage { min-width: 0; padding: 10px; border: 1px solid #29313c; border-radius: 4px; background: rgba(4,4,4,.83); }
     .operation-stage strong { display: block; overflow: hidden; color: #9da9ba; font-size: 9.5px; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
     .operation-stage span { display: block; margin-top: 4px; color: #7f8da1; font-size: 9.5px; }
@@ -2080,110 +2089,126 @@
               <div class="grid two">
                 <div class="panel gold-edge command-panel">
                   <div class="panel-head">
-                    <div class="panel-title"><i data-lucide="sliders-horizontal"></i> Windows command center</div>
-                    <button class="secondary-button" data-workspace="cards"><i data-lucide="list-checks"></i> View all controls</button>
+                    <div class="panel-title"><i data-lucide="sliders-horizontal"></i> Optimization tools</div>
+                    <label class="op-tool-search"><i data-lucide="search"></i><input id="findOptimizationTool" type="search" placeholder="Find a tool or setting" aria-label="Find an optimization tool or setting" autocomplete="off" spellcheck="false"></label>
                   </div>
                   <div class="panel-body action-stack command-catalog">
-                    <div class="optimization-command-entry">
-                      <button class="action-row" data-workspace="personal">
-                        <div class="action-icon gold"><i data-lucide="sliders-horizontal"></i></div>
-                        <div class="action-copy"><strong>TaC9 Personal Settings</strong><span>Reviewed gaming, input, privacy, app and service settings, Power Plan V2, Windows Search choice, VALORANT compatibility, and a separate settings backup.</span></div>
-                        <div class="action-state"><strong>Ready</strong><span>Apply + restore</span></div>
-                      </button>
-                      <button type="button" class="secondary-button optimization-source-link" data-optimization-source="personal" data-source-title="TaC9 Personal Settings" aria-label="View source for TaC9 Personal Settings"><i data-lucide="code"></i> View source</button>
-                    </div>
-                    <div class="optimization-command-entry">
-                      <button class="action-row" data-workspace="personal-tweaks">
-                        <div class="action-icon"><i data-lucide="list-filter"></i></div>
-                        <div class="action-copy"><strong>Individual tweaks</strong><span>Inspect the registry changes, apply a tweak, or reset it to its default.</span></div>
-                        <div class="action-state"><span>No key required</span></div>
-                      </button>
-                      <button type="button" class="secondary-button optimization-source-link" data-optimization-source="personal-tweaks" data-source-title="Individual tweaks" aria-label="View source for Individual tweaks"><i data-lucide="code"></i> View source</button>
-                    </div>
-                    <div class="optimization-command-entry">
-                      <button type="button" class="action-row" data-workspace="nic-gaming">
-                        <div class="action-icon"><i data-lucide="network"></i></div>
-                        <div class="action-copy"><strong>Gaming Network</strong><span>Compare your MW4 lobby ping, check the Windows connection, and tune supported Ethernet driver settings.</span></div>
-                        <div class="action-state"><span>No key required</span></div>
-                      </button>
-                      <button type="button" class="secondary-button optimization-source-link" data-optimization-source="nic-gaming" data-source-title="Gaming Network" aria-label="View source for Gaming Network"><i data-lucide="code"></i> View source</button>
-                    </div>
-                    <div class="optimization-command-entry">
-                      <button class="action-row" data-workspace="valorant-checker">
-                        <div class="action-icon"><i data-lucide="shield-check"></i></div>
-                        <div class="action-copy"><strong>VALORANT Checker &amp; Repair</strong><span>Check Windows security, TPM, Secure Boot, virtualization and Vanguard. Review BIOS or driver requirements and repair supported Windows settings with a separate backup.</span></div>
-                        <div class="action-state"><strong>Check PC</strong><span>Check + repair</span></div>
-                      </button>
-                      <button type="button" class="secondary-button optimization-source-link" data-optimization-source="valorant-checker" data-source-title="VALORANT Checker &amp; Repair" aria-label="View source for VALORANT Checker &amp; Repair"><i data-lucide="code"></i> View source</button>
-                    </div>
-                    <div class="optimization-command-entry">
-                      <button class="action-row" data-workspace="cards">
-                        <div class="action-icon"><i data-lucide="layout-list"></i></div>
-                        <div class="action-copy"><strong>Windows Optimization Cards</strong><span>Gaming, telemetry, Defender scan policy, latency, network, power, graphics, input, storage, visual, and Windows performance controls.</span></div>
-                        <div class="action-state"><strong>Ready</strong><span>Live state + restore</span></div>
-                      </button>
-                      <button type="button" class="secondary-button optimization-source-link" data-optimization-source="cards" data-source-title="Windows Optimization Cards" aria-label="View source for Windows Optimization Cards"><i data-lucide="code"></i> View source</button>
-                    </div>
-                    <div class="optimization-command-entry">
-                      <button class="action-row" data-workspace="cache-cleanup">
-                        <div class="action-icon"><i data-lucide="brush"></i></div>
-                        <div class="action-copy"><strong>Cleanup</strong><span>Open the dedicated Cleanup category. Scan first, review file counts and space, then clean only the categories you select.</span></div>
-                        <div class="action-state"><strong>Ready</strong><span>Review + clean</span></div>
-                      </button>
-                      <button type="button" class="secondary-button optimization-source-link" data-optimization-source="cache-cleanup" data-source-title="Cleanup" aria-label="View source for Cleanup"><i data-lucide="code"></i> View source</button>
-                    </div>
-                    <div class="optimization-command-entry">
-                      <button class="action-row" data-workspace="startup-manager">
-                        <div class="action-icon"><i data-lucide="list-start"></i></div>
-                        <div class="action-copy"><strong>Startup Manager</strong><span>Review startup apps and scheduled tasks. Enable or disable individual entries.</span></div>
-                        <div class="action-state"><strong>Open</strong></div>
-                      </button>
-                      <button type="button" class="secondary-button optimization-source-link" data-optimization-source="startup-manager" data-source-title="Startup Manager" aria-label="View source for Startup Manager"><i data-lucide="code"></i> View source</button>
-                    </div>
-                    <div class="optimization-command-entry">
-                      <button class="action-row" data-workspace="windows-preferences">
-                        <div class="action-icon"><i data-lucide="settings-2"></i></div>
-                        <div class="action-copy"><strong>Windows Settings</strong><span>Customize desktop behavior, gaming, preferences and system features.</span></div>
-                        <div class="action-state"><strong>Open</strong></div>
-                      </button>
-                      <button type="button" class="secondary-button optimization-source-link" data-optimization-source="windows-preferences" data-source-title="Windows Settings" aria-label="View source for Windows Settings"><i data-lucide="code"></i> View source</button>
-                    </div>
-                    <div class="optimization-command-entry">
-                      <button class="action-row" data-workspace="services">
-                        <div class="action-icon"><i data-lucide="server-cog"></i></div>
-                        <div class="action-copy"><strong>Services Profile</strong><span>Every service target stays selectable with live startup/running state plus Enable, Manual, Disable, and Apply Profile controls.</span></div>
-                        <div class="action-state"><strong id="dashboardServiceCount">168 / 168</strong><span>Targets mapped</span></div>
-                      </button>
-                      <button type="button" class="secondary-button optimization-source-link" data-optimization-source="services" data-source-title="Services Profile" aria-label="View source for Services Profile"><i data-lucide="code"></i> View source</button>
-                    </div>
-                    <div class="optimization-command-entry">
-                      <button class="action-row" data-workspace="registry">
-                        <div class="action-icon"><i data-lucide="binary"></i></div>
-                        <div class="action-copy"><strong>Advanced Registry</strong><span>CSRSS Priority, TSC policy, interrupt steering, Threaded DPC, IoLatencyCap, IOPageLockLimit, queued presents, and reversible Core Isolation controls.</span></div>
-                        <div class="action-state"><strong>8 / 8</strong><span>All value menus</span></div>
-                      </button>
-                      <button type="button" class="secondary-button optimization-source-link" data-optimization-source="registry" data-source-title="Advanced Registry" aria-label="View source for Advanced Registry"><i data-lucide="code"></i> View source</button>
-                    </div>
-                    <div class="optimization-command-entry">
-                      <button class="action-row" data-workspace="repair-tools">
-                        <div class="action-icon"><i data-lucide="shield-check"></i></div>
-                        <div class="action-copy"><strong>Repair, Reset & Runtime Tools</strong><span>DISM + SFC, standalone DISM/SFC, WuMgr/Update, Store, Xbox, safe/full network repair, Visual C++, and DirectX.</span></div>
-                        <div class="action-state"><strong>Ready</strong><span>Live Windows %</span></div>
-                      </button>
-                      <button type="button" class="secondary-button optimization-source-link" data-optimization-source="repair-tools" data-source-title="Repair, Reset &amp; Runtime Tools" aria-label="View source for Repair, Reset &amp; Runtime Tools"><i data-lucide="code"></i> View source</button>
-                    </div>
-                    <div class="optimization-command-entry">
-                      <button class="action-row" data-workspace="caution">
-                        <div class="action-icon"><i data-lucide="shield-alert"></i></div>
-                        <div class="action-copy"><strong>Optional & Caution Controls</strong><span>Privacy, Widgets/AI, Edge, Explorer, IPv4/Teredo, full IPv6, hibernation/Storage Sense/WPBT, hard notifications, and RDP warning policy.</span></div>
-                        <div class="action-state"><strong>Ready</strong><span>Default skipped</span></div>
-                      </button>
-                      <button type="button" class="secondary-button optimization-source-link" data-optimization-source="caution" data-source-title="Optional &amp; Caution Controls" aria-label="View source for Optional &amp; Caution Controls"><i data-lucide="code"></i> View source</button>
-                    </div>
+                    <section class="op-tool-group" aria-labelledby="opGroup0">
+                      <h3 id="opGroup0">Presets & individual tweaks</h3>
+                      <div class="optimization-command-entry" data-find="preset backup restore reset games apps remove">
+                        <button class="action-row" data-workspace="personal">
+                          <div class="action-icon gold"><i data-lucide="sliders-horizontal"></i></div>
+                          <div class="action-copy"><strong>TaC9 Personal Settings</strong><span>Choose how Windows Search, VALORANT and Xbox work on your PC. Debloat and Cleanup are optional afterward.</span></div>
+                          <div class="op-tool-go" aria-hidden="true"><i data-lucide="chevron-right"></i></div>
+                        </button>
+                        <button type="button" class="secondary-button optimization-source-link" data-optimization-source="personal" data-source-title="TaC9 Personal Settings" aria-label="View source for TaC9 Personal Settings"><i data-lucide="code"></i> View source</button>
+                      </div>
+                      <div class="optimization-command-entry" data-find="undo game mode mouse privacy">
+                        <button class="action-row" data-workspace="personal-tweaks">
+                          <div class="action-icon"><i data-lucide="list-filter"></i></div>
+                          <div class="action-copy"><strong>Individual tweaks</strong><span>Apply one registry tweak, undo it or reset it to the Windows default.</span></div>
+                          <div class="op-tool-go" aria-hidden="true"><i data-lucide="chevron-right"></i></div>
+                        </button>
+                        <button type="button" class="secondary-button optimization-source-link" data-optimization-source="personal-tweaks" data-source-title="Individual tweaks" aria-label="View source for Individual tweaks"><i data-lucide="code"></i> View source</button>
+                      </div>
+                      <div class="optimization-command-entry" data-find="network gaming storage windows controls">
+                        <button class="action-row" data-workspace="cards">
+                          <div class="action-icon"><i data-lucide="layout-list"></i></div>
+                          <div class="action-copy"><strong>Windows Optimization Cards</strong><span>Review and apply groups of tweaks for graphics, power, input, latency and privacy.</span></div>
+                          <div class="op-tool-go" aria-hidden="true"><i data-lucide="chevron-right"></i></div>
+                        </button>
+                        <button type="button" class="secondary-button optimization-source-link" data-optimization-source="cards" data-source-title="Windows Optimization Cards" aria-label="View source for Windows Optimization Cards"><i data-lucide="code"></i> View source</button>
+                      </div>
+                    </section>
+                    <section class="op-tool-group" aria-labelledby="opGroup1">
+                      <h3 id="opGroup1">Desktop & startup</h3>
+                      <div class="optimization-command-entry" data-find="icons appearance">
+                        <button class="action-row" data-workspace="windows-preferences">
+                          <div class="action-icon"><i data-lucide="settings-2"></i></div>
+                          <div class="action-copy"><strong>Windows Settings</strong><span>Change taskbar, desktop, File Explorer and notification preferences.</span></div>
+                          <div class="op-tool-go" aria-hidden="true"><i data-lucide="chevron-right"></i></div>
+                        </button>
+                        <button type="button" class="secondary-button optimization-source-link" data-optimization-source="windows-preferences" data-source-title="Windows Settings" aria-label="View source for Windows Settings"><i data-lucide="code"></i> View source</button>
+                      </div>
+                      <div class="optimization-command-entry" data-find="login logon autorun">
+                        <button class="action-row" data-workspace="startup-manager">
+                          <div class="action-icon"><i data-lucide="list-start"></i></div>
+                          <div class="action-copy"><strong>Startup Manager</strong><span>Choose which apps and scheduled tasks can run automatically.</span></div>
+                          <div class="op-tool-go" aria-hidden="true"><i data-lucide="chevron-right"></i></div>
+                        </button>
+                        <button type="button" class="secondary-button optimization-source-link" data-optimization-source="startup-manager" data-source-title="Startup Manager" aria-label="View source for Startup Manager"><i data-lucide="code"></i> View source</button>
+                      </div>
+                    </section>
+                    <section class="op-tool-group" aria-labelledby="opGroup2">
+                      <h3 id="opGroup2">Gaming & network</h3>
+                      <div class="optimization-command-entry" data-find="gaming network nic lobby connection">
+                        <button type="button" class="action-row" data-workspace="nic-gaming">
+                          <div class="action-icon"><i data-lucide="network"></i></div>
+                          <div class="action-copy"><strong>MW4 Network Test</strong><span>Measure in-game ping and packet loss or review your Ethernet driver settings.</span></div>
+                          <div class="op-tool-go" aria-hidden="true"><i data-lucide="chevron-right"></i></div>
+                        </button>
+                        <button type="button" class="secondary-button optimization-source-link" data-optimization-source="nic-gaming" data-source-title="MW4 Network Test" aria-label="View source for MW4 Network Test"><i data-lucide="code"></i> View source</button>
+                      </div>
+                      <div class="optimization-command-entry" data-find="bios virtualization riot">
+                        <button class="action-row" data-workspace="valorant-checker">
+                          <div class="action-icon"><i data-lucide="shield-check"></i></div>
+                          <div class="action-copy"><strong>VALORANT Checker &amp; Repair</strong><span>Check Vanguard, TPM, Secure Boot and Windows security requirements.</span></div>
+                          <div class="op-tool-go" aria-hidden="true"><i data-lucide="chevron-right"></i></div>
+                        </button>
+                        <button type="button" class="secondary-button optimization-source-link" data-optimization-source="valorant-checker" data-source-title="VALORANT Checker &amp; Repair" aria-label="View source for VALORANT Checker &amp; Repair"><i data-lucide="code"></i> View source</button>
+                      </div>
+                    </section>
+                    <section class="op-tool-group" aria-labelledby="opGroup3">
+                      <h3 id="opGroup3">Cleanup & repair</h3>
+                      <div class="optimization-command-entry" data-find="recycle bin storage space temp">
+                        <button class="action-row" data-workspace="cache-cleanup">
+                          <div class="action-icon"><i data-lucide="brush"></i></div>
+                          <div class="action-copy"><strong>Cleanup</strong><span>Scan temporary files and caches. Choose which items to delete.</span></div>
+                          <div class="op-tool-go" aria-hidden="true"><i data-lucide="chevron-right"></i></div>
+                        </button>
+                        <button type="button" class="secondary-button optimization-source-link" data-optimization-source="cache-cleanup" data-source-title="Cleanup" aria-label="View source for Cleanup"><i data-lucide="code"></i> View source</button>
+                      </div>
+                      <div class="optimization-command-entry" data-find="reset dism sfc directx visual c++">
+                        <button class="action-row" data-workspace="repair-tools">
+                          <div class="action-icon"><i data-lucide="shield-check"></i></div>
+                          <div class="action-copy"><strong>Windows repair tools</strong><span>Repair system files, networking, Microsoft Store, Xbox or game runtimes.</span></div>
+                          <div class="op-tool-go" aria-hidden="true"><i data-lucide="chevron-right"></i></div>
+                        </button>
+                        <button type="button" class="secondary-button optimization-source-link" data-optimization-source="repair-tools" data-source-title="Windows repair tools" aria-label="View source for Windows repair tools"><i data-lucide="code"></i> View source</button>
+                      </div>
+                    </section>
+                    <section class="op-tool-group" aria-labelledby="opGroup4">
+                      <h3 id="opGroup4">Advanced controls</h3>
+                      <div class="optimization-command-entry" data-find="background running manual disabled automatic">
+                        <button class="action-row" data-workspace="services">
+                          <div class="action-icon"><i data-lucide="server-cog"></i></div>
+                          <div class="action-copy"><strong>Services Profile</strong><span>Compare startup modes and change individual Windows services.</span></div>
+                          <div class="action-state"><strong id="dashboardServiceCount">168 / 168</strong><span>Targets mapped</span></div>
+                        </button>
+                        <button type="button" class="secondary-button optimization-source-link" data-optimization-source="services" data-source-title="Services Profile" aria-label="View source for Services Profile"><i data-lucide="code"></i> View source</button>
+                      </div>
+                      <div class="optimization-command-entry" data-find="csrss dpc interrupt tsc performance io memory integrity">
+                        <button class="action-row" data-workspace="registry">
+                          <div class="action-icon"><i data-lucide="binary"></i></div>
+                          <div class="action-copy"><strong>Advanced Registry</strong><span>Inspect and adjust CPU priority, graphics queues and memory settings.</span></div>
+                          <div class="op-tool-go" aria-hidden="true"><i data-lucide="chevron-right"></i></div>
+                        </button>
+                        <button type="button" class="secondary-button optimization-source-link" data-optimization-source="registry" data-source-title="Advanced Registry" aria-label="View source for Advanced Registry"><i data-lucide="code"></i> View source</button>
+                      </div>
+                      <div class="optimization-command-entry" data-find="caution ipv4 ipv6 teredo widgets copilot hibernation explorer edge">
+                        <button class="action-row" data-workspace="caution">
+                          <div class="action-icon"><i data-lucide="shield-alert"></i></div>
+                          <div class="action-copy"><strong>Optional changes</strong><span>Review higher-impact changes to privacy, AI, networking and Windows features.</span></div>
+                          <div class="op-tool-go" aria-hidden="true"><i data-lucide="chevron-right"></i></div>
+                        </button>
+                        <button type="button" class="secondary-button optimization-source-link" data-optimization-source="caution" data-source-title="Optional changes" aria-label="View source for Optional changes"><i data-lucide="code"></i> View source</button>
+                      </div>
+                    </section>
+                    <p id="noOptimizationResults" role="status" hidden>No tools matched. Try a different name or clear the search.</p>
                   </div>
                 </div>
 
-                <div class="grid" style="grid-template-rows:auto minmax(0,1fr);">
+                <div class="grid op-side-guide" style="grid-template-rows:auto auto;">
                   <div class="panel blue-edge">
                     <div class="panel-head"><div class="panel-title"><i data-lucide="scan-line"></i> System scan</div><div class="panel-meta">Live startup result</div></div>
                     <div class="score">
@@ -2197,11 +2222,12 @@
                     </div>
                   </div>
                   <div class="panel">
-                    <div class="panel-head"><div class="panel-title"><i data-lucide="lock-keyhole"></i> Protected platform systems</div><div class="panel-meta">Verified runtime</div></div>
+                    <div class="panel-head"><div class="panel-title"><i data-lucide="compass"></i> Where to start</div></div>
                     <div class="timeline">
                       <div class="event licensed-edition-only"><time>LICENSE</time><div><strong>DPAPI license and HWID flow</strong><span>Saved key, offline cache, app authorization tickets, and free COD/Socials access carry over.</span></div></div>
-                      <div class="event"><time>UPDATE</time><div><strong>Signed updater and rollback</strong><span>Suite plus DDU, NVCleanstall, ISLC, and NPI checks remain verified and settings-safe.</span></div></div>
-                      <div class="event"><time>STATE</time><div><strong>Backups, logs, and saved choices</strong><span>Personal rollback, advanced choices, tool settings, COD originals, the previous GPU driver version, and reports retain their current storage.</span></div></div>
+                      <div class="event"><time>PRESET</time><div><strong>Set up the whole PC</strong><span>Choose your Windows settings. Decide on app removal and file cleanup after Windows finishes.</span></div></div>
+                      <div class="event"><time>SINGLE</time><div><strong>Change one thing</strong><span>Use Individual tweaks for a registry change or Windows Settings for desktop preferences.</span></div></div>
+                      <div class="event"><time>RESTORE</time><div><strong>Undo a preset</strong><span>Open Personal Settings and choose Restore. Deleted files and removed apps need separate recovery.</span></div></div>
                     </div>
                   </div>
                 </div>
@@ -2445,7 +2471,7 @@
           <div class="button-row"><button class="secondary-button" id="updateRecoveryRetry" type="button">Check for updates</button><button class="secondary-button" id="updateRecoveryDownload" type="button">Download latest</button></div>
         </div>
         <div class="status-left"><span class="status-ready"><span class="dot"></span> READY</span><span class="status-divider"></span><span id="statusText">Command Center loaded</span></div>
-        <div class="status-right"><span id="runtimeVersion">TaC9 V3 Runtime 13.0.31.4</span><span class="status-divider"></span><span id="runtimeMode">Native suite V3 runtime</span></div>
+        <div class="status-right"><span id="runtimeVersion">TaC9 V3 Runtime 13.0.31.5</span><span class="status-divider"></span><span id="runtimeMode">Native suite V3 runtime</span></div>
       </footer>
     </section>
   </div>
@@ -2556,6 +2582,28 @@
     <button class="toast-close" id="resultToastClose" type="button" aria-label="Dismiss result"><i data-lucide="x"></i></button>
   </div>
 
+  <dialog id="startupRiskDialog" aria-labelledby="startupRiskTitle" aria-describedby="startupRiskMessage">
+    <header>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 3 6v5c0 5 3.8 9.3 9 11 5.2-1.7 9-6 9-11V6z"/><path d="M12 7v6m0 3v.1"/></svg>
+      <div><span>TaC9 Suite</span><h2 id="startupRiskTitle">Before you make changes</h2></div>
+    </header>
+    <p id="startupRiskMessage">Do not continue unless you know how to restore your PC to its previous state. Back up important files first.</p>
+    <div class="risk-recovery">
+      <strong>How to restore Windows</strong>
+      <p>Press Windows + R, enter <kbd>rstrui.exe</kbd> and press Enter. Choose a restore point from before the changes and follow the prompts.</p>
+      <strong>How to undo Personal Settings</strong>
+      <p>Open Optimization Suite → TaC9 Personal Settings → Restore Personal Settings backup.</p>
+    </div>
+    <p class="risk-limit">A restore point does not recover deleted personal files. Removed apps may need to be reinstalled.</p>
+    <label class="risk-choice" for="startupRiskConfirm"><input type="checkbox" id="startupRiskConfirm" autocomplete="off">I know how to restore my PC and use TaC9 Suite at my own risk.</label>
+    <p role="alert" id="startupRiskError" hidden></p>
+    <footer>
+      <button type="button" id="startupRiskExit" class="secondary-button">Exit Suite</button>
+      <button type="button" id="startupRiskContinue" class="primary-button" disabled>Continue</button>
+    </footer>
+  </dialog>
+  <link rel="stylesheet" href="./assets/startup-risk.css">
+  <script src="./assets/startup-risk.js"></script>
   <script src="./assets/suite-languages.js"></script>
   <script src="./assets/app-updater-languages.js"></script>
   <script src="./assets/personal-tweak-languages.js?v=122121"></script>
@@ -3351,6 +3399,7 @@
       document.getElementById('operationDescription').textContent = profile.description;
       document.getElementById('operationPolicy').textContent = profile.policy;
       document.getElementById('operationSafetyWarning').hidden = key !== 'gpu' && payload?.nvidiaUpdate !== '617.42-driver-only';
+      stageHost.classList.remove('personal-maintenance');
       stageHost.innerHTML = isPersonalSettingsOperation(key)
         ? '<div class="operation-stage active"><strong>Current activity</strong><span>Starting</span></div>'
         : profile.stages.map((label,index) => `<div class="operation-stage${index === 0 ? ' active' : ''}"><strong>${label}</strong><span>${index === 0 ? 'Starting' : 'Queued'}</span></div>`).join('');
@@ -3524,7 +3573,7 @@ if(document.querySelector('.view.active[data-screen="socials"]')&&window.ensureT
       const runtimeLabel = mode && mode.standalone ? 'Native standalone runtime' : 'Native suite runtime';
       const buildId = mode && typeof mode.buildId === 'string' ? mode.buildId.replace(/[^a-fA-F0-9-]/g, '') : '';
       document.getElementById('runtimeMode').textContent = buildId ? `${runtimeLabel} | Build ${buildId.slice(0, 8).toUpperCase()}` : runtimeLabel;
-      document.getElementById('runtimeVersion').textContent = 'TaC9 V3 Runtime ' + ((mode && mode.version) || '13.0.31.4');
+      document.getElementById('runtimeVersion').textContent = 'TaC9 V3 Runtime ' + ((mode && mode.version) || '13.0.31.5');
       const fullVersion = mode && typeof mode.runtimeVersion === 'string' ? mode.runtimeVersion : '';
       const topBuildVersion = document.getElementById('topBuildVersion');
       // Show only the running native binary's full version, never a release label or cached value.
@@ -3748,9 +3797,43 @@ if(document.querySelector('.view.active[data-screen="socials"]')&&window.ensureT
       return line;
     }
 
-    function appendPersonalOperationProgress(message) {
+    const maintenanceStages = ['Recommended Debloat', 'Recommended Cleanup'];
+    const maintenanceLabels = { RUN: 'Running', OK: 'Finished', WARN: 'Finished with notes', ERROR: 'Needs attention', SKIP: 'Skipped', DECLINED: 'Not selected' };
+    function updatePersonalMaintenance(event) {
+      // Only explicit maintenance events can change these indicators. Windows
+      // task percentages and missing steps do not prove a stage ran.
+      if (activeOperationKey !== 'windowsApplyPersonal' || !event || event.stepIndex !== 0 || event.stepTotal !== 0 || !maintenanceStages.includes(event.stage)
+          || !Object.hasOwn(maintenanceLabels, event.state)) return false;
+      const host = document.getElementById('operationStages');
+      if (!host.classList.contains('personal-maintenance')) {
+        host.classList.add('personal-maintenance');
+        for (const label of maintenanceStages) {
+          const card = document.createElement('div');
+          card.className = 'operation-stage';
+          const name = document.createElement('strong');
+          name.textContent = label;
+          const status = document.createElement('span');
+          status.textContent = 'Queued';
+          card.append(name, status);
+          host.append(card);
+        }
+        window.TaC9TitleText?.rescan();
+        attachSuiteSurfaceTraces();
+      }
+      const card = host.children[maintenanceStages.indexOf(event.stage) + 1];
+      card.dataset.maintenanceState = event.state;
+      card.classList.toggle('active', event.state === 'RUN');
+      card.classList.toggle('done', event.state === 'OK');
+      card.classList.toggle('display-warning', event.state === 'WARN' || event.state === 'SKIP');
+      setLiveText(card.querySelector('span'), maintenanceLabels[event.state]);
+      if (event.state === 'SKIP') personalOperationHasWarnings = true;
+      return true;
+    }
+
+    function appendPersonalOperationProgress(message, maintenance) {
       const event = message.progressEvent;
-      const state = event ? String(event.state || 'INFO').toUpperCase() : message.done ? (message.success ? 'DONE' : 'ERROR') : 'INFO';
+      const state = event ? String(event.state || 'INFO').toUpperCase() : message.done
+        ? (!message.success ? 'ERROR' : activeOperationKey === 'windowsApplyPersonal' && personalOperationHasWarnings ? 'DONE_WARN' : 'DONE') : 'INFO';
       if (['WARN', 'DONE_WARN', 'ERROR', 'FAIL'].includes(state)) personalOperationHasWarnings = true;
       const progress = state === 'IMAGE_PROGRESS' ? parseOperationToolProgress(message.message) : null;
       const result = ['IMAGE_RESULT', 'DISM_DONE', 'SFC_DONE'].includes(state) ? parseOperationRepairResult(message.message) : null;
@@ -3768,12 +3851,13 @@ if(document.querySelector('.view.active[data-screen="socials"]')&&window.ensureT
       } else {
         // These are worker events, not inferred completions of the preceding row.
         const tone = ['OK', 'BACKUP_OK', 'BACKUP_FINAL'].includes(state) ? 'OK'
-          : state === 'SKIP' ? 'SKIP'
+          : state === 'SKIP' || state === 'DECLINED' ? 'SKIP'
           : ['WARN', 'DONE_WARN'].includes(state) ? 'WARN'
           : ['ERROR', 'FAIL'].includes(state) ? 'ERROR'
           : ['RUN', 'SERVICE', 'HEARTBEAT', 'IMAGE_PROGRESS'].includes(state) ? 'RUN'
           : state === 'DONE' ? 'DONE' : 'INFO';
-        line = appendOperationLine(message.message, tone);
+        const detail = maintenance && !message.message.includes(event.stage) ? event.stage + ' — ' + message.message : message.message;
+        line = appendOperationLine(detail, tone);
         if (line && event && Number(event.stepIndex) > 0 && Number(event.stepTotal) > 0 && ['RUN', 'SERVICE', 'OK', 'SKIP', 'WARN', 'ERROR', 'HEARTBEAT'].includes(state)) {
           const step = line.querySelector('.operation-log-time');
           step.hidden = false;
@@ -3795,12 +3879,14 @@ if(document.querySelector('.view.active[data-screen="socials"]')&&window.ensureT
       if (message.description) document.getElementById('operationDescription').textContent = message.description;
       const reportedValue = Math.max(0, Math.min(100, Number(message.value) || 0));
       const failed = message.done && !message.success;
-      const displayWarning = message.done && message.success && message.warning === true && (['gpu', 'gpuChoose', 'gpuRestore'].includes(completedKey) || isValorantCheckerOperation(completedKey));
+      const displayWarning = message.done && message.success && message.warning === true && (['gpu', 'gpuChoose', 'gpuRestore', 'windowsApplyPersonal'].includes(completedKey) || isValorantCheckerOperation(completedKey));
       if (personal && displayWarning) personalOperationHasWarnings = true;
       const personalEvent = personal && message.progressEvent;
+      const maintenance = updatePersonalMaintenance(personalEvent);
+      if (maintenance) document.getElementById('operationDescription').textContent = message.message || personalEvent.stage;
       const personalToolProgress = personalEvent && /^IMAGE_/.test(String(personalEvent.state));
       const value = failed ? Math.min(99, activeOperationProgress) : message.done && message.success ? 100
-        : personal && (!personalEvent || personalToolProgress || (Number(personalEvent.stepIndex) < 0 && !isValorantCheckerOperation(completedKey))) ? activeOperationProgress
+        : personal && (!personalEvent || personalToolProgress || (maintenance && personalEvent.state === 'SKIP') || (Number(personalEvent.stepIndex) < 0 && !isValorantCheckerOperation(completedKey))) ? activeOperationProgress
         : personal ? Math.max(activeOperationProgress, Math.min(99, reportedValue)) : Math.min(99, reportedValue);
       activeOperationProgress = value;
       setLiveText(document.getElementById('operationPercent'), Math.round(value) + '%');
@@ -3815,7 +3901,14 @@ if(document.querySelector('.view.active[data-screen="socials"]')&&window.ensureT
           stage.classList.toggle('active', !message.done);
           stage.classList.toggle('done', !!message.done && !!message.success && !personalOperationHasWarnings);
           stage.classList.toggle('display-warning', !!message.done && !!message.success && personalOperationHasWarnings);
-          setLiveText(stage.querySelector('span'), message.done ? (message.success ? (personalOperationHasWarnings ? 'Finished with notes' : 'Finished') : 'Stopped') : (message.title || 'Working'));
+          const cleanupFinished = ['OK', 'WARN'].includes(stages[2]?.dataset.maintenanceState);
+          const status = !message.done ? message.title || 'Working'
+            : !message.success ? (cleanupFinished ? 'Needs attention' : 'Stopped')
+            : personalOperationHasWarnings ? 'Finished with notes' : 'Finished';
+          setLiveText(stage.querySelector('span'), status);
+          if (message.done && cleanupFinished) {
+            document.getElementById('operationPolicy').textContent = 'Open Cleanup to review the latest file counts and any items kept.';
+          }
         }
       } else stages.forEach((stage, index) => {
         const warningStage = displayWarning && index === stages.length - 1;
@@ -3826,7 +3919,7 @@ if(document.querySelector('.view.active[data-screen="socials"]')&&window.ensureT
         if (state) setLiveText(state, warningStage ? 'Setup notes' : message.done && message.success ? 'Verified' : index < activeIndex ? 'Verified' : index === activeIndex ? (failed ? 'Stopped' : 'Active') : (failed ? 'Not run' : 'Queued'));
       });
       if (message.message) {
-        if (personal) appendPersonalOperationProgress(message);
+        if (personal) appendPersonalOperationProgress(message, maintenance);
         else {
         if (failed && activeOperationLiveLine?.dataset.nvPhase) {
           updateOperationLineTime(activeOperationLiveLine);
@@ -3981,6 +4074,8 @@ if(document.querySelector('.view.active[data-screen="socials"]')&&window.ensureT
     window.TaC9Native = {
       receive(message) {
         if (!message) return;
+        if (window.TaC9StartupRisk.receive(message, postNative)) return;
+        if (message.type === 'operationResult' && message.key === 'windowsApplyPersonal') document.getElementById('personalMaintenanceDialog')?.remove();
         forwardHealthNativeMessage(message);
         if (message.type === 'boot') {
           setBootProgress(message.value, message.stage, message.message);
@@ -3991,7 +4086,10 @@ if(document.querySelector('.view.active[data-screen="socials"]')&&window.ensureT
           applyHardware(message.data);
         } else if (message.type === 'mode') {
           applyNativeIdleState(message);
+        } else if (message.type === 'personalMaintenancePrompt') {
+          if (activeOperation && activeOperationKey === 'windowsApplyPersonal') window.TaC9Workspace?.showPersonalMaintenance(message);
         } else if (message.type === 'operation') {
+          if (message.done) document.getElementById('personalMaintenanceDialog')?.remove();
           updateNativeOperation(message);
         } else if (window.TaC9Dashboard && window.TaC9Dashboard.receive(message)) {
           // The home screen owns its live inventory and refresh button.
@@ -4125,6 +4223,9 @@ if(document.querySelector('.view.active[data-screen="socials"]')&&window.ensureT
   <link rel="stylesheet" href="./assets/christmas-theme.css">
   <link rel="stylesheet" href="./assets/appearance-control.css">
   <link rel="stylesheet" href="./assets/christmas-gift.css">
+  <link rel="stylesheet" href="./assets/optimization-lists.css">
+  <link rel="stylesheet" href="./assets/optimization-guide.css">
+  <link rel="stylesheet" href="./assets/suite-type-scale.css">
   <aside id="christmasGift" hidden aria-labelledby="christmasGiftTitle" aria-describedby="christmasGiftInstructions">
     <img class="gift-ticket" data-src="./assets/christmas-coupon.webp" width="1536" height="768" alt="">
     <span class="gift-code-overlay" data-gift-code-overlay dir="ltr" aria-hidden="true" hidden></span>

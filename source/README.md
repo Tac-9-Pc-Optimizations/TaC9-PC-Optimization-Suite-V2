@@ -2,7 +2,7 @@
 
 Start with the feature you use in the app. For a Windows change, the Optimization guide takes you from the button to the code that reads the current setting, saves its previous value where supported, and applies or restores it. [Optimization controls and scripts](OPTIMIZATION.md)
 
-This snapshot covers **TaC9 Suite 13.0.31.4** and package build ID `8df72f3f-a958-460f-9bad-9c3d25d2d294`. [GitHub release](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/tag/v13.0.31.4)
+This snapshot covers **TaC9 Suite 13.0.31.5** and package build ID `25d7261c-641a-44da-9bc0-2a94271a4107`. [GitHub release](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/tag/v13.0.31.5)
 
 | What you want to inspect | Where to look |
 | --- | --- |

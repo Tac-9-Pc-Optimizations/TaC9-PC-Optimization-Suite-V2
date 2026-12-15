@@ -22,7 +22,7 @@ function Set-TaC9RpsRegistry {
 
 function Find-Row { param([string]$Id); return (Get-TaC9RpsTweakCatalog).items | Where-Object id -ceq $Id }
 $catalog=Get-TaC9RpsTweakCatalog
-Assert-That (@($catalog.items).Count -eq 33) '33 individually reversible entries'
+Assert-That (@($catalog.items).Count -eq 34) '34 individually reversible entries'
 Assert-That (@($catalog.items.id | Sort-Object -Unique).Count -eq $catalog.items.Count) 'unique IDs'
 foreach ($definition in Get-TaC9RpsTweakDefinitions (Get-TaC9RpsPlatform)) {
     $row=$catalog.items | Where-Object id -ceq $definition.id
@@ -115,7 +115,7 @@ foreach ($edition in @('Enterprise','Core')) {
         $covered[$definition.id]=$true
     }
 }
-Assert-That ($covered.Count -eq 33) 'matching reapply verified for every Individual Tweak'
+Assert-That ($covered.Count -eq $catalog.items.Count) 'matching reapply verified for every Individual Tweak'
 
 # The menu can still display Applied when another program changes a registry value.
 $row=Find-Row 'game-mode'
@@ -181,7 +181,7 @@ foreach ($edition in @('Enterprise','Core')) {
         $resetCoverage[$id]=$true
     }
 }
-Assert-That ($resetCoverage.Count -eq 33) 'reset verified independently on all 33 supported tweaks'
+Assert-That ($resetCoverage.Count -eq $catalog.items.Count) 'reset verified independently on all supported tweaks'
 
 # Preserve a pre-existing Apply receipt through a partially interrupted, multi-value
 # reset, retry, another Apply and an external change between catalog read and write.

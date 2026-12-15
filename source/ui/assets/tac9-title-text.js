@@ -274,6 +274,8 @@
 
   function buildTitle(host, source, force) {
     if (!(host instanceof global.Element)) return null;
+    // Replacing an interactive label with text would discard the input and its event listeners.
+    if (host.tagName === 'LABEL' && (host.closest('.plan-choices') || host.querySelector('input, select, textarea, button'))) return null;
     const candidate = source || host.dataset.i18nTitleSource || host.dataset.tac9TitleValue || host.textContent;
     const localize = global.TaC9I18n && !host.hasAttribute('data-i18n-skip');
     const sourceValue = localize ? global.TaC9I18n.titleSource(host, candidate) : normalizeText(candidate);

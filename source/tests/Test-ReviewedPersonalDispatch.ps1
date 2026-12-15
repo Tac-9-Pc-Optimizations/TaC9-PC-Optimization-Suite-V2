@@ -86,7 +86,7 @@ New-Item -ItemType Directory -Path $LogsDir, (Split-Path $reviewedSnapshot), $ol
 function Reset-DispatchFixture {
     $script:fixture = [pscustomobject]@{
         ExitCode = 0; MissingRunner = $false; MissingBackup = $false
-        ProgressLines = @()
+        ProgressLines = @('OK|1|1|Fixture setting', 'DONE|1|1|Finished')
         SecurityEdition = $false
         Calls = [Collections.Generic.List[object]]::new()
         Results = [Collections.Generic.List[object]]::new()
@@ -135,7 +135,7 @@ function Invoke-DispatchPayload([string]$Action, [object]$Payload) {
 }
 
 function Invoke-DispatchFixture([string]$Action, [bool]$Valorant=$false, [string]$Search='Enable') {
-    Invoke-DispatchPayload $Action ([pscustomobject]@{ valorant=$Valorant; windowsSearch=$Search; priority='38'; adobe=$true; confirmRecommendedMaintenance=$true })
+    Invoke-DispatchPayload $Action ([pscustomobject]@{ valorant=$Valorant; windowsSearch=$Search; priority='38'; adobe=$true; xboxCompatible=$false; confirmRecommendedMaintenance=$false })
 }
 
 # The real resolver must retain its standalone security-edition behavior unless
@@ -173,6 +173,24 @@ Reset-DispatchFixture
 $script:fixture.ProgressLines = @('SKIP|0|3|Unrelated service absent.','WARN|1|3|VALORANT: TPM 2.0 needs review.','DONE_WARN|3|3|Finished with notes.')
 $withNotes = Invoke-DispatchFixture 'apply-personal' $true
 Assert-Dispatch ($withNotes.Success -and $withNotes.Data.windowsNotes -and $withNotes.Message.Contains('VALORANT: TPM 2.0 needs review.')) 'A successful run surfaces the actual Vanguard follow-up from its own progress log'
+Assert-Dispatch ($withNotes.Data.completed -and $withNotes.Data.maintenanceAllowed -and $withNotes.Data.confirmRecommendedMaintenance -eq $false -and $withNotes.Data.failureCount -eq 0) 'Windows with notes confirms completion without preapproving maintenance'
+foreach ($code in @(1,13,0)) {
+    Reset-DispatchFixture
+    $script:fixture.ExitCode=$code
+    $script:fixture.ProgressLines=@('OK|1|2|Power plan','ERROR|2|2|Explorer preference denied','FAIL|2|2|Personal Settings needs attention. Explorer preference denied')
+    $result=Invoke-DispatchFixture 'apply-personal'
+    Assert-Dispatch (!$result.Success -and !$script:fixture.Saved.Count -and $result.Message.Contains('Explorer preference denied')) 'Preserve the actual failure, including a false zero exit'
+    if ($code -eq 13) {
+        Assert-Dispatch ($result.ExitCode -eq 1 -and $result.Data.completed -and $result.Data.maintenanceAllowed -and $result.Data.failureCount -eq 1) 'Only explicitly marked completed Windows errors permit independent maintenance'
+    } else { Assert-Dispatch ($null -eq $result.Data) 'Hard errors do not authorize further changes' }
+}
+foreach ($code in @(13,0)) {
+    Reset-DispatchFixture
+    $script:fixture.ExitCode=$code
+    $script:fixture.ProgressLines=@('OK|1|2|Power plan','ERROR|2|2|Interrupted')
+    $result=Invoke-DispatchFixture 'apply-personal'
+    Assert-Dispatch (!$result.Success -and $null -eq $result.Data) 'An interrupted worker cannot start maintenance'
+}
 foreach ($name in $expectedKinds.Keys) {
     foreach ($valorant in @($false, $true)) {
         Reset-DispatchFixture
@@ -218,7 +236,7 @@ foreach ($name in @('apply-personal')) {
         foreach ($invalid in $invalidPayloads) {
             Reset-DispatchFixture
             $script:fixture.SecurityEdition=$securityEdition
-            $payload=[pscustomobject]@{ windowsSearch='Enable'; priority='38'; adobe=$true; confirmRecommendedMaintenance=$true }
+            $payload=[pscustomobject]@{ windowsSearch='Enable'; priority='38'; adobe=$true; xboxCompatible=$false; confirmRecommendedMaintenance=$false }
             if ($null -ne $invalid -and $invalid.PSObject.Properties.Name -contains 'valorant') { $payload | Add-Member NoteProperty valorant $invalid.valorant }
             $result=Invoke-DispatchPayload $name $payload
             Assert-Dispatch (-not $result.Success -and $script:fixture.Calls.Count -eq 0 -and $script:fixture.Saved.Count -eq 0) ($name + ' invalid VALORANT payload cannot generate, launch, or save on any edition')
@@ -228,14 +246,23 @@ foreach ($name in @('apply-personal')) {
 foreach ($xbox in @($false,$true)) {
     foreach ($vg in @($false,$true)) {
         Reset-DispatchFixture
-        $payload=[pscustomobject]@{ windowsSearch='Enable'; valorant=$vg; xboxCompatible=$xbox; confirmRecommendedMaintenance=$true }
+        $payload=[pscustomobject]@{ windowsSearch='Enable'; valorant=$vg; xboxCompatible=$xbox; confirmRecommendedMaintenance=$false }
         $result=Invoke-DispatchPayload 'apply-personal' $payload
         Assert-Dispatch ($result.Success -and $script:fixture.Calls[0].Parameters.XboxCompatible -eq $xbox -and $script:fixture.Calls[0].Parameters.ValorantCompatible -eq $vg -and $script:fixture.Saved[0].XboxCompatible -eq $xbox -and $result.Data.xboxCompatible -eq $xbox) 'Xbox and VALORANT choices are dispatched, persisted and reported independently'
     }
 }
+foreach ($badRequest in @(
+    @{valorant=$false;windowsSearch='Enable';confirmRecommendedMaintenance=$false},
+    @{valorant=$false;windowsSearch='Enable';xboxCompatible=$false;confirmRecommendedMaintenance=$true},
+    @{valorant=$false;windowsSearch='Enable';xboxCompatible=$false}
+)) {
+    Reset-DispatchFixture
+    $result=Invoke-DispatchPayload 'apply-personal' ([pscustomobject]$badRequest)
+    Assert-Dispatch (!$result.Success -and !$script:fixture.Calls.Count) 'Missing Xbox or legacy automatic maintenance must not apply'
+}
 foreach ($invalidXbox in @($null,0,1,'false','true',@{})) {
     Reset-DispatchFixture
-    $result=Invoke-DispatchPayload 'apply-personal' ([pscustomobject]@{ windowsSearch='Disable';valorant=$false;xboxCompatible=$invalidXbox;confirmRecommendedMaintenance=$true })
+    $result=Invoke-DispatchPayload 'apply-personal' ([pscustomobject]@{ windowsSearch='Disable';valorant=$false;xboxCompatible=$invalidXbox;confirmRecommendedMaintenance=$false })
     Assert-Dispatch (!$result.Success -and !$script:fixture.Calls.Count) 'Invalid Xbox opt-in cannot launch an unprotected preset'
 }
 foreach ($choice in @('Disable','Enable')) {
@@ -248,6 +275,13 @@ foreach ($choice in @('','Keep','Invalid')) {
     $result=Invoke-DispatchFixture 'apply-personal' $false $choice
     Assert-Dispatch (-not $result.Success -and $script:fixture.Calls.Count -eq 0 -and $script:fixture.Saved.Count -eq 0) 'Missing or unexpected UI Search choice cannot start an apply'
 }
+Reset-DispatchFixture
+$script:fixture.ExitCode=1
+$script:fixture.ProgressLines=@('RUN|0|2|Creating and verifying a Windows restore point before any changes','FAIL|0|1|Stopped before applying settings. Windows could not confirm a new restore point. Configure > Turn on system protection > Apply.','FAIL|0|1|Personal Settings needs attention.')
+$result=Invoke-DispatchFixture 'apply-personal' $false 'Enable'
+Assert-Dispatch (!$result.Success -and $result.ExitCode -eq 1 -and $result.Data.restorePointFailed -eq $true) 'Route failed restore point to the in-app help'
+Assert-Dispatch (!$result.Data.completed -and !$result.Data.maintenanceAllowed -and $script:fixture.Saved.Count -eq 0) 'Restore point failure blocks maintenance and saving preferences'
+Assert-Dispatch ($result.Message -match 'Turn on system protection') 'Preserve the System Protection instructions'
 foreach ($name in @('query-personal')) {
     Reset-DispatchFixture
     $result = Invoke-DispatchFixture $name

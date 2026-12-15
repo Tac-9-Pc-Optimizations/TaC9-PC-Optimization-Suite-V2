@@ -6763,6 +6763,8 @@ function Get-TaC9PremiumSupportOperationLabel {
         'service-control' { return 'Apply service control' }
         'apply-registry' { return 'Apply advanced control' }
         'apply-personal' { return 'Apply Personal Settings' }
+        'uninstall-recommended' { return 'Personal Settings - Recommended Debloat' }
+        'cleanup-recommended-personal' { return 'Personal Settings - Recommended Cleanup' }
         'restore-personal' { return 'Restore Personal Settings' }
         'apply-personal-tweak' { return 'Apply Personal Settings tweak' }
         'reset-personal-tweak' { return 'Reset Personal Settings tweak to default' }
@@ -6800,7 +6802,7 @@ function Get-TaC9PremiumSupportOperationLabel {
 }
 
 function Write-TaC9PremiumSupportEvent {
-    param([string]$Area, [string]$Action, [bool]$Success, [int]$ExitCode)
+    param([string]$Area, [string]$Action, [bool]$Success, [int]$ExitCode, $Outcome=$null)
     try {
         if ([string]::IsNullOrWhiteSpace($Area) -or ([string]$Action).StartsWith('query-', [StringComparison]::OrdinalIgnoreCase)) { return }
         $safeArea = ([string]$Area -replace '[^A-Za-z0-9 _-]', '').Trim()
@@ -6812,6 +6814,17 @@ function Write-TaC9PremiumSupportEvent {
         $label = Get-TaC9PremiumSupportOperationLabel -Action $Action
         $status = if ($Success) { 'SUCCESS' } else { 'STOPPED SAFELY' }
         $line = '{0} | {1} | {2} | code {3}' -f (Get-Date).ToString('yyyy-MM-dd HH:mm:ss'), $label, $status, $ExitCode
+        # Support logs stay shareable. Only fixed labels and numeric totals, never paths or payloads.
+        if ($null -ne $Outcome) {
+            if ($Action -eq 'apply-personal') {
+                if ($Outcome.windowsNotes) { $line+=' | review notes' }
+                if ($Outcome.failureCount) { $line+=' | failed settings '+[int]$Outcome.failureCount }
+            } elseif ($Action -eq 'uninstall-recommended') {
+                $line+=' | removed '+[int]$Outcome.removed+' | already absent '+@($Outcome.alreadyAbsentNames).Count+' | unresolved '+@($Outcome.failedNames).Count
+            } elseif ($Action -eq 'cleanup-recommended-personal') {
+                $line+=' | files '+[long]$Outcome.DeletedFiles+' | bytes '+[long]$Outcome.DeletedBytes+' | skipped '+[long]$Outcome.SkippedFiles+' | failed '+[long]$Outcome.FailedFiles
+            }
+        }
         Add-Content -LiteralPath $path -Value $line -Encoding UTF8 -Force
     } catch {}
 }
@@ -6839,7 +6852,7 @@ function Write-TaC9PremiumResult {
         [int]$ExitCode = 0
     )
     $path = Get-TaC9PremiumArg 'premium-result-file'
-    Write-TaC9PremiumSupportEvent -Area ([string]$script:TaC9PremiumSupportArea) -Action (Get-TaC9PremiumAction) -Success $Success -ExitCode $ExitCode
+    Write-TaC9PremiumSupportEvent -Area ([string]$script:TaC9PremiumSupportArea) -Action (Get-TaC9PremiumAction) -Success $Success -ExitCode $ExitCode -Outcome $Data
     if ([string]::IsNullOrWhiteSpace($path)) { return }
     try {
         $parent = Split-Path -Parent $path
@@ -8978,7 +8991,7 @@ function New-TaC9RpsSnapshot {
     if (!$plan.XboxCompatible) {
         try {
             $rss=@(Get-TaC9RpsRss)
-            if ($rss.Count -eq 0) { $warnings.Add('RSS: no supported physical network adapter was confirmed.') }
+            if ($rss.Count -eq 0) { $warnings.Add('RSS: Windows did not report an adjustable RSS setting for a physical adapter. Adapter settings were left unchanged.') }
             foreach ($adapter in $rss) {
                 if (-not $adapter.Enabled) { $operations.Add([pscustomobject]@{ Id=('rss-' + $adapter.Guid); Type='Rss'; Label=('RSS: ' + $adapter.Name); Guid=$adapter.Guid; Before=[bool]$adapter.Enabled }) }
             }
@@ -9245,12 +9258,61 @@ function Get-TaC9RpsExecutionOrder {
     return $ordered.ToArray()
 }
 
+function Test-TaC9RpsCanceled {
+    param([System.Exception]$Exception)
+    # PowerShell frequently wraps .NET and native cancellation exceptions.
+    while ($Exception) {
+        if ($Exception -is [System.OperationCanceledException] -or $Exception -is [System.TimeoutException] -or
+            $Exception -is [Management.Automation.PipelineStoppedException] -or
+            $Exception.HResult -in @(0x800703E3,0x800704C7,0x800705B4,0x80070642,0x80073CF8) -or
+            $Exception.Message -match '\b0x8007(?:03E3|04C7|05B4|0642|3CF8)\b' -or
+            ($Exception -is [ComponentModel.Win32Exception] -and $Exception.NativeErrorCode -in @(995,1223,1460,1602,15608))) { return $true }
+        $Exception=$Exception.InnerException
+    }
+    return $false
+}
+
+function Get-TaC9RpsRestorePoints {
+    Get-CimInstance -Namespace 'root/default' -ClassName 'SystemRestore' -Property SequenceNumber,Description,CreationTime -OperationTimeoutSec 10 -ErrorAction Stop
+}
+
+function New-TaC9RpsRestorePoint {
+    # This runs under the worker lock. Never change VSS storage, protection policy,
+    # or the Windows restore point interval to manufacture a successful result.
+    $name='TaC9 Personal Settings ' + (Get-Date -Format 'yyyy-MM-dd HH-mm-ss') + ' ' + [guid]::NewGuid().ToString('N').Substring(0,8)
+    $before=@(Get-TaC9RpsRestorePoints)
+    $previous=0L
+    foreach ($item in $before) {
+        if ([long]$item.SequenceNumber -le 0) { throw 'Windows returned an invalid restore point inventory.' }
+        $previous=[Math]::Max($previous,[long]$item.SequenceNumber)
+    }
+    $notices=@()
+    Checkpoint-Computer -Description $name -RestorePointType 'MODIFY_SETTINGS' -WarningVariable notices -WarningAction SilentlyContinue -ErrorAction Stop | Out-Null
+    # Windows can return success without creating a point. Never accept a recent
+    # point owned by another application, even when it has a newer sequence.
+    for ($poll=0; $poll -lt 21; $poll++) {
+        if ($poll) { Start-Sleep -Milliseconds 750 }
+        $found=@(Get-TaC9RpsRestorePoints | Where-Object {
+            $_.Description -ceq $name -and [long]$_.SequenceNumber -gt $previous -and $_.CreationTime
+        })
+        if ($found.Count -eq 1) {
+            return [pscustomobject]@{Description=$name;SequenceNumber=[long]$found[0].SequenceNumber;CreationTime=[string]$found[0].CreationTime}
+        }
+        if ($found.Count -gt 1) { throw 'Windows returned conflicting restore point information.' }
+    }
+    if ($notices) { throw ('Windows did not create a new restore point. ' + ($notices -join ' ')) }
+    throw 'Windows did not list a new TaC9 restore point. Windows can limit how often a point is created.'
+}
+
 function Invoke-TaC9RpsProfileWorker {
     param($Configuration)
     $ErrorActionPreference='Stop'
     $warnings=New-Object Collections.Generic.List[string]
     $failures=New-Object Collections.Generic.List[string]
     $directory=''; $snapshotPath=''; $total=1; $index=0; $restartRequired=$false; $virtualizationFailed=$false; $unresolvedService=$false
+    $independentFailures=0
+    $allowPartialMaintenance=$false
+    $restorePoint=$null
     try {
         if ($Configuration.Mode -eq 'Restore') {
             $snapshotPath=[string]$Configuration.SnapshotPath
@@ -9293,6 +9355,17 @@ function Invoke-TaC9RpsProfileWorker {
             $journalPath=Join-Path $directory 'journal.json'
             Write-TaC9RpsJson $journalPath $journal
             $operations=@($snapshot.Operations)
+            Write-TaC9RpsProgress $Configuration.ProgressPath 'RUN' 0 $operations.Count 'Creating and verifying a Windows restore point before any changes'
+            try {
+                $restorePoint=New-TaC9RpsRestorePoint
+                if ([long]$restorePoint.SequenceNumber -lt 1 -or $restorePoint.Description -notlike 'TaC9 Personal Settings *' -or !$restorePoint.CreationTime) {
+                    throw 'Windows did not confirm the new restore point.'
+                }
+                Write-TaC9RpsJson (Join-Path $directory 'restore-point.json') $restorePoint
+            } catch {
+                throw ('Stopped before applying settings. Windows could not confirm a new restore point. Press Windows + R, run SystemPropertiesProtection.exe, select your Windows drive, then choose Configure > Turn on system protection > Apply. If already on, check free space and retry later. '+$_.Exception.Message)
+            }
+            Write-TaC9RpsProgress $Configuration.ProgressPath 'OK' 0 $operations.Count ("Windows restore point verified (#$($restorePoint.SequenceNumber)) - $($restorePoint.Description)")
             if ($snapshot.ServiceStartupSummary) {
                 $startup=$snapshot.ServiceStartupSummary
                 Write-TaC9RpsProgress $Configuration.ProgressPath 'OK' 0 $operations.Count ("Windows service startup: {0} already match, {1} need a change, {2} skipped." -f $startup.Matched,$startup.Planned,$startup.Skipped)
@@ -9301,6 +9374,7 @@ function Invoke-TaC9RpsProfileWorker {
             foreach ($warning in $snapshot.Warnings) {
                 if ($warning -like 'Windows Search is missing*' -and $snapshot.WindowsSearchChoice -in @('Enable','Disable')) {
                     $failures.Add($warning)
+                    $independentFailures++
                     Write-TaC9RpsProgress $Configuration.ProgressPath 'FAIL' 0 $operations.Count $warning
                     continue
                 }
@@ -9321,6 +9395,7 @@ function Invoke-TaC9RpsProfileWorker {
         foreach ($operation in $operations) {
             $index++
             Write-TaC9RpsProgress $Configuration.ProgressPath 'RUN' $index $total $operation.Label
+            $independentStep=$false
             try {
                 if ($operation.Type -eq 'ValorantRepair') {
                     if ($null -eq $valorantContext) { $valorantContext=Get-TaC9RpsValorantContext $Configuration.BackupRoot }
@@ -9338,7 +9413,19 @@ function Invoke-TaC9RpsProfileWorker {
                     # Persist intent BEFORE mutation so interrupted and partially applied writes can be restored.
                     Write-TaC9RpsJson $journalPath $journal
                 }
+                # Only isolated setting changes can fail without blocking the separately
+                # confirmed maintenance. Journal, security and package errors stay fatal.
+                $independentStep=($Configuration.Mode -eq 'Apply' -and $operation.Type -in @(
+                    'Registry','AdvancedRegistry','GroupRegistry','ReferencePreference','Animation','Input','Environment',
+                    'FullscreenLayers','MapsService','ServiceStartup','WindowsSearch','Nagle','Rss','Trim','Hibernation'
+                ))
                 $outcome=Invoke-TaC9RpsOperation $operation $directory ($Configuration.Mode -eq 'Restore') $recallBootPlan $valorantContext
+                if ($Configuration.Mode -eq 'Apply' -and $operation.Type -eq 'AiPackages' -and $outcome -and $outcome.State -eq 'RetainedApps') {
+                    # The inventory completed and confirmed that known removable apps remain.
+                    $independentStep=$true
+                    throw $outcome.Detail
+                }
+                $independentStep=$false
                 if ($operation.Type -eq 'ServiceStartup' -and $outcome -and $outcome.PSObject.Properties['DelayMetadataPending'] -and $outcome.DelayMetadataPending) {
                     if (-not $journal.PSObject.Properties['DelayMetadataPending']) { $journal | Add-Member -NotePropertyName DelayMetadataPending -NotePropertyValue @() }
                     if ($operation.Id -notin @($journal.DelayMetadataPending)) { $journal.DelayMetadataPending=@($journal.DelayMetadataPending)+@($operation.Id) }
@@ -9354,7 +9441,10 @@ function Invoke-TaC9RpsProfileWorker {
                 if ($null -ne $outcome -and $null -ne $outcome.PSObject.Properties['RestartRequired']) { $restartRequired=$restartRequired -or [bool]$outcome.RestartRequired }
                 if ($Configuration.Mode -eq 'Restore' -and $operation.Type -eq 'Registry' -and @((Get-TaC9RpsDisplayDefaultDefinitions) | Where-Object { $_.Path -eq $operation.Path -and $_.Name -eq $operation.Name }).Count -gt 0 -and $operation.Before.Exists) { $restartRequired=$true }
                 $verified=($null -eq $outcome -or $null -eq $outcome.PSObject.Properties['Verified'] -or [bool]$outcome.Verified)
-                if ($operation.Type -eq 'WindowsSearch' -and !$verified -and $Configuration.Mode -ne 'Restore') { throw ('Windows Search could not be verified. '+$outcome.Detail) }
+                if ($operation.Type -eq 'WindowsSearch' -and !$verified -and $Configuration.Mode -ne 'Restore') {
+                    $independentStep=$true
+                    throw ('Windows Search could not be verified. '+$outcome.Detail)
+                }
                 if ($Configuration.Mode -eq 'Restore' -and $operation.Type -eq 'ServiceStartup' -and $verified -and
                     $journal.PSObject.Properties['DelayMetadataPending'] -and $operation.Id -in @($journal.DelayMetadataPending)) {
                     $journal.DelayMetadataPending=@($journal.DelayMetadataPending | Where-Object { $_ -ne $operation.Id })
@@ -9369,17 +9459,33 @@ function Invoke-TaC9RpsProfileWorker {
                     Write-TaC9RpsProgress $Configuration.ProgressPath 'WARN' $index $total ([string]$outcome.Detail)
                 } else { Write-TaC9RpsProgress $Configuration.ProgressPath 'OK' $index $total $operation.Label }
             } catch {
+                $canceled=Test-TaC9RpsCanceled $_.Exception
+                if ($independentStep -and !$canceled) { $independentFailures++ }
                 if ($operation.Type -eq 'ValorantRepair' -and $operation.Change.Type -in @('Registry','Policy')) { $valorantDependencyFailed=$true }
                 if($operation.Type -eq 'Virtualization'){$virtualizationFailed=$true}
                 $message=$operation.Label + ': ' + $_.Exception.Message
                 $failures.Add($message)
                 Write-TaC9RpsProgress $Configuration.ProgressPath 'ERROR' $index $total $message
+                if ($canceled) { break }
             }
+        }
+        if ($Configuration.Mode -eq 'Apply' -and $index -eq $total -and $independentFailures -gt 0 -and
+            $failures.Count -eq $independentFailures -and !$valorantDependencyFailed -and !$virtualizationFailed -and
+            @($journal.Completed).Count -gt 0) {
+            # The normal exit remains failure. Confirm the validated backup and the
+            # durable list of attempted changes still match before allowing follow-ups.
+            $savedJournal=[IO.File]::ReadAllText($journalPath) | ConvertFrom-Json -ErrorAction Stop
+            if (($savedJournal.Attempted -join '|') -cne ($journal.Attempted -join '|') -or
+                ($savedJournal.Completed -join '|') -cne ($journal.Completed -join '|') -or
+                [IO.File]::ReadAllText($snapshotPath+'.sha256').Trim() -cne (Get-TaC9RpsHash $snapshotPath)) {
+                throw 'Personal Settings could not verify the saved backup or journal.'
+            }
+            $allowPartialMaintenance=$true
         }
     } catch { $failures.Add($_.Exception.Message); Write-TaC9RpsProgress $Configuration.ProgressPath 'FAIL' $index $total $_.Exception.Message }
     $exitCode=if ($failures.Count -gt 0) { 1 } else { 0 }
     $status=if ($exitCode -ne 0) { 'Failed' } elseif ($unresolvedService) { 'RestoreIncomplete' } elseif ($Configuration.Mode -eq 'Restore' -and $restartRequired) { 'RestorePendingRestart' } elseif ($Configuration.Mode -eq 'Restore') { 'Restored' } elseif ($restartRequired) { 'ApplyPendingRestart' } else { 'Complete' }
-    $result=[pscustomobject]@{ Status=$status; ExitCode=$exitCode; Mode=$Configuration.Mode; SnapshotPath=$snapshotPath; RestartRequired=$restartRequired; Warnings=@($warnings.ToArray()); Failures=@($failures.ToArray()); FinishedAt=[DateTime]::UtcNow.ToString('o') }
+    $result=[pscustomobject]@{ Status=$status; ExitCode=$exitCode; Mode=$Configuration.Mode; SnapshotPath=$snapshotPath; WindowsRestorePoint=$restorePoint; RestartRequired=$restartRequired; Warnings=@($warnings.ToArray()); Failures=@($failures.ToArray()); FinishedAt=[DateTime]::UtcNow.ToString('o'); AllowPartialMaintenance=$allowPartialMaintenance }
     if ($directory -and [IO.Directory]::Exists($directory)) { Write-TaC9RpsJson (Join-Path $directory 'result.json') $result }
     if ($exitCode -ne 0) { Write-TaC9RpsProgress $Configuration.ProgressPath 'FAIL' $total $total ('Personal Settings needs attention. ' + ($failures -join ' ')) }
     elseif ($warnings.Count -gt 0) { Write-TaC9RpsProgress $Configuration.ProgressPath 'DONE_WARN' $total $total 'Finished with notes. Review the skipped items and any sign-out or restart requirements above.' }
@@ -9410,7 +9516,7 @@ function New-TaC9RpsRunnerFile {
     foreach ($function in $functions) { $text += 'function ' + $function.Name + " {`r`n" + $function.Definition + "`r`n}`r`n" }
     $payload=[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(($Configuration | ConvertTo-Json -Depth 8 -Compress)))
     $text += "`r`n`$configuration = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('$payload')) | ConvertFrom-Json`r`n"
-    $text += "try { `$result = Invoke-TaC9RpsWorker `$configuration; exit ([int]`$result.ExitCode) } catch { Write-TaC9RpsProgress `$configuration.ProgressPath 'FAIL' 1 1 `$_.Exception.Message; exit 1 }`r`n"
+    $text += "try { `$result = Invoke-TaC9RpsWorker `$configuration; if (`$result.ExitCode -eq 1 -and `$true.Equals(`$result.AllowPartialMaintenance)) { exit 13 }; exit ([int]`$result.ExitCode) } catch { Write-TaC9RpsProgress `$configuration.ProgressPath 'FAIL' 1 1 `$_.Exception.Message; exit 1 }`r`n"
     [IO.File]::WriteAllText($runner,$text,(New-Object Text.UTF8Encoding($true)))
     return $runner
 }
@@ -10489,12 +10595,8 @@ function Add-TaC9RpsGroupOperations {
             $Operations.Add([pscustomobject]@{Id='personal-ai-page';Type='AiVisibility';Label='Windows AI settings page';Before=$before})
         } catch { $Warnings.Add('Windows AI page skipped: '+$_.Exception.Message) }
     }
-    try {
-        $packages=@(Get-TaC9RpsAiPackages)
-        foreach ($locked in @($packages | Where-Object { !$_.Removable })) { $Warnings.Add('Windows protects this app: '+$locked.Name) }
-        $selected=@($packages | Where-Object Removable | ForEach-Object { $_.Kind+'|'+$_.Id } | Sort-Object -Unique)
-        if ($selected.Count) { $Operations.Add([pscustomobject]@{Id='personal-ai-apps';Type='AiPackages'; Label='Remove installed Widgets, Copilot and Office Hub packages';Packages=$selected}) }
-    } catch { $Warnings.Add('App package inventory unavailable: '+$_.Exception.Message) }
+    # App removals require separate consent after Windows settings finish.
+    # Only older backups contain AiPackages. Keep their restore handling below.
     try {
         $state=Get-TaC9RpsHibernation
         if ($state.FileType -gt 0) {
@@ -10581,10 +10683,17 @@ function Set-TaC9RpsGroupOperation {
                 try {
                     if ($pkg.Kind -eq 'Installed') { Remove-AppxPackage -AllUsers -Package $pkg.Id -ErrorAction Stop }
                     else { Remove-AppxProvisionedPackage -Online -PackageName $pkg.Id -ErrorAction Stop | Out-Null }
-                } catch { $failures+=($pkg.Name+': '+$_.Exception.Message) }
+                } catch {
+                    if (Test-TaC9RpsCanceled $_.Exception) { throw }
+                    $failures+=($pkg.Name+': '+$_.Exception.Message)
+                }
             }
             $remaining=@(Get-TaC9RpsAiPackages | Where-Object { $Operation.Packages -contains ($_.Kind+'|'+$_.Id) })
-            if ($remaining.Count) { throw ('Windows retained '+(($remaining.Name | Sort-Object -Unique) -join ', ')+'. '+($failures -join ' ')) }
+            if ($remaining.Count) {
+                $detail=('Windows retained '+(($remaining.Name | Sort-Object -Unique) -join ', ')+'. '+($failures -join ' ')).Trim()
+                if (@($remaining | Where-Object { $_.Removable -ne $true }).Count) { throw $detail }
+                return [pscustomobject]@{State='RetainedApps';Detail=$detail}
+            }
         }
         'Hibernation' {
             $type=[int]$Operation.Before.FileType
@@ -13750,11 +13859,13 @@ using Microsoft.Win32.SafeHandles;
 namespace TaC9CleanupV1 {
  public sealed class Entry { public string Identity; public string Path; public long Length; public long Created; public long Modified; public bool Directory; }
  public sealed class TempResult {
-  public long DeletedFiles, DeletedDirectories, DeletedBytes, LockedFiles, AccessDeniedItems, ProtectedItems, LinkedItems, NonemptyDirectories, FailedFiles;
+  public long DeletedFiles, DeletedDirectories, DeletedBytes, LockedFiles, AccessDeniedItems, ProtectedItems, LinkedItems, NonemptyDirectories, ChangedItems, FailedFiles;
   public List<string> Details = new List<string>();
   public void Note(string path,string reason) { if(Details.Count<10) Details.Add(path+" - "+reason); }
  }
  public static class FileAccess {
+  // A validation refusal is a safe skip, distinct from a failed delete.
+  sealed class ChangedItem : IOException { public ChangedItem(string message) : base(message) {} }
   [StructLayout(LayoutKind.Sequential)] struct Info { public uint Attributes; public System.Runtime.InteropServices.ComTypes.FILETIME Creation; public System.Runtime.InteropServices.ComTypes.FILETIME Access; public System.Runtime.InteropServices.ComTypes.FILETIME Write; public uint Volume; public uint SizeHigh; public uint SizeLow; public uint Links; public uint IndexHigh; public uint IndexLow; }
   [StructLayout(LayoutKind.Sequential)] struct Disposition { public int Delete; }
   [StructLayout(LayoutKind.Sequential)] struct DispositionEx { public uint Flags; }
@@ -13767,10 +13878,10 @@ namespace TaC9CleanupV1 {
   static long Time(System.Runtime.InteropServices.ComTypes.FILETIME t) { return ((long)(uint)t.dwHighDateTime << 32) | (uint)t.dwLowDateTime; }
   static Entry Read(SafeFileHandle handle,string path,bool canonical=false) {
    Info info; if (!GetFileInformationByHandle(handle,out info)) throw new Win32Exception(Marshal.GetLastWin32Error());
-   if ((info.Attributes & 0x400)!=0) throw new IOException("Reparse points are excluded.");
+   if ((info.Attributes & 0x400)!=0) throw new ChangedItem("Reparse points are excluded.");
    var final=new StringBuilder(512); uint n=GetFinalPathNameByHandle(handle,final,(uint)final.Capacity,0);
    if(n>=final.Capacity && n<=32768) { final.EnsureCapacity((int)n+1); n=GetFinalPathNameByHandle(handle,final,(uint)final.Capacity,0); }
-   if(n==0 || n>=final.Capacity) throw new IOException("The opened file path could not be verified.");
+   if(n==0 || n>=final.Capacity) throw new ChangedItem("The opened file path could not be verified.");
    string actual=final.ToString(); if(actual.StartsWith(@"\\?\")) actual=actual.Substring(4);
    string expected=(canonical?path:Path.GetFullPath(path)).TrimEnd('\\');
    if(!String.Equals(expected,actual,StringComparison.OrdinalIgnoreCase) && expected.IndexOf('~')>=0) {
@@ -13780,7 +13891,7 @@ namespace TaC9CleanupV1 {
     uint chars=GetLongPathName(@"\\?\"+expected,longName,(uint)longName.Capacity);
     if(chars!=0 && chars<longName.Capacity && longName.ToString().StartsWith(@"\\?\")) expected=longName.ToString(4,(int)chars-4);
    }
-   if(!String.Equals(expected,actual,StringComparison.OrdinalIgnoreCase)) throw new IOException("The file moved or its parent redirected.");
+   if(!String.Equals(expected,actual,StringComparison.OrdinalIgnoreCase)) throw new ChangedItem("The file moved or its parent redirected.");
    return new Entry { Path=actual,Identity=info.Volume.ToString("X8")+":"+info.IndexHigh.ToString("X8")+info.IndexLow.ToString("X8"),Length=((long)info.SizeHigh<<32)|info.SizeLow,Created=Time(info.Creation),Modified=Time(info.Write),Directory=(info.Attributes&0x10)!=0 };
   }
   static SafeFileHandle Open(string path,bool remove) {
@@ -13808,11 +13919,11 @@ namespace TaC9CleanupV1 {
    if(h.IsInvalid) { int error=Marshal.GetLastWin32Error(); h.Dispose(); throw new Win32Exception(error); }
    using(h) {
     var now=Read(h,path);
-    if(now.Directory || now.Identity!=identity || now.Created!=created || now.Modified!=modified || now.Length!=length) throw new IOException("The completed setup file changed since scanning.");
+    if(now.Directory || now.Identity!=identity || now.Created!=created || now.Modified!=modified || now.Length!=length) throw new ChangedItem("The completed setup file changed since scanning.");
     using(var stream=new FileStream(h,System.IO.FileAccess.Read))
     using(var sha=System.Security.Cryptography.SHA256.Create()) {
      string hash=BitConverter.ToString(sha.ComputeHash(stream)).Replace("-","");
-     if(!String.Equals(hash,expectedHash,StringComparison.OrdinalIgnoreCase)) throw new IOException("The completed setup checksum changed.");
+     if(!String.Equals(hash,expectedHash,StringComparison.OrdinalIgnoreCase)) throw new ChangedItem("The completed setup checksum changed.");
      MarkForDeletion(h);
     }
    }
@@ -13820,7 +13931,7 @@ namespace TaC9CleanupV1 {
   public static void Delete(string path,string identity,long created,long modified,long length,bool directory) {
    using(var h=Open(path,true)) {
     var now=Read(h,path);
-    if(now.Identity!=identity || now.Created!=created || now.Directory!=directory || (!directory && (now.Modified!=modified || now.Length!=length))) throw new IOException("The item changed since the scan; scan again.");
+    if(now.Identity!=identity || now.Created!=created || now.Directory!=directory || (!directory && (now.Modified!=modified || now.Length!=length))) throw new ChangedItem("The item changed since the scan; scan again.");
     // Both disposition forms refuse nonempty directories; never recursive.
     MarkForDeletion(h);
    }
@@ -13861,14 +13972,32 @@ namespace TaC9CleanupV1 {
    // Avoid .NET Framework's MAX_PATH normalization for these native paths.
    return Read(h,path,true);
   }
+  public static string IssueKind(Exception exception) {
+   var cause=exception.GetBaseException();
+   if(cause is ChangedItem) return "ChangedItems";
+   if(cause is UnauthorizedAccessException || cause is System.Security.SecurityException) return "AccessDeniedItems";
+   var native=cause as Win32Exception;
+   int code=native!=null ? native.NativeErrorCode : ((cause.HResult >> 16) & 0xffff)==0x8007 ? cause.HResult & 0xffff : 0;
+   switch(code) {
+    case 2: case 3: case 303: return "Gone";
+    case 32: case 33: case 1224: return "LockedFiles";
+    case 5: case 19: case 65: case 1314: return "AccessDeniedItems";
+    case 145: return "NonemptyDirectories";
+    default: return "FailedFiles";
+   }
+  }
   static void TempFailure(TempResult result,string path,Exception exception) {
-   var native=exception as Win32Exception;
-   switch(native==null ? 0 : native.NativeErrorCode) {
-    case 2: case 3: case 303: return; // Already gone or pending deletion.
-    case 32: case 33: result.LockedFiles++; break;
-    case 5: result.AccessDeniedItems++; break;
-    case 145: result.NonemptyDirectories++; break;
-    default: result.FailedFiles++; break;
+   switch(IssueKind(exception)) {
+    case "Gone": return; // Already gone or pending deletion.
+    case "LockedFiles": result.LockedFiles++; break;
+    case "AccessDeniedItems": result.AccessDeniedItems++; break;
+    case "NonemptyDirectories": result.NonemptyDirectories++; break;
+    case "ChangedItems": result.ChangedItems++; break;
+    default:
+     // Preserve the first actionable error even with ten earlier skips.
+     if(result.FailedFiles++==0 && result.Details.Count==10) result.Details.RemoveAt(9);
+     result.Note(path,"Cleanup failed: "+exception.Message);
+     return;
    }
    result.Note(path,exception.Message);
   }
@@ -13881,7 +14010,7 @@ namespace TaC9CleanupV1 {
     Pin=TempOpen(path,0x80,3);
     try {
      Entry=TempRead(Pin,path);
-     if(!Entry.Directory) throw new IOException("The expected temporary folder is no longer a directory.");
+     if(!Entry.Directory) throw new ChangedItem("The expected temporary folder is no longer a directory.");
      Children=TempChildren(path).GetEnumerator();
     } catch { Pin.Dispose(); throw; }
    }
@@ -13894,7 +14023,7 @@ namespace TaC9CleanupV1 {
    using(var h=TempOpen(path,0x10080,3)) {
     Entry live=TempRead(h,path);
     if(expectedFolder==null ? live.Directory : !live.Directory || live.Identity!=expectedFolder.Identity || live.Created!=expectedFolder.Created)
-     throw new IOException("The temporary item was replaced during cleanup.");
+     throw new ChangedItem("The temporary item was replaced during cleanup.");
     MarkForDeletion(h);
     if(live.Directory) result.DeletedDirectories++;
     else { result.DeletedFiles++; result.DeletedBytes+=live.Length; }
@@ -14567,6 +14696,33 @@ function Get-TaC9CleanupSetupEntries {
     } finally { Close-TaC9CleanupSetupContext $context }
 }
 
+function Add-TaC9CleanupFileIssue {
+    param($Result,[Exception]$Exception,[string]$Context,[bool]$DeleteAttempted,[int]$DetailLimit=10)
+    # Unwrap PowerShell's method exception. Windows error codes work in every UI language.
+    $counter=[TaC9CleanupV1.FileAccess]::IssueKind($Exception)
+    if ($counter -eq 'Gone') { $counter='ChangedItems' }
+    if (!$DeleteAttempted -and $counter -eq 'FailedFiles') { $counter='ProtectedItems' }
+    if (!$Result.PSObject.Properties[$counter]) { $Result | Add-Member -NotePropertyName $counter -NotePropertyValue ([long]0) }
+    $Result.$counter++
+    if ($counter -ne 'FailedFiles') { $Result.SkippedFiles++ }
+    else { $Context='Cleanup failed' }
+    $reason=$Exception.GetBaseException()
+    if ($reason -is [ComponentModel.Win32Exception]) { $Context+=' (Windows error '+$reason.NativeErrorCode+')' }
+    $detail=$Context+': '+$reason.Message
+    if ($Result.Details.Count -lt $DetailLimit) { $Result.Details+=$detail }
+    elseif ($counter -eq 'FailedFiles' -and $Result.FailedFiles -eq 1) { $Result.Details[$DetailLimit-1]=$detail }
+}
+
+function Complete-TaC9CleanupFileReport {
+    param($Result)
+    $Result.Status=if ($Result.FailedFiles -gt 0) { 'FAIL' } elseif ($Result.SkippedFiles -gt 0) { 'WARN' } elseif ($Result.DeletedFiles -gt 0 -or $Result.DeletedDirectories -gt 0) { 'OK' } else { 'SKIP' }
+    $labels=[ordered]@{ LockedFiles='locked'; AccessDeniedItems='access denied'; ProtectedItems='protected'; ChangedItems='changed or gone'; NonemptyDirectories='nonempty folders'; ScanSkipped='skipped during scan'; FailedFiles='failed' }
+    $counts=@(foreach ($key in $labels.Keys) {
+        if ($Result.PSObject.Properties[$key] -and $Result.$key -gt 0) { '{0} {1}' -f $Result.$key,$labels[$key] }
+    })
+    if ($counts.Count) { $Result.Message+=' '+($counts -join ', ')+'.' }
+}
+
 function Invoke-TaC9CleanupSetupFiles {
     param($Saved)
     $result=New-TaC9CleanupResult
@@ -14576,19 +14732,23 @@ function Invoke-TaC9CleanupSetupFiles {
         foreach ($entry in @($Saved.files)) {
             if (@($context.Candidates | Where-Object { $_.Path -ieq $entry.Path -and $_.Role -ceq $entry.Role -and $_.Hash -ieq $entry.Hash }).Count -ne 1) { return (New-TaC9CleanupResult 'SKIP' 'A completed-update file or its recovery proof changed. Setup files were retained; scan again.') }
         }
+        if ($Saved.PSObject.Properties['skipped']) { $result.SkippedFiles=[long]$Saved.skipped }
+        $result | Add-Member -NotePropertyName ScanSkipped -NotePropertyValue $result.SkippedFiles
         foreach ($entry in @($Saved.files)) {
+            $attempted=$false
             try {
                 $candidate=@($context.Candidates | Where-Object { $_.Path -ieq $entry.Path -and $_.Role -ceq $entry.Role -and $_.Hash -ieq $entry.Hash })
                 if ($candidate.Count -ne 1) { throw 'The exact completed-update candidate is no longer verified.' }
                 $path=Assert-TaC9CleanupPath $candidate[0].Path $candidate[0].Root
                 # This is the sole narrow TaC9-protection exception: exact proof-
                 # backed package/.old paths, never a directory or arbitrary file.
+                $attempted=$true
                 [TaC9CleanupV1.FileAccess]::DeleteVerified($path,$entry.Identity,[long]$entry.Created,[long]$entry.Modified,[long]$entry.Length,$candidate[0].Hash)
                 $result.DeletedFiles++; $result.DeletedBytes+=[long]$entry.Length
-            } catch { $result.SkippedFiles++; if ($result.Details.Count -lt 5) { $result.Details+=('A setup file was retained: '+$_.Exception.Message) } }
+            } catch { Add-TaC9CleanupFileIssue $result $_.Exception 'A setup file was retained' $attempted 5 }
         }
-        $result.Status=if ($result.SkippedFiles -gt 0) { 'WARN' } elseif ($result.DeletedFiles -gt 0) { 'OK' } else { 'SKIP' }
-        $result.Message='{0} verified completed-update leftovers removed; {1} bytes measured; {2} changed or locked files retained. Installed Suite and rollback/recovery files were preserved.' -f $result.DeletedFiles,$result.DeletedBytes,$result.SkippedFiles
+        $result.Message='{0} verified completed-update leftovers removed, {1} bytes measured. Installed Suite and recovery files were preserved.' -f $result.DeletedFiles,$result.DeletedBytes
+        Complete-TaC9CleanupFileReport $result
         return $result
     } finally { Close-TaC9CleanupSetupContext $context }
 }
@@ -14705,16 +14865,22 @@ function Invoke-TaC9CleanupWorkspaceTemp {
     $protected=@(Get-TaC9CleanupTempProtectedPaths $root.Path $LogRoot)
     if (Test-TaC9CleanupProtectedPath $root.Path $protected) { throw 'The selected Temp location overlaps protected running work.' }
     $clean=[TaC9CleanupV1.FileAccess]::CleanTemp($root.Path,$root.Identity,$root.Created,[string[]]$protected)
+    return (ConvertTo-TaC9CleanupTempReport $clean)
+}
+
+function ConvertTo-TaC9CleanupTempReport {
+    param($Clean)
     $result=New-TaC9CleanupResult
     foreach ($name in @('DeletedFiles','DeletedDirectories','DeletedBytes','LockedFiles','FailedFiles')) { $result.$name=$clean.$name }
-    foreach ($name in @('AccessDeniedItems','ProtectedItems','LinkedItems','NonemptyDirectories')) { $result | Add-Member -NotePropertyName $name -NotePropertyValue $clean.$name }
-    $result.SkippedFiles=$clean.LockedFiles+$clean.AccessDeniedItems+$clean.ProtectedItems+$clean.LinkedItems+$clean.NonemptyDirectories+$clean.FailedFiles
+    foreach ($name in @('AccessDeniedItems','ProtectedItems','LinkedItems','NonemptyDirectories','ChangedItems')) { $result | Add-Member -NotePropertyName $name -NotePropertyValue $clean.$name }
+    $result.SkippedFiles=$clean.LockedFiles+$clean.AccessDeniedItems+$clean.ProtectedItems+$clean.LinkedItems+$clean.NonemptyDirectories+$clean.ChangedItems
     $result.Details=@($clean.Details.ToArray())
-    $result.Status=if ($result.SkippedFiles -gt 0) { 'WARN' } else { 'OK' }
+    $result.Status=if ($result.FailedFiles -gt 0) { 'FAIL' } elseif ($result.SkippedFiles -gt 0) { 'WARN' } else { 'OK' }
     $result.Message='{0} files and {1} empty folders accepted for deletion ({2} bytes measured). Windows finishes deleting shared files when their last open handle closes.' -f $clean.DeletedFiles,$clean.DeletedDirectories,$clean.DeletedBytes
     if ($result.SkippedFiles -gt 0) {
-        $result.Message+=' Retained: {0} locked, {1} access denied, {2} protected, {3} links, {4} nonempty folders, {5} other errors.' -f $clean.LockedFiles,$clean.AccessDeniedItems,$clean.ProtectedItems,$clean.LinkedItems,$clean.NonemptyDirectories,$clean.FailedFiles
+        $result.Message+=' Retained {0} locked, {1} access denied, {2} protected, {3} links, {4} nonempty folders, {5} changed.' -f $clean.LockedFiles,$clean.AccessDeniedItems,$clean.ProtectedItems,$clean.LinkedItems,$clean.NonemptyDirectories,$clean.ChangedItems
     }
+    if ($result.FailedFiles -gt 0) { $result.Message+=' '+$result.FailedFiles+' failed. Review the cleanup report.' }
     return $result
 }
 
@@ -14726,48 +14892,56 @@ function Invoke-TaC9CleanupWorkspaceFiles {
     }
     Initialize-TaC9CleanupFileAccess
     $result=New-TaC9CleanupResult; $result.SkippedFiles=[long]$Saved.skipped
+    $result | Add-Member -NotePropertyName ScanSkipped -NotePropertyValue $result.SkippedFiles
     $metadata=[Collections.Generic.List[object]]::new()
     foreach ($entry in @($Saved.files)) {
         if ($Category.Mode -eq 'RecycleBin' -and (Split-Path $entry.Path -Parent) -ieq $entry.Root -and [IO.Path]::GetFileName($entry.Path).StartsWith('$I')) { $metadata.Add($entry); continue }
+        $attempted=$false
         try {
             $path=Test-TaC9CleanupWorkspaceEntry $entry $Category $LogRoot
+            $attempted=$true
             [TaC9CleanupV1.FileAccess]::Delete($path,$entry.Identity,[long]$entry.Created,[long]$entry.Modified,[long]$entry.Length,$false)
             $result.DeletedFiles++; $result.DeletedBytes+=[long]$entry.Length
-        } catch { $result.SkippedFiles++; if ($result.Details.Count -lt 10) { $result.Details+=('Retained a changed, inaccessible or locked file: '+$_.Exception.Message) } }
+        } catch { Add-TaC9CleanupFileIssue $result $_.Exception 'Retained a file' $attempted }
     }
     # Browser/shader cache directories stay in place. Captured temp directories and
     # Recycle Bin payload directories may be removed only when empty. The root
     # is never captured; new or uncaptured children prevent directory deletion.
     if ($Category.Mode -eq 'RecycleBin' -or ($Category.Mode -eq 'Files' -and $Category.Id -in @('user-temp','windows-temp'))) {
         foreach ($entry in @($Saved.directories | Sort-Object { $_.Path.Length } -Descending)) {
+            $attempted=$false
             try {
                 $path=Test-TaC9CleanupWorkspaceEntry $entry $Category $LogRoot
+                $attempted=$true
                 [TaC9CleanupV1.FileAccess]::Delete($path,$entry.Identity,[long]$entry.Created,[long]$entry.Modified,[long]$entry.Length,$true)
                 $result.DeletedDirectories++
-            } catch { $result.SkippedFiles++; if ($result.Details.Count -lt 10) { $result.Details+=('Retained a nonempty, changed, inaccessible or locked folder: '+$_.Exception.Message) } }
+            } catch { Add-TaC9CleanupFileIssue $result $_.Exception 'Retained a nonempty, changed, inaccessible or locked folder' $attempted }
         }
     }
     if ($Category.Mode -eq 'RecycleBin') {
         foreach ($entry in $metadata) {
+            $attempted=$false
             try {
                 $payload=Join-Path $entry.Root ('$R'+[IO.Path]::GetFileName($entry.Path).Substring(2))
                 $null=Assert-TaC9CleanupPath $payload $entry.Root
                 if (-not (Test-TaC9CleanupWorkspacePathMissing $payload)) {
                     $result.SkippedFiles++
+                    if (!$result.PSObject.Properties['ProtectedItems']) { $result | Add-Member -NotePropertyName ProtectedItems -NotePropertyValue ([long]0) }
+                    $result.ProtectedItems++
                     if ($result.Details.Count -lt 10) { $result.Details+='Retained Recycle Bin metadata because its corresponding content remains.' }
                     continue
                 }
                 $path=Test-TaC9CleanupWorkspaceEntry $entry $Category $LogRoot
+                $attempted=$true
                 [TaC9CleanupV1.FileAccess]::Delete($path,$entry.Identity,[long]$entry.Created,[long]$entry.Modified,[long]$entry.Length,$false)
                 $result.DeletedFiles++; $result.DeletedBytes+=[long]$entry.Length
-            } catch { $result.SkippedFiles++; if ($result.Details.Count -lt 10) { $result.Details+=('Retained Recycle Bin metadata because content absence or metadata deletion could not be verified: '+$_.Exception.Message) } }
+            } catch { Add-TaC9CleanupFileIssue $result $_.Exception 'Retained Recycle Bin metadata because content absence or metadata deletion could not be verified' $attempted }
         }
     }
-    $result.Status=if ($result.SkippedFiles -gt 0) { 'WARN' } elseif ($result.DeletedFiles -gt 0 -or $result.DeletedDirectories -gt 0) { 'OK' } else { 'SKIP' }
-    $retainedReasons=if ($Category.Age -gt 0) { 'recent, protected, changed, nonempty or locked' } else { 'protected, changed, nonempty or locked' }
-    $result.Message='{0} files and {1} empty folders removed; {2} bytes measured; {3} {4} items retained.' -f $result.DeletedFiles,$result.DeletedDirectories,$result.DeletedBytes,$result.SkippedFiles,$retainedReasons
+    $result.Message='{0} files and {1} empty folders removed, {2} bytes measured.' -f $result.DeletedFiles,$result.DeletedDirectories,$result.DeletedBytes
+    Complete-TaC9CleanupFileReport $result
     if ($Saved.PSObject.Properties['limited'] -and [bool]$Saved.limited) {
-        $result.Status='WARN'
+        if ($result.Status -ne 'FAIL') { $result.Status='WARN' }
         $result.Message+=' This was a partial scan; only the captured items were considered. Scan again for remaining items.'
     }
     return $result
@@ -14837,25 +15011,35 @@ function Invoke-TaC9CleanupWorkspaceCore {
                     }
                     default { throw 'Unsupported cleanup category.' }
                 }
-        } catch { $result=New-TaC9CleanupResult 'FAIL' $_.Exception.Message }
+        } catch {
+            # An item can become inaccessible between scanning and opening the
+            # category. Preserve this as a skip only for ordinary file locks or ACLs.
+            if ($category.Mode -in @('Files','Setup') -and ('TaC9CleanupV1.FileAccess' -as [type]) -and
+                [TaC9CleanupV1.FileAccess]::IssueKind($_.Exception) -in @('LockedFiles','AccessDeniedItems')) {
+                $result=New-TaC9CleanupResult 'WARN' 'Windows retained this location.'
+                Add-TaC9CleanupFileIssue $result $_.Exception 'Cannot access this location' $false
+                Complete-TaC9CleanupFileReport $result
+            } else { $result=New-TaC9CleanupResult 'FAIL' $_.Exception.Message }
+        }
         if ($result.Status -eq 'FAIL' -and $result.FailedFiles -eq 0) { $result.FailedFiles=1 }
         $row=[pscustomobject]@{ Id=$id; Label=$category.Label; Status=$result.Status; Message=$result.Message; DeletedFiles=$result.DeletedFiles; DeletedDirectories=$result.DeletedDirectories; DeletedBytes=$result.DeletedBytes; SkippedFiles=$result.SkippedFiles; FailedFiles=$result.FailedFiles; BytesMeasured=($category.Mode -in @('Files','RecycleBin','Setup')); Details=@($result.Details) }
-        foreach ($name in @('RecycleBinScope','BeforeItemCount','RemainingItemCount','RemainingBytes','EmptyHResult','VerificationHResult','LockedFiles','AccessDeniedItems','ProtectedItems','LinkedItems','NonemptyDirectories')) { if ($result.PSObject.Properties[$name]) { $row | Add-Member -NotePropertyName $name -NotePropertyValue $result.$name } }
+        foreach ($name in @('RecycleBinScope','BeforeItemCount','RemainingItemCount','RemainingBytes','EmptyHResult','VerificationHResult','LockedFiles','AccessDeniedItems','ProtectedItems','LinkedItems','NonemptyDirectories','ChangedItems','ScanSkipped')) { if ($result.PSObject.Properties[$name]) { $row | Add-Member -NotePropertyName $name -NotePropertyValue $result.$name } }
         $results.Add($row)
         if ($OnProgress) { & $OnProgress ([int](100*$step/$ids.Count)) ($category.Label+': '+$row.Message) $row.Status $step $ids.Count | Out-Null }
     }
     $failed=@($results.ToArray() | Where-Object Status -eq 'FAIL').Count -gt 0
     $notes=$DeferredCategories.Count -gt 0 -or @($results.ToArray() | Where-Object Status -in @('WARN','SKIP')).Count -gt 0
-    $totals=@{ DeletedFiles=[long]0; DeletedDirectories=[long]0; DeletedBytes=[long]0; SkippedFiles=[long]0; FailedFiles=[long]0 }
-    foreach ($row in $results) { foreach ($key in @($totals.Keys)) { $totals[$key]+=[long]$row.$key } }
-    $message=if ($failed) { 'Cleanup finished with errors. Review the category results.' } elseif ($notes) { 'Cleanup finished with notes. Review the category results for skipped items or partial scans.' } else { 'Selected cleanup completed.' }
+    $totals=@{ DeletedFiles=[long]0; DeletedDirectories=[long]0; DeletedBytes=[long]0; SkippedFiles=[long]0; FailedFiles=[long]0; LockedFiles=[long]0; AccessDeniedItems=[long]0; ProtectedItems=[long]0; LinkedItems=[long]0; NonemptyDirectories=[long]0; ChangedItems=[long]0; ScanSkipped=[long]0 }
+    foreach ($row in $results) { foreach ($key in @($totals.Keys)) { if ($row.PSObject.Properties[$key]) { $totals[$key]+=[long]$row.$key } } }
+    $message=if ($failed) { 'Cleanup failed for '+(@($results | Where-Object Status -eq 'FAIL' | ForEach-Object { $_.Label }) -join ', ')+'. Review the category results.' } elseif ($notes) { 'Cleanup finished with notes. Review the category results for skipped items or partial scans.' } else { 'Selected cleanup completed.' }
     if ($DeferredCategories.Count) { $message+=' Recommended categories skipped during the scan: '+($DeferredCategories.Label -join ', ')+'.' }
     $store=Get-TaC9CleanupWorkspaceStore $LogRoot
     $report=Join-Path $store ('cleanup-'+[datetime]::UtcNow.ToString('yyyyMMdd-HHmmss')+'-'+$ScanId+'.json')
     $resultObject=[pscustomobject]@{ Success=(-not $failed); Warning=$notes; Message=$message; ExitCode=$(if ($failed) { 1 } else { 0 }); Results=@($results.ToArray()); DeletedFiles=$totals.DeletedFiles; DeletedDirectories=$totals.DeletedDirectories; DeletedBytes=$totals.DeletedBytes; SkippedFiles=$totals.SkippedFiles; FailedFiles=$totals.FailedFiles; ReportPath=$report; CompletedUtc=[datetime]::UtcNow.ToString('o') }
+    foreach ($key in $totals.Keys) { if (!$resultObject.PSObject.Properties[$key]) { $resultObject | Add-Member -NotePropertyName $key -NotePropertyValue $totals[$key] } }
     if ($DeferredCategories.Count) {
         $resultObject | Add-Member -NotePropertyName DeferredCategories -NotePropertyValue $DeferredCategories
-        foreach ($entry in $DeferredCategories) { $resultObject.SkippedFiles+=[long]$entry.SkippedFiles }
+        foreach ($entry in $DeferredCategories) { $resultObject.SkippedFiles+=[long]$entry.SkippedFiles; $resultObject.ScanSkipped+=[long]$entry.SkippedFiles }
     }
     $null=Assert-TaC9CleanupPath $report $store
     $reportBytes=[Text.Encoding]::UTF8.GetBytes(($resultObject | ConvertTo-Json -Depth 8))
@@ -14903,7 +15087,7 @@ function Invoke-TaC9PersonalRecommendedCleanup {
     # eligible files from a partial/blocked scan, including with no work to run.
     $deferred=@(foreach ($row in $categories) {
         if (!$row.recommended -or $row.available) { continue }
-        if ($row.availabilityState -in @('limited','busy','unsupported') -or [long]$row.skippedFiles -gt 0 -or @($row.notes | Where-Object { $_ }).Count -gt 0) {
+        if ($row.availabilityState -in @('limited','busy','unsupported','unavailable') -or [long]$row.skippedFiles -gt 0 -or @($row.notes | Where-Object { $_ }).Count -gt 0) {
             [pscustomobject]@{ Id=$row.id; Label=$row.label; Reason=$row.reason; SkippedFiles=[long]$row.skippedFiles }
         }
     })
@@ -16814,7 +16998,8 @@ if (-not [string]::IsNullOrWhiteSpace($premiumAction)) {
                 Write-TaC9PremiumResult $true ("{0} applied. Restart is recommended." -f [string]$tweak[0].Name) ([pscustomobject]@{ id=$id; value=$value; label=[string]$option[0].Label }) 0
             }
             'apply-personal' {
-                if ($request.confirmRecommendedMaintenance -isnot [bool] -or -not $request.confirmRecommendedMaintenance) { throw 'Reopen Personal Settings and review the updated preset before applying it.' }
+                if ($request.confirmRecommendedMaintenance -isnot [bool] -or $request.confirmRecommendedMaintenance) { throw 'Reopen Personal Settings to choose Debloat and Cleanup separately after Windows finishes.' }
+                if ($request.xboxCompatible -isnot [bool]) { throw 'Choose Yes or No for Xbox before applying Personal Settings.' }
                 $valorant = Resolve-TaC9ValorantChoice -Request $request -SecurityEdition (Test-TaC9SecurityEdition) -AllowProfileSelection
                 $xbox=Get-TaC9RpsXboxChoice $request
                 $search=[string]$request.windowsSearch
@@ -16823,18 +17008,35 @@ if (-not [string]::IsNullOrWhiteSpace($premiumAction)) {
                 $runner = New-TaC9ReviewedPersonalSettingsRunner -ProgressPath $retained -ValorantCompatible $valorant -WindowsSearchChoice $search -XboxCompatible $xbox
                 if (-not $runner) { throw 'The Personal Settings runner could not be created.' }
                 $process = Start-TaC9ApplyProcessHidden -RunnerPath $runner
-                $exitCode = Wait-TaC9PremiumProcess -Process $process -RetainedProgressPath $retained -StartStage 'Applying Personal Settings' -StartDetail 'Saving a separate backup before applying the reviewed settings.'
-                if ($exitCode -ne 0) {
-                    $searchFailure=Get-Content -LiteralPath $retained -Encoding UTF8 -ErrorAction SilentlyContinue | Where-Object { $_ -match '^FAIL\|\d+\|\d+\|Windows Search' } | Select-Object -First 1
-                    if ($searchFailure) { throw (($searchFailure -split '\|',4)[3]) }
-                    throw "Personal Settings exited with code $exitCode. Check the activity log before retrying."
+                $exitCode = Wait-TaC9PremiumProcess -Process $process -RetainedProgressPath $retained -StartStage 'Preparing Personal Settings' -StartDetail 'Saving your settings and checking for a new Windows restore point.'
+                $events=@(Get-Content -LiteralPath $retained -Encoding UTF8 -ErrorAction SilentlyContinue)
+                $lastEvent=[string]($events | Select-Object -Last 1)
+                $issues=@($events | Where-Object { $_ -match '^(ERROR|FAIL)\|\d+\|\d+\|' })
+                $firstIssue=if ($issues.Count) { ($issues[0] -split '\|',4)[3] } else { '' }
+                $windowsNotes=$lastEvent -match '^DONE_WARN\|'
+                $failureCount=0
+                if ($exitCode -eq 0) {
+                    if ($issues.Count -or $lastEvent -notmatch '^DONE(?:_WARN)?\|([1-9]\d*)\|\1\|') {
+                        throw ('Windows did not confirm completion of Personal Settings. '+$firstIssue).Trim()
+                    }
+                    Save-TaC9PremiumReviewedPersonalPreferences -Valorant $valorant -WindowsSearch $search -XboxCompatible $xbox
+                    $message = 'Windows settings finished. Restart Windows after the entire run to finish applying pending changes.'
+                } elseif ($exitCode -eq 13 -and $issues.Count -gt 1 -and
+                    $lastEvent -match '^FAIL\|([1-9]\d*)\|\1\|Personal Settings needs attention\. ' -and
+                    @($events | Where-Object { $_ -match '^OK\|[1-9]\d*\|\d+\|' }).Count) {
+                    # An isolated setting failed but the worker finished every step and verified
+                    # its backup and journal. Report failure even if both follow-ups succeed.
+                    $exitCode=1
+                    $failureCount=$issues.Count-1
+                    $windowsNotes=$true
+                    $message="Windows settings with errors: $failureCount. $firstIssue"
+                } else {
+                    if ($firstIssue) { throw $firstIssue }
+                    throw "Personal Settings exited with code $exitCode before Windows confirmed completion."
                 }
-                Save-TaC9PremiumReviewedPersonalPreferences -Valorant $valorant -WindowsSearch $search -XboxCompatible $xbox
-                $message = 'Personal Settings run finished. Review the activity log for skipped settings and pending changes, then restart Windows to finish applying the profile.'
-                $windowsNotes = (Test-Path -LiteralPath $retained -PathType Leaf) -and ((Get-Content -LiteralPath $retained -Tail 1) -match '^DONE_WARN\|')
                 if ($valorant) {
                     if ($windowsNotes) {
-                        foreach ($line in Get-Content -Encoding UTF8 -LiteralPath $retained) {
+                        foreach ($line in $events) {
                             if ($line -match '^(?:WARN|SKIP)\|\d+\|\d+\|(VALORANT: .+)$') {
                                 $message += ' ' + $Matches[1]
                                 break
@@ -16843,7 +17045,11 @@ if (-not [string]::IsNullOrWhiteSpace($premiumAction)) {
                     }
                     $message += ' After restarting, open VALORANT Checker and run a fresh check to verify the active protections and see any remaining firmware or Vanguard requirements.'
                 }
-                Write-TaC9PremiumResult $true $message ([pscustomobject]@{ profile='ReviewedPersonalSettingsV2'; valorant=$valorant; xboxCompatible=$xbox; windowsSearch=$search; windowsNotes=[bool]$windowsNotes }) 0
+                Write-TaC9PremiumResult ($exitCode -eq 0) $message ([pscustomobject]@{
+                    profile='ReviewedPersonalSettingsV2'; valorant=$valorant; xboxCompatible=$xbox; windowsSearch=$search
+                    windowsNotes=[bool]$windowsNotes; completed=$true; failureCount=$failureCount
+                    confirmRecommendedMaintenance=$false; maintenanceAllowed=$true
+                }) $exitCode
             }
             'restore-personal' {
                 $latest = Get-TaC9ReviewedPersonalBackup
@@ -16895,6 +17101,9 @@ if (-not [string]::IsNullOrWhiteSpace($premiumAction)) {
         $exitCode = if ($exitCode -ne 0) { $exitCode } else { 12 }
         $failureMessage = $_.Exception.Message
         $failureData = $null
+        if ($premiumAction -eq 'apply-personal' -and $failureMessage -like 'Stopped before applying settings. Windows could not confirm a new restore point.*') {
+            $failureData = [pscustomobject]@{restorePointFailed=$true;completed=$false;maintenanceAllowed=$false}
+        }
         if ($premiumAction -in @('valorant-repair','valorant-restore')) {
             $currentReport = $null
             try { $currentReport = Get-TaC9ValorantCheckReport } catch {}

@@ -531,6 +531,29 @@ function Get-TaC9PremiumPersonalAppInventory {
     return $packages
 }
 
+function Test-TaC9PremiumDebloatInterrupted {
+    param([System.Exception]$Exception)
+    # A stopped job must never become a retry under another user or a completed
+    # inventory. Start-Job serializes provider exceptions across runspaces.
+    $provider=$Exception
+    while ($provider) {
+        if ($provider -is [OperationCanceledException] -or $provider -is [TimeoutException] -or
+            $provider -is [Management.Automation.PipelineStoppedException] -or
+            $provider.PSObject.TypeNames -match '\.(OperationCanceledException|TaskCanceledException|TimeoutException|PipelineStoppedException)$') { return $true }
+        # Windows operation aborted, canceled, timed out, installer user exit, and
+        # AppX deployment canceled. Some providers expose only the HRESULT in text.
+        if (($provider.PSObject.Properties['NativeErrorCode'] -and $provider.NativeErrorCode -in @(995,1223,1460,1602,15608)) -or
+            ($provider.PSObject.Properties['HResult'] -and $provider.HResult -in @(0x800703E3,0x800704C7,0x800705B4,0x80070642,0x80073CF8)) -or
+            ($provider.PSObject.Properties['Message'] -and $provider.Message -match '\b0x8007(?:03E3|04C7|05B4|0642|3CF8)\b')) { return $true }
+        if ($provider -is [Management.Automation.RemoteException] -and $provider.SerializedRemoteException) {
+            $provider=$provider.SerializedRemoteException
+        } elseif ($provider.PSObject.Properties['InnerException']) {
+            $provider=$provider.InnerException
+        } else { break }
+    }
+    return $false
+}
+
 function Invoke-TaC9PremiumPersonalDebloat {
     param([bool]$XboxCompatible=$false)
     $defaults=@($script:GamingAppList | Where-Object {
@@ -572,7 +595,10 @@ function Invoke-TaC9PremiumPersonalDebloat {
             try {
                 Invoke-TaC9JobWithUiHeartbeat -ScriptBlock { param($FullName) Remove-AppxPackage -Package $FullName -AllUsers -ErrorAction Stop } -ArgumentList @($parent) -WorkingText ('Removing app bundle: '+$app.DisplayName) | Out-Null
                 $reported[$name]=$true
-            } catch { Write-TaC9Log ('Recommended Debloat could not remove bundle ' + $parent + ': ' + $_.Exception.Message) }
+            } catch {
+                if (Test-TaC9PremiumDebloatInterrupted $_.Exception) { throw }
+                Write-TaC9Log ('Recommended Debloat could not remove bundle ' + $parent + ': ' + $_.Exception.Message)
+            }
         }
         if ($parents.ContainsKey($name)) {
             # Removing a bundle also removes its child registrations. Only pass actual remaining main packages to the remover.
@@ -581,7 +607,10 @@ function Invoke-TaC9PremiumPersonalDebloat {
             $app.VerifiedInstalledPackages=@($remaining | Where-Object { !$_.IsBundle })
         }
         try { $reported[$name]=[bool](Remove-TaC9AppxPackage -App $app -DeepClean $false) -or $reported[$name] }
-        catch { Write-TaC9Log ('Recommended Debloat could not remove ' + $name + ': ' + $_.Exception.Message) }
+        catch {
+            if (Test-TaC9PremiumDebloatInterrupted $_.Exception) { throw }
+            Write-TaC9Log ('Recommended Debloat could not remove ' + $name + ': ' + $_.Exception.Message)
+        }
     }
     if ($names.Count -gt 0) {
         Clear-TaC9PremiumDebloatCache
@@ -595,6 +624,7 @@ function Invoke-TaC9PremiumPersonalDebloat {
     }
     $copilot = Get-TaC9PremiumUnifiedCopilotApp
     $desktopNote = ''
+    $completed = $true
     if ($null -ne $copilot) {
         $label = 'Microsoft unified Copilot (desktop)'
         Write-TaC9PremiumChildProgress 84 'Recommended Debloat' ('Removing '+$label)
@@ -602,13 +632,20 @@ function Invoke-TaC9PremiumPersonalDebloat {
         switch ($desktopResult.Status) {
             'Removed' { $removed += $label }
             'Already absent' { $absent += $label }
-            default { $failed += $label; $desktopNote = ' '+$desktopResult.Status+': '+$desktopResult.Detail }
+            default {
+                # Only a verified, finished removal attempt can be followed by Cleanup.
+                # Cancellation, pending restarts and unknown installer state remain stops.
+                $completed = $desktopResult.Status -eq 'Still installed'
+                $failed += $label
+                $desktopNote = ' '+$desktopResult.Status+': '+$desktopResult.Detail
+            }
         }
         Clear-TaC9PremiumDebloatCache
     }
     $message=if (-not $names.Count -and $null -eq $copilot) { 'Recommended Debloat: no eligible apps were installed.' }
         else { ('Recommended Debloat: {0} removed, {1} already absent, {2} still present or unverified.' -f $removed.Count,$absent.Count,$failed.Count)+$desktopNote }
-    return [pscustomobject]@{ success=($failed.Count -eq 0); message=$message; removed=$removed.Count; removedNames=$removed; alreadyAbsentNames=$absent; failedNames=$failed }
+    if ($failed.Count) { $message+=' Check: '+(($failed | Select-Object -First 4) -join ', ')+'.' }
+    return [pscustomobject]@{ success=($failed.Count -eq 0); completed=$completed; xboxCompatible=$XboxCompatible; message=$message; removed=$removed.Count; removedNames=@($removed); alreadyAbsentNames=@($absent); failedNames=@($failed) }
 }
 
 $script:TaC9PremiumSupportArea = 'Debloat'

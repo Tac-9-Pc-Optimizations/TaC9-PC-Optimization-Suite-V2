@@ -1,0 +1,102 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+const { chromium } = require('playwright');
+const ui = process.env.TAC9_UI_ROOT ? path.resolve(process.env.TAC9_UI_ROOT) : path.resolve(__dirname, '../../../design-mockups/tac9-blender-ui-test');
+const output = path.resolve(__dirname, '../test-artifacts/valorant-personal-ui');
+const mime = { '.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.webp':'image/webp','.woff2':'font/woff2','.ttf':'font/ttf','.json':'application/json','.glb':'model/gltf-binary' };
+let checks=0;
+function check(value,message) { assert(value,message); checks++; }
+(async () => {
+  fs.mkdirSync(output,{recursive:true});
+  const browser=await chromium.launch({headless:true,executablePath:'C:/Program Files/BraveSoftware/Brave-Browser/Application/brave.exe'});
+  try {
+    const page=await browser.newPage({viewport:{width:1600,height:1000}});
+    const errors=[];
+    page.on('pageerror',e => errors.push(e.message));
+    await page.addInitScript(() => {
+      window.testMessages=[];
+      const receivers=[];
+      window.chrome=window.chrome || {};
+      window.chrome.webview={postMessage:m => window.testMessages.push(typeof m==='string'?JSON.parse(m):m),addEventListener:(n,f) => {if(n==='message') receivers.push(f);}};
+      window.testDeliver=m => receivers.forEach(f => f({data:m}));
+    });
+    await page.route('**/*',route => {
+      const url=new URL(route.request().url());
+      if(url.origin!=='http://tac9.test') return route.abort();
+      const file=path.resolve(ui,'.'+decodeURIComponent(url.pathname==='/'?'/index.html':url.pathname));
+      if(!file.startsWith(ui+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()) return route.fulfill({status:404,body:''});
+      let body=fs.readFileSync(file);
+      if(file===path.join(ui,'index.html')) body=body.toString().replace('const nativeRuntime = false;','const nativeRuntime = true;').replace('<script type="module" src="./visual-preview.js"></script>','').replace('<link rel="stylesheet" href="./visual-preview.css">','');
+      return route.fulfill({contentType:mime[path.extname(file)]||'application/octet-stream',body});
+    });
+    await page.goto('http://tac9.test/?view=suite');
+    await page.waitForFunction(() => window.TaC9Workspace && window.TaC9Native);
+    await page.addStyleTag({content:'#bootSplash {display:none !important;}'});
+    await page.evaluate(() => document.body.classList.remove('booting'));
+    const fixture={profile:'ReviewedPersonalSettingsV2',windowsSearch:'Enable',valorant:null,securityEdition:false,backupAvailable:true};
+    const deliver=m => page.evaluate(m => window.testDeliver(m),m);
+    const load=data => deliver({type:'query',key:'windowsPersonal',success:true,data});
+    const runs=() => page.evaluate(() => window.testMessages.filter(m => m.action==='run' && m.key==='windowsApplyPersonal'));
+    const option=(name,value) => page.locator(`input[type="radio"][name="${name}"][value="${value}"]`);
+    const selected=() => page.locator('#planChoices input[type="radio"]:checked').evaluateAll(inputs => Object.fromEntries(inputs.map(input => [input.name,input.value])));
+    const apply=page.locator('#personalApply');
+    const verifyFresh=async (reason) => {
+      check(await page.locator('#planChoices input[type="radio"]:visible:enabled').count()===6, reason+' shows three pairs of answers');
+      check(!Object.keys(await selected()).length && await apply.isDisabled(), reason+' requires three new answers');
+    };
+    await page.locator('[data-workspace="personal"]').first().click();
+    await load(fixture);
+    await verifyFresh('Legacy preferences');
+    await option('personalValorant','yes').check();
+    await option('reviewedPersonalSearch','Enable').check();
+    check(await apply.isDisabled(), 'Search and VALORANT alone cannot allow Apply');
+    await apply.evaluate(button => button.click());
+    check((await runs()).length===0,'Unanswered choice must never run');
+    check(!await page.locator('#confirmOverlay').isVisible(),'Unanswered choice must not reach confirmation');
+    await option('personalXbox','no').check();
+    await load({...fixture,windowsSearch:'Disable',valorant:false,xboxCompatible:true});
+    assert.deepEqual(await selected(),{personalValorant:'yes',reviewedPersonalSearch:'Enable',personalXbox:'no'}); checks++;
+    check(await apply.isEnabled(),'A status update keeps all three explicit answers');
+    await page.screenshot({path:path.join(output,'personal-valorant-desktop.png')});
+    await apply.click();
+    const confirmation=await page.locator('#confirmMessage').innerText();
+    check(confirmation.includes('Enable supported Vanguard settings, including Memory Integrity where compatible. Restart and recheck in VALORANT Checker.') && confirmation.includes('Windows Search will be enabled.'),'Compatible confirmation must describe its virtualization and service choices');
+    await page.locator('#confirmAccept').click();
+    let sent=(await runs()).at(-1);
+    assert.deepEqual(sent.payload,{valorant:true,windowsSearch:'Enable',xboxCompatible:false,confirmRecommendedMaintenance:false}); checks++;
+    await deliver({type:'operation',key:'windowsApplyPersonal',done:true,success:true,value:100,title:'Complete',description:'Fixture only.'});
+    await deliver({type:'operationResult',key:'windowsApplyPersonal',success:true,data:{valorant:true},message:'Fixture only.'});
+    await page.locator('#operationClose').click();
+    await load({...fixture,valorant:true});
+    await verifyFresh('A successful run and saved Yes');
+    await option('personalValorant','no').check();
+    await option('personalXbox','yes').check();
+    await option('reviewedPersonalSearch','Disable').check();
+    await apply.click();
+    check((await page.locator('#confirmMessage').innerText()).includes('Memory Integrity'), 'An explicit No discloses the effect on Windows protection');
+    await page.locator('#confirmAccept').click();
+    sent=(await runs()).at(-1);
+    assert.deepEqual(sent.payload,{valorant:false,windowsSearch:'Disable',xboxCompatible:true,confirmRecommendedMaintenance:false}); checks++;
+    await deliver({type:'operation',key:'windowsApplyPersonal',done:true,success:true,value:100,title:'Complete',description:'Fixture only.'});
+    await deliver({type:'operationResult',key:'windowsApplyPersonal',success:true,data:{valorant:false},message:'Fixture only.'});
+    await page.locator('#operationClose').click();
+    await load({...fixture,valorant:false,securityEdition:true});
+    await verifyFresh('Security Edition with a previous No');
+    await option('personalValorant','yes').check();
+    check(await option('personalValorant','yes').isChecked(),'Security Edition lets the user change their previous answer');
+    await page.locator('#workspaceBack').click();
+    await page.locator('[data-workspace="personal"]').first().click();
+    await load({...fixture,valorant:true,securityEdition:true});
+    await verifyFresh('Reopening Personal Settings');
+    for(const viewport of [{width:1280,height:720},{width:390,height:844}]) {
+      await page.setViewportSize(viewport);
+      await page.screenshot({path:path.join(output,`personal-valorant-${viewport.width}.png`)});
+      const overflow=await page.locator('#workspaceBody').evaluate(e => e.scrollWidth>e.clientWidth+2);
+      check(!overflow,`Personal Settings horizontal overflow at ${viewport.width}`);
+    }
+    check(errors.length===0,'No browser script errors: '+errors.join('; '));
+    fs.writeFileSync(path.join(output,'results.json'),JSON.stringify({checks,errors,nativeActionsWereMocked:true},null,2));
+    console.log(`PASS: ${checks} VALORANT UI checks. Native actions were mocked. Screenshots: ${output}`);
+  } finally { await browser.close(); }
+})().catch(e => { console.error(e); process.exitCode=1; });

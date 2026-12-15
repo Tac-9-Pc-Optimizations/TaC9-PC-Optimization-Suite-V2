@@ -121,15 +121,16 @@ namespace TaC9.PremiumSuite
         {
             if (!IsV3Smoke) return false;
             string action = Value(message, "action");
-            if (!new[] { "run", "query", "license", "viewState", "sensorInterval", "healthMonitoring" }.Contains(action)) return false;
+            if (!new[] { "run", "query", "license", "viewState", "sensorInterval", "healthMonitoring" }.Contains(action, StringComparer.OrdinalIgnoreCase)) return false;
             smokeMessages.Add(action + ":" + Value(message, "key") + Value(message, "view"));
             if (Value(message, "key").StartsWith("appUpdater", StringComparison.Ordinal)) appUpdaterSmokeMessages.Add(message);
             if (action == "viewState" || action == "healthMonitoring" ||
                 (action == "query" && new[] { "healthSnapshot", "healthScan" }.Contains(Value(message, "key")))) return false;
             if (action == "query" && arguments.Contains("--gaming-session-smoke") &&
                 new[] { "windowsNicGameSession", "windowsNicGaming", "windowsNicConnection" }.Contains(Value(message, "key"))) return false;
-            if (action == "query" && (Value(message, "key") == "dashboardSnapshot" ||
-                (arguments.Contains("--free-workspaces-smoke") && new[] { "windowsPreferences", "windowsStartupApps", "windowsScheduledTasks", "windowsPersonalTweaks", "windowsNicGaming", "windowsNicConnection" }.Contains(Value(message, "key"))))) return false;
+            // The normal navigation audit reads the tweak inventory to verify its recovery prompt.
+            if (action == "query" && (Value(message, "key") == "dashboardSnapshot" || Value(message, "key") == "windowsPersonalTweaks" ||
+                (arguments.Contains("--free-workspaces-smoke") && new[] { "windowsPreferences", "windowsStartupApps", "windowsScheduledTasks", "windowsNicGaming", "windowsNicConnection" }.Contains(Value(message, "key"))))) return false;
             // Smoke navigation checks real native messages without executing maintenance or changing settings.
             return true;
         }
@@ -228,7 +229,7 @@ namespace TaC9.PremiumSuite
                       const pixels=context.getImageData(0,0,48,27).data;
                       for(let i=3;i<pixels.length;i+=4)if(pixels[i]>12)coveredPixels++;
                     }
-                    audit.glassHitTest={mediaTime:state.time,homeReached:!!hit&&home.contains(hit),
+                    audit.glassHitTest={mediaTime:state.time,hitElement:hit?.id||hit?.tagName,riskOpen:!!document.querySelector('#startupRiskDialog[open]'),homeReached:!!hit&&home.contains(hit),
                       workspaceInteractive:document.querySelector('.app')?.inert===false,
                       theme:holiday?'christmas':'classic',surfaceOpacity:alpha,
                       openingMotionSeconds:holiday?state.visibleOpeningSeconds:null,
@@ -339,6 +340,30 @@ namespace TaC9.PremiumSuite
             }));
         }
 
+        private async Task VerifyStartupRiskAsync(string directory)
+        {
+            // Use the same checkbox, Continue action and native reply as a normal
+            // launch. RecordV3SmokeMessage still intercepts all maintenance calls.
+            await WaitV3Async("document.querySelector('#startupRiskDialog[open]')", 8000);
+            const string pending = @"(() => {
+                const dialog = document.getElementById('startupRiskDialog');
+                const check = dialog.querySelector('#startupRiskConfirm');
+                const next = dialog.querySelector('#startupRiskContinue');
+                const exit = dialog.querySelector('#startupRiskExit');
+                return !!(dialog.getClientRects().length && check && !check.checked && !check.disabled &&
+                    next?.disabled && exit && !exit.disabled && !document.getElementById('bootSplash'));
+            })()";
+            if (startupRiskAccepted || await browser.CoreWebView2.ExecuteScriptAsync(pending) != "true")
+                throw new Exception("The startup notice did not require a new confirmation.");
+            await CaptureV3Async(directory, "startup-risk-notice.png");
+            await browser.CoreWebView2.ExecuteScriptAsync("document.getElementById('startupRiskConfirm').click()");
+            await WaitV3Async("document.getElementById('startupRiskConfirm').checked && !document.getElementById('startupRiskContinue').disabled", 3000);
+            if (startupRiskAccepted) throw new Exception("Checking the box alone accepted the startup notice.");
+            await browser.CoreWebView2.ExecuteScriptAsync("document.getElementById('startupRiskContinue').click()");
+            await WaitV3Async("!document.querySelector('#startupRiskDialog[open]')", 5000);
+            if (!startupRiskAccepted) throw new Exception("The startup notice closed without native acceptance.");
+        }
+
         private async Task RunV3SmokeAsync()
         {
             string directory = V3SmokeDirectory();
@@ -376,9 +401,10 @@ namespace TaC9.PremiumSuite
                 {
                     await WaitV3Async("Boolean(window.tac9V3Audit?.glassHitTest)", 5000);
                     if (await browser.CoreWebView2.ExecuteScriptAsync("(()=>{const hit=window.tac9V3Audit.glassHitTest;return hit.homeReached&&hit.workspaceInteractive&&(hit.theme==='christmas'?hit.holidayFilm:hit.glassPresent)})()") != "true")
-                        throw new Exception("The startup scene did not reveal an interactive Home control.");
+                        throw new Exception("The startup scene did not reveal an interactive Home control. " + await browser.CoreWebView2.ExecuteScriptAsync("window.tac9V3Audit.glassHitTest"));
                 }
                 await WaitV3Async("!document.querySelector('#bootSplash')", 40000);
+                await VerifyStartupRiskAsync(directory);
                 if (!RequiresSuiteLicense) await VerifyFreeEditionAsync(directory);
                 if (arguments.Contains("--christmas-returning-smoke"))
                 {
@@ -435,7 +461,17 @@ namespace TaC9.PremiumSuite
                     await browser.CoreWebView2.ExecuteScriptAsync("document.querySelector('.nav-button[data-view=\"" + screen + "\"]').click()");
                     await WaitV3Async("document.querySelector('.view.active')?.dataset.screen==='" + screen + "'", 5000);
                     await Task.Delay(450);
-                    if (screen == "suite") await AuditV3OptimizationSourceAsync(directory);
+                    if (screen == "suite")
+                    {
+                        await AuditV3OptimizationSourceAsync(directory);
+                        if (!RequiresSuiteLicense && !arguments.Contains("--free-workspaces-smoke"))
+                        {
+                            await browser.CoreWebView2.ExecuteScriptAsync("document.querySelector('[data-screen=suite] [data-workspace=personal-tweaks]').click()");
+                            await VerifyIndividualTweakWarningAsync(directory);
+                            await browser.CoreWebView2.ExecuteScriptAsync("document.querySelector('#workspaceBack').click()");
+                            await WaitV3Async("document.getElementById('workspaceLayer').hidden", 3000);
+                        }
+                    }
                     if (screen == "cleanup") await AuditV3CleanupAsync(directory);
                     if (screen == "app-updater") await AuditV3AppUpdaterAsync(directory);
                     if (screen == "health")
@@ -713,6 +749,34 @@ namespace TaC9.PremiumSuite
             }));
         }
 
+        // Read-only WebView check. Continue only opens the list in this isolated smoke profile.
+        private async Task VerifyIndividualTweakWarningAsync(string directory)
+        {
+            int start = smokeMessages.Count;
+            await WaitV3Async("document.querySelector('#personalTweaksRisk[open]')", 5000);
+            await WaitV3Async("document.querySelector('#workspaceBody .personal-tweak-item')", 60000);
+            const string blocked = @"(() => {
+                const dialog = document.querySelector('#personalTweaksRisk:modal');
+                const rows = [...document.querySelectorAll('#workspaceBody .personal-tweak-item')];
+                const writes = document.querySelectorAll('#workspaceBody option[data-write-action]');
+                return !!dialog && dialog.textContent.includes('rstrui.exe') &&
+                    !dialog.querySelector('#tweaksRiskCheck').checked && dialog.querySelector('#tweaksRiskContinue').disabled &&
+                    rows.length === 34 && rows.every(row => row.querySelector('.tweak-effect')?.textContent.trim()
+                        && row.querySelector('[data-settings-control=registry-values]') && row.querySelector('[data-personal-source]'))
+                    && writes.length > 0 && [...writes].every(option => option.disabled);
+            })()";
+            if (await browser.CoreWebView2.ExecuteScriptAsync(blocked) != "true")
+                throw new Exception("Individual tweaks must show the recovery notice and block changes before acknowledgment.");
+            await CaptureV3Async(directory, "tweaks-risk-notice.png");
+            await browser.CoreWebView2.ExecuteScriptAsync("document.querySelector('#tweaksRiskCheck').click()");
+            await WaitV3Async("!document.querySelector('#tweaksRiskContinue').disabled && !document.querySelector('#workspaceBody option[data-write-action]:enabled')", 3000);
+            await browser.CoreWebView2.ExecuteScriptAsync("document.querySelector('#tweaksRiskContinue').click()");
+            await WaitV3Async("!document.getElementById('personalTweaksRisk') && document.querySelector('#workspaceBody option[data-write-action]:enabled')", 5000);
+            await CaptureV3Async(directory, "individual-tweaks-list.png");
+            if (smokeMessages.Skip(start).Any(message => message.StartsWith("run:") || message.StartsWith("license:")))
+                throw new Exception("Reviewing the Individual Tweaks notice dispatched a change.");
+        }
+
         private async Task AuditFreeWorkspacesAsync(string directory)
         {
             await WaitV3Async("document.querySelector('.view.active')?.dataset.screen==='home' && document.querySelector('.nav-button.active')?.dataset.view==='home'", 5000);
@@ -779,6 +843,7 @@ namespace TaC9.PremiumSuite
             counts["recommendedWindowsSettings"] = recommendations;
             await browser.CoreWebView2.ExecuteScriptAsync("document.querySelector('#workspaceBack').click();document.querySelector('.nav-button[data-view=suite]').click();document.querySelector('[data-screen=suite] [data-workspace=personal-tweaks]').click()");
             await WaitV3Async("document.querySelectorAll('.personal-tweak-row').length===" + counts["windowsPersonalTweaks"], 60000);
+            await VerifyIndividualTweakWarningAsync(directory);
             string tweakMenus = await browser.CoreWebView2.ExecuteScriptAsync(@"(() => {
               const list = document.querySelector('#workspaceBody .personal-tweak-list');
               if (!list || list.querySelector('[role=switch],input[type=range],.personal-tweak-track')) return 'Unexpected slider';

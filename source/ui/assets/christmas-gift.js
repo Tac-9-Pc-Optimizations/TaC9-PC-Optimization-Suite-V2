@@ -21,6 +21,7 @@
   let smokeFixture = false;
   const display = text => window.TaC9I18n?.t(text) || text;
   const isChristmas = () => document.documentElement.dataset.tac9Theme === 'christmas';
+  const riskPending = () => document.body.hasAttribute('data-risk-pending');
   let ready = false;
   let dismissedThisLaunch = false;
   let failureReason = '';
@@ -41,7 +42,7 @@
   }
   function acknowledgeVisibleAward() {
     requestAnimationFrame(() => {
-      if (state?.awaitingPresentation && !gift.hidden && gift.getClientRects().length && (result || smokeFixture) &&
+      if (!riskPending() && state?.awaitingPresentation && !gift.hidden && gift.getClientRects().length && (result || smokeFixture) &&
           isChristmas() && onHomeScreen() && ready && arrived && !document.getElementById('bootSplash') &&
           document.visibilityState === 'visible') state.acknowledgePresentation();
     });
@@ -50,7 +51,7 @@
     if (!isChristmas()) return;
     const winner = result?.prize === 'free-opti';
     const confirmed = Boolean(result || smokeFixture);
-    const onHome = ready && arrived && !document.getElementById('bootSplash');
+    const onHome = !riskPending() && ready && arrived && !document.getElementById('bootSplash');
     if (homeButton) {
       homeButton.hidden = !(onHome && state.savedGift);
       homeButton.setAttribute('aria-expanded', String(!gift.hidden));
@@ -116,7 +117,7 @@
     window.dispatchEvent(new Event('tac9:christmas-ticket-changed'));
   }
   function checkDraw() {
-    if (drawRequested || !state?.savedGift || !isChristmas() || !window.chrome?.webview?.postMessage) return;
+    if (riskPending() || drawRequested || !state?.savedGift || !isChristmas() || !window.chrome?.webview?.postMessage) return;
     drawRequested = true; drawPending = true; drawFailed = false;
     drawTimer = setTimeout(() => drawEnded({type:'christmasGiftDraw',status:'timeout'}), 20000);
     try {window.chrome.webview.postMessage(JSON.stringify({action:'christmasGiftDraw',gift:state.savedGift}));}
@@ -136,7 +137,7 @@
     bell?.setAttribute('aria-expanded', 'false');
   }
   function open(moveFocus = true) {
-    if (!isChristmas() || !ready || !state?.savedGift || document.getElementById('bootSplash') || !arrived) return false;
+    if (riskPending() || !isChristmas() || !ready || !state?.savedGift || document.getElementById('bootSplash') || !arrived) return false;
     checkDraw();
     loadTicket();
 
@@ -167,11 +168,15 @@
       signal.then(arrivedAtHome);
     }
   }
+  function resumeTicket() {
+    if (!ready || riskPending()) return;
+    if (state?.savedGift) { checkDraw(); loadTicket(); }
+    showNewTicket();
+  }
   function onReady() {
     ready = true;
     watchArrival();
-    if (state?.savedGift) { checkDraw(); loadTicket(); }
-    showNewTicket();
+    resumeTicket();
   }
   function appearanceChanged() {
     if (!isChristmas() || !state?.savedGift) {
@@ -224,6 +229,7 @@
   watchArrival();
   window.addEventListener('tac9:workspace-reveal', onReady);
   window.addEventListener('tac9-startup-complete', onReady);
+  window.addEventListener('tac9-risk-accepted', resumeTicket);
   window.addEventListener('tac9:appearancechange', appearanceChanged);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') { showNewTicket(); acknowledgeVisibleAward(); }

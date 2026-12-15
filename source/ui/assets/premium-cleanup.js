@@ -141,6 +141,8 @@
     const result = state.result;
     const rows = array(result.data.Results);
     const total = totals(rows);
+    // Personal cleanup can also report files in categories deferred by the scan.
+    for (const deferred of array(result.data.DeferredCategories)) total.skipped += count(deferred.SkippedFiles);
     const recovered = `${bytes(total.bytes)} measured removal · ${total.files.toLocaleString()} counted files${folderCount(total.directories)}`;
 return `<section class="cleanup-report panel ${result.success ? 'blue-edge' : 'gold-edge'}" aria-label="Last cleanup results"><div class="panel-head"><div class="panel-title"><i data-lucide="clipboard-check"></i> Last cleanup results</div></div><div class="cleanup-report-summary"><b>${escape(recovered)}</b><p>${escape(result.message)}</p><p>${total.skipped.toLocaleString()} skipped · ${total.failed.toLocaleString()} failed. Scan again to see what remains.</p>${total.directories ? '<p>Measured bytes count file data only; empty folders do not add bytes.</p>' : ''}${total.unmeasured ? '<p>Windows-managed cleanup does not report an exact byte total and is excluded from the measured removal above.</p>' : ''}</div>${rows.map(row => `<article class="cleanup-result"><div><b>${escape(row.Label || row.Id || 'Cleanup')}</b><p>${escape(row.Message || '')}</p>${tempResultDetails(row)}</div><div class="cleanup-result-count"><span class="cleanup-result-state">${escape(row.Status || 'Recorded')}</span><span>${row.BytesMeasured === false || row.EstimateKnown === false ? 'Windows-managed cleanup' : bytes(row.DeletedBytes) + ' · ' + count(row.DeletedFiles).toLocaleString() + ' files' + folderCount(row.DeletedDirectories)}</span><span>${count(row.SkippedFiles).toLocaleString()} skipped · ${count(row.FailedFiles).toLocaleString()} failed</span></div></article>`).join('')}</section>`;
   }
@@ -245,13 +247,20 @@ return `<section class="cleanup-report panel ${result.success ? 'blue-edge' : 'g
       if (!message.success) state.error = message.message || 'That folder is unavailable.';
       render(); return true;
     }
-    if (message.key !== 'windowsCleanupSelected') return false;
+    const personal = message.key === 'windowsApplyPersonal';
+    if (!personal && message.key !== 'windowsCleanupSelected') return false;
+    const receipt = personal ? message.data?.recommendedCleanup : message;
+    if (!receipt) return false;
+    if (state.pending) cancelConfirmation();
     state.busy = ''; state.scan = null; state.selected.clear();
-    const data = message.data || {};
-    const success = message.success === true && data.Success !== false;
-    state.result = { success, data, message: data.Message || message.message || (success ? 'The selected cleanup finished.' : 'Cleanup needs attention. Review the results.') };
-    state.error = success ? '' : state.result.message;
-    render(); return true;
+    const data = receipt.data || {};
+    const success = receipt.success === true && data.Success !== false;
+    const summary = data.Message || receipt.message || (success ? 'The selected cleanup finished.' : 'Cleanup needs attention. Review the results.');
+    state.result = personal && !Array.isArray(data.Results) ? null : { success, data, message: summary };
+    state.error = success ? '' : summary;
+    render();
+    // The Personal Settings workspace also needs its parent result.
+    return !personal;
   }
   root.addEventListener('toggle', event => {
     const details = event.target;

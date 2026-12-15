@@ -21,6 +21,10 @@ function Stop-Service { throw 'HOST MUTATION BLOCKED: Stop-Service' }
 function Start-Process { throw 'HOST PROCESS BLOCKED' }
 function Set-Service { throw 'HOST MUTATION BLOCKED: Set-Service' }
 function Set-NetAdapterRss { throw 'HOST MUTATION BLOCKED: Set-NetAdapterRss' }
+function Checkpoint-Computer { throw 'HOST MUTATION BLOCKED: Checkpoint-Computer' }
+function Enable-ComputerRestore { throw 'HOST MUTATION BLOCKED: Enable-ComputerRestore' }
+function Invoke-CimMethod { throw 'HOST MUTATION BLOCKED: Invoke-CimMethod' }
+function Invoke-WmiMethod { throw 'HOST MUTATION BLOCKED: Invoke-WmiMethod' }
 function Disable-WindowsOptionalFeature { throw 'HOST MUTATION BLOCKED: Disable-WindowsOptionalFeature' }
 function Enable-WindowsOptionalFeature { throw 'HOST MUTATION BLOCKED: Enable-WindowsOptionalFeature' }
 function Remove-AppxPackage { throw 'HOST MUTATION BLOCKED: Remove-AppxPackage' }
@@ -53,6 +57,9 @@ $script:balancedGuid='381b4222-f694-41f0-9685-ff5bb260df2e'
 $script:adapterGuid='2248e7d1-03ba-4b0e-863d-a72bdfaf6628'
 $script:virtualGuid='a32196c4-dd5f-44f4-a0a0-7198c9986833'
 function Get-TaC9RpsIdentity { [pscustomobject]@{ Computer='INERT-TEST-PC'; UserSid='S-1-5-21-1-2-3-1001' } }
+function New-TaC9RpsRestorePoint {
+    [pscustomobject]@{Description='TaC9 Personal Settings 0000';SequenceNumber=123;CreationTime='20261215123300.000000-000'}
+}
 function Get-TaC9VbsBoot { [pscustomobject]@{Known=$true;Elements=@{hypervisorlaunchtype=@{Exists=$false;Value=$null}}} }
 function Enter-TaC9RpsWriteLock { [Threading.Mutex]::new($true,('Local\TaC9.ReviewedPersonal.Fixture.'+$PID)) }
 function Initialize-TaC9RpsInput { throw 'Native input must never initialize in fixture execution.' }

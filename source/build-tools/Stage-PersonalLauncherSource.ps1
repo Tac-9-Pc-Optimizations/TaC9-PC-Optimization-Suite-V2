@@ -48,18 +48,24 @@ function Get-TaC9PersonalLauncherSections {
             startLine = $firstLine; endLine = $firstLine + $lineCount - 1
         }
     }
-    Get-LauncherExcerpt 'choices' 'Read the chosen Xbox, VALORANT and Windows Search settings' $ui "bindPersonalValorant(data, 'windowsPersonal');" 'restorePosition();'
+    Get-LauncherExcerpt 'choices' 'Read the chosen Xbox, VALORANT and Windows Search settings' $ui 'const answers = state.personalAnswers;' 'restorePosition();'
+    Get-LauncherExcerpt 'maintenance-prompt' 'Ask separately before removing apps or cleaning files' $ui 'function showPersonalMaintenance(message) {' '  }'
+    Get-LauncherExcerpt 'maintenance-answer' 'Match both answers to this run' $shell 'private void ReceivePersonalMaintenanceDecision(' '        }'
+    Get-LauncherExcerpt 'maintenance-review' 'Wait for a decision before starting optional work' $shell 'private async Task<PersonalMaintenanceDecision> AskPersonalMaintenanceAsync(' '        }'
     Get-LauncherExcerpt 'confirm' 'Pass the confirmed selection to the Suite' $ui 'function acceptConfirmation() {' '  }'
     Get-LauncherExcerpt 'run-message' 'Send the selected action and its settings' $page "postNative({ action: 'run', key, payload: payload || {} });"
     Get-LauncherExcerpt 'webview' 'Send the request through WebView2' $page 'const postNative = message =>' '    };'
     Get-LauncherExcerpt 'receive' 'Receive a request from the Suite interface' $shell 'else if (string.Equals(action, "run", StringComparison.OrdinalIgnoreCase))' '            }'
-    Get-LauncherExcerpt 'confirmation-gate' 'Require confirmation before recommended maintenance' $shell 'bool personalPreset = key == "windowsApplyPersonal";' '            }'
+    Get-LauncherExcerpt 'confirmation-gate' 'Require all three Windows choices and reject automatic maintenance' $shell 'bool personalPreset = key == "windowsApplyPersonal";' '            }'
     Get-LauncherExcerpt 'apply-route' 'Route Apply to the Windows worker' $shell 'if (normalized == "windowsApplyPersonal")'
     Get-LauncherExcerpt 'restore-route' 'Route Restore to the Windows worker' $shell 'if (normalized == "windowsRestorePersonal")'
     Get-LauncherExcerpt 'request' 'Pass the confirmed settings and result paths to the worker' $shell 'File.WriteAllText(requestFile, json.Serialize(payload ?? new Dictionary<string, object>())' '                }'
     Get-LauncherExcerpt 'windows-result' 'Run the Windows step and read its result' $shell 'int exitCode = await RunGatewayAsync(gatewayArguments, delegate' 'bool success = ResultBoolean(result, "success", exitCode == 0);'
     Get-LauncherExcerpt 'sequence' 'Verify Windows and Xbox protection before Recommended Debloat and Cleanup' $shell 'success = success && exitCode == 0 && resultExit == 0;' '                }'
     Get-LauncherExcerpt 'followup' 'Run a maintenance stage and verify its receipt' $shell 'private async Task<Dictionary<string, object>> RunPersonalMaintenanceStageAsync(' '        }'
+    Get-LauncherExcerpt 'windows-verification' 'Confirm Windows completion and the requested choices' $shell 'private static bool IsPersonalWindowsResult(' '        }'
+    Get-LauncherExcerpt 'debloat-verification' 'Verify removed, absent and remaining apps' $shell 'private static bool IsPersonalDebloatResult(' '        }'
+    Get-LauncherExcerpt 'maintenance-progress' 'Show progress and the result for each stage' $shell 'private void SendPersonalMaintenanceProgress(' '        }'
     Get-LauncherExcerpt 'process' 'Start the selected worker process' $shell 'ProcessStartInfo startInfo = new ProcessStartInfo();' 'try { process = Process.Start(startInfo); }'
     Get-LauncherExcerpt 'gateway-route' 'Receive the worker name, action and request paths' $gateway "'premium-launch' {" '            }'
     Get-LauncherExcerpt 'gateway-action' 'Forward the action and files to the selected engine' $gateway '$childArguments.Add(''premium-action'')' '    }'

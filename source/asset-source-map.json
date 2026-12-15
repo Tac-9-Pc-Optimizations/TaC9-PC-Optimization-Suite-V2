@@ -68,6 +68,14 @@
     "file": "ui/assets/lucide.js"
   },
   {
+    "authoring": "assets/optimization-guide.css",
+    "file": "ui/assets/optimization-guide.css"
+  },
+  {
+    "authoring": "assets/optimization-lists.css",
+    "file": "ui/assets/optimization-lists.css"
+  },
+  {
     "authoring": "assets/personal-tweak-languages.js",
     "file": "ui/assets/personal-tweak-languages.js"
   },
@@ -196,6 +204,14 @@
     "file": "ui/assets/socials/youtube.svg"
   },
   {
+    "authoring": "assets/startup-risk.css",
+    "file": "ui/assets/startup-risk.css"
+  },
+  {
+    "authoring": "assets/startup-risk.js",
+    "file": "ui/assets/startup-risk.js"
+  },
+  {
     "authoring": "assets/suite-appearance.js",
     "file": "ui/assets/suite-appearance.js"
   },
@@ -214,6 +230,10 @@
   {
     "authoring": "assets/suite-theme.css",
     "file": "ui/assets/suite-theme.css"
+  },
+  {
+    "authoring": "assets/suite-type-scale.css",
+    "file": "ui/assets/suite-type-scale.css"
   },
   {
     "authoring": "assets/surface-trim-trace.css",

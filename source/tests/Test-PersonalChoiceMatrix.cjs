@@ -2,9 +2,20 @@ const assert = require('node:assert/strict');
 
 module.exports = async function testPersonalChoices({ page, load, runs, complete }) {
   const checked = [];
-  const search = page.locator('#reviewedPersonalSearch');
-  const xbox = page.getByRole('switch', { name: 'Xbox user' });
-  const valorant = page.locator('#personalValorant');
+  const apply = page.locator('#personalApply');
+  const option = (name, value) => page.locator(`input[name="${name}"][value="${value}"]`);
+  const groups = {
+    reviewedPersonalSearch: ['Enable', 'Disable'],
+    personalValorant: ['yes', 'no'],
+    personalXbox: ['yes', 'no']
+  };
+  const assertUnanswered = async () => {
+    for (const name of Object.keys(groups)) {
+      assert.equal(await page.locator(`input[type="radio"][name="${name}"]:checked`).count(), 0, `${name} requires an explicit answer`);
+    }
+    assert.ok(await apply.isDisabled(), 'Existing settings and backup do not authorize Apply');
+    assert.ok(await page.locator('#personalRestore').isEnabled(), 'An existing backup remains restorable without answering');
+  };
   for (const windowsSearch of ['Enable', 'Disable']) {
     for (const xboxCompatible of [false, true]) {
       for (const vanguard of [false, true]) {
@@ -15,24 +26,38 @@ module.exports = async function testPersonalChoices({ page, load, runs, complete
         await page.locator('#workspaceBack').click();
         await page.locator('[data-workspace="personal"]').first().click();
         await load('windowsPersonal', { ...saved, windowsSearchState:live, windowsSearch:windowsSearch==='Enable'?'Disable':'Enable', xboxCompatible:!xboxCompatible, valorant:!vanguard });
-        assert.equal(await xbox.isChecked(), !xboxCompatible);
-        assert.equal(await valorant.inputValue(), vanguard ? 'no' : 'yes');
-        assert.notEqual(await search.inputValue(), windowsSearch);
-
-        assert.ok((await page.locator('#reviewedPersonalSearchState').innerText()).includes(live));
-        await search.selectOption(windowsSearch);
-        assert.ok((await page.locator('#reviewedPersonalSearchState').innerText()).includes(live), 'Planning a Search change does not report live success early');
-        await xbox.click();
-        await valorant.selectOption(vanguard ? 'yes' : 'no');
-        await page.locator('#personalApply').click();
+        await assertUnanswered();
+        for (const [name, values] of Object.entries(groups)) {
+          assert.equal(await page.locator(`input[type="radio"][name="${name}"]`).count(), 2);
+          for (const value of values) assert.ok(await option(name, value).isVisible(), `${name} ${value} is visible`);
+        }
+        const runsBefore = (await runs()).length;
+        const answers = [
+          ['reviewedPersonalSearch', windowsSearch],
+          ['personalValorant', vanguard ? 'yes' : 'no'],
+          ['personalXbox', xboxCompatible ? 'yes' : 'no']
+        ];
+        // Rotate the final question so each missing answer blocks Apply in its own right.
+        const offset = checked.length % answers.length;
+        for (const [name, value] of [...answers.slice(offset), ...answers.slice(0, offset)]) {
+          assert.ok(await apply.isDisabled(), `Apply must wait for ${name}`);
+          await option(name, value).click();
+          assert.ok(await option(name, value).isChecked());
+        }
+        assert.ok(await apply.isEnabled(), 'All three questions were answered');
+        assert.ok((await page.locator('#reviewedPersonalSearchState').textContent()).includes(live), 'Planning a Search change does not report live success early');
+        await apply.click();
         const review = await page.locator('#confirmMessage').innerText();
         assert.match(review, windowsSearch==='Enable' ? /Windows Search[^.]*\b(?:enabled|on)\b/i : /Windows Search[^.]*\b(?:disabled|off)\b/i);
-        assert.match(review, xboxCompatible ? /Xbox apps, services, captures/ : /Recycle Bin across drives/);
+        assert.match(review, xboxCompatible ? /Xbox apps, services, captures/ : /IPv6 will be disabled/i);
         assert.match(review, vanguard ? /Vanguard/ : /hypervisor.*disabled/i);
+        assert.equal((await runs()).length, runsBefore, 'No action starts before confirmation');
         await page.locator('#confirmAccept').click();
-        const sent = (await runs()).at(-1);
+        const submitted = (await runs()).slice(runsBefore);
+        assert.equal(submitted.length, 1, 'Each confirmation sends exactly one action');
+        const [sent] = submitted;
         assert.equal(sent.key, 'windowsApplyPersonal');
-        assert.deepEqual(sent.payload, { ...choice, confirmRecommendedMaintenance: true });
+        assert.deepEqual(sent.payload, { ...choice, confirmRecommendedMaintenance: false });
         await complete('windowsApplyPersonal');
         await load('windowsPersonal', saved);
 
@@ -40,10 +65,8 @@ module.exports = async function testPersonalChoices({ page, load, runs, complete
         await page.locator('#workspaceBack').click();
         await page.locator('[data-workspace="personal"]').first().click();
         await load('windowsPersonal', saved);
-        assert.equal(await search.inputValue(), windowsSearch);
-        assert.equal(await xbox.isChecked(), xboxCompatible);
-        assert.equal(await valorant.inputValue(), vanguard ? 'yes' : 'no');
-        assert.ok((await page.locator('#reviewedPersonalSearchState').innerText()).includes(after));
+        await assertUnanswered();
+        assert.ok((await page.locator('#reviewedPersonalSearchState').textContent()).includes(after));
         checked.push(choice);
       }
     }

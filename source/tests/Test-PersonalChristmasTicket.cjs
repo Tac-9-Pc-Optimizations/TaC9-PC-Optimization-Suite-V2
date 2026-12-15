@@ -64,7 +64,7 @@ const offer = (winner=false, redeemed=false)=>({campaign,type:'christmasGiftDraw
     assert.match(await page.locator('#christmasGiftInstructions').textContent(),/already been redeemed/);
     await page.evaluate(v=>window.receiveGift({...v,prize:'discount'}),offer(true));
     assert.equal(await stamp.isVisible(),false);assert.equal(await code.textContent(),'');
-    for (const scenario of ['fast-draw','late-draw','arrive-before-ready','other-view','offline','returning','skip']) {
+    for (const scenario of ['fast-draw','late-draw','arrive-before-ready','other-view','offline','returning','skip','risk-first','risk-after-arrival']) {
       const tab=await page.context().newPage();
       await tab.goto('http://suite.test/');
       await tab.evaluate(() => {
@@ -75,7 +75,16 @@ const offer = (winner=false, redeemed=false)=>({campaign,type:'christmasGiftDraw
         nav.onclick=event=>{nav.querySelector('.active')?.classList.remove('active');event.target.classList.add('active');};document.body.append(nav);
         window.TaC9ChristmasHomeArrival=new Promise(resolve=>window.landEnvelope=resolve);
         window.chrome=window.chrome||{};
-        window.chrome.webview={addEventListener:(_,fn)=>window.receiveGift=payload=>fn({data:payload}),postMessage:s=>{window.giftRequests=(window.giftRequests||0)+1;}};
+        window.draws=[];
+        window.chrome.webview={addEventListener:(_,fn)=>window.receiveGift=payload=>fn({data:payload}),postMessage:s=>{
+          const m=JSON.parse(s); if(m.action==='christmasGiftDraw') window.draws.push(m.gift);
+        }};
+      });
+      const gated=scenario.startsWith('risk-');
+      if(gated)await tab.evaluate(()=>document.body.setAttribute('data-risk-pending',''));
+      const accept=()=>tab.evaluate(()=>{
+        document.body.removeAttribute('data-risk-pending');
+        window.dispatchEvent(new Event('tac9-risk-accepted'));
       });
       if(scenario==='returning')await tab.evaluate(()=>localStorage.setItem('tac9.christmasGift.2026.round2.pick',JSON.stringify({phase:'claimed',gift:'evergreen'})));
       await tab.addScriptTag({url:'http://suite.test/assets/christmas-gift-state.js'});
@@ -87,12 +96,30 @@ const offer = (winner=false, redeemed=false)=>({campaign,type:'christmasGiftDraw
       const reveal=()=>tab.evaluate(()=>{window.dispatchEvent(new CustomEvent('tac9:workspace-reveal'));document.getElementById('bootSplash').remove();window.dispatchEvent(new Event('tac9-startup-complete'));});
       if(scenario==='arrive-before-ready')await tab.evaluate(()=>window.landEnvelope());
       await tab.evaluate(()=>window.dispatchEvent(new Event('tac9:christmas-present-opened')));
+      if(gated) {
+        assert.deepEqual(await tab.evaluate(()=>window.draws),[]);
+        if(scenario==='risk-first') await accept();
+      }
       if(['fast-draw','arrive-before-ready'].includes(scenario))await tab.evaluate(v=>window.receiveGift(v),offer());
       assert.equal(await giftOpen(),false,scenario+' before Home');
       assert.equal(await tab.locator('#homeChristmasTicket').isVisible(),false,scenario+' before Home button');
       await reveal();
       if(scenario!=='arrive-before-ready')assert.equal(await giftOpen(),false,scenario+' before envelope arrival');
       await tab.evaluate(()=>window.landEnvelope());
+      if(gated) {
+        if(scenario==='risk-after-arrival') {
+          await tab.evaluate(v=>window.receiveGift(v),offer());
+          assert.equal(await tab.evaluate(()=>window.TaC9ChristmasGift.open()),false);
+          assert.equal(await tab.evaluate(()=>window.TaC9GiftState.awaitingPresentation),true);
+          assert.equal(await tab.locator('#homeChristmasTicket').isVisible(),false);
+          assert.deepEqual(await tab.evaluate(()=>window.draws),[]);
+          await accept();
+        }
+        await accept();
+        assert.deepEqual(await tab.evaluate(()=>window.draws),['evergreen'],'Repeated startup signals never repeat the draw.');
+        await tab.evaluate(v=>window.receiveGift(v),offer());
+        await tab.waitForFunction(()=>!window.TaC9GiftState.awaitingPresentation);
+      }
       if(scenario==='other-view') {
         await tab.locator('[data-view="suite"]').click();
         await tab.evaluate(v=>window.receiveGift(v),offer());
@@ -104,7 +131,7 @@ const offer = (winner=false, redeemed=false)=>({campaign,type:'christmasGiftDraw
         assert.equal(await giftOpen(),false,scenario+' before confirmed receipt');
         await tab.evaluate(v=>window.receiveGift(v),scenario==='late-draw'?offer():{type:'christmasGiftDraw',status:'unavailable'});
       }
-      assert.equal(await giftOpen(),['fast-draw','late-draw','arrive-before-ready','other-view'].includes(scenario),scenario+' after landing and receipt');
+      assert.equal(await giftOpen(),gated || ['fast-draw','late-draw','arrive-before-ready','other-view'].includes(scenario),scenario+' after landing and receipt');
       if(scenario==='returning') {
         assert.equal(await tab.evaluate(()=>window.TaC9GiftState.claimed),true);
         assert.equal(await tab.locator('#homeChristmasTicket').isVisible(),true);
@@ -205,6 +232,6 @@ const offer = (winner=false, redeemed=false)=>({campaign,type:'christmasGiftDraw
     await resumed.evaluate(v=>window.receiveGift(v),offer());await resumed.locator('#christmasGift').waitFor({state:'visible'});
     await resumed.waitForFunction(()=>JSON.parse(localStorage.getItem('tac9.christmasGift.2026.round2.pick')).phase==='presented');
     await resumed.close();
-    console.log('PASS .2 interrupted and offline pick recovery, keyboard/manual retry, same choice across requests, presentation acknowledgement after visibility, returning seen/claimed behavior; verified Home button across discount/winner reload, keyboard focus and no reroll; seven Home handoff / arrival paths, returning bell, authoritative ticket art, overlay fits three display sizes, personal code/copy, used status, wrong prefix, offline, prior cache and preview');
+    console.log('PASS .2 interrupted and offline pick recovery, keyboard/manual retry, same choice across requests, presentation acknowledgement after visibility, returning seen/claimed behavior; verified Home button across discount/winner reload, keyboard focus and no reroll; nine Home handoff / arrival paths including risk acceptance before and after Home, returning bell, authoritative ticket art, overlay fits three display sizes, personal code/copy, used status, wrong prefix, offline, prior cache and preview');
   } finally {await browser.close();}
 })().catch(err=>{console.error(err);process.exitCode=1;});

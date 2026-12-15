@@ -36,8 +36,8 @@ html[data-tac9-theme="christmas"] body.integrated-health .health-source-notice:n
   background: #13251d;
 }
 
-html[data-tac9-theme="christmas"] .health-source-notice strong { color: var(--winter-ivory); font-size: 20px; }
-html[data-tac9-theme="christmas"] .health-source-notice p { color: #d4e2d5; margin: 4px 0 0; font-size: 16px; }
+html[data-tac9-theme="christmas"] .health-source-notice strong { color: var(--winter-ivory); font-size: 23.5px; }
+html[data-tac9-theme="christmas"] .health-source-notice p { color: #d4e2d5; margin: 4px 0 0; font-size: var(--health-copy); }
 html[data-tac9-theme="christmas"] body.integrated-health .module-list .empty { opacity: 1; }
 html[data-tac9-theme="christmas"] body.integrated-health :is(.health-tab,.metric-box,.panel,.chart-wrap,.health-summary,.module-list .empty) {
   background-color: #102019;

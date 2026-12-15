@@ -1,0 +1,187 @@
+/* Share the active Suite palette across the catalog and the preset review. */
+#personalPlan, #personalMaintenanceDialog, [data-screen="suite"] .command-panel {
+  --guide-surface: var(--winter-inset, #050608);
+  --guide-line: var(--winter-rule, #293440);
+  --guide-text: var(--winter-frost, #f6f8ff);
+  --guide-label: var(--winter-pine-accent, #86caff);
+  --guide-accent: var(--winter-brass, #ffda66);
+  --guide-dim: var(--winter-label, #bdcad5);
+  --guide-font: var(--tac9-ui-family, "TaC9 Display", sans-serif);
+}
+.app .op-side-guide {align-self:start; align-content:start; min-height:0}
+.app .command-panel > .panel-head {flex-wrap:wrap; gap:10px}
+.op-tool-search {
+  display:flex; align-items:center; gap:8px; padding:0 12px; min-height:40px;
+  max-width:100%; width:clamp(210px,18vw,340px); border-radius:5px;
+  border:1px solid var(--guide-line); color:var(--guide-label); background:#0005;
+}
+.op-tool-search:focus-within {border-color:var(--guide-accent)}
+.op-tool-search svg {width:17px; height:17px; flex:none}
+#findOptimizationTool {
+  color:var(--guide-text); background:transparent; font-family:var(--guide-font);
+  width:100%; min-width:0; border:none; font-size:16px; outline:none; padding:7px 0;
+}
+#findOptimizationTool::placeholder {color:var(--guide-dim); opacity:1}
+.app .command-catalog [hidden] {display:none!important}
+.app .command-catalog {gap:21px; padding-top:14px; padding-bottom:24px}
+.op-tool-group {display:grid; gap:7px; min-width:0}
+.op-tool-group > h3 {
+  margin:0 0 2px; display:flex; gap:12px; align-items:center;
+  font:400 18px/1.25 var(--guide-font); color:var(--guide-accent);
+}
+.op-tool-group > h3::after {content:""; height:1px; background:var(--guide-line); flex:1}
+.op-tool-group .op-tool-go {color:var(--guide-label); display:flex; align-items:center}
+.op-tool-go svg {width:17px; height:17px}
+.app [data-screen="suite"] .op-tool-group .action-row {
+  min-height:76px; padding:11px 14px; grid-template-columns:auto minmax(0,1fr) auto; gap:13px;
+}
+.app .op-tool-group .action-icon {width:40px; height:40px}
+.app .op-tool-group .action-copy {min-width:0}
+#noOptimizationResults {color:var(--guide-text); padding:20px 6px; margin:0}
+#personalPlan {
+  container-type:inline-size; max-width:1080px; margin:clamp(8px,4vh,60px) auto 20px;
+  font:400 16px/1.42 var(--guide-font); color:var(--guide-text);
+}
+#personalPlan .plan-heading {
+  font:400 22px/1.22 var(--guide-font); color:var(--guide-text); margin:0;
+  display:flex; align-items:center; gap:10px;
+}
+#personalPlan :where(.plan-maintenance, #planTopics) {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px;
+}
+#workspaceToolbar:has(+ #workspaceBody #personalPlan) {min-height:0; height:0; padding-block:0; border:none}
+#workspaceLayer:has(#personalPlan) .workspace-footer {flex-wrap:wrap}
+#workspaceLayer:has(#personalPlan) .workspace-footer p {flex:1 1 230px}
+#workspaceLayer:has(#personalPlan) .workspace-footer .button-row {flex-wrap:wrap}
+:is(#personalPlan,#personalMaintenanceDialog) .plan-choices {
+  overflow:hidden; border:1px solid var(--guide-line); border-radius:8px;
+  background:var(--guide-surface); box-shadow:0 6px 22px #0005;
+}
+:is(#personalPlan,#personalMaintenanceDialog) .plan-question {
+  display:flex; align-items:center; justify-content:space-between; gap:20px;
+  padding:clamp(18px,2.6vh,32px) clamp(16px,3cqw,34px);
+}
+:is(#personalPlan,#personalMaintenanceDialog) .plan-question + .plan-question {border-top:1px solid var(--guide-line)}
+:is(#personalPlan,#personalMaintenanceDialog) .plan-prompt {
+  display:flex; align-items:center; gap:18px; color:var(--guide-text); min-width:0;
+  font:400 clamp(20px,2.2cqw,24px)/1.25 var(--guide-font);
+}
+:is(#personalPlan,#personalMaintenanceDialog) .plan-symbol {
+  width:44px; height:44px; flex:none; border-radius:7px; background:#0005; border:1px solid var(--guide-line);
+  color:var(--guide-accent); display:grid; place-items:center;
+}
+:is(#personalPlan,#personalMaintenanceDialog) .plan-answers {display:flex; gap:10px; flex:none}
+:is(#personalPlan,#personalMaintenanceDialog) .plan-answers label {
+  display:flex; align-items:center; justify-content:center; gap:10px; width:clamp(90px,11cqw,116px); min-height:46px;
+  border:1px solid var(--winter-keyline,#465567); background:rgba(0,0,0,.36); border-radius:5px;
+  color:var(--guide-text); cursor:pointer; font:400 19px/1.3 var(--guide-font);
+}
+:is(#personalPlan,#personalMaintenanceDialog) .plan-answers label:hover {border-color:var(--guide-label)}
+:is(#personalPlan,#personalMaintenanceDialog) .plan-answers input {
+  appearance:none; display:grid; place-content:center; border-radius:50%; height:17px; width:17px; margin:0;
+  border:1.5px solid currentColor; color:var(--guide-label); background:transparent; cursor:pointer;
+}
+:is(#personalPlan,#personalMaintenanceDialog) .plan-answers input:checked::after {
+  content:""; width:9px; height:9px; border-radius:50%; background:var(--guide-accent);
+}
+:is(#personalPlan,#personalMaintenanceDialog) .plan-answers label:has(:checked) {
+  color:var(--guide-accent); border-color:var(--guide-accent); background:color-mix(in srgb,var(--guide-accent) 13%, #0005);
+}
+:is(#personalPlan,#personalMaintenanceDialog) .plan-answers input:checked {color:var(--guide-accent)}
+:is(#personalPlan,#personalMaintenanceDialog) .plan-answers label:has(:focus-visible) {outline:2px solid var(--guide-text); outline-offset:3px}
+#personalPlan #personalWhatThisDoes {
+  margin-top:14px; background:var(--guide-surface); border:1px solid var(--guide-line);
+  border-radius:7px; box-shadow:0 4px 14px #0004;
+}
+#personalWhatThisDoes > summary {
+  display:flex; gap:14px; align-items:center; color:var(--guide-label); list-style:none;
+  font:400 20px/1.35 var(--guide-font); cursor:pointer; padding:16px clamp(16px,3cqw,34px);
+}
+#personalWhatThisDoes > summary:hover {color:var(--guide-accent)}
+#personalWhatThisDoes > summary svg:last-child {margin-left:auto}
+#personalWhatThisDoes[open] > summary svg:last-child {transform:rotate(180deg)}
+#personalWhatThisDoes[open] > summary {border-bottom:1px solid var(--guide-line)}
+#personalPlan .plan-review {padding:5px 18px 20px}
+#personalPlan .plan-effects {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; margin:16px 0 20px}
+#personalPlan .plan-effects b {color:var(--guide-label)}
+#personalPlan #personalBrowseTweaks {margin-top:10px; min-height:38px}
+#personalPlan .plan-optional {margin-top:26px}
+#personalMaintenanceDialog {
+  container-type:inline-size; width:min(810px,94vw); max-height:94vh; overflow:auto; padding:clamp(15px,2.2vw,28px);
+  color:var(--guide-text); font:400 16px/1.4 var(--guide-font); background:var(--guide-surface);
+  border:1px solid var(--guide-line); border-top:2px solid var(--guide-accent); border-radius:9px; box-shadow:0 12px 42px #000c;
+}
+#personalMaintenanceDialog::backdrop {background:#000b; backdrop-filter:blur(5px)}
+#personalMaintenanceDialog header > span {color:var(--guide-accent); font-size:17px}
+#personalMaintenanceDialog h2 {margin:3px 0; font:400 27px/1.27 var(--guide-font); color:var(--guide-text)}
+#personalMaintenanceDialog p {margin:4px 0 0; color:var(--guide-dim); font:400 16px/1.4 var(--guide-font); overflow-wrap:anywhere}
+#personalMaintenanceDialog .plan-choices {margin:20px 0; box-shadow:none}
+#personalMaintenanceDialog .plan-question {padding:18px 16px}
+#personalMaintenanceDialog .plan-prompt {gap:12px; align-items:flex-start}
+#personalMaintenanceDialog .plan-symbol {width:34px; height:34px}
+#personalMaintenanceDialog .plan-symbol svg {width:19px; height:19px}
+#personalMaintenanceDialog footer {display:flex; gap:12px; flex-wrap:wrap; align-items:center; justify-content:flex-end}
+#personalMaintenanceDialog footer p {flex:1 1 220px; margin:0; font-size:15px}
+#personalMaintenanceDialog button:disabled, #personalApply:disabled {opacity:.45; cursor:default}
+#personalPlan :is(section, .plan-topic, .plan-caution) {
+  border:1px solid var(--guide-line); background:var(--guide-surface); border-radius:6px;
+  min-width:0; box-shadow:var(--winter-edge, 0 2px 8px #0003);
+}
+#personalPlan section {padding:14px 16px; display:flex; flex-direction:column; gap:8px}
+#personalPlan p {font:inherit; color:var(--guide-dim); margin:0; overflow-wrap:anywhere}
+#personalPlan svg[data-lucide] {width:20px;height:20px;flex:none}
+#personalPlan #reviewedPersonalSearchState {color:var(--guide-label); margin-bottom:-5px}
+#personalPlan .plan-caution {
+  margin:12px 0 20px; padding:12px 17px; display:flex; align-items:flex-start;
+  gap:12px; border-left:3px solid var(--guide-accent); color:var(--guide-accent);
+}
+#personalPlan .plan-caution svg {margin-top:3px}
+#personalPlan b {font-weight:400; font-size:18px}
+#personalPlan .plan-caution p {color:var(--guide-text)}
+#personalPlan .plan-caution > div {min-width:0}
+#planProtection {margin-top:6px}
+#planProtection summary {cursor:pointer; color:var(--guide-label); width:fit-content}
+#planProtection summary:hover {text-decoration:underline}
+#planProtection ol {color:var(--guide-text); padding-inline-start:24px; margin:8px 0}
+#planProtection kbd {font:600 14px/1.4 Consolas,monospace; overflow-wrap:anywhere}
+#planProtection strong {font-weight:400; color:var(--guide-accent)}
+#personalPlan .plan-stages > header {
+  display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; margin-bottom:10px;
+}
+#personalPlan .plan-expand {
+  color:var(--guide-label); font:inherit; padding:6px 13px; border:1px solid var(--guide-line);
+  background:var(--guide-surface); border-radius:5px; cursor:pointer;
+}
+#personalPlan #planTopics {align-items:start; gap:8px 10px}
+#personalPlan .plan-topic summary {
+  display:grid; align-items:center; gap:14px; grid-template-columns:20px minmax(0,1fr) 18px;
+  min-height:66px; padding:10px 16px; list-style:none; cursor:pointer; color:var(--guide-label);
+}
+#personalPlan .plan-topic summary::-webkit-details-marker {display:none}
+#personalPlan .plan-topic summary span {display:grid; gap:2px; line-height:1.25; color:var(--guide-text)}
+#personalPlan .plan-topic small {color:var(--guide-dim); font-size:15px}
+#personalPlan .plan-topic[open] summary svg:last-child {transform:rotate(180deg)}
+#personalPlan :is(.plan-topic[open],.plan-topic:hover,.plan-expand:hover) {border-color:var(--guide-label)}
+#personalPlan .plan-topic ul {
+  border-top:1px solid var(--guide-line); margin:0 16px; padding:12px 5px 14px 20px;
+  display:grid; gap:7px;
+}
+#personalPlan li::marker {color:var(--guide-accent)}
+#personalPlan .plan-maintenance {margin-top:17px}
+#personalPlan .plan-maintenance p {flex:1}
+#personalPlan .plan-maintenance .optimization-row-source {display:flex; justify-content:flex-start; margin-top:3px}
+#personalPlan :is(button,summary,select,input):focus-visible {outline:2px solid var(--guide-accent); outline-offset:2px}
+#confirmOverlay #confirmMessage {white-space:pre-line}
+@container (max-width: 825px) {
+  #personalPlan .plan-effects {grid-template-columns:1fr}
+}
+@container (max-width: 640px) {
+  :is(#personalPlan,#personalMaintenanceDialog) .plan-question {align-items:stretch; flex-direction:column; gap:12px; padding:14px}
+  :is(#personalPlan,#personalMaintenanceDialog) .plan-answers label {flex:1; min-height:40px}
+  :is(#personalPlan,#personalMaintenanceDialog) .plan-prompt {gap:12px}
+  #personalPlan .plan-symbol {width:34px;height:34px}
+  #personalPlan .plan-review {padding-inline:10px}
+  #personalPlan :is(.plan-maintenance, #planTopics) {grid-template-columns:minmax(0,1fr)}
+  #personalPlan .plan-heading {font-size:19px}
+  #personalPlan section {padding:12px}
+}

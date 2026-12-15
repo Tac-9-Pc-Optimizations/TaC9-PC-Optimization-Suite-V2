@@ -144,7 +144,7 @@ namespace TaC9.PremiumSuite
 
         private async void PromptForCpuSensorsOnHealthEntry()
         {
-            if (IsV3Smoke || sensorSupportBusy || sensorSupportCheckPending || !startupPreparationComplete || activeView != "health" || closingForUpdate) return;
+            if (!startupRiskAccepted || IsV3Smoke || sensorSupportBusy || sensorSupportCheckPending || !startupPreparationComplete || activeView != "health" || closingForUpdate) return;
             sensorSupportCheckPending = true;
             try
             {
@@ -166,7 +166,7 @@ namespace TaC9.PremiumSuite
 
         private async Task InstallCpuSensorSupportAsync()
         {
-            if (sensorSupportBusy || IsV3Smoke || activeView != "health" || closingForUpdate) return;
+            if (!startupRiskAccepted || sensorSupportBusy || IsV3Smoke || activeView != "health" || closingForUpdate) return;
             if (activeMaintenanceOperations > 0 || activeGatewayOperations > 0)
             {
                 MessageBox.Show(this, "Wait for the current TaC9 operation to finish before installing CPU sensor support.", "TaC9 CPU Sensor Setup", MessageBoxButton.OK, MessageBoxImage.Information);

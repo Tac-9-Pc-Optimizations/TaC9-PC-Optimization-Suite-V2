@@ -1,5 +1,30 @@
 # Release Notes
 
+## TaC9 Suite 13.0.31.5
+
+### Personal Settings
+
+- Answer three Yes/No questions about Windows Search indexing, VALORANT and Xbox or Game Pass. Open **What this does** to review the changes before you apply them.
+- Personal Settings now verifies a new Windows restore point before applying changes. If Windows can’t create or verify one, the Suite stops and shows you how to turn on System Protection.
+- After the Windows settings step, choose **Recommended Debloat** and **Recommended Cleanup** separately. Run either, both or neither. Both are skipped if you leave the prompt unanswered for 15 minutes.
+- When you select Xbox or Game Pass, Recommended Cleanup keeps shared caches, temporary files and the Recycle Bin.
+
+### Individual Tweaks and readability
+
+- Find any of the 34 tweaks by category or search. Each row explains what changes and shows the current status. **Registry values** and **View Source** are still available.
+- Open the status menu to apply a tweak, reset it to the Windows default or restore a saved original when available.
+- Larger text across the Suite makes descriptions, menus and controls easier to read. The Optimization Suite groups related tools together.
+
+### Before you make changes
+
+The Suite asks you to confirm you know how to recover Windows. Individual Tweaks has its own **Use at your own risk** notice and does not create a restore point automatically. Back up important files first. System Restore cannot recover files permanently deleted by Cleanup. Removed apps may need to be reinstalled.
+
+Your existing Christmas Round 2 ticket stays available on Home. This update does not give you another pick.
+
+### Download integrity
+
+For a fresh install, [download TaC9 Suite 13.0.31.5 for Windows](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/download/v13.0.31.5/TaC9-PC-Optimization-Suite-V3.exe). The executable is 677,478,864 bytes. Its SHA-256 is `9073AF5CEF6BEFCF4C90548494EF410E41528F1465AAD30F9BFA32B04B7D7751`.
+
 ## TaC9 Suite 13.0.31.4
 
 ### NVIDIA Profile Inspector update

@@ -1945,10 +1945,11 @@ function Invoke-TaC9JobWithUiHeartbeat {
             } catch {}
             Start-Sleep -Milliseconds 250
             if ($sw.Elapsed.TotalSeconds -gt $TimeoutSeconds) {
-                try { Stop-Job -Job $job -Force -ErrorAction SilentlyContinue } catch {}
-                throw "Timed out after $TimeoutSeconds seconds."
+                try { Stop-Job -Job $job -ErrorAction SilentlyContinue } catch {}
+                throw [TimeoutException]::new("Timed out after $TimeoutSeconds seconds.")
             }
         }
+        if ($job.State -notin @("Completed","Failed")) { throw [OperationCanceledException]::new("Debloat job ended with state: $($job.State)") }
         $out = $null
         try { $out = Receive-Job -Job $job -ErrorAction Stop } catch { throw $_ }
         if ($job.State -ne 'Completed') { throw "Job ended with state: $($job.State)" }
@@ -2016,7 +2017,7 @@ function Remove-TaC9AppxPackage {
             foreach ($pattern in $patterns) { if ($_.Name -like $pattern -or $_.PackageFullName -like $pattern) { $match = $true } }
             $match
         })
-    } catch { Write-TaC9Log "Failed to query installed packages: $($_.Exception.Message)" }
+    } catch { if (Test-TaC9PremiumDebloatInterrupted $_.Exception) { throw }; Write-TaC9Log "Failed to query installed packages: $($_.Exception.Message)" }
 
     foreach ($pkg in $pkgs) {
         Write-TaC9Log "Installed package found: $($pkg.PackageFullName)"
@@ -2029,12 +2030,12 @@ function Remove-TaC9AppxPackage {
             Write-TaC9Log "Removed installed package for all users: $($pkg.PackageFullName)"
             $removedAnything = $true
         } catch {
-            Write-TaC9Log "AllUsers removal failed, trying current-user fallback: $($_.Exception.Message)"
+            if (Test-TaC9PremiumDebloatInterrupted $_.Exception) { throw }; Write-TaC9Log "AllUsers removal failed, trying current-user fallback: $($_.Exception.Message)"
             try {
                 Invoke-TaC9JobWithUiHeartbeat -ScriptBlock { param($PackageFullName) Remove-AppxPackage -Package $PackageFullName -ErrorAction Stop } -ArgumentList @($pkg.PackageFullName) -WorkingText "Removing Appx package current-user fallback: $($App.DisplayName)" | Out-Null
                 Write-TaC9Log "Removed installed package current-user fallback: $($pkg.PackageFullName)"
                 $removedAnything = $true
-            } catch { Write-TaC9Log "Failed installed package removal: $($pkg.PackageFullName) | $($_.Exception.Message)" }
+            } catch { if (Test-TaC9PremiumDebloatInterrupted $_.Exception) { throw }; Write-TaC9Log "Failed installed package removal: $($pkg.PackageFullName) | $($_.Exception.Message)" }
         }
     }
 
@@ -2045,7 +2046,7 @@ function Remove-TaC9AppxPackage {
             foreach ($pattern in $patterns) { if ($_.DisplayName -like $pattern -or $_.PackageName -like $pattern) { $match = $true } }
             $match
         })
-    } catch { Write-TaC9Log "Failed to query provisioned packages: $($_.Exception.Message)" }
+    } catch { if (Test-TaC9PremiumDebloatInterrupted $_.Exception) { throw }; Write-TaC9Log "Failed to query provisioned packages: $($_.Exception.Message)" }
 
     foreach ($prov in $provPkgs) {
         Write-TaC9Log "Provisioned package found: $($prov.PackageName)"
@@ -2057,7 +2058,7 @@ function Remove-TaC9AppxPackage {
             Invoke-TaC9JobWithUiHeartbeat -ScriptBlock { param($PackageName) Remove-AppxProvisionedPackage -Online -PackageName $PackageName -ErrorAction Stop | Out-Null } -ArgumentList @($prov.PackageName) -WorkingText "Removing provisioned package: $($App.DisplayName)" | Out-Null
             Write-TaC9Log "Removed provisioned package: $($prov.PackageName)"
             $removedAnything = $true
-        } catch { Write-TaC9Log "Failed provisioned package removal: $($prov.PackageName) | $($_.Exception.Message)" }
+        } catch { if (Test-TaC9PremiumDebloatInterrupted $_.Exception) { throw }; Write-TaC9Log "Failed provisioned package removal: $($prov.PackageName) | $($_.Exception.Message)" }
     }
 
     if ($DeepClean) {
@@ -4112,6 +4113,29 @@ function Get-TaC9PremiumPersonalAppInventory {
     return $packages
 }
 
+function Test-TaC9PremiumDebloatInterrupted {
+    param([System.Exception]$Exception)
+    # A stopped job must never become a retry under another user or a completed
+    # inventory. Start-Job serializes provider exceptions across runspaces.
+    $provider=$Exception
+    while ($provider) {
+        if ($provider -is [OperationCanceledException] -or $provider -is [TimeoutException] -or
+            $provider -is [Management.Automation.PipelineStoppedException] -or
+            $provider.PSObject.TypeNames -match '\.(OperationCanceledException|TaskCanceledException|TimeoutException|PipelineStoppedException)$') { return $true }
+        # Windows operation aborted, canceled, timed out, installer user exit, and
+        # AppX deployment canceled. Some providers expose only the HRESULT in text.
+        if (($provider.PSObject.Properties['NativeErrorCode'] -and $provider.NativeErrorCode -in @(995,1223,1460,1602,15608)) -or
+            ($provider.PSObject.Properties['HResult'] -and $provider.HResult -in @(0x800703E3,0x800704C7,0x800705B4,0x80070642,0x80073CF8)) -or
+            ($provider.PSObject.Properties['Message'] -and $provider.Message -match '\b0x8007(?:03E3|04C7|05B4|0642|3CF8)\b')) { return $true }
+        if ($provider -is [Management.Automation.RemoteException] -and $provider.SerializedRemoteException) {
+            $provider=$provider.SerializedRemoteException
+        } elseif ($provider.PSObject.Properties['InnerException']) {
+            $provider=$provider.InnerException
+        } else { break }
+    }
+    return $false
+}
+
 function Invoke-TaC9PremiumPersonalDebloat {
     param([bool]$XboxCompatible=$false)
     $defaults=@($script:GamingAppList | Where-Object {
@@ -4153,7 +4177,10 @@ function Invoke-TaC9PremiumPersonalDebloat {
             try {
                 Invoke-TaC9JobWithUiHeartbeat -ScriptBlock { param($FullName) Remove-AppxPackage -Package $FullName -AllUsers -ErrorAction Stop } -ArgumentList @($parent) -WorkingText ('Removing app bundle: '+$app.DisplayName) | Out-Null
                 $reported[$name]=$true
-            } catch { Write-TaC9Log ('Recommended Debloat could not remove bundle ' + $parent + ': ' + $_.Exception.Message) }
+            } catch {
+                if (Test-TaC9PremiumDebloatInterrupted $_.Exception) { throw }
+                Write-TaC9Log ('Recommended Debloat could not remove bundle ' + $parent + ': ' + $_.Exception.Message)
+            }
         }
         if ($parents.ContainsKey($name)) {
             # Removing a bundle also removes its child registrations. Only pass actual remaining main packages to the remover.
@@ -4162,7 +4189,10 @@ function Invoke-TaC9PremiumPersonalDebloat {
             $app.VerifiedInstalledPackages=@($remaining | Where-Object { !$_.IsBundle })
         }
         try { $reported[$name]=[bool](Remove-TaC9AppxPackage -App $app -DeepClean $false) -or $reported[$name] }
-        catch { Write-TaC9Log ('Recommended Debloat could not remove ' + $name + ': ' + $_.Exception.Message) }
+        catch {
+            if (Test-TaC9PremiumDebloatInterrupted $_.Exception) { throw }
+            Write-TaC9Log ('Recommended Debloat could not remove ' + $name + ': ' + $_.Exception.Message)
+        }
     }
     if ($names.Count -gt 0) {
         Clear-TaC9PremiumDebloatCache
@@ -4176,6 +4206,7 @@ function Invoke-TaC9PremiumPersonalDebloat {
     }
     $copilot = Get-TaC9PremiumUnifiedCopilotApp
     $desktopNote = ''
+    $completed = $true
     if ($null -ne $copilot) {
         $label = 'Microsoft unified Copilot (desktop)'
         Write-TaC9PremiumChildProgress 84 'Recommended Debloat' ('Removing '+$label)
@@ -4183,13 +4214,20 @@ function Invoke-TaC9PremiumPersonalDebloat {
         switch ($desktopResult.Status) {
             'Removed' { $removed += $label }
             'Already absent' { $absent += $label }
-            default { $failed += $label; $desktopNote = ' '+$desktopResult.Status+': '+$desktopResult.Detail }
+            default {
+                # Only a verified, finished removal attempt can be followed by Cleanup.
+                # Cancellation, pending restarts and unknown installer state remain stops.
+                $completed = $desktopResult.Status -eq 'Still installed'
+                $failed += $label
+                $desktopNote = ' '+$desktopResult.Status+': '+$desktopResult.Detail
+            }
         }
         Clear-TaC9PremiumDebloatCache
     }
     $message=if (-not $names.Count -and $null -eq $copilot) { 'Recommended Debloat: no eligible apps were installed.' }
         else { ('Recommended Debloat: {0} removed, {1} already absent, {2} still present or unverified.' -f $removed.Count,$absent.Count,$failed.Count)+$desktopNote }
-    return [pscustomobject]@{ success=($failed.Count -eq 0); message=$message; removed=$removed.Count; removedNames=$removed; alreadyAbsentNames=$absent; failedNames=$failed }
+    if ($failed.Count) { $message+=' Check: '+(($failed | Select-Object -First 4) -join ', ')+'.' }
+    return [pscustomobject]@{ success=($failed.Count -eq 0); completed=$completed; xboxCompatible=$XboxCompatible; message=$message; removed=$removed.Count; removedNames=@($removed); alreadyAbsentNames=@($absent); failedNames=@($failed) }
 }
 
 function Initialize-TaC9CleanupFileAccess {
@@ -4205,11 +4243,13 @@ using Microsoft.Win32.SafeHandles;
 namespace TaC9CleanupV1 {
  public sealed class Entry { public string Identity; public string Path; public long Length; public long Created; public long Modified; public bool Directory; }
  public sealed class TempResult {
-  public long DeletedFiles, DeletedDirectories, DeletedBytes, LockedFiles, AccessDeniedItems, ProtectedItems, LinkedItems, NonemptyDirectories, FailedFiles;
+  public long DeletedFiles, DeletedDirectories, DeletedBytes, LockedFiles, AccessDeniedItems, ProtectedItems, LinkedItems, NonemptyDirectories, ChangedItems, FailedFiles;
   public List<string> Details = new List<string>();
   public void Note(string path,string reason) { if(Details.Count<10) Details.Add(path+" - "+reason); }
  }
  public static class FileAccess {
+  // A validation refusal is a safe skip, distinct from a failed delete.
+  sealed class ChangedItem : IOException { public ChangedItem(string message) : base(message) {} }
   [StructLayout(LayoutKind.Sequential)] struct Info { public uint Attributes; public System.Runtime.InteropServices.ComTypes.FILETIME Creation; public System.Runtime.InteropServices.ComTypes.FILETIME Access; public System.Runtime.InteropServices.ComTypes.FILETIME Write; public uint Volume; public uint SizeHigh; public uint SizeLow; public uint Links; public uint IndexHigh; public uint IndexLow; }
   [StructLayout(LayoutKind.Sequential)] struct Disposition { public int Delete; }
   [StructLayout(LayoutKind.Sequential)] struct DispositionEx { public uint Flags; }
@@ -4222,10 +4262,10 @@ namespace TaC9CleanupV1 {
   static long Time(System.Runtime.InteropServices.ComTypes.FILETIME t) { return ((long)(uint)t.dwHighDateTime << 32) | (uint)t.dwLowDateTime; }
   static Entry Read(SafeFileHandle handle,string path,bool canonical=false) {
    Info info; if (!GetFileInformationByHandle(handle,out info)) throw new Win32Exception(Marshal.GetLastWin32Error());
-   if ((info.Attributes & 0x400)!=0) throw new IOException("Reparse points are excluded.");
+   if ((info.Attributes & 0x400)!=0) throw new ChangedItem("Reparse points are excluded.");
    var final=new StringBuilder(512); uint n=GetFinalPathNameByHandle(handle,final,(uint)final.Capacity,0);
    if(n>=final.Capacity && n<=32768) { final.EnsureCapacity((int)n+1); n=GetFinalPathNameByHandle(handle,final,(uint)final.Capacity,0); }
-   if(n==0 || n>=final.Capacity) throw new IOException("The opened file path could not be verified.");
+   if(n==0 || n>=final.Capacity) throw new ChangedItem("The opened file path could not be verified.");
    string actual=final.ToString(); if(actual.StartsWith(@"\\?\")) actual=actual.Substring(4);
    string expected=(canonical?path:Path.GetFullPath(path)).TrimEnd('\\');
    if(!String.Equals(expected,actual,StringComparison.OrdinalIgnoreCase) && expected.IndexOf('~')>=0) {
@@ -4235,7 +4275,7 @@ namespace TaC9CleanupV1 {
     uint chars=GetLongPathName(@"\\?\"+expected,longName,(uint)longName.Capacity);
     if(chars!=0 && chars<longName.Capacity && longName.ToString().StartsWith(@"\\?\")) expected=longName.ToString(4,(int)chars-4);
    }
-   if(!String.Equals(expected,actual,StringComparison.OrdinalIgnoreCase)) throw new IOException("The file moved or its parent redirected.");
+   if(!String.Equals(expected,actual,StringComparison.OrdinalIgnoreCase)) throw new ChangedItem("The file moved or its parent redirected.");
    return new Entry { Path=actual,Identity=info.Volume.ToString("X8")+":"+info.IndexHigh.ToString("X8")+info.IndexLow.ToString("X8"),Length=((long)info.SizeHigh<<32)|info.SizeLow,Created=Time(info.Creation),Modified=Time(info.Write),Directory=(info.Attributes&0x10)!=0 };
   }
   static SafeFileHandle Open(string path,bool remove) {
@@ -4263,11 +4303,11 @@ namespace TaC9CleanupV1 {
    if(h.IsInvalid) { int error=Marshal.GetLastWin32Error(); h.Dispose(); throw new Win32Exception(error); }
    using(h) {
     var now=Read(h,path);
-    if(now.Directory || now.Identity!=identity || now.Created!=created || now.Modified!=modified || now.Length!=length) throw new IOException("The completed setup file changed since scanning.");
+    if(now.Directory || now.Identity!=identity || now.Created!=created || now.Modified!=modified || now.Length!=length) throw new ChangedItem("The completed setup file changed since scanning.");
     using(var stream=new FileStream(h,System.IO.FileAccess.Read))
     using(var sha=System.Security.Cryptography.SHA256.Create()) {
      string hash=BitConverter.ToString(sha.ComputeHash(stream)).Replace("-","");
-     if(!String.Equals(hash,expectedHash,StringComparison.OrdinalIgnoreCase)) throw new IOException("The completed setup checksum changed.");
+     if(!String.Equals(hash,expectedHash,StringComparison.OrdinalIgnoreCase)) throw new ChangedItem("The completed setup checksum changed.");
      MarkForDeletion(h);
     }
    }
@@ -4275,7 +4315,7 @@ namespace TaC9CleanupV1 {
   public static void Delete(string path,string identity,long created,long modified,long length,bool directory) {
    using(var h=Open(path,true)) {
     var now=Read(h,path);
-    if(now.Identity!=identity || now.Created!=created || now.Directory!=directory || (!directory && (now.Modified!=modified || now.Length!=length))) throw new IOException("The item changed since the scan; scan again.");
+    if(now.Identity!=identity || now.Created!=created || now.Directory!=directory || (!directory && (now.Modified!=modified || now.Length!=length))) throw new ChangedItem("The item changed since the scan; scan again.");
     // Both disposition forms refuse nonempty directories; never recursive.
     MarkForDeletion(h);
    }
@@ -4316,14 +4356,32 @@ namespace TaC9CleanupV1 {
    // Avoid .NET Framework's MAX_PATH normalization for these native paths.
    return Read(h,path,true);
   }
+  public static string IssueKind(Exception exception) {
+   var cause=exception.GetBaseException();
+   if(cause is ChangedItem) return "ChangedItems";
+   if(cause is UnauthorizedAccessException || cause is System.Security.SecurityException) return "AccessDeniedItems";
+   var native=cause as Win32Exception;
+   int code=native!=null ? native.NativeErrorCode : ((cause.HResult >> 16) & 0xffff)==0x8007 ? cause.HResult & 0xffff : 0;
+   switch(code) {
+    case 2: case 3: case 303: return "Gone";
+    case 32: case 33: case 1224: return "LockedFiles";
+    case 5: case 19: case 65: case 1314: return "AccessDeniedItems";
+    case 145: return "NonemptyDirectories";
+    default: return "FailedFiles";
+   }
+  }
   static void TempFailure(TempResult result,string path,Exception exception) {
-   var native=exception as Win32Exception;
-   switch(native==null ? 0 : native.NativeErrorCode) {
-    case 2: case 3: case 303: return; // Already gone or pending deletion.
-    case 32: case 33: result.LockedFiles++; break;
-    case 5: result.AccessDeniedItems++; break;
-    case 145: result.NonemptyDirectories++; break;
-    default: result.FailedFiles++; break;
+   switch(IssueKind(exception)) {
+    case "Gone": return; // Already gone or pending deletion.
+    case "LockedFiles": result.LockedFiles++; break;
+    case "AccessDeniedItems": result.AccessDeniedItems++; break;
+    case "NonemptyDirectories": result.NonemptyDirectories++; break;
+    case "ChangedItems": result.ChangedItems++; break;
+    default:
+     // Preserve the first actionable error even with ten earlier skips.
+     if(result.FailedFiles++==0 && result.Details.Count==10) result.Details.RemoveAt(9);
+     result.Note(path,"Cleanup failed: "+exception.Message);
+     return;
    }
    result.Note(path,exception.Message);
   }
@@ -4336,7 +4394,7 @@ namespace TaC9CleanupV1 {
     Pin=TempOpen(path,0x80,3);
     try {
      Entry=TempRead(Pin,path);
-     if(!Entry.Directory) throw new IOException("The expected temporary folder is no longer a directory.");
+     if(!Entry.Directory) throw new ChangedItem("The expected temporary folder is no longer a directory.");
      Children=TempChildren(path).GetEnumerator();
     } catch { Pin.Dispose(); throw; }
    }
@@ -4349,7 +4407,7 @@ namespace TaC9CleanupV1 {
    using(var h=TempOpen(path,0x10080,3)) {
     Entry live=TempRead(h,path);
     if(expectedFolder==null ? live.Directory : !live.Directory || live.Identity!=expectedFolder.Identity || live.Created!=expectedFolder.Created)
-     throw new IOException("The temporary item was replaced during cleanup.");
+     throw new ChangedItem("The temporary item was replaced during cleanup.");
     MarkForDeletion(h);
     if(live.Directory) result.DeletedDirectories++;
     else { result.DeletedFiles++; result.DeletedBytes+=live.Length; }

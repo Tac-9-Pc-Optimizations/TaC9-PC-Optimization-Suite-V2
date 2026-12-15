@@ -97,6 +97,8 @@ function Get-TaC9PremiumSupportOperationLabel {
         'service-control' { return 'Apply service control' }
         'apply-registry' { return 'Apply advanced control' }
         'apply-personal' { return 'Apply Personal Settings' }
+        'uninstall-recommended' { return 'Personal Settings - Recommended Debloat' }
+        'cleanup-recommended-personal' { return 'Personal Settings - Recommended Cleanup' }
         'restore-personal' { return 'Restore Personal Settings' }
         'apply-personal-tweak' { return 'Apply Personal Settings tweak' }
         'reset-personal-tweak' { return 'Reset Personal Settings tweak to default' }
@@ -134,7 +136,7 @@ function Get-TaC9PremiumSupportOperationLabel {
 }
 
 function Write-TaC9PremiumSupportEvent {
-    param([string]$Area, [string]$Action, [bool]$Success, [int]$ExitCode)
+    param([string]$Area, [string]$Action, [bool]$Success, [int]$ExitCode, $Outcome=$null)
     try {
         if ([string]::IsNullOrWhiteSpace($Area) -or ([string]$Action).StartsWith('query-', [StringComparison]::OrdinalIgnoreCase)) { return }
         $safeArea = ([string]$Area -replace '[^A-Za-z0-9 _-]', '').Trim()
@@ -146,6 +148,17 @@ function Write-TaC9PremiumSupportEvent {
         $label = Get-TaC9PremiumSupportOperationLabel -Action $Action
         $status = if ($Success) { 'SUCCESS' } else { 'STOPPED SAFELY' }
         $line = '{0} | {1} | {2} | code {3}' -f (Get-Date).ToString('yyyy-MM-dd HH:mm:ss'), $label, $status, $ExitCode
+        # Support logs stay shareable. Only fixed labels and numeric totals, never paths or payloads.
+        if ($null -ne $Outcome) {
+            if ($Action -eq 'apply-personal') {
+                if ($Outcome.windowsNotes) { $line+=' | review notes' }
+                if ($Outcome.failureCount) { $line+=' | failed settings '+[int]$Outcome.failureCount }
+            } elseif ($Action -eq 'uninstall-recommended') {
+                $line+=' | removed '+[int]$Outcome.removed+' | already absent '+@($Outcome.alreadyAbsentNames).Count+' | unresolved '+@($Outcome.failedNames).Count
+            } elseif ($Action -eq 'cleanup-recommended-personal') {
+                $line+=' | files '+[long]$Outcome.DeletedFiles+' | bytes '+[long]$Outcome.DeletedBytes+' | skipped '+[long]$Outcome.SkippedFiles+' | failed '+[long]$Outcome.FailedFiles
+            }
+        }
         Add-Content -LiteralPath $path -Value $line -Encoding UTF8 -Force
     } catch {}
 }
@@ -173,7 +186,7 @@ function Write-TaC9PremiumResult {
         [int]$ExitCode = 0
     )
     $path = Get-TaC9PremiumArg 'premium-result-file'
-    Write-TaC9PremiumSupportEvent -Area ([string]$script:TaC9PremiumSupportArea) -Action (Get-TaC9PremiumAction) -Success $Success -ExitCode $ExitCode
+    Write-TaC9PremiumSupportEvent -Area ([string]$script:TaC9PremiumSupportArea) -Action (Get-TaC9PremiumAction) -Success $Success -ExitCode $ExitCode -Outcome $Data
     if ([string]::IsNullOrWhiteSpace($path)) { return }
     try {
         $parent = Split-Path -Parent $path

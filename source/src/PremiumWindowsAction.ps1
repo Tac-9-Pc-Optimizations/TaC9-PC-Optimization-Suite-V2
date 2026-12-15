@@ -737,7 +737,8 @@ if (-not [string]::IsNullOrWhiteSpace($premiumAction)) {
                 Write-TaC9PremiumResult $true ("{0} applied. Restart is recommended." -f [string]$tweak[0].Name) ([pscustomobject]@{ id=$id; value=$value; label=[string]$option[0].Label }) 0
             }
             'apply-personal' {
-                if ($request.confirmRecommendedMaintenance -isnot [bool] -or -not $request.confirmRecommendedMaintenance) { throw 'Reopen Personal Settings and review the updated preset before applying it.' }
+                if ($request.confirmRecommendedMaintenance -isnot [bool] -or $request.confirmRecommendedMaintenance) { throw 'Reopen Personal Settings to choose Debloat and Cleanup separately after Windows finishes.' }
+                if ($request.xboxCompatible -isnot [bool]) { throw 'Choose Yes or No for Xbox before applying Personal Settings.' }
                 $valorant = Resolve-TaC9ValorantChoice -Request $request -SecurityEdition (Test-TaC9SecurityEdition) -AllowProfileSelection
                 $xbox=Get-TaC9RpsXboxChoice $request
                 $search=[string]$request.windowsSearch
@@ -746,18 +747,35 @@ if (-not [string]::IsNullOrWhiteSpace($premiumAction)) {
                 $runner = New-TaC9ReviewedPersonalSettingsRunner -ProgressPath $retained -ValorantCompatible $valorant -WindowsSearchChoice $search -XboxCompatible $xbox
                 if (-not $runner) { throw 'The Personal Settings runner could not be created.' }
                 $process = Start-TaC9ApplyProcessHidden -RunnerPath $runner
-                $exitCode = Wait-TaC9PremiumProcess -Process $process -RetainedProgressPath $retained -StartStage 'Applying Personal Settings' -StartDetail 'Saving a separate backup before applying the reviewed settings.'
-                if ($exitCode -ne 0) {
-                    $searchFailure=Get-Content -LiteralPath $retained -Encoding UTF8 -ErrorAction SilentlyContinue | Where-Object { $_ -match '^FAIL\|\d+\|\d+\|Windows Search' } | Select-Object -First 1
-                    if ($searchFailure) { throw (($searchFailure -split '\|',4)[3]) }
-                    throw "Personal Settings exited with code $exitCode. Check the activity log before retrying."
+                $exitCode = Wait-TaC9PremiumProcess -Process $process -RetainedProgressPath $retained -StartStage 'Preparing Personal Settings' -StartDetail 'Saving your settings and checking for a new Windows restore point.'
+                $events=@(Get-Content -LiteralPath $retained -Encoding UTF8 -ErrorAction SilentlyContinue)
+                $lastEvent=[string]($events | Select-Object -Last 1)
+                $issues=@($events | Where-Object { $_ -match '^(ERROR|FAIL)\|\d+\|\d+\|' })
+                $firstIssue=if ($issues.Count) { ($issues[0] -split '\|',4)[3] } else { '' }
+                $windowsNotes=$lastEvent -match '^DONE_WARN\|'
+                $failureCount=0
+                if ($exitCode -eq 0) {
+                    if ($issues.Count -or $lastEvent -notmatch '^DONE(?:_WARN)?\|([1-9]\d*)\|\1\|') {
+                        throw ('Windows did not confirm completion of Personal Settings. '+$firstIssue).Trim()
+                    }
+                    Save-TaC9PremiumReviewedPersonalPreferences -Valorant $valorant -WindowsSearch $search -XboxCompatible $xbox
+                    $message = 'Windows settings finished. Restart Windows after the entire run to finish applying pending changes.'
+                } elseif ($exitCode -eq 13 -and $issues.Count -gt 1 -and
+                    $lastEvent -match '^FAIL\|([1-9]\d*)\|\1\|Personal Settings needs attention\. ' -and
+                    @($events | Where-Object { $_ -match '^OK\|[1-9]\d*\|\d+\|' }).Count) {
+                    # An isolated setting failed but the worker finished every step and verified
+                    # its backup and journal. Report failure even if both follow-ups succeed.
+                    $exitCode=1
+                    $failureCount=$issues.Count-1
+                    $windowsNotes=$true
+                    $message="Windows settings with errors: $failureCount. $firstIssue"
+                } else {
+                    if ($firstIssue) { throw $firstIssue }
+                    throw "Personal Settings exited with code $exitCode before Windows confirmed completion."
                 }
-                Save-TaC9PremiumReviewedPersonalPreferences -Valorant $valorant -WindowsSearch $search -XboxCompatible $xbox
-                $message = 'Personal Settings run finished. Review the activity log for skipped settings and pending changes, then restart Windows to finish applying the profile.'
-                $windowsNotes = (Test-Path -LiteralPath $retained -PathType Leaf) -and ((Get-Content -LiteralPath $retained -Tail 1) -match '^DONE_WARN\|')
                 if ($valorant) {
                     if ($windowsNotes) {
-                        foreach ($line in Get-Content -Encoding UTF8 -LiteralPath $retained) {
+                        foreach ($line in $events) {
                             if ($line -match '^(?:WARN|SKIP)\|\d+\|\d+\|(VALORANT: .+)$') {
                                 $message += ' ' + $Matches[1]
                                 break
@@ -766,7 +784,11 @@ if (-not [string]::IsNullOrWhiteSpace($premiumAction)) {
                     }
                     $message += ' After restarting, open VALORANT Checker and run a fresh check to verify the active protections and see any remaining firmware or Vanguard requirements.'
                 }
-                Write-TaC9PremiumResult $true $message ([pscustomobject]@{ profile='ReviewedPersonalSettingsV2'; valorant=$valorant; xboxCompatible=$xbox; windowsSearch=$search; windowsNotes=[bool]$windowsNotes }) 0
+                Write-TaC9PremiumResult ($exitCode -eq 0) $message ([pscustomobject]@{
+                    profile='ReviewedPersonalSettingsV2'; valorant=$valorant; xboxCompatible=$xbox; windowsSearch=$search
+                    windowsNotes=[bool]$windowsNotes; completed=$true; failureCount=$failureCount
+                    confirmRecommendedMaintenance=$false; maintenanceAllowed=$true
+                }) $exitCode
             }
             'restore-personal' {
                 $latest = Get-TaC9ReviewedPersonalBackup
@@ -818,6 +840,9 @@ if (-not [string]::IsNullOrWhiteSpace($premiumAction)) {
         $exitCode = if ($exitCode -ne 0) { $exitCode } else { 12 }
         $failureMessage = $_.Exception.Message
         $failureData = $null
+        if ($premiumAction -eq 'apply-personal' -and $failureMessage -like 'Stopped before applying settings. Windows could not confirm a new restore point.*') {
+            $failureData = [pscustomobject]@{restorePointFailed=$true;completed=$false;maintenanceAllowed=$false}
+        }
         if ($premiumAction -in @('valorant-repair','valorant-restore')) {
             $currentReport = $null
             try { $currentReport = Get-TaC9ValorantCheckReport } catch {}

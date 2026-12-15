@@ -21,7 +21,10 @@ function action(name) {
 const reviewedApply = action('apply-personal');
 check(reviewedApply.includes('New-TaC9ReviewedPersonalSettingsRunner'), 'Default action uses reviewed generator');
 check(!reviewedApply.includes('New-TaC9PersonalSettingsRunner') && reviewedApply.includes('-WindowsSearchChoice $search'), 'Default action stays isolated and forwards the approved Search choice');
-check(reviewedApply.indexOf('if ($exitCode -ne 0)') < reviewedApply.indexOf('Write-TaC9PremiumResult $true'), 'Reviewed failure is checked before success');
+const resultAt = reviewedApply.indexOf('Write-TaC9PremiumResult ($exitCode -eq 0)');
+for (const gate of ['if ($exitCode -eq 0)', '$lastEvent -notmatch', 'elseif ($exitCode -eq 13', 'before Windows confirmed completion.']) {
+  check(reviewedApply.indexOf(gate) >= 0 && reviewedApply.indexOf(gate) < resultAt, 'Completion check before reporting success: ' + gate);
+}
 const reviewedRestore = action('restore-personal');
 check(reviewedRestore.includes('Get-TaC9ReviewedPersonalBackup') && reviewedRestore.includes('New-TaC9ReviewedPersonalRestoreRunner') && reviewedRestore.includes('-PathType Leaf'), 'Reviewed restore accepts only its snapshot-file contract');
 check(action('query-personal').includes('Get-TaC9ReviewedPersonalBackup'), 'Current query uses the reviewed backup provider');
@@ -71,28 +74,69 @@ for (const route of ['apply-personal', 'restore-personal']) check(streaming.incl
       await page.locator('#resultToastClose').click();
     };
     const reviewed = { windowsSearch:'Enable', valorant:null, securityEdition:false, backupAvailable:false };
+    const apply = page.locator('#personalApply');
+    const info = page.locator('details#personalWhatThisDoes');
+    const summary = info.locator(':scope > summary');
+    const choices = {
+      reviewedPersonalSearch: ['Enable', 'Disable'],
+      personalValorant: ['yes', 'no'],
+      personalXbox: ['yes', 'no']
+    };
+    const radio = (name, value) => page.locator(`input[type="radio"][name="${name}"][value="${value}"]`);
+    const answer = async (search, valorant, xbox) => {
+      await radio('reviewedPersonalSearch', search).check();
+      await radio('personalValorant', valorant).check();
+      await radio('personalXbox', xbox).check();
+    };
+    const checkAnswers = async (expected, reason) => {
+      const selected = await page.locator('#personalPlan input[type="radio"]:checked').evaluateAll(nodes =>
+        Object.fromEntries(nodes.map(input => [input.name, input.value])));
+      assert.deepEqual(selected, expected, reason); checks++;
+      check(await apply.isDisabled() === (Object.keys(expected).length !== 3), reason + ' (Apply state)');
+    };
+    const checkBlocked = async reason => {
+      const before = (await runs()).length;
+      check(await apply.isDisabled(), reason + ' (disabled)');
+      await apply.evaluate(button => button.click());
+      check(!await page.locator('#confirmOverlay').isVisible() && (await runs()).length === before, reason);
+    };
 
-    await page.locator('[data-workspace="personal"]').first().click();
-    check((await messages()).at(-1).key === 'windowsPersonal', 'Opening Personal Settings loads reviewed profile by default');
     const queryCount = async () => (await messages()).filter(x => x.action === 'query' && x.key === 'windowsPersonal').length;
-    check(await page.locator('#personalRecallNotice').isVisible(), 'Cold first click immediately shows the disclosure');
-    check(await page.locator('#personalValorant').inputValue() === '' && await page.locator('#reviewedPersonalSearch').inputValue() === '', 'Cold first click makes both unknown choices explicit');
+    const readsBeforeOpen = await queryCount();
+    await page.locator('[data-workspace="personal"]').first().click();
+    check((await queryCount()) === readsBeforeOpen + 1, 'Opening Personal Settings loads reviewed profile by default');
+    check(await summary.isVisible() && /what this does/i.test(await summary.textContent()), 'One What this does bar holds the scope');
+    check(!await info.evaluate(element => element.open) && !await page.locator('#personalRecallNotice').isVisible(), 'Details start collapsed');
+    check(await page.locator('#personalPlan input[type="radio"]').count() === 6, 'Exactly three Yes/No pairs');
+    for (const [name, values] of Object.entries(choices)) {
+      for (const [i, value] of values.entries()) {
+        const input = radio(name, value);
+        check(await input.isVisible() && await input.isEnabled(), name + ' has a visible, editable ' + value + ' option');
+        check(await input.evaluate((el, text) => el.required && Array.from(el.labels).some(label => label.textContent.trim().toLowerCase() === text), i ? 'no' : 'yes'), name + ' is required and labels ' + value + ' correctly');
+      }
+    }
+    await checkAnswers({}, 'Cold entry starts with no answers');
     check(await page.locator('#personalRestore').isDisabled(), 'Unconfirmed cold backup cannot be restored');
-    await page.locator('#personalApply').click();
-    check(!await page.locator('#confirmOverlay').isVisible(), 'Empty form cannot open confirmation');
-    await page.locator('#personalValorant').selectOption('no');
-    await page.locator('#personalApply').click();
-    check(!await page.locator('#confirmOverlay').isVisible(), 'Explicit Search choice is also required');
-    await page.locator('#reviewedPersonalSearch').selectOption('Disable');
-    await page.locator('#personalApply').click();
+    await checkBlocked('Empty form cannot open confirmation');
+    await radio('personalValorant', 'no').check();
+    await checkBlocked('The first answer alone cannot open confirmation');
+    await radio('personalXbox', 'no').check();
+    await checkBlocked('Explicit Search choice is also required');
+    await radio('reviewedPersonalSearch', 'Disable').check();
+    const draft = { reviewedPersonalSearch:'Disable', personalValorant:'no', personalXbox:'no' };
+    await checkAnswers(draft, 'Explicit No counts as an answer for every question');
+    await apply.click();
     check(await page.locator('#confirmOverlay').isVisible() && !(await runs()).length, 'Cold form opens normal confirmation without dispatch or native readback');
     await page.locator('#confirmCancel').click();
-    await load('windowsPersonal', { ...reviewed, valorant:true, backupAvailable:true });
-    check(await page.locator('#personalValorant').inputValue() === 'no' && await page.locator('#reviewedPersonalSearch').inputValue() === 'Disable', 'A conflicting late native read preserves both edits');
+    await load('windowsPersonal', { ...reviewed, valorant:true, xboxCompatible:true, backupAvailable:true });
+    await checkAnswers(draft, 'A conflicting late native read preserves all three edits');
     check(await page.locator('#personalRestore').isEnabled(), 'A confirmed backup enables Restore');
     await deliver({ type:'query', key:'windowsPersonal', success:false, message:'Fixture license expired' });
     check(await page.locator('#workspaceBody [role="alert"]').innerText().then(s => s.includes('Fixture license expired')), 'License failure remains visible alongside editable choices');
     check(await page.locator('#personalApply').isDisabled() && await page.locator('#personalRestore').isDisabled(), 'Failed read invalidates previous backup and gates actions until retry succeeds');
+    await radio('personalXbox', 'yes').check();
+    await checkBlocked('Editing an answer cannot bypass a failed read');
+    await radio('personalXbox', 'no').check();
     const queriesBeforeRetry = await queryCount();
     await page.locator('#personalRetryRead').click();
     check(await page.locator('#personalRetryRead').isDisabled() && await queryCount() === queriesBeforeRetry + 1, 'Retry sends one native request and locks while pending');
@@ -103,19 +147,28 @@ for (const route of ['apply-personal', 'restore-personal']) check(streaming.incl
     await page.locator('#personalRetryRead').click();
     await load('windowsPersonal', { ...reviewed, backupAvailable:true });
     check(await page.locator('#personalRestore').isEnabled() && await page.locator('#personalApply').isEnabled() && !await page.locator('#personalRetryRead').count(), 'A healthy retry restores normal actions');
-    check(await page.locator('#personalValorant').inputValue() === 'no' && await page.locator('#reviewedPersonalSearch').inputValue() === 'Disable', 'Retry preserves both draft choices');
+    await checkAnswers(draft, 'Retry preserves all three draft choices');
     await page.locator('#workspaceBack').click();
     await page.locator('[data-workspace="personal"]').first().click();
     check(await page.locator('#personalRestore').isDisabled(), 'Reopening waits for a current backup check');
-    await load('windowsPersonal', reviewed);
+    await checkAnswers({}, 'Leaving and reopening clears draft answers');
+    await load('windowsPersonal', { ...reviewed, valorant:true, xboxCompatible:true });
     check(await page.locator('#personalOldProfile').count() === 0, 'Retired profile is not selectable');
-    assert.equal(await page.locator('#reviewedPersonalSearch').count(),1,'Windows Search');
-    assert.equal(await page.locator('#personalValorant').count(),1,'VALORANT');
-    assert.equal(await page.locator('#personalXbox').count(),1,'Xbox user control survives brand lettering refresh');
-    assert.equal(await page.locator('#personalXbox').isChecked(),false,'Xbox is off on a fresh install'); checks+=4;
-    check(await page.locator('#reviewedPersonalSearch').inputValue() === 'Enable', 'Search loads its independent saved preference');
+    await checkAnswers({}, 'Previous preferences do not answer for the user');
     check(await page.locator('#personalRestore').isDisabled(), 'Reviewed restore remains unavailable without its own backup');
+    await radio('personalXbox', 'no').check();
+    await radio('reviewedPersonalSearch', 'Disable').check();
+    await checkBlocked('Unanswered VALORANT choice cannot start or confirm');
+    check(!await info.evaluate(element => element.open), 'Making choices keeps the review collapsed');
+    await summary.click();
+    for (const id of ['personalRecallNotice', 'reviewedPersonalSearchState', 'planSearchHint', 'planValorantHint', 'planXboxHint', 'planTopics', 'planDebloat', 'planFiles']) {
+      check(await info.locator('#' + id).isVisible(), id + ' is in the expanded review');
+    }
     check((await page.locator('#workspaceBody').innerText()).includes('Printing is unavailable'), 'Approved print behavior is visible before applying');
+    check(await page.locator('#planTopics details:not([open])').count() === 8, 'Windows details are initially collapsed');
+    check(await page.locator('.plan-maintenance section').count() === 2, 'Debloat and Cleanup have separate steps');
+    await page.locator('#planExpand').click();
+    check(await page.locator('#planTopics details[open]').count() === 8, 'Expand all reveals all eight topic descriptions');
     const reviewedText = await page.locator('#workspaceBody').innerText();
     for (const description of [
       'Activity History publishing and uploads',
@@ -131,90 +184,99 @@ for (const route of ['apply-personal', 'restore-personal']) check(streaming.incl
       'minimize, maximize and taskbar animations',
       'MapsBroker) to Manual where present',
       'supported Windows Settings choices from TaC9’s reference PC',
-      'Recommended Debloat, then scan and clean the recommended categories'
+      'Remove installed apps on TaC9’s recommended list',
+      'Scan recommended categories'
     ]) check(reviewedText.includes(description), 'Reviewed scope explains ' + description);
     check(await page.locator('#personalRecallNotice').isVisible(), 'Recall notice is visible before opening confirmation');
-    check(await page.locator('#personalRecallNotice').evaluate(element => element.nextElementSibling.classList.contains('form-grid')), 'Recall snapshot notice precedes the complete settings review');
+    check(await page.locator('#personalRecallNotice').evaluate(element => Boolean(element.compareDocumentPosition(document.getElementById('planTopics')) & Node.DOCUMENT_POSITION_FOLLOWING)), 'Recall snapshot notice precedes the complete settings review');
     check((await page.locator('#personalRecallNotice').innerText()).includes('Restore cannot recover deleted files, saved Explorer folder views or Recall snapshots.'), 'Recall notice clearly distinguishes settings restore from snapshot recovery');
-    await page.locator('#personalApply').click();
-    check((await runs()).length === 0 && !await page.locator('#confirmOverlay').isVisible(), 'Unanswered VALORANT choice cannot start or confirm');
-    await page.locator('#personalValorant').selectOption('yes');
-    await page.locator('#reviewedPersonalSearch').selectOption('Disable');
-    await page.locator('#personalApply').click();
+    check(/Recycle Bin/i.test(reviewedText) && /delet|remove eligible/i.test(reviewedText), 'Expanded scope discloses permanent cleanup for Xbox No');
+    await summary.click();
+    await radio('personalValorant', 'yes').check();
+    await apply.click();
     check((await page.locator('#confirmMessage').innerText()).includes('Enable supported Vanguard settings, including Memory Integrity where compatible. Restart and recheck in VALORANT Checker.'), 'VALORANT confirmation explains the supported changes and the restart check');
     check((await page.locator('#confirmMessage').innerText()).includes('Windows Search will be disabled'), 'Confirmation shows the selected Search behavior');
     const applyReview = await page.locator('#confirmMessage').innerText();
     check(applyReview.includes('Recall snapshot saving by policy') && applyReview.includes('leaves the optional feature installed'), 'Apply confirmation describes the policy scope');
-    check(applyReview.includes('delete existing Recall history') && applyReview.includes('Recall history cannot be recovered'), 'Apply confirmation explains the impact on stored snapshots');
-    check(applyReview.includes('permanently deletes eligible files') && applyReview.includes('Recycle Bin across drives'), 'Confirmation discloses permanent cleanup');
-    check(applyReview.includes('Recommended Debloat removes installed default selections'), 'Apply confirmation identifies the additions as automatic profile work');
+    check(applyReview.includes('delete existing Recall history') && applyReview.includes('Restore cannot recover saved folder views or deleted Recall history'), 'Apply confirmation explains the impact on stored snapshots');
+    check(/Debloat/i.test(applyReview) && /Cleanup/i.test(applyReview) && /ask|optional|choose|offer/i.test(applyReview), 'Initial review separates optional maintenance from applying Windows settings');
     await page.locator('#confirmAccept').click();
     let sent = (await runs()).at(-1);
     check(sent.key === 'windowsApplyPersonal', 'Reviewed apply uses default action');
-    assert.deepEqual(sent.payload, { valorant:true, windowsSearch:'Disable', xboxCompatible:false, confirmRecommendedMaintenance:true }); checks++;
+    assert.deepEqual(sent.payload, { valorant:true, windowsSearch:'Disable', xboxCompatible:false, confirmRecommendedMaintenance:false }); checks++;
     await complete('windowsApplyPersonal');
-    await load('windowsPersonal', { ...reviewed, windowsSearch:'Disable', valorant:true, backupAvailable:true });
-    check(await page.locator('#reviewedPersonalSearch').inputValue() === 'Disable', 'Reviewed Search preference survives the result refresh');
-    check(await page.locator('#personalValorant').inputValue() === 'yes', 'Reviewed saved VALORANT preference is restored');
+    await load('windowsPersonal', { ...reviewed, windowsSearch:'Disable', valorant:true, xboxCompatible:false, backupAvailable:true });
+    await checkAnswers({}, 'Successful run clears all answers despite saved values');
+    check(await page.locator('#personalRestore').isEnabled(), 'Restore remains available without new Apply answers');
     await page.locator('#personalRestore').click();
     check((await page.locator('#confirmMessage').innerText()).includes('deleted Recall history cannot be recovered'), 'Restore confirmation does not promise recovery of deleted Recall snapshots');
     await page.locator('#confirmAccept').click();
     check((await runs()).at(-1).key === 'windowsRestorePersonal', 'Reviewed restore uses reviewed action');
     await complete('windowsRestorePersonal');
     await load('windowsPersonal', { ...reviewed, valorant:false });
-
-    await load('windowsPersonal', { ...reviewed, valorant:false });
+    await checkAnswers({}, 'Restore leaves Apply waiting for three fresh answers');
     check(await page.locator('#personalRestore').isDisabled(), 'Old backup does not leak into reviewed restore');
-    await page.getByRole('switch', {name:'Xbox user'}).check();
-    await page.locator('#personalApply').click();
+    await radio('reviewedPersonalSearch', 'Enable').check();
+    await radio('personalValorant', 'no').check();
+    await checkBlocked('Xbox must be explicitly answered before Apply');
+    await radio('personalXbox', 'yes').check();
+    if (!await info.evaluate(element => element.open)) await summary.click();
+    check((await page.locator('#planValorantHint').innerText()).includes('BIOS settings are unchanged.'), 'Standard choice leaves firmware boundaries explicit');
+    check(/Preserve .*Recycle Bin|Recycle Bin .*untouched/i.test(await page.locator('#planCleanup').innerText()), 'Expanded scope explains Xbox protection during cleanup');
+    await summary.click();
+    await apply.click();
     check((await page.locator('#confirmMessage').innerText()).includes('The Windows hypervisor, VBS, Memory Integrity and Hyper-V services will be disabled after restart.'), 'Standard choice describes Windows virtualization disable and restart');
     check((await page.locator('#confirmMessage').innerText()).includes('Xbox apps, services, captures, invitations and multiplayer network settings retain their current state.') && !(await page.locator('#confirmMessage').innerText()).includes('Recycle Bin across drives'), 'Xbox protection changes the review for the selected maintenance scope');
     check((await page.locator('#confirmMessage').innerText()).includes('This reduces Windows protection and affects Hyper-V and WSL2.'), 'Standard choice discloses security and compatibility effects');
-    check((await page.locator('#workspaceBody').innerText()).includes('BIOS settings are unchanged.'), 'Standard choice leaves firmware boundaries explicit');
     await page.locator('#confirmAccept').click();
-    assert.deepEqual((await runs()).at(-1).payload, { valorant:false, windowsSearch:'Enable', xboxCompatible:true, confirmRecommendedMaintenance:true }); checks++;
+    assert.deepEqual((await runs()).at(-1).payload, { valorant:false, windowsSearch:'Enable', xboxCompatible:true, confirmRecommendedMaintenance:false }); checks++;
     await complete('windowsApplyPersonal');
     await load('windowsPersonal', { ...reviewed, valorant:false });
-    await page.locator('#personalApply').click();
+    await answer('Enable', 'no', 'yes');
+    await apply.click();
     await page.locator('#confirmAccept').click();
+    const readsBeforeStop = await queryCount();
     await deliver({ type:'operation', key:'windowsApplyPersonal', done:true, success:false, value:40, message:'Stopped fixture.' });
     await deliver({ type:'operationResult', key:'windowsApplyPersonal', success:false, message:'Stopped fixture.', data:{} });
-    check((await messages()).at(-1).key === 'windowsPersonal', 'Stopped run refreshes backup availability for recovery');
+    check((await queryCount()) === readsBeforeStop + 1, 'Stopped run refreshes backup availability for recovery');
     await page.locator('#operationClose').click();
     await page.locator('#resultToastClose').click();
     await load('windowsPersonal', { ...reviewed, valorant:false, backupAvailable:true });
     check(await page.locator('#personalRestore').isEnabled(), 'Newly saved rollback is accessible after a failed run');
-    // The edition marker supplies only an initial preference, not a forced choice.
+    await checkAnswers({ reviewedPersonalSearch:'Enable', personalValorant:'no', personalXbox:'yes' }, 'Failed run keeps the chosen answers available for retry');
+    await page.locator('#workspaceBack').click();
+    await page.locator('[data-workspace="personal"]').first().click();
+    // The edition marker must never answer a required question for the user.
     for (const profile of [
       { query:'windowsPersonal', apply:'windowsApplyPersonal', data:reviewed }
     ]) {
       await load(profile.query, { ...profile.data, valorant:null, securityEdition:true });
-      check(await page.locator('#personalValorant').isEnabled(), profile.query + ' permits changing Security Edition preference');
-      check(await page.locator('#personalValorant').inputValue() === 'yes', profile.query + ' defaults a new Security Edition preference to compatible');
+      check(await radio('personalValorant', 'yes').isEnabled() && await radio('personalValorant', 'no').isEnabled(), profile.query + ' permits both Security Edition choices');
+      await checkAnswers({}, profile.query + ' leaves Security Edition questions unanswered');
       for (const value of ['no','yes']) {
-        await page.locator('#personalValorant').selectOption(value);
+        await answer('Disable', value, 'no');
         await load(profile.query, { ...profile.data, valorant:value !== 'yes', securityEdition:true });
-        check(await page.locator('#personalValorant').inputValue() === value, profile.query + ' a late state query preserves unsaved ' + value);
-        await page.locator('#personalApply').click();
+        await checkAnswers({ ...draft, personalValorant:value }, profile.query + ' a late state query preserves unsaved ' + value);
+        await apply.click();
         check((await page.locator('#confirmTitle').innerText()).includes(value === 'yes' ? 'VALORANT-compatible' : 'Apply'), profile.query + ' confirmation follows selection');
         await page.locator('#confirmAccept').click();
         const request = (await runs()).at(-1);
         check(request.key === profile.apply && request.payload.valorant === (value === 'yes'), profile.query + ' sends explicit ' + value + ' despite edition marker');
         await complete(profile.apply);
         await load(profile.query, { ...profile.data, valorant:value === 'yes', securityEdition:true });
-        check(await page.locator('#personalValorant').inputValue() === value && await page.locator('#personalValorant').isEnabled(), profile.query + ' keeps saved ' + value + ' editable after refresh');
+        await checkAnswers({}, profile.query + ' clears previously applied ' + value + ' after refresh');
       }
-      await page.locator('#personalValorant').selectOption('no');
-      await page.locator('#personalApply').click();
+      await answer('Disable', 'no', 'no');
+      await apply.click();
       await page.locator('#confirmAccept').click();
       await deliver({ type:'operation', key:profile.apply, done:true, success:false, value:40, message:'Stopped fixture.' });
       await deliver({ type:'operationResult', key:profile.apply, success:false, message:'Stopped fixture.', data:{} });
       await load(profile.query, { ...profile.data, valorant:true, securityEdition:true });
-      check(await page.locator('#personalValorant').inputValue() === 'no' && await page.locator('#personalValorant').isEnabled(), profile.query + ' failed apply refresh preserves the chosen standard profile');
+      await checkAnswers(draft, profile.query + ' failed apply refresh preserves the chosen standard profile');
       await page.locator('#operationClose').click();
       await page.locator('#resultToastClose').click();
       await load(profile.query, { ...profile.data, valorant:false, securityEdition:true });
-      check(await page.locator('#personalValorant').inputValue() === 'no', profile.query + ' saved standard choice wins over edition default');
+      await checkAnswers(draft, profile.query + ' saved state and edition marker cannot override the retry draft');
     }
     await load('windowsPersonal', { ...reviewed, valorant:false, securityEdition:true });
     for (const viewport of [{ width:1600, height:1000 }, { width:1280, height:720 }, { width:390, height:844 }]) {
@@ -227,9 +289,8 @@ for (const route of ['apply-personal', 'restore-personal']) check(streaming.incl
     await page.locator('#workspaceBack').click();
     await page.locator('[data-workspace="personal"]').first().click();
     const readsBeforeApply = await queryCount();
-    await page.locator('#personalValorant').selectOption('yes');
-    await page.locator('#reviewedPersonalSearch').selectOption('Enable');
-    await page.locator('#personalApply').click();
+    await answer('Enable', 'yes', 'no');
+    await apply.click();
     await page.locator('#confirmAccept').click();
     await complete('windowsApplyPersonal');
     check(await queryCount() === readsBeforeApply && await page.locator('#personalRestore').isDisabled(), 'Completing Apply with a pending first read waits before refreshing the backup');

@@ -143,12 +143,8 @@ function Add-TaC9RpsGroupOperations {
             $Operations.Add([pscustomobject]@{Id='personal-ai-page';Type='AiVisibility';Label='Windows AI settings page';Before=$before})
         } catch { $Warnings.Add('Windows AI page skipped: '+$_.Exception.Message) }
     }
-    try {
-        $packages=@(Get-TaC9RpsAiPackages)
-        foreach ($locked in @($packages | Where-Object { !$_.Removable })) { $Warnings.Add('Windows protects this app: '+$locked.Name) }
-        $selected=@($packages | Where-Object Removable | ForEach-Object { $_.Kind+'|'+$_.Id } | Sort-Object -Unique)
-        if ($selected.Count) { $Operations.Add([pscustomobject]@{Id='personal-ai-apps';Type='AiPackages'; Label='Remove installed Widgets, Copilot and Office Hub packages';Packages=$selected}) }
-    } catch { $Warnings.Add('App package inventory unavailable: '+$_.Exception.Message) }
+    # App removals require separate consent after Windows settings finish.
+    # Only older backups contain AiPackages. Keep their restore handling below.
     try {
         $state=Get-TaC9RpsHibernation
         if ($state.FileType -gt 0) {
@@ -235,10 +231,17 @@ function Set-TaC9RpsGroupOperation {
                 try {
                     if ($pkg.Kind -eq 'Installed') { Remove-AppxPackage -AllUsers -Package $pkg.Id -ErrorAction Stop }
                     else { Remove-AppxProvisionedPackage -Online -PackageName $pkg.Id -ErrorAction Stop | Out-Null }
-                } catch { $failures+=($pkg.Name+': '+$_.Exception.Message) }
+                } catch {
+                    if (Test-TaC9RpsCanceled $_.Exception) { throw }
+                    $failures+=($pkg.Name+': '+$_.Exception.Message)
+                }
             }
             $remaining=@(Get-TaC9RpsAiPackages | Where-Object { $Operation.Packages -contains ($_.Kind+'|'+$_.Id) })
-            if ($remaining.Count) { throw ('Windows retained '+(($remaining.Name | Sort-Object -Unique) -join ', ')+'. '+($failures -join ' ')) }
+            if ($remaining.Count) {
+                $detail=('Windows retained '+(($remaining.Name | Sort-Object -Unique) -join ', ')+'. '+($failures -join ' ')).Trim()
+                if (@($remaining | Where-Object { $_.Removable -ne $true }).Count) { throw $detail }
+                return [pscustomobject]@{State='RetainedApps';Detail=$detail}
+            }
         }
         'Hibernation' {
             $type=[int]$Operation.Before.FileType

@@ -1436,7 +1436,7 @@ function New-TaC9RpsSnapshot {
     if (!$plan.XboxCompatible) {
         try {
             $rss=@(Get-TaC9RpsRss)
-            if ($rss.Count -eq 0) { $warnings.Add('RSS: no supported physical network adapter was confirmed.') }
+            if ($rss.Count -eq 0) { $warnings.Add('RSS: Windows did not report an adjustable RSS setting for a physical adapter. Adapter settings were left unchanged.') }
             foreach ($adapter in $rss) {
                 if (-not $adapter.Enabled) { $operations.Add([pscustomobject]@{ Id=('rss-' + $adapter.Guid); Type='Rss'; Label=('RSS: ' + $adapter.Name); Guid=$adapter.Guid; Before=[bool]$adapter.Enabled }) }
             }
@@ -1703,12 +1703,61 @@ function Get-TaC9RpsExecutionOrder {
     return $ordered.ToArray()
 }
 
+function Test-TaC9RpsCanceled {
+    param([System.Exception]$Exception)
+    # PowerShell frequently wraps .NET and native cancellation exceptions.
+    while ($Exception) {
+        if ($Exception -is [System.OperationCanceledException] -or $Exception -is [System.TimeoutException] -or
+            $Exception -is [Management.Automation.PipelineStoppedException] -or
+            $Exception.HResult -in @(0x800703E3,0x800704C7,0x800705B4,0x80070642,0x80073CF8) -or
+            $Exception.Message -match '\b0x8007(?:03E3|04C7|05B4|0642|3CF8)\b' -or
+            ($Exception -is [ComponentModel.Win32Exception] -and $Exception.NativeErrorCode -in @(995,1223,1460,1602,15608))) { return $true }
+        $Exception=$Exception.InnerException
+    }
+    return $false
+}
+
+function Get-TaC9RpsRestorePoints {
+    Get-CimInstance -Namespace 'root/default' -ClassName 'SystemRestore' -Property SequenceNumber,Description,CreationTime -OperationTimeoutSec 10 -ErrorAction Stop
+}
+
+function New-TaC9RpsRestorePoint {
+    # This runs under the worker lock. Never change VSS storage, protection policy,
+    # or the Windows restore point interval to manufacture a successful result.
+    $name='TaC9 Personal Settings ' + (Get-Date -Format 'yyyy-MM-dd HH-mm-ss') + ' ' + [guid]::NewGuid().ToString('N').Substring(0,8)
+    $before=@(Get-TaC9RpsRestorePoints)
+    $previous=0L
+    foreach ($item in $before) {
+        if ([long]$item.SequenceNumber -le 0) { throw 'Windows returned an invalid restore point inventory.' }
+        $previous=[Math]::Max($previous,[long]$item.SequenceNumber)
+    }
+    $notices=@()
+    Checkpoint-Computer -Description $name -RestorePointType 'MODIFY_SETTINGS' -WarningVariable notices -WarningAction SilentlyContinue -ErrorAction Stop | Out-Null
+    # Windows can return success without creating a point. Never accept a recent
+    # point owned by another application, even when it has a newer sequence.
+    for ($poll=0; $poll -lt 21; $poll++) {
+        if ($poll) { Start-Sleep -Milliseconds 750 }
+        $found=@(Get-TaC9RpsRestorePoints | Where-Object {
+            $_.Description -ceq $name -and [long]$_.SequenceNumber -gt $previous -and $_.CreationTime
+        })
+        if ($found.Count -eq 1) {
+            return [pscustomobject]@{Description=$name;SequenceNumber=[long]$found[0].SequenceNumber;CreationTime=[string]$found[0].CreationTime}
+        }
+        if ($found.Count -gt 1) { throw 'Windows returned conflicting restore point information.' }
+    }
+    if ($notices) { throw ('Windows did not create a new restore point. ' + ($notices -join ' ')) }
+    throw 'Windows did not list a new TaC9 restore point. Windows can limit how often a point is created.'
+}
+
 function Invoke-TaC9RpsProfileWorker {
     param($Configuration)
     $ErrorActionPreference='Stop'
     $warnings=New-Object Collections.Generic.List[string]
     $failures=New-Object Collections.Generic.List[string]
     $directory=''; $snapshotPath=''; $total=1; $index=0; $restartRequired=$false; $virtualizationFailed=$false; $unresolvedService=$false
+    $independentFailures=0
+    $allowPartialMaintenance=$false
+    $restorePoint=$null
     try {
         if ($Configuration.Mode -eq 'Restore') {
             $snapshotPath=[string]$Configuration.SnapshotPath
@@ -1751,6 +1800,17 @@ function Invoke-TaC9RpsProfileWorker {
             $journalPath=Join-Path $directory 'journal.json'
             Write-TaC9RpsJson $journalPath $journal
             $operations=@($snapshot.Operations)
+            Write-TaC9RpsProgress $Configuration.ProgressPath 'RUN' 0 $operations.Count 'Creating and verifying a Windows restore point before any changes'
+            try {
+                $restorePoint=New-TaC9RpsRestorePoint
+                if ([long]$restorePoint.SequenceNumber -lt 1 -or $restorePoint.Description -notlike 'TaC9 Personal Settings *' -or !$restorePoint.CreationTime) {
+                    throw 'Windows did not confirm the new restore point.'
+                }
+                Write-TaC9RpsJson (Join-Path $directory 'restore-point.json') $restorePoint
+            } catch {
+                throw ('Stopped before applying settings. Windows could not confirm a new restore point. Press Windows + R, run SystemPropertiesProtection.exe, select your Windows drive, then choose Configure > Turn on system protection > Apply. If already on, check free space and retry later. '+$_.Exception.Message)
+            }
+            Write-TaC9RpsProgress $Configuration.ProgressPath 'OK' 0 $operations.Count ("Windows restore point verified (#$($restorePoint.SequenceNumber)) - $($restorePoint.Description)")
             if ($snapshot.ServiceStartupSummary) {
                 $startup=$snapshot.ServiceStartupSummary
                 Write-TaC9RpsProgress $Configuration.ProgressPath 'OK' 0 $operations.Count ("Windows service startup: {0} already match, {1} need a change, {2} skipped." -f $startup.Matched,$startup.Planned,$startup.Skipped)
@@ -1759,6 +1819,7 @@ function Invoke-TaC9RpsProfileWorker {
             foreach ($warning in $snapshot.Warnings) {
                 if ($warning -like 'Windows Search is missing*' -and $snapshot.WindowsSearchChoice -in @('Enable','Disable')) {
                     $failures.Add($warning)
+                    $independentFailures++
                     Write-TaC9RpsProgress $Configuration.ProgressPath 'FAIL' 0 $operations.Count $warning
                     continue
                 }
@@ -1779,6 +1840,7 @@ function Invoke-TaC9RpsProfileWorker {
         foreach ($operation in $operations) {
             $index++
             Write-TaC9RpsProgress $Configuration.ProgressPath 'RUN' $index $total $operation.Label
+            $independentStep=$false
             try {
                 if ($operation.Type -eq 'ValorantRepair') {
                     if ($null -eq $valorantContext) { $valorantContext=Get-TaC9RpsValorantContext $Configuration.BackupRoot }
@@ -1796,7 +1858,19 @@ function Invoke-TaC9RpsProfileWorker {
                     # Persist intent BEFORE mutation so interrupted and partially applied writes can be restored.
                     Write-TaC9RpsJson $journalPath $journal
                 }
+                # Only isolated setting changes can fail without blocking the separately
+                # confirmed maintenance. Journal, security and package errors stay fatal.
+                $independentStep=($Configuration.Mode -eq 'Apply' -and $operation.Type -in @(
+                    'Registry','AdvancedRegistry','GroupRegistry','ReferencePreference','Animation','Input','Environment',
+                    'FullscreenLayers','MapsService','ServiceStartup','WindowsSearch','Nagle','Rss','Trim','Hibernation'
+                ))
                 $outcome=Invoke-TaC9RpsOperation $operation $directory ($Configuration.Mode -eq 'Restore') $recallBootPlan $valorantContext
+                if ($Configuration.Mode -eq 'Apply' -and $operation.Type -eq 'AiPackages' -and $outcome -and $outcome.State -eq 'RetainedApps') {
+                    # The inventory completed and confirmed that known removable apps remain.
+                    $independentStep=$true
+                    throw $outcome.Detail
+                }
+                $independentStep=$false
                 if ($operation.Type -eq 'ServiceStartup' -and $outcome -and $outcome.PSObject.Properties['DelayMetadataPending'] -and $outcome.DelayMetadataPending) {
                     if (-not $journal.PSObject.Properties['DelayMetadataPending']) { $journal | Add-Member -NotePropertyName DelayMetadataPending -NotePropertyValue @() }
                     if ($operation.Id -notin @($journal.DelayMetadataPending)) { $journal.DelayMetadataPending=@($journal.DelayMetadataPending)+@($operation.Id) }
@@ -1812,7 +1886,10 @@ function Invoke-TaC9RpsProfileWorker {
                 if ($null -ne $outcome -and $null -ne $outcome.PSObject.Properties['RestartRequired']) { $restartRequired=$restartRequired -or [bool]$outcome.RestartRequired }
                 if ($Configuration.Mode -eq 'Restore' -and $operation.Type -eq 'Registry' -and @((Get-TaC9RpsDisplayDefaultDefinitions) | Where-Object { $_.Path -eq $operation.Path -and $_.Name -eq $operation.Name }).Count -gt 0 -and $operation.Before.Exists) { $restartRequired=$true }
                 $verified=($null -eq $outcome -or $null -eq $outcome.PSObject.Properties['Verified'] -or [bool]$outcome.Verified)
-                if ($operation.Type -eq 'WindowsSearch' -and !$verified -and $Configuration.Mode -ne 'Restore') { throw ('Windows Search could not be verified. '+$outcome.Detail) }
+                if ($operation.Type -eq 'WindowsSearch' -and !$verified -and $Configuration.Mode -ne 'Restore') {
+                    $independentStep=$true
+                    throw ('Windows Search could not be verified. '+$outcome.Detail)
+                }
                 if ($Configuration.Mode -eq 'Restore' -and $operation.Type -eq 'ServiceStartup' -and $verified -and
                     $journal.PSObject.Properties['DelayMetadataPending'] -and $operation.Id -in @($journal.DelayMetadataPending)) {
                     $journal.DelayMetadataPending=@($journal.DelayMetadataPending | Where-Object { $_ -ne $operation.Id })
@@ -1827,17 +1904,33 @@ function Invoke-TaC9RpsProfileWorker {
                     Write-TaC9RpsProgress $Configuration.ProgressPath 'WARN' $index $total ([string]$outcome.Detail)
                 } else { Write-TaC9RpsProgress $Configuration.ProgressPath 'OK' $index $total $operation.Label }
             } catch {
+                $canceled=Test-TaC9RpsCanceled $_.Exception
+                if ($independentStep -and !$canceled) { $independentFailures++ }
                 if ($operation.Type -eq 'ValorantRepair' -and $operation.Change.Type -in @('Registry','Policy')) { $valorantDependencyFailed=$true }
                 if($operation.Type -eq 'Virtualization'){$virtualizationFailed=$true}
                 $message=$operation.Label + ': ' + $_.Exception.Message
                 $failures.Add($message)
                 Write-TaC9RpsProgress $Configuration.ProgressPath 'ERROR' $index $total $message
+                if ($canceled) { break }
             }
+        }
+        if ($Configuration.Mode -eq 'Apply' -and $index -eq $total -and $independentFailures -gt 0 -and
+            $failures.Count -eq $independentFailures -and !$valorantDependencyFailed -and !$virtualizationFailed -and
+            @($journal.Completed).Count -gt 0) {
+            # The normal exit remains failure. Confirm the validated backup and the
+            # durable list of attempted changes still match before allowing follow-ups.
+            $savedJournal=[IO.File]::ReadAllText($journalPath) | ConvertFrom-Json -ErrorAction Stop
+            if (($savedJournal.Attempted -join '|') -cne ($journal.Attempted -join '|') -or
+                ($savedJournal.Completed -join '|') -cne ($journal.Completed -join '|') -or
+                [IO.File]::ReadAllText($snapshotPath+'.sha256').Trim() -cne (Get-TaC9RpsHash $snapshotPath)) {
+                throw 'Personal Settings could not verify the saved backup or journal.'
+            }
+            $allowPartialMaintenance=$true
         }
     } catch { $failures.Add($_.Exception.Message); Write-TaC9RpsProgress $Configuration.ProgressPath 'FAIL' $index $total $_.Exception.Message }
     $exitCode=if ($failures.Count -gt 0) { 1 } else { 0 }
     $status=if ($exitCode -ne 0) { 'Failed' } elseif ($unresolvedService) { 'RestoreIncomplete' } elseif ($Configuration.Mode -eq 'Restore' -and $restartRequired) { 'RestorePendingRestart' } elseif ($Configuration.Mode -eq 'Restore') { 'Restored' } elseif ($restartRequired) { 'ApplyPendingRestart' } else { 'Complete' }
-    $result=[pscustomobject]@{ Status=$status; ExitCode=$exitCode; Mode=$Configuration.Mode; SnapshotPath=$snapshotPath; RestartRequired=$restartRequired; Warnings=@($warnings.ToArray()); Failures=@($failures.ToArray()); FinishedAt=[DateTime]::UtcNow.ToString('o') }
+    $result=[pscustomobject]@{ Status=$status; ExitCode=$exitCode; Mode=$Configuration.Mode; SnapshotPath=$snapshotPath; WindowsRestorePoint=$restorePoint; RestartRequired=$restartRequired; Warnings=@($warnings.ToArray()); Failures=@($failures.ToArray()); FinishedAt=[DateTime]::UtcNow.ToString('o'); AllowPartialMaintenance=$allowPartialMaintenance }
     if ($directory -and [IO.Directory]::Exists($directory)) { Write-TaC9RpsJson (Join-Path $directory 'result.json') $result }
     if ($exitCode -ne 0) { Write-TaC9RpsProgress $Configuration.ProgressPath 'FAIL' $total $total ('Personal Settings needs attention. ' + ($failures -join ' ')) }
     elseif ($warnings.Count -gt 0) { Write-TaC9RpsProgress $Configuration.ProgressPath 'DONE_WARN' $total $total 'Finished with notes. Review the skipped items and any sign-out or restart requirements above.' }
@@ -1868,7 +1961,7 @@ function New-TaC9RpsRunnerFile {
     foreach ($function in $functions) { $text += 'function ' + $function.Name + " {`r`n" + $function.Definition + "`r`n}`r`n" }
     $payload=[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(($Configuration | ConvertTo-Json -Depth 8 -Compress)))
     $text += "`r`n`$configuration = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('$payload')) | ConvertFrom-Json`r`n"
-    $text += "try { `$result = Invoke-TaC9RpsWorker `$configuration; exit ([int]`$result.ExitCode) } catch { Write-TaC9RpsProgress `$configuration.ProgressPath 'FAIL' 1 1 `$_.Exception.Message; exit 1 }`r`n"
+    $text += "try { `$result = Invoke-TaC9RpsWorker `$configuration; if (`$result.ExitCode -eq 1 -and `$true.Equals(`$result.AllowPartialMaintenance)) { exit 13 }; exit ([int]`$result.ExitCode) } catch { Write-TaC9RpsProgress `$configuration.ProgressPath 'FAIL' 1 1 `$_.Exception.Message; exit 1 }`r`n"
     [IO.File]::WriteAllText($runner,$text,(New-Object Text.UTF8Encoding($true)))
     return $runner
 }

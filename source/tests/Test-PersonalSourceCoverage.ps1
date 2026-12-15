@@ -40,12 +40,12 @@ try {
 } finally { $hash.Dispose() }
 $windows=($sections | Where-Object path -eq 'TaC9 V3 Windows.ps1' | ForEach-Object {$_.text}) -join "`n"
 $debloat=($sections | Where-Object path -eq 'TaC9 V3 Debloat.ps1' | ForEach-Object {$_.text}) -join "`n"
-foreach ($cmd in 'New-TaC9RpsRunnerFile','Invoke-TaC9RpsProfileWorker','Get-TaC9ReviewedPersonalSettingsPlan',
+foreach ($cmd in 'New-TaC9RpsRunnerFile','Invoke-TaC9RpsProfileWorker','Test-TaC9RpsCanceled','New-TaC9RpsRestorePoint','Get-TaC9RpsRestorePoints','Get-TaC9ReviewedPersonalSettingsPlan',
     'New-TaC9ReviewedPersonalSettingsRunner','New-TaC9ReviewedPersonalRestoreRunner','Invoke-TaC9RpsOperation',
     'Invoke-TaC9PersonalRecommendedCleanup','Get-TaC9PreferenceDefinitions','Get-TaC9RpsValorantChanges','Get-TaC9RpsServiceReference') {
     if (!$windows.Contains("function $cmd ")) { throw "Missing Windows implementation $cmd" }
 }
-foreach ($cmd in 'Invoke-TaC9PremiumPersonalDebloat','Get-TaC9PremiumPersonalAppInventory','Remove-TaC9AppxPackage','Test-TaC9PremiumXboxApp') {
+foreach ($cmd in 'Invoke-TaC9PremiumPersonalDebloat','Test-TaC9PremiumDebloatInterrupted','Get-TaC9PremiumPersonalAppInventory','Remove-TaC9AppxPackage','Test-TaC9PremiumXboxApp') {
     if (!$debloat.Contains("function $cmd")) { throw "Missing Debloat implementation $cmd" }
 }
 foreach ($key in 'launcher-sequence','launcher-gateway-start','Windows-restore-personal','recommended-app-catalog','power-plan-asset') {

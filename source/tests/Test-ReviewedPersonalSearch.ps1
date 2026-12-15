@@ -20,6 +20,10 @@ function Start-Service { throw 'HOST MUTATION BLOCKED' }
 function Stop-Service { throw 'HOST MUTATION BLOCKED' }
 function Set-Service { throw 'HOST MUTATION BLOCKED' }
 function Set-NetAdapterRss { throw 'HOST MUTATION BLOCKED' }
+function Checkpoint-Computer { throw 'HOST MUTATION BLOCKED: Checkpoint-Computer' }
+function Enable-ComputerRestore { throw 'HOST MUTATION BLOCKED: Enable-ComputerRestore' }
+function Invoke-CimMethod { throw 'HOST MUTATION BLOCKED: Invoke-CimMethod' }
+function Invoke-WmiMethod { throw 'HOST MUTATION BLOCKED: Invoke-WmiMethod' }
 function Start-Process { throw 'HOST PROCESS BLOCKED' }
 function Disable-WindowsOptionalFeature { throw 'HOST MUTATION BLOCKED' }
 function Enable-WindowsOptionalFeature { throw 'HOST MUTATION BLOCKED' }
@@ -40,6 +44,10 @@ if ($StagedEngine) {
         if(!$index.ContainsKey($fn.Name)) { throw ('Staged Windows engine lacks '+$fn.Name) }
         . ([scriptblock]::Create($index[$fn.Name].Extent.Text))
     }
+}
+# Install this fixture after importing either the source or the staged worker.
+function New-TaC9RpsRestorePoint {
+    [pscustomobject]@{Description='TaC9 Personal Settings 0000';SequenceNumber=123;CreationTime='20261215123300.000000-000'}
 }
 function Add-TaC9RpsGroupOperations { }
 function Add-TaC9RpsIpv6Operations { }

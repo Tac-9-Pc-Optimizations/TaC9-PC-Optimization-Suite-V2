@@ -13,11 +13,13 @@ using Microsoft.Win32.SafeHandles;
 namespace TaC9CleanupV1 {
  public sealed class Entry { public string Identity; public string Path; public long Length; public long Created; public long Modified; public bool Directory; }
  public sealed class TempResult {
-  public long DeletedFiles, DeletedDirectories, DeletedBytes, LockedFiles, AccessDeniedItems, ProtectedItems, LinkedItems, NonemptyDirectories, FailedFiles;
+  public long DeletedFiles, DeletedDirectories, DeletedBytes, LockedFiles, AccessDeniedItems, ProtectedItems, LinkedItems, NonemptyDirectories, ChangedItems, FailedFiles;
   public List<string> Details = new List<string>();
   public void Note(string path,string reason) { if(Details.Count<10) Details.Add(path+" - "+reason); }
  }
  public static class FileAccess {
+  // A validation refusal is a safe skip, distinct from a failed delete.
+  sealed class ChangedItem : IOException { public ChangedItem(string message) : base(message) {} }
   [StructLayout(LayoutKind.Sequential)] struct Info { public uint Attributes; public System.Runtime.InteropServices.ComTypes.FILETIME Creation; public System.Runtime.InteropServices.ComTypes.FILETIME Access; public System.Runtime.InteropServices.ComTypes.FILETIME Write; public uint Volume; public uint SizeHigh; public uint SizeLow; public uint Links; public uint IndexHigh; public uint IndexLow; }
   [StructLayout(LayoutKind.Sequential)] struct Disposition { public int Delete; }
   [StructLayout(LayoutKind.Sequential)] struct DispositionEx { public uint Flags; }
@@ -30,10 +32,10 @@ namespace TaC9CleanupV1 {
   static long Time(System.Runtime.InteropServices.ComTypes.FILETIME t) { return ((long)(uint)t.dwHighDateTime << 32) | (uint)t.dwLowDateTime; }
   static Entry Read(SafeFileHandle handle,string path,bool canonical=false) {
    Info info; if (!GetFileInformationByHandle(handle,out info)) throw new Win32Exception(Marshal.GetLastWin32Error());
-   if ((info.Attributes & 0x400)!=0) throw new IOException("Reparse points are excluded.");
+   if ((info.Attributes & 0x400)!=0) throw new ChangedItem("Reparse points are excluded.");
    var final=new StringBuilder(512); uint n=GetFinalPathNameByHandle(handle,final,(uint)final.Capacity,0);
    if(n>=final.Capacity && n<=32768) { final.EnsureCapacity((int)n+1); n=GetFinalPathNameByHandle(handle,final,(uint)final.Capacity,0); }
-   if(n==0 || n>=final.Capacity) throw new IOException("The opened file path could not be verified.");
+   if(n==0 || n>=final.Capacity) throw new ChangedItem("The opened file path could not be verified.");
    string actual=final.ToString(); if(actual.StartsWith(@"\\?\")) actual=actual.Substring(4);
    string expected=(canonical?path:Path.GetFullPath(path)).TrimEnd('\\');
    if(!String.Equals(expected,actual,StringComparison.OrdinalIgnoreCase) && expected.IndexOf('~')>=0) {
@@ -43,7 +45,7 @@ namespace TaC9CleanupV1 {
     uint chars=GetLongPathName(@"\\?\"+expected,longName,(uint)longName.Capacity);
     if(chars!=0 && chars<longName.Capacity && longName.ToString().StartsWith(@"\\?\")) expected=longName.ToString(4,(int)chars-4);
    }
-   if(!String.Equals(expected,actual,StringComparison.OrdinalIgnoreCase)) throw new IOException("The file moved or its parent redirected.");
+   if(!String.Equals(expected,actual,StringComparison.OrdinalIgnoreCase)) throw new ChangedItem("The file moved or its parent redirected.");
    return new Entry { Path=actual,Identity=info.Volume.ToString("X8")+":"+info.IndexHigh.ToString("X8")+info.IndexLow.ToString("X8"),Length=((long)info.SizeHigh<<32)|info.SizeLow,Created=Time(info.Creation),Modified=Time(info.Write),Directory=(info.Attributes&0x10)!=0 };
   }
   static SafeFileHandle Open(string path,bool remove) {
@@ -71,11 +73,11 @@ namespace TaC9CleanupV1 {
    if(h.IsInvalid) { int error=Marshal.GetLastWin32Error(); h.Dispose(); throw new Win32Exception(error); }
    using(h) {
     var now=Read(h,path);
-    if(now.Directory || now.Identity!=identity || now.Created!=created || now.Modified!=modified || now.Length!=length) throw new IOException("The completed setup file changed since scanning.");
+    if(now.Directory || now.Identity!=identity || now.Created!=created || now.Modified!=modified || now.Length!=length) throw new ChangedItem("The completed setup file changed since scanning.");
     using(var stream=new FileStream(h,System.IO.FileAccess.Read))
     using(var sha=System.Security.Cryptography.SHA256.Create()) {
      string hash=BitConverter.ToString(sha.ComputeHash(stream)).Replace("-","");
-     if(!String.Equals(hash,expectedHash,StringComparison.OrdinalIgnoreCase)) throw new IOException("The completed setup checksum changed.");
+     if(!String.Equals(hash,expectedHash,StringComparison.OrdinalIgnoreCase)) throw new ChangedItem("The completed setup checksum changed.");
      MarkForDeletion(h);
     }
    }
@@ -83,7 +85,7 @@ namespace TaC9CleanupV1 {
   public static void Delete(string path,string identity,long created,long modified,long length,bool directory) {
    using(var h=Open(path,true)) {
     var now=Read(h,path);
-    if(now.Identity!=identity || now.Created!=created || now.Directory!=directory || (!directory && (now.Modified!=modified || now.Length!=length))) throw new IOException("The item changed since the scan; scan again.");
+    if(now.Identity!=identity || now.Created!=created || now.Directory!=directory || (!directory && (now.Modified!=modified || now.Length!=length))) throw new ChangedItem("The item changed since the scan; scan again.");
     // Both disposition forms refuse nonempty directories; never recursive.
     MarkForDeletion(h);
    }
@@ -124,14 +126,32 @@ namespace TaC9CleanupV1 {
    // Avoid .NET Framework's MAX_PATH normalization for these native paths.
    return Read(h,path,true);
   }
+  public static string IssueKind(Exception exception) {
+   var cause=exception.GetBaseException();
+   if(cause is ChangedItem) return "ChangedItems";
+   if(cause is UnauthorizedAccessException || cause is System.Security.SecurityException) return "AccessDeniedItems";
+   var native=cause as Win32Exception;
+   int code=native!=null ? native.NativeErrorCode : ((cause.HResult >> 16) & 0xffff)==0x8007 ? cause.HResult & 0xffff : 0;
+   switch(code) {
+    case 2: case 3: case 303: return "Gone";
+    case 32: case 33: case 1224: return "LockedFiles";
+    case 5: case 19: case 65: case 1314: return "AccessDeniedItems";
+    case 145: return "NonemptyDirectories";
+    default: return "FailedFiles";
+   }
+  }
   static void TempFailure(TempResult result,string path,Exception exception) {
-   var native=exception as Win32Exception;
-   switch(native==null ? 0 : native.NativeErrorCode) {
-    case 2: case 3: case 303: return; // Already gone or pending deletion.
-    case 32: case 33: result.LockedFiles++; break;
-    case 5: result.AccessDeniedItems++; break;
-    case 145: result.NonemptyDirectories++; break;
-    default: result.FailedFiles++; break;
+   switch(IssueKind(exception)) {
+    case "Gone": return; // Already gone or pending deletion.
+    case "LockedFiles": result.LockedFiles++; break;
+    case "AccessDeniedItems": result.AccessDeniedItems++; break;
+    case "NonemptyDirectories": result.NonemptyDirectories++; break;
+    case "ChangedItems": result.ChangedItems++; break;
+    default:
+     // Preserve the first actionable error even with ten earlier skips.
+     if(result.FailedFiles++==0 && result.Details.Count==10) result.Details.RemoveAt(9);
+     result.Note(path,"Cleanup failed: "+exception.Message);
+     return;
    }
    result.Note(path,exception.Message);
   }
@@ -144,7 +164,7 @@ namespace TaC9CleanupV1 {
     Pin=TempOpen(path,0x80,3);
     try {
      Entry=TempRead(Pin,path);
-     if(!Entry.Directory) throw new IOException("The expected temporary folder is no longer a directory.");
+     if(!Entry.Directory) throw new ChangedItem("The expected temporary folder is no longer a directory.");
      Children=TempChildren(path).GetEnumerator();
     } catch { Pin.Dispose(); throw; }
    }
@@ -157,7 +177,7 @@ namespace TaC9CleanupV1 {
    using(var h=TempOpen(path,0x10080,3)) {
     Entry live=TempRead(h,path);
     if(expectedFolder==null ? live.Directory : !live.Directory || live.Identity!=expectedFolder.Identity || live.Created!=expectedFolder.Created)
-     throw new IOException("The temporary item was replaced during cleanup.");
+     throw new ChangedItem("The temporary item was replaced during cleanup.");
     MarkForDeletion(h);
     if(live.Directory) result.DeletedDirectories++;
     else { result.DeletedFiles++; result.DeletedBytes+=live.Length; }
@@ -830,6 +850,33 @@ function Get-TaC9CleanupSetupEntries {
     } finally { Close-TaC9CleanupSetupContext $context }
 }
 
+function Add-TaC9CleanupFileIssue {
+    param($Result,[Exception]$Exception,[string]$Context,[bool]$DeleteAttempted,[int]$DetailLimit=10)
+    # Unwrap PowerShell's method exception. Windows error codes work in every UI language.
+    $counter=[TaC9CleanupV1.FileAccess]::IssueKind($Exception)
+    if ($counter -eq 'Gone') { $counter='ChangedItems' }
+    if (!$DeleteAttempted -and $counter -eq 'FailedFiles') { $counter='ProtectedItems' }
+    if (!$Result.PSObject.Properties[$counter]) { $Result | Add-Member -NotePropertyName $counter -NotePropertyValue ([long]0) }
+    $Result.$counter++
+    if ($counter -ne 'FailedFiles') { $Result.SkippedFiles++ }
+    else { $Context='Cleanup failed' }
+    $reason=$Exception.GetBaseException()
+    if ($reason -is [ComponentModel.Win32Exception]) { $Context+=' (Windows error '+$reason.NativeErrorCode+')' }
+    $detail=$Context+': '+$reason.Message
+    if ($Result.Details.Count -lt $DetailLimit) { $Result.Details+=$detail }
+    elseif ($counter -eq 'FailedFiles' -and $Result.FailedFiles -eq 1) { $Result.Details[$DetailLimit-1]=$detail }
+}
+
+function Complete-TaC9CleanupFileReport {
+    param($Result)
+    $Result.Status=if ($Result.FailedFiles -gt 0) { 'FAIL' } elseif ($Result.SkippedFiles -gt 0) { 'WARN' } elseif ($Result.DeletedFiles -gt 0 -or $Result.DeletedDirectories -gt 0) { 'OK' } else { 'SKIP' }
+    $labels=[ordered]@{ LockedFiles='locked'; AccessDeniedItems='access denied'; ProtectedItems='protected'; ChangedItems='changed or gone'; NonemptyDirectories='nonempty folders'; ScanSkipped='skipped during scan'; FailedFiles='failed' }
+    $counts=@(foreach ($key in $labels.Keys) {
+        if ($Result.PSObject.Properties[$key] -and $Result.$key -gt 0) { '{0} {1}' -f $Result.$key,$labels[$key] }
+    })
+    if ($counts.Count) { $Result.Message+=' '+($counts -join ', ')+'.' }
+}
+
 function Invoke-TaC9CleanupSetupFiles {
     param($Saved)
     $result=New-TaC9CleanupResult
@@ -839,19 +886,23 @@ function Invoke-TaC9CleanupSetupFiles {
         foreach ($entry in @($Saved.files)) {
             if (@($context.Candidates | Where-Object { $_.Path -ieq $entry.Path -and $_.Role -ceq $entry.Role -and $_.Hash -ieq $entry.Hash }).Count -ne 1) { return (New-TaC9CleanupResult 'SKIP' 'A completed-update file or its recovery proof changed. Setup files were retained; scan again.') }
         }
+        if ($Saved.PSObject.Properties['skipped']) { $result.SkippedFiles=[long]$Saved.skipped }
+        $result | Add-Member -NotePropertyName ScanSkipped -NotePropertyValue $result.SkippedFiles
         foreach ($entry in @($Saved.files)) {
+            $attempted=$false
             try {
                 $candidate=@($context.Candidates | Where-Object { $_.Path -ieq $entry.Path -and $_.Role -ceq $entry.Role -and $_.Hash -ieq $entry.Hash })
                 if ($candidate.Count -ne 1) { throw 'The exact completed-update candidate is no longer verified.' }
                 $path=Assert-TaC9CleanupPath $candidate[0].Path $candidate[0].Root
                 # This is the sole narrow TaC9-protection exception: exact proof-
                 # backed package/.old paths, never a directory or arbitrary file.
+                $attempted=$true
                 [TaC9CleanupV1.FileAccess]::DeleteVerified($path,$entry.Identity,[long]$entry.Created,[long]$entry.Modified,[long]$entry.Length,$candidate[0].Hash)
                 $result.DeletedFiles++; $result.DeletedBytes+=[long]$entry.Length
-            } catch { $result.SkippedFiles++; if ($result.Details.Count -lt 5) { $result.Details+=('A setup file was retained: '+$_.Exception.Message) } }
+            } catch { Add-TaC9CleanupFileIssue $result $_.Exception 'A setup file was retained' $attempted 5 }
         }
-        $result.Status=if ($result.SkippedFiles -gt 0) { 'WARN' } elseif ($result.DeletedFiles -gt 0) { 'OK' } else { 'SKIP' }
-        $result.Message='{0} verified completed-update leftovers removed; {1} bytes measured; {2} changed or locked files retained. Installed Suite and rollback/recovery files were preserved.' -f $result.DeletedFiles,$result.DeletedBytes,$result.SkippedFiles
+        $result.Message='{0} verified completed-update leftovers removed, {1} bytes measured. Installed Suite and recovery files were preserved.' -f $result.DeletedFiles,$result.DeletedBytes
+        Complete-TaC9CleanupFileReport $result
         return $result
     } finally { Close-TaC9CleanupSetupContext $context }
 }
@@ -968,16 +1019,22 @@ function Invoke-TaC9CleanupWorkspaceTemp {
     $protected=@(Get-TaC9CleanupTempProtectedPaths $root.Path $LogRoot)
     if (Test-TaC9CleanupProtectedPath $root.Path $protected) { throw 'The selected Temp location overlaps protected running work.' }
     $clean=[TaC9CleanupV1.FileAccess]::CleanTemp($root.Path,$root.Identity,$root.Created,[string[]]$protected)
+    return (ConvertTo-TaC9CleanupTempReport $clean)
+}
+
+function ConvertTo-TaC9CleanupTempReport {
+    param($Clean)
     $result=New-TaC9CleanupResult
     foreach ($name in @('DeletedFiles','DeletedDirectories','DeletedBytes','LockedFiles','FailedFiles')) { $result.$name=$clean.$name }
-    foreach ($name in @('AccessDeniedItems','ProtectedItems','LinkedItems','NonemptyDirectories')) { $result | Add-Member -NotePropertyName $name -NotePropertyValue $clean.$name }
-    $result.SkippedFiles=$clean.LockedFiles+$clean.AccessDeniedItems+$clean.ProtectedItems+$clean.LinkedItems+$clean.NonemptyDirectories+$clean.FailedFiles
+    foreach ($name in @('AccessDeniedItems','ProtectedItems','LinkedItems','NonemptyDirectories','ChangedItems')) { $result | Add-Member -NotePropertyName $name -NotePropertyValue $clean.$name }
+    $result.SkippedFiles=$clean.LockedFiles+$clean.AccessDeniedItems+$clean.ProtectedItems+$clean.LinkedItems+$clean.NonemptyDirectories+$clean.ChangedItems
     $result.Details=@($clean.Details.ToArray())
-    $result.Status=if ($result.SkippedFiles -gt 0) { 'WARN' } else { 'OK' }
+    $result.Status=if ($result.FailedFiles -gt 0) { 'FAIL' } elseif ($result.SkippedFiles -gt 0) { 'WARN' } else { 'OK' }
     $result.Message='{0} files and {1} empty folders accepted for deletion ({2} bytes measured). Windows finishes deleting shared files when their last open handle closes.' -f $clean.DeletedFiles,$clean.DeletedDirectories,$clean.DeletedBytes
     if ($result.SkippedFiles -gt 0) {
-        $result.Message+=' Retained: {0} locked, {1} access denied, {2} protected, {3} links, {4} nonempty folders, {5} other errors.' -f $clean.LockedFiles,$clean.AccessDeniedItems,$clean.ProtectedItems,$clean.LinkedItems,$clean.NonemptyDirectories,$clean.FailedFiles
+        $result.Message+=' Retained {0} locked, {1} access denied, {2} protected, {3} links, {4} nonempty folders, {5} changed.' -f $clean.LockedFiles,$clean.AccessDeniedItems,$clean.ProtectedItems,$clean.LinkedItems,$clean.NonemptyDirectories,$clean.ChangedItems
     }
+    if ($result.FailedFiles -gt 0) { $result.Message+=' '+$result.FailedFiles+' failed. Review the cleanup report.' }
     return $result
 }
 
@@ -989,48 +1046,56 @@ function Invoke-TaC9CleanupWorkspaceFiles {
     }
     Initialize-TaC9CleanupFileAccess
     $result=New-TaC9CleanupResult; $result.SkippedFiles=[long]$Saved.skipped
+    $result | Add-Member -NotePropertyName ScanSkipped -NotePropertyValue $result.SkippedFiles
     $metadata=[Collections.Generic.List[object]]::new()
     foreach ($entry in @($Saved.files)) {
         if ($Category.Mode -eq 'RecycleBin' -and (Split-Path $entry.Path -Parent) -ieq $entry.Root -and [IO.Path]::GetFileName($entry.Path).StartsWith('$I')) { $metadata.Add($entry); continue }
+        $attempted=$false
         try {
             $path=Test-TaC9CleanupWorkspaceEntry $entry $Category $LogRoot
+            $attempted=$true
             [TaC9CleanupV1.FileAccess]::Delete($path,$entry.Identity,[long]$entry.Created,[long]$entry.Modified,[long]$entry.Length,$false)
             $result.DeletedFiles++; $result.DeletedBytes+=[long]$entry.Length
-        } catch { $result.SkippedFiles++; if ($result.Details.Count -lt 10) { $result.Details+=('Retained a changed, inaccessible or locked file: '+$_.Exception.Message) } }
+        } catch { Add-TaC9CleanupFileIssue $result $_.Exception 'Retained a file' $attempted }
     }
     # Browser/shader cache directories stay in place. Captured temp directories and
     # Recycle Bin payload directories may be removed only when empty. The root
     # is never captured; new or uncaptured children prevent directory deletion.
     if ($Category.Mode -eq 'RecycleBin' -or ($Category.Mode -eq 'Files' -and $Category.Id -in @('user-temp','windows-temp'))) {
         foreach ($entry in @($Saved.directories | Sort-Object { $_.Path.Length } -Descending)) {
+            $attempted=$false
             try {
                 $path=Test-TaC9CleanupWorkspaceEntry $entry $Category $LogRoot
+                $attempted=$true
                 [TaC9CleanupV1.FileAccess]::Delete($path,$entry.Identity,[long]$entry.Created,[long]$entry.Modified,[long]$entry.Length,$true)
                 $result.DeletedDirectories++
-            } catch { $result.SkippedFiles++; if ($result.Details.Count -lt 10) { $result.Details+=('Retained a nonempty, changed, inaccessible or locked folder: '+$_.Exception.Message) } }
+            } catch { Add-TaC9CleanupFileIssue $result $_.Exception 'Retained a nonempty, changed, inaccessible or locked folder' $attempted }
         }
     }
     if ($Category.Mode -eq 'RecycleBin') {
         foreach ($entry in $metadata) {
+            $attempted=$false
             try {
                 $payload=Join-Path $entry.Root ('$R'+[IO.Path]::GetFileName($entry.Path).Substring(2))
                 $null=Assert-TaC9CleanupPath $payload $entry.Root
                 if (-not (Test-TaC9CleanupWorkspacePathMissing $payload)) {
                     $result.SkippedFiles++
+                    if (!$result.PSObject.Properties['ProtectedItems']) { $result | Add-Member -NotePropertyName ProtectedItems -NotePropertyValue ([long]0) }
+                    $result.ProtectedItems++
                     if ($result.Details.Count -lt 10) { $result.Details+='Retained Recycle Bin metadata because its corresponding content remains.' }
                     continue
                 }
                 $path=Test-TaC9CleanupWorkspaceEntry $entry $Category $LogRoot
+                $attempted=$true
                 [TaC9CleanupV1.FileAccess]::Delete($path,$entry.Identity,[long]$entry.Created,[long]$entry.Modified,[long]$entry.Length,$false)
                 $result.DeletedFiles++; $result.DeletedBytes+=[long]$entry.Length
-            } catch { $result.SkippedFiles++; if ($result.Details.Count -lt 10) { $result.Details+=('Retained Recycle Bin metadata because content absence or metadata deletion could not be verified: '+$_.Exception.Message) } }
+            } catch { Add-TaC9CleanupFileIssue $result $_.Exception 'Retained Recycle Bin metadata because content absence or metadata deletion could not be verified' $attempted }
         }
     }
-    $result.Status=if ($result.SkippedFiles -gt 0) { 'WARN' } elseif ($result.DeletedFiles -gt 0 -or $result.DeletedDirectories -gt 0) { 'OK' } else { 'SKIP' }
-    $retainedReasons=if ($Category.Age -gt 0) { 'recent, protected, changed, nonempty or locked' } else { 'protected, changed, nonempty or locked' }
-    $result.Message='{0} files and {1} empty folders removed; {2} bytes measured; {3} {4} items retained.' -f $result.DeletedFiles,$result.DeletedDirectories,$result.DeletedBytes,$result.SkippedFiles,$retainedReasons
+    $result.Message='{0} files and {1} empty folders removed, {2} bytes measured.' -f $result.DeletedFiles,$result.DeletedDirectories,$result.DeletedBytes
+    Complete-TaC9CleanupFileReport $result
     if ($Saved.PSObject.Properties['limited'] -and [bool]$Saved.limited) {
-        $result.Status='WARN'
+        if ($result.Status -ne 'FAIL') { $result.Status='WARN' }
         $result.Message+=' This was a partial scan; only the captured items were considered. Scan again for remaining items.'
     }
     return $result
@@ -1100,25 +1165,35 @@ function Invoke-TaC9CleanupWorkspaceCore {
                     }
                     default { throw 'Unsupported cleanup category.' }
                 }
-        } catch { $result=New-TaC9CleanupResult 'FAIL' $_.Exception.Message }
+        } catch {
+            # An item can become inaccessible between scanning and opening the
+            # category. Preserve this as a skip only for ordinary file locks or ACLs.
+            if ($category.Mode -in @('Files','Setup') -and ('TaC9CleanupV1.FileAccess' -as [type]) -and
+                [TaC9CleanupV1.FileAccess]::IssueKind($_.Exception) -in @('LockedFiles','AccessDeniedItems')) {
+                $result=New-TaC9CleanupResult 'WARN' 'Windows retained this location.'
+                Add-TaC9CleanupFileIssue $result $_.Exception 'Cannot access this location' $false
+                Complete-TaC9CleanupFileReport $result
+            } else { $result=New-TaC9CleanupResult 'FAIL' $_.Exception.Message }
+        }
         if ($result.Status -eq 'FAIL' -and $result.FailedFiles -eq 0) { $result.FailedFiles=1 }
         $row=[pscustomobject]@{ Id=$id; Label=$category.Label; Status=$result.Status; Message=$result.Message; DeletedFiles=$result.DeletedFiles; DeletedDirectories=$result.DeletedDirectories; DeletedBytes=$result.DeletedBytes; SkippedFiles=$result.SkippedFiles; FailedFiles=$result.FailedFiles; BytesMeasured=($category.Mode -in @('Files','RecycleBin','Setup')); Details=@($result.Details) }
-        foreach ($name in @('RecycleBinScope','BeforeItemCount','RemainingItemCount','RemainingBytes','EmptyHResult','VerificationHResult','LockedFiles','AccessDeniedItems','ProtectedItems','LinkedItems','NonemptyDirectories')) { if ($result.PSObject.Properties[$name]) { $row | Add-Member -NotePropertyName $name -NotePropertyValue $result.$name } }
+        foreach ($name in @('RecycleBinScope','BeforeItemCount','RemainingItemCount','RemainingBytes','EmptyHResult','VerificationHResult','LockedFiles','AccessDeniedItems','ProtectedItems','LinkedItems','NonemptyDirectories','ChangedItems','ScanSkipped')) { if ($result.PSObject.Properties[$name]) { $row | Add-Member -NotePropertyName $name -NotePropertyValue $result.$name } }
         $results.Add($row)
         if ($OnProgress) { & $OnProgress ([int](100*$step/$ids.Count)) ($category.Label+': '+$row.Message) $row.Status $step $ids.Count | Out-Null }
     }
     $failed=@($results.ToArray() | Where-Object Status -eq 'FAIL').Count -gt 0
     $notes=$DeferredCategories.Count -gt 0 -or @($results.ToArray() | Where-Object Status -in @('WARN','SKIP')).Count -gt 0
-    $totals=@{ DeletedFiles=[long]0; DeletedDirectories=[long]0; DeletedBytes=[long]0; SkippedFiles=[long]0; FailedFiles=[long]0 }
-    foreach ($row in $results) { foreach ($key in @($totals.Keys)) { $totals[$key]+=[long]$row.$key } }
-    $message=if ($failed) { 'Cleanup finished with errors. Review the category results.' } elseif ($notes) { 'Cleanup finished with notes. Review the category results for skipped items or partial scans.' } else { 'Selected cleanup completed.' }
+    $totals=@{ DeletedFiles=[long]0; DeletedDirectories=[long]0; DeletedBytes=[long]0; SkippedFiles=[long]0; FailedFiles=[long]0; LockedFiles=[long]0; AccessDeniedItems=[long]0; ProtectedItems=[long]0; LinkedItems=[long]0; NonemptyDirectories=[long]0; ChangedItems=[long]0; ScanSkipped=[long]0 }
+    foreach ($row in $results) { foreach ($key in @($totals.Keys)) { if ($row.PSObject.Properties[$key]) { $totals[$key]+=[long]$row.$key } } }
+    $message=if ($failed) { 'Cleanup failed for '+(@($results | Where-Object Status -eq 'FAIL' | ForEach-Object { $_.Label }) -join ', ')+'. Review the category results.' } elseif ($notes) { 'Cleanup finished with notes. Review the category results for skipped items or partial scans.' } else { 'Selected cleanup completed.' }
     if ($DeferredCategories.Count) { $message+=' Recommended categories skipped during the scan: '+($DeferredCategories.Label -join ', ')+'.' }
     $store=Get-TaC9CleanupWorkspaceStore $LogRoot
     $report=Join-Path $store ('cleanup-'+[datetime]::UtcNow.ToString('yyyyMMdd-HHmmss')+'-'+$ScanId+'.json')
     $resultObject=[pscustomobject]@{ Success=(-not $failed); Warning=$notes; Message=$message; ExitCode=$(if ($failed) { 1 } else { 0 }); Results=@($results.ToArray()); DeletedFiles=$totals.DeletedFiles; DeletedDirectories=$totals.DeletedDirectories; DeletedBytes=$totals.DeletedBytes; SkippedFiles=$totals.SkippedFiles; FailedFiles=$totals.FailedFiles; ReportPath=$report; CompletedUtc=[datetime]::UtcNow.ToString('o') }
+    foreach ($key in $totals.Keys) { if (!$resultObject.PSObject.Properties[$key]) { $resultObject | Add-Member -NotePropertyName $key -NotePropertyValue $totals[$key] } }
     if ($DeferredCategories.Count) {
         $resultObject | Add-Member -NotePropertyName DeferredCategories -NotePropertyValue $DeferredCategories
-        foreach ($entry in $DeferredCategories) { $resultObject.SkippedFiles+=[long]$entry.SkippedFiles }
+        foreach ($entry in $DeferredCategories) { $resultObject.SkippedFiles+=[long]$entry.SkippedFiles; $resultObject.ScanSkipped+=[long]$entry.SkippedFiles }
     }
     $null=Assert-TaC9CleanupPath $report $store
     $reportBytes=[Text.Encoding]::UTF8.GetBytes(($resultObject | ConvertTo-Json -Depth 8))
@@ -1166,7 +1241,7 @@ function Invoke-TaC9PersonalRecommendedCleanup {
     # eligible files from a partial/blocked scan, including with no work to run.
     $deferred=@(foreach ($row in $categories) {
         if (!$row.recommended -or $row.available) { continue }
-        if ($row.availabilityState -in @('limited','busy','unsupported') -or [long]$row.skippedFiles -gt 0 -or @($row.notes | Where-Object { $_ }).Count -gt 0) {
+        if ($row.availabilityState -in @('limited','busy','unsupported','unavailable') -or [long]$row.skippedFiles -gt 0 -or @($row.notes | Where-Object { $_ }).Count -gt 0) {
             [pscustomobject]@{ Id=$row.id; Label=$row.label; Reason=$row.reason; SkippedFiles=[long]$row.skippedFiles }
         }
     })

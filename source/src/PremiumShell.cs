@@ -232,13 +232,13 @@ namespace TaC9.PremiumSuite
 
     internal sealed partial class PremiumShellWindow : Window
     {
-        private const string RuntimeVersion = "13.0.31.4";
+        private const string RuntimeVersion = "13.0.31.5";
 #if TAC9_FREE_EDITION
         private static readonly bool RequiresSuiteLicense = false;
 #else
         private static readonly bool RequiresSuiteLicense = true;
 #endif
-        private const string DisplayVersion = "13.0.31.4";
+        private const string DisplayVersion = "13.0.31.5";
         private const int WmGetMinMaxInfo = 0x0024;
         private const uint MonitorDefaultToNearest = 0x00000002;
         private readonly string[] arguments;
@@ -255,6 +255,9 @@ namespace TaC9.PremiumSuite
         private readonly DispatcherTimer cpuTelemetryTimer;
         private bool readyHandled;
         private bool startupPreparationComplete;
+        // Acknowledgment lasts only for this window, never the WebView profile.
+        private bool startupRiskAccepted;
+        private const string StartupRiskMessage = "Review and accept the startup notice before using this tool.";
         private int activeMaintenanceOperations;
         private bool applyingPersonalPreset;
         private int activeAppUpdaterOperations;
@@ -481,6 +484,8 @@ namespace TaC9.PremiumSuite
                     browser.CoreWebView2.ProcessFailed += async delegate(object source, CoreWebView2ProcessFailedEventArgs args)
                     {
                         string kind = args.ProcessFailedKind.ToString();
+                        if ((kind == "RenderProcessExited" || kind == "BrowserProcessExited") && pendingMaintenanceDecision != null)
+                            pendingMaintenanceDecision.TrySetResult(null);
                         if (kind == "FrameRenderProcessExited" || kind == "RenderProcessUnresponsive")
                             await UseV3StartupFallbackAsync();
                     };
@@ -596,6 +601,14 @@ namespace TaC9.PremiumSuite
                 readyHandled = true;
                 BeginStartupPreparation();
             }
+            else if (action == "personalMaintenanceDecision")
+            {
+                ReceivePersonalMaintenanceDecision(message);
+            }
+            else if (action == "acceptStartupRisk")
+            {
+                AcceptStartupRisk(message);
+            }
             else if (string.Equals(action, "window", StringComparison.OrdinalIgnoreCase))
             {
                 HandleWindowCommand(Value(message, "command"));
@@ -648,6 +661,19 @@ namespace TaC9.PremiumSuite
             {
                 InstallCpuSensorSupport();
             }
+        }
+
+        private void AcceptStartupRisk(IDictionary<string, object> message)
+        {
+            bool confirmed = object.Equals(DictionaryValue(message, "confirmed"), true);
+            bool accepted = confirmed && readyHandled && startupPreparationComplete && !closingForUpdate;
+            bool firstAcceptance = accepted && !startupRiskAccepted;
+            if (accepted) startupRiskAccepted = true;
+            var reply = new Dictionary<string, object> { { "type", "startupRiskAccepted" }, { "success", accepted } };
+            if (!accepted) reply["message"] = confirmed
+                ? "Wait for the Suite to finish opening, then try again." : StartupRiskMessage;
+            Send(reply);
+            if (firstAcceptance) PromptForCpuSensorsOnHealthEntry();
         }
 
         private bool mw4ScreenshotBusy;
@@ -770,6 +796,7 @@ namespace TaC9.PremiumSuite
             Send(new Dictionary<string, object>
             {
                 { "type", "mode" },
+                { "startupRiskRequired", true },
                 { "standalone", mode.Standalone },
                 { "version", DisplayVersion },
                 { "runtimeVersion", RuntimeVersion },
@@ -1134,6 +1161,11 @@ namespace TaC9.PremiumSuite
             if (string.IsNullOrWhiteSpace(key)) return;
             if (key == "openTaskManager")
             {
+                if (!startupRiskAccepted)
+                {
+                    SendEngineResult("operationResult", key, false, StartupRiskMessage, null, 4);
+                    return;
+                }
                 try
                 {
                     using (Process process = Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "Taskmgr.exe")) { UseShellExecute = true })) { }
@@ -1147,6 +1179,13 @@ namespace TaC9.PremiumSuite
 
         private Task<Dictionary<string, object>> dashboardRead;
         private long preferenceInventorySequence;
+
+        private static bool IsStartupRead(OperationRoute route)
+        {
+            // ResolveQuery also maps changes to the App Updater exclusion list.
+            return route.Action == "query" || (route.Action ?? "").StartsWith("query-", StringComparison.Ordinal)
+                || (route.Target == "appupdater" && route.Action == "scan");
+        }
 
         private async void BeginQuery(string key, object payload)
         {
@@ -1180,6 +1219,11 @@ namespace TaC9.PremiumSuite
             if (route == null)
             {
                 SendEngineResult("query", key, false, "The requested premium data source is not mapped.", null, 4);
+                return;
+            }
+            if (!startupRiskAccepted && !IsStartupRead(route))
+            {
+                SendEngineResult("query", key, false, StartupRiskMessage, payload, 4);
                 return;
             }
 
@@ -1502,12 +1546,24 @@ namespace TaC9.PremiumSuite
         {
             bool inline = IsInlineWindowsSetting(key);
             if (inline) reportToUi = false;
+            // Keep Suite self-update available. App installs and every other
+            // mapped action, including inline settings and redirects, must wait.
+            if (!startupRiskAccepted && key != "update")
+            {
+                if (reportToUi) SendOperation(0, 0, StartupRiskMessage, true, false, "Confirmation required", StartupRiskMessage);
+                SendEngineResult("operationResult", key, false, StartupRiskMessage, payload, 4);
+                return 4;
+            }
             if (string.Equals(key, "codOpenFolder", StringComparison.Ordinal) || string.Equals(key, "windowsCleanupOpenFolder", StringComparison.Ordinal) || string.Equals(key, "appUpdaterOpenLogs", StringComparison.Ordinal))
                 return await RunEngineRouteAsync(key, OperationRoute.Resolve(key), payload, false, false);
             OperationRoute requestedRoute = OperationRoute.Resolve(key);
             bool personalPreset = key == "windowsApplyPersonal";
             object confirmed = DictionaryValue(payload as IDictionary<string, object>, "confirmRecommendedMaintenance");
-            if (personalPreset && (!(confirmed is bool) || !(bool)confirmed))
+            // The first confirmation authorizes Windows settings only. Reject legacy automatic maintenance.
+            var answers = payload as IDictionary<string, object>;
+            if (personalPreset && (!object.Equals(confirmed, false) ||
+                !(DictionaryValue(answers, "xboxCompatible") is bool) || !(DictionaryValue(answers, "valorant") is bool) ||
+                !(object.Equals(DictionaryValue(answers, "windowsSearch"), "Enable") || object.Equals(DictionaryValue(answers, "windowsSearch"), "Disable"))))
             {
                 const string message = "Reopen Personal Settings and review the updated preset before applying it.";
                 if (reportToUi) SendOperation(0, 0, message, true, false, "Confirmation required", message);
@@ -1731,42 +1787,71 @@ namespace TaC9.PremiumSuite
                 success = success && exitCode == 0 && resultExit == 0;
                 if (personalPreset)
                 {
-                    bool windowsVerified = result != null && ResultBoolean(result, "success", false) && success;
+                    var choices = payload as IDictionary<string, object>;
+                    bool xboxCompatible = object.Equals(DictionaryValue(choices, "xboxCompatible"), true);
+                    bool windowsCompleted = IsPersonalWindowsResult(result, choices, exitCode);
                     IDictionary<string, object> details = data as IDictionary<string, object> ?? new Dictionary<string, object>();
-                    bool xboxCompatible = object.Equals(DictionaryValue(payload as IDictionary<string, object>, "xboxCompatible"), true);
-                    if (xboxCompatible && !object.Equals(DictionaryValue(details, "xboxCompatible"), true))
-                    {
-                        windowsVerified = false;
-                        resultMessage = "Personal Settings did not confirm Xbox protection.";
-                    }
                     data = details;
-                    details["windowsVerified"] = windowsVerified;
+                    details["windowsCompleted"] = windowsCompleted;
+                    details["windowsVerified"] = windowsCompleted && success;
                     details["recommendedDebloat"] = null;
                     details["recommendedCleanup"] = null;
-                    if (!windowsVerified)
+                    if (!windowsCompleted)
                     {
+                        // Keep the worker's actual error, even when it failed before it could echo Xbox protection.
+                        if (!object.Equals(ResultValue(result, "success"), false) || string.IsNullOrWhiteSpace(ResultValue(result, "message") as string))
+                            resultMessage = "Windows did not return a verified Personal Settings result.";
+                        if (xboxCompatible && !object.Equals(DictionaryValue(details, "restorePointFailed"), true) && !object.Equals(DictionaryValue(details, "xboxCompatible"), true))
+                            resultMessage += " Personal Settings did not confirm Xbox protection.";
                         success = false;
                         if (resultExit == 0) resultExit = 12;
-                        if (result == null) resultMessage = "Windows did not return a verified Personal Settings result.";
+                        SendPersonalMaintenanceProgress(reportToUi, "Recommended Debloat", 80, "SKIP", "Recommended Debloat skipped because Windows did not confirm safe completion.");
+                        SendPersonalMaintenanceProgress(reportToUi, "Recommended Cleanup", 80, "SKIP", "Recommended Cleanup skipped because Windows did not confirm safe completion.");
                         resultMessage += " Recommended Debloat and Recommended Cleanup were skipped.";
                     }
                     else
                     {
-                        Dictionary<string, object> debloat = await RunPersonalMaintenanceStageAsync("debloat", "uninstall-recommended", "Recommended Debloat", 80, 90, reportToUi, xboxCompatible);
-                        details["recommendedDebloat"] = debloat;
-                        resultMessage += " " + ResultString(debloat, "message", "Recommended Debloat needs attention.");
-                        success = ResultBoolean(debloat, "success", false);
-                        resultExit = ResultInteger(debloat, "exitCode", 12);
-                        if (success)
+                        // Keep the operation lock and the original verified Xbox choice while the user decides.
+                        var decision = reportToUi ? await AskPersonalMaintenanceAsync(xboxCompatible, success, resultMessage) : null;
+                        bool doDebloat = decision != null && decision.Debloat;
+                        bool doCleanup = decision != null && decision.Cleanup;
+                        details["debloatSelected"] = doDebloat;
+                        details["cleanupSelected"] = doCleanup;
+                        details["maintenanceAnswered"] = decision != null;
+                        bool safeForCleanup = true;
+                        if (decision == null)
+                        {
+                            details["maintenanceWarning"] = true;
+                            resultMessage += " No follow-up confirmed. No apps or files were removed by Debloat or Cleanup.";
+                        }
+                        else if (!doDebloat && !doCleanup) resultMessage += " You chose to skip Debloat and Cleanup.";
+                        if (doDebloat)
+                        {
+                            Dictionary<string, object> debloat = await RunPersonalMaintenanceStageAsync("debloat", "uninstall-recommended", "Recommended Debloat", 80, 90, reportToUi, xboxCompatible);
+                            details["recommendedDebloat"] = debloat;
+                            resultMessage += " " + ResultString(debloat, "message", "Recommended Debloat needs attention.");
+                            bool debloatOk = ResultBoolean(debloat, "success", false);
+                            success = success && debloatOk;
+                            if (resultExit == 0) resultExit = ResultInteger(debloat, "exitCode", 12);
+                            safeForCleanup = debloatOk || object.Equals(ResultValue(debloat, "verifiedPartial"), true);
+                        }
+                        else SendPersonalMaintenanceProgress(reportToUi, "Recommended Debloat", 80, "DECLINED", "Recommended Debloat was not selected.");
+                        if (!doCleanup)
+                            SendPersonalMaintenanceProgress(reportToUi, "Recommended Cleanup", 90, "DECLINED", "Recommended Cleanup was not selected.");
+                        else if (safeForCleanup)
                         {
                             Dictionary<string, object> cleanup = await RunPersonalMaintenanceStageAsync("windows", "cleanup-recommended-personal", "Recommended Cleanup", 90, 99, reportToUi, xboxCompatible);
                             details["recommendedCleanup"] = cleanup;
                             resultMessage += " " + ResultString(cleanup, "message", "Recommended Cleanup needs attention.");
-                            success = ResultBoolean(cleanup, "success", false);
-                            resultExit = ResultInteger(cleanup, "exitCode", 12);
+                            success = success && ResultBoolean(cleanup, "success", false);
+                            if (resultExit == 0) resultExit = ResultInteger(cleanup, "exitCode", 12);
                             details["maintenanceWarning"] = ResultBoolean(ResultValue(cleanup, "data") as IDictionary<string, object>, "Warning", false);
                         }
-                        else { resultMessage += " Recommended Cleanup was skipped."; }
+                        else
+                        {
+                            SendPersonalMaintenanceProgress(reportToUi, "Recommended Cleanup", 90, "SKIP", "Recommended Cleanup skipped because Debloat did not confirm safe completion.");
+                            resultMessage += " Recommended Cleanup was skipped.";
+                        }
                     }
                 }
                 if (string.Equals(key, "codOpenFolder", StringComparison.Ordinal) &&
@@ -1896,26 +1981,141 @@ namespace TaC9.PremiumSuite
             string message = label + " did not return a verified result.";
             try
             {
-                if (reportToUi) SendOperation(start, 0, label, false, true, label, null);
+                SendPersonalMaintenanceProgress(reportToUi, label, start, "RUN", "Starting " + label + ".");
                 File.WriteAllText(request, json.Serialize(new { confirmRecommendedMaintenance = true, xboxCompatible = xboxCompatible }), new UTF8Encoding(false));
                 exit = await RunGatewayAsync(new[] { "premium-launch", target, "premium-session-only", "1", "premium-action", action, "premium-request-file", request, "premium-result-file", result, "progress-file", progress },
                     delegate(int percent, string stage, string detail)
                     {
-                        if (reportToUi) SendOperation(start + Math.Min(100, Math.Max(0, percent)) * (end - start) / 100, 0, detail, false, true, label, null);
+                        int value = start + Math.Min(100, Math.Max(0, percent)) * (end - start) / 100;
+                        SendPersonalMaintenanceProgress(reportToUi, label, value, "RUN", string.IsNullOrWhiteSpace(detail) ? label : detail);
                     });
                 Dictionary<string, object> receipt = ReadEngineResult(result);
                 if (receipt != null)
                 {
-                    int reported = ResultInteger(receipt, "exitCode", 12);
-                    bool ok = exit == 0 && reported == 0 && ResultBoolean(receipt, "success", false) && ResultValue(receipt, "data") != null;
+                    var outcome = ResultValue(receipt, "data") as IDictionary<string, object>;
+                    bool completed = object.Equals(ResultValue(receipt, "exitCode"), exit)
+                        && object.Equals(ResultValue(receipt, "success"), exit == 0)
+                        && !string.IsNullOrWhiteSpace(ResultValue(receipt, "message") as string)
+                        && (action == "uninstall-recommended"
+                            ? IsPersonalDebloatResult(outcome, exit, xboxCompatible)
+                            : action == "cleanup-recommended-personal" && exit == 0
+                                && object.Equals(ResultValue(outcome, "Success"), true)
+                                && object.Equals(ResultValue(outcome, "ExitCode"), 0)
+                                && ResultValue(outcome, "Warning") is bool);
+                    bool ok = completed && exit == 0;
+                    bool partialDebloat = completed && exit == 13;
+                    if (completed || object.Equals(ResultValue(receipt, "success"), false))
+                        message = ResultString(receipt, "message", message);
+                    bool warning = ok && object.Equals(ResultValue(outcome, "Warning"), true);
+                    // This flag comes from native validation, never from the engine's JSON.
+                    receipt["verifiedPartial"] = partialDebloat;
                     receipt["success"] = ok;
-                    receipt["exitCode"] = ok ? 0 : exit != 0 ? exit : reported != 0 ? reported : 12;
+                    receipt["exitCode"] = ok ? 0 : exit != 0 ? exit : 12;
+                    receipt["message"] = message;
+                    SendPersonalMaintenanceProgress(reportToUi, label, end, !ok ? "ERROR" : warning ? "WARN" : "OK", message);
                     return receipt;
                 }
             }
             catch (Exception exception) { message = label + " stopped. " + exception.Message; }
             finally { TryDelete(request); TryDelete(result); TryDelete(progress); TryDelete(progress + ".events"); }
+            SendPersonalMaintenanceProgress(reportToUi, label, end, "ERROR", message);
             return new Dictionary<string, object> { { "success", false }, { "exitCode", exit == 0 ? 12 : exit }, { "message", message } };
+        }
+
+        private static bool IsPersonalWindowsResult(IDictionary<string, object> result, IDictionary<string, object> choices, int exit)
+        {
+            var data = ResultValue(result, "data") as IDictionary<string, object>;
+            if ((exit != 0 && exit != 1) || !object.Equals(ResultValue(result, "exitCode"), exit)
+                || !object.Equals(ResultValue(result, "success"), exit == 0)
+                || string.IsNullOrWhiteSpace(ResultValue(result, "message") as string)
+                || !object.Equals(ResultValue(data, "profile"), "ReviewedPersonalSettingsV2")
+                || !object.Equals(ResultValue(data, "completed"), true)
+                || !object.Equals(ResultValue(data, "maintenanceAllowed"), true)
+                || !object.Equals(ResultValue(data, "confirmRecommendedMaintenance"), false)
+                || !object.Equals(ResultValue(choices, "confirmRecommendedMaintenance"), false)
+                || !(ResultValue(data, "windowsNotes") is bool)) return false;
+            foreach (string key in new[] { "xboxCompatible", "valorant" })
+                if (!(ResultValue(choices, key) is bool) || !object.Equals(ResultValue(choices, key), ResultValue(data, key))) return false;
+            string search = ResultValue(choices, "windowsSearch") as string;
+            if ((search != "Enable" && search != "Disable") || !object.Equals(ResultValue(data, "windowsSearch"), search)) return false;
+            object failures = ResultValue(data, "failureCount");
+            return failures is int && (exit == 0 ? (int)failures == 0 : (int)failures > 0);
+        }
+
+        private static bool IsPersonalDebloatResult(IDictionary<string, object> data, int exit, bool xboxCompatible)
+        {
+            if ((exit != 0 && exit != 13) || !object.Equals(ResultValue(data, "completed"), true)
+                || !object.Equals(ResultValue(data, "xboxCompatible"), xboxCompatible)
+                || !object.Equals(ResultValue(data, "success"), exit == 0)) return false;
+            var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (string key in new[] { "removedNames", "alreadyAbsentNames", "failedNames" })
+            {
+                object[] list = ResultValue(data, key) as object[];
+                if (list == null || (key == "removedNames" && !object.Equals(ResultValue(data, "removed"), list.Length))
+                    || (key == "failedNames" && ((exit == 0) != (list.Length == 0)))) return false;
+                foreach (object value in list)
+                {
+                    string name = value as string;
+                    if (string.IsNullOrWhiteSpace(name) || !names.Add(name)) return false;
+                }
+            }
+            return true;
+        }
+
+        private void SendPersonalMaintenanceProgress(bool reportToUi, string label, int percent, string state, string detail)
+        {
+            if (!reportToUi) return;
+            // The Personal Settings bar only advances on structured worker events.
+            SendOperation(percent, 0, detail, false, true, label, null, false, new Dictionary<string, object> {
+                { "state", state }, { "stage", label }, { "detail", detail }, { "percent", percent },
+                { "stepIndex", 0 }, { "stepTotal", 0 }
+            });
+        }
+
+        private sealed class PersonalMaintenanceDecision
+        {
+            public bool Debloat, Cleanup;
+        }
+
+        private string pendingMaintenanceId;
+        private TaskCompletionSource<PersonalMaintenanceDecision> pendingMaintenanceDecision;
+
+        private void ReceivePersonalMaintenanceDecision(IDictionary<string, object> message)
+        {
+            var pending = pendingMaintenanceDecision;
+            if (pending == null || !object.Equals(DictionaryValue(message, "requestId"), pendingMaintenanceId)) return;
+            object debloat = DictionaryValue(message, "debloat"), cleanup = DictionaryValue(message, "cleanup");
+            if (!(debloat is bool) || !(cleanup is bool))
+            {
+                pending.TrySetResult(null);
+                return;
+            }
+            pending.TrySetResult(new PersonalMaintenanceDecision { Debloat = (bool)debloat, Cleanup = (bool)cleanup });
+        }
+
+        private async Task<PersonalMaintenanceDecision> AskPersonalMaintenanceAsync(bool xboxCompatible, bool windowsOk, string windowsMessage)
+        {
+            if (pendingMaintenanceDecision != null) return null;
+            var pending = new TaskCompletionSource<PersonalMaintenanceDecision>(TaskCreationOptions.RunContinuationsAsynchronously);
+            pendingMaintenanceId = Guid.NewGuid().ToString("N");
+            pendingMaintenanceDecision = pending;
+            var timeout = new System.Threading.CancellationTokenSource();
+            try
+            {
+                Send(new Dictionary<string, object> {
+                    { "type", "personalMaintenancePrompt" }, { "requestId", pendingMaintenanceId },
+                    { "xboxCompatible", xboxCompatible }, { "windowsOk", windowsOk }, { "windowsMessage", windowsMessage }
+                });
+                var limit = Task.Delay(TimeSpan.FromMinutes(15), timeout.Token);
+                return await Task.WhenAny(pending.Task, limit) == pending.Task ? await pending.Task : null;
+            }
+            finally
+            {
+                timeout.Cancel();
+                timeout.Dispose();
+                pendingMaintenanceDecision = null;
+                pendingMaintenanceId = null;
+            }
         }
 
         private bool licenseCommandBusy;
@@ -2373,6 +2573,7 @@ namespace TaC9.PremiumSuite
                 MessageBox.Show(this, "Wait for CPU sensor setup to finish before closing TaC9.", "Sensor setup running", MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
+            if (pendingMaintenanceDecision != null) pendingMaintenanceDecision.TrySetResult(null);
             cpuTelemetryTimer.Stop();
             try { cpuTelemetry.Dispose(); } catch { }
             if (windowSource != null) windowSource.RemoveHook(WindowProcedure);
