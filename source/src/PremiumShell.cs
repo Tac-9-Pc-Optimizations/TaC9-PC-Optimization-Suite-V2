@@ -232,13 +232,13 @@ namespace TaC9.PremiumSuite
 
     internal sealed partial class PremiumShellWindow : Window
     {
-        private const string RuntimeVersion = "13.0.31.6";
+        private const string RuntimeVersion = "13.0.31.7";
 #if TAC9_FREE_EDITION
         private static readonly bool RequiresSuiteLicense = false;
 #else
         private static readonly bool RequiresSuiteLicense = true;
 #endif
-        private const string DisplayVersion = "13.0.31.6";
+        private const string DisplayVersion = "13.0.31.7";
         private const int WmGetMinMaxInfo = 0x0024;
         private const uint MonitorDefaultToNearest = 0x00000002;
         private readonly string[] arguments;
@@ -630,6 +630,14 @@ namespace TaC9.PremiumSuite
             {
                 OpenAllowedUrl("https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/latest/download/TaC9-PC-Optimization-Suite-V3.exe");
             }
+            else if (action == "cancelNetworkSample")
+            {
+                if (networkSample != null && Value(message, "id") == networkSampleId) networkSample.Cancel();
+            }
+            else if (action == "mw4Nat")
+            {
+                HandleMw4Nat(message);
+            }
             else if (action == "readMw4Screenshot" || action == "monitorMw4Hud")
             {
                 ReadMw4Screenshot(message, action == "monitorMw4Hud");
@@ -675,6 +683,121 @@ namespace TaC9.PremiumSuite
                 ? "Wait for the Suite to finish opening, then try again." : StartupRiskMessage;
             Send(reply);
             if (firstAcceptance) PromptForCpuSensorsOnHealthEntry();
+        }
+
+        private bool mw4NatBusy;
+        private CancellationTokenSource networkSample;
+        private string networkSampleId;
+
+        private async void HandleMw4Nat(Dictionary<string, object> message)
+        {
+            string id = Value(message, "id");
+            Guid request;
+            if (!Guid.TryParseExact(id, "N", out request)) return;
+            string mode = Value(message, "mode");
+            bool confirmed = object.Equals(DictionaryValue(message, "confirmed"), true);
+            var reply = new Dictionary<string, object> { { "type", "mw4NatResult" }, { "id", id }, { "success", false } };
+            if (!startupRiskAccepted || !startupPreparationComplete || IsV3Smoke)
+                reply["message"] = "Finish opening the Suite and reviewing the startup notice first.";
+            else if (mw4NatBusy || activeMaintenanceOperations > 0 || sensorSupportBusy || closingForUpdate || updateRecovery.InProgress)
+                reply["message"] = "Wait for the current operation to finish, then try again.";
+            else
+            {
+                mw4NatBusy = true;
+                activeMaintenanceOperations++;
+                try
+                {
+                    if (mode == "Check" || mode == "Load")
+                    {
+                        networkSampleId = id;
+                        networkSample = new CancellationTokenSource();
+                    }
+                    var cancel = networkSample == null ? CancellationToken.None : networkSample.Token;
+                    var result = await Task.Run(() => RunMw4Nat(mode, confirmed, cancel, phase =>
+                        Send(new { type = "networkSamplePhase", id = id, phase = phase })));
+                    reply["success"] = object.Equals(DictionaryValue(result, "success"), true);
+                    reply["message"] = Value(result, "message");
+                    reply["diagnostics"] = DictionaryValue(result, "diagnostics");
+                }
+                catch (OperationCanceledException)
+                {
+                    reply["cancelled"] = true;
+                    reply["message"] = mode == "Load" ? "LibreSpeed and latency sampling stopped." : "Sampling stopped.";
+                }
+                catch (Exception)
+                {
+                    reply["message"] = mode == "Load" ? "The automatic test could not start or timed out. Check your connection and try again." :
+                        "Network diagnostics did not return a verified result. Run diagnostics before retrying a change.";
+                }
+                finally
+                {
+                    if (networkSample != null) networkSample.Dispose();
+                    networkSample = null;
+                    networkSampleId = null;
+                    activeMaintenanceOperations--;
+                    mw4NatBusy = false;
+                }
+            }
+            if (IsLoaded) Send(reply);
+        }
+
+        private static Dictionary<string, object> RunMw4Nat(string mode, bool confirmed, CancellationToken cancel, Action<string> progress)
+        {
+            if ((mode != "Check" && mode != "Load" && mode != "Discovery" && mode != "Repair" && mode != "Undo") ||
+                (mode != "Check" && !confirmed)) throw new ArgumentException("Invalid NAT action or missing confirmation.");
+            // Dot-source only our compiled resource. No paths, ports or script text from the WebView.
+            var start = new ProcessStartInfo {
+                FileName = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe"),
+                Arguments = "-NoLogo -NoProfile -NonInteractive -Command \"[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false); " +
+                    "$ErrorActionPreference='Stop'; . ([ScriptBlock]::Create([Console]::In.ReadToEnd())); " +
+                    "Invoke-TaC9NetworkAction -Mode $env:TAC9_NAT_MODE -Confirmed:($env:TAC9_NAT_CONFIRM -eq '1') " +
+                    "-Phase { param($p) [Console]::Error.WriteLine($p) } | ConvertTo-Json -Depth 7 -Compress\"",
+                UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true,
+                RedirectStandardOutput = true, RedirectStandardError = true, StandardOutputEncoding = Encoding.UTF8
+            };
+            // Let Windows PowerShell rebuild its own module path when started from PowerShell 7.
+            start.EnvironmentVariables.Remove("PSModulePath");
+            start.EnvironmentVariables["TAC9_NAT_MODE"] = mode;
+            start.EnvironmentVariables["TAC9_NAT_CONFIRM"] = confirmed ? "1" : "0";
+            if (mode == "Load")
+                start.EnvironmentVariables["TAC9_SPEED_EXE"] = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "LibreSpeed", "librespeed-cli.exe");
+            using (var job = mode == "Load" ? NetworkSampleJob.Create() : null)
+            using (var child = Process.Start(start))
+            {
+                var output = child.StandardOutput.ReadToEndAsync();
+                child.ErrorDataReceived += (sender, e) => {
+                    if (e.Data == "discovery" || e.Data == "baseline" || e.Data == "selecting" ||
+                        e.Data == "ping" || e.Data == "download" || e.Data == "upload") progress(e.Data);
+                };
+                child.BeginErrorReadLine();
+                using (cancel.Register(() => { try { child.Kill(); } catch (InvalidOperationException) { } }))
+                {
+                    try
+                    {
+                        if (job != null) NetworkSampleJob.Attach(job, child);
+                        cancel.ThrowIfCancellationRequested();
+                        foreach (string resource in new[] { "TaC9.Mw4Nat.ps1", "TaC9.NicSession.ps1", "TaC9.NetworkDiagnostics.ps1" })
+                        {
+                            using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(resource))
+                            using (var reader = new StreamReader(stream, Encoding.UTF8))
+                                child.StandardInput.WriteLine(reader.ReadToEnd());
+                        }
+                        child.StandardInput.Close();
+                        if (!child.WaitForExit(90000)) throw new TimeoutException();
+                        child.WaitForExit();
+                    }
+                    catch
+                    {
+                        try { if (!child.HasExited) child.Kill(); } catch { }
+                        cancel.ThrowIfCancellationRequested();
+                        throw;
+                    }
+                    cancel.ThrowIfCancellationRequested();
+                }
+                output.Wait();
+                if (child.ExitCode != 0 || output.Result.Length > 32768) throw new InvalidDataException();
+                return new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(output.Result);
+            }
         }
 
         private bool mw4ScreenshotBusy;
@@ -1617,7 +1740,7 @@ namespace TaC9.PremiumSuite
                 return 0;
             }
 #endif
-            if (sensorSupportBusy || closingForUpdate || updateRecovery.InProgress || activeAppUpdaterOperations > 0 || changingInlineSetting ||
+            if (mw4NatBusy || sensorSupportBusy || closingForUpdate || updateRecovery.InProgress || activeAppUpdaterOperations > 0 || changingInlineSetting ||
                 applyingPersonalPreset || ((personalPreset || appUpdater || inline) && activeMaintenanceOperations > 0) || (appUpdater && activeGatewayOperations > 0) ||
                 (update && !updateRecovery.TryBegin(false, DateTime.UtcNow, activeMaintenanceOperations > 0 || activeGatewayOperations > 0)))
             {
@@ -2618,6 +2741,12 @@ namespace TaC9.PremiumSuite
 
         private void WindowClosing(object sender, System.ComponentModel.CancelEventArgs eventArgs)
         {
+            if (mw4NatBusy)
+            {
+                eventArgs.Cancel = true;
+                MessageBox.Show(this, "Stop sampling or wait for the network operation to finish before closing TaC9.", "Gaming Network Diagnostics", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
             if (activeAppUpdaterOperations > 0)
             {
                 eventArgs.Cancel = true;

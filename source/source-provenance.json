@@ -1,8 +1,8 @@
 {
-  "version": "13.0.31.6",
-  "packagedBuildId": "27906f9f-404f-4df8-9e65-b0d3f57fb8d0",
+  "version": "13.0.31.7",
+  "packagedBuildId": "1fd1dd81-ba3d-4a29-a358-45c52ed5098b",
   "buildKind": "public release",
-  "sourceEntries": 631,
+  "sourceEntries": 640,
   "files": [
     {
       "file": "engines/embedded-windows/01_Gaming_Optimizations.ps1",
@@ -869,8 +869,8 @@
     {
       "file": "engines/TaC9 V3 Gateway.ps1",
       "input": "suite/build/v3/prepared/TaC9 V3 Gateway.ps1",
-      "originalSha256": "a2182343b4a8a89380b0cb784169d4dd9dadf94a8681dba707100e492e23b629",
-      "sha256": "9a106e19abf4a7ba8e2253a016cfdcdfa85bbbcc5bfed74e33695d5caf6de8cc",
+      "originalSha256": "64bc040bce39fb79999569dd8ea016f3626ca3f8e9616c95da118924a8ff5005",
+      "sha256": "a71ed25593c6c6f95bec406389d08f603d52014e61822fce852e4d50a18416a3",
       "bytes": 194495,
       "transformation": "public source redactions"
     },
@@ -948,8 +948,8 @@
     {
       "file": "launcher/ProtectedLauncher-V3.template.cs",
       "input": "suite/build/v3/prepared/ProtectedLauncher-V3.cs",
-      "originalSha256": "37e137e569b423674e862ab86fcf3af0a164fe26c7a2299c95c4dbf1bf126c83",
-      "sha256": "c7a6aaff011a25f2073fb1220445040c1e8c9d0e26bbd62a99c0a1528ada38b1",
+      "originalSha256": "61e169726f9ea5480bc64f2ac498e09f6d83846724320e3e8de7a1846328a994",
+      "sha256": "f63502286041d84a9fc19c9e1fddde9cf7612867fee6d777d9e3ce39924387a4",
       "bytes": 43085,
       "transformation": "per-build accessor identifiers replaced by the original generation placeholders"
     },
@@ -1281,6 +1281,13 @@
       "bytes": 11519
     },
     {
+      "file": "src/NetworkSampleJob.cs",
+      "input": "suite/src/NetworkSampleJob.cs",
+      "originalSha256": "6f93daedd26cd65999e8b9abfed031c0321e3c12375a98cd795fea3b1801593f",
+      "sha256": "6f93daedd26cd65999e8b9abfed031c0321e3c12375a98cd795fea3b1801593f",
+      "bytes": 2132
+    },
+    {
       "file": "src/nvidia/617.42.txt",
       "input": "suite/src/nvidia/617.42.txt",
       "originalSha256": "016fc7dc0bb64d31099b440cfc32a597c284bc948453dce631c0f35f8a18c5f7",
@@ -1318,8 +1325,8 @@
     {
       "file": "src/PremiumAssemblyInfo.cs",
       "input": "suite/src/PremiumAssemblyInfo.cs",
-      "originalSha256": "242f9c5970c7afff116f9c084ddbc3d161250af68516e973e9a6c7c754eb8a0f",
-      "sha256": "242f9c5970c7afff116f9c084ddbc3d161250af68516e973e9a6c7c754eb8a0f",
+      "originalSha256": "4faa43a89c77a748ef0ad33413854fa37ad967f1a3562ea1b3466660d1a22e29",
+      "sha256": "4faa43a89c77a748ef0ad33413854fa37ad967f1a3562ea1b3466660d1a22e29",
       "bytes": 621
     },
     {
@@ -1653,6 +1660,13 @@
       "bytes": 27817
     },
     {
+      "file": "src/PremiumNetworkDiagnostics.ps1",
+      "input": "suite/src/PremiumNetworkDiagnostics.ps1",
+      "originalSha256": "4ea4ef526a7365cec4e034828ac21301ec547e228276eb0827ba28a6cc95d162",
+      "sha256": "4ea4ef526a7365cec4e034828ac21301ec547e228276eb0827ba28a6cc95d162",
+      "bytes": 14301
+    },
+    {
       "file": "src/PremiumNicConnection.ps1",
       "input": "suite/src/PremiumNicConnection.ps1",
       "originalSha256": "54fa05cafb19ebfaf90081ddf905df34e0c1b89735899788b70f7da38e745eec",
@@ -1760,9 +1774,9 @@
     {
       "file": "src/PremiumShell.cs",
       "input": "suite/src/PremiumShell.cs",
-      "originalSha256": "941d7dacc85966cfabb90fd5aed90aac0c62b6f7739f9e9f0d8903ee8c842ed4",
-      "sha256": "941d7dacc85966cfabb90fd5aed90aac0c62b6f7739f9e9f0d8903ee8c842ed4",
-      "bytes": 195208
+      "originalSha256": "b22eefee00e3dcf1dea63e1d3728cc8ff90c0282a43594400d68878fa849b3b1",
+      "sha256": "b22eefee00e3dcf1dea63e1d3728cc8ff90c0282a43594400d68878fa849b3b1",
+      "bytes": 202883
     },
     {
       "file": "src/PremiumStartupApps.ps1",
@@ -2033,9 +2047,9 @@
     {
       "file": "build-tools/build-v3.ps1",
       "input": "suite/build-v3.ps1",
-      "originalSha256": "df6e038c55c4a68f7b03434c34c87e70d08ac48272756a13d4050d78e2ec6765",
-      "sha256": "df6e038c55c4a68f7b03434c34c87e70d08ac48272756a13d4050d78e2ec6765",
-      "bytes": 31816
+      "originalSha256": "7ec6d14b65f5e98e3a6f8148d53f5a14d564378c0d4419e1a845de81e3232f15",
+      "sha256": "7ec6d14b65f5e98e3a6f8148d53f5a14d564378c0d4419e1a845de81e3232f15",
+      "bytes": 32809
     },
     {
       "file": "build-tools/build-premium-release.ps1",
@@ -2547,9 +2561,9 @@
     {
       "file": "ui/assets/optimization-guide.css",
       "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/optimization-guide.css",
-      "originalSha256": "d38537a701632769e506448f102d4664893ee8f1b21610cf50211bf7178ef8f6",
-      "sha256": "d38537a701632769e506448f102d4664893ee8f1b21610cf50211bf7178ef8f6",
-      "bytes": 11577
+      "originalSha256": "9157f42fb7c47a0f9852b2c1ef638577becd8ca29363202ede4dac40080a6022",
+      "sha256": "9157f42fb7c47a0f9852b2c1ef638577becd8ca29363202ede4dac40080a6022",
+      "bytes": 14989
     },
     {
       "file": "ui/assets/optimization-lists.css",
@@ -2561,9 +2575,9 @@
     {
       "file": "ui/assets/optimization-source.json",
       "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/optimization-source.json",
-      "originalSha256": "a6bd07de2b5e3a1cc0fdcca1ddd5abc63f2e544df81d71d9e5682f12fb64f798",
-      "sha256": "a6bd07de2b5e3a1cc0fdcca1ddd5abc63f2e544df81d71d9e5682f12fb64f798",
-      "bytes": 1070159
+      "originalSha256": "68105e654c9557e7ec3fc068a67cbbae4d80f823c877c8aba15314b3fd5eb858",
+      "sha256": "68105e654c9557e7ec3fc068a67cbbae4d80f823c877c8aba15314b3fd5eb858",
+      "bytes": 1070161
     },
     {
       "file": "ui/assets/personal-tweak-languages.js",
@@ -2673,9 +2687,9 @@
     {
       "file": "ui/assets/premium-nic-gaming.js",
       "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/premium-nic-gaming.js",
-      "originalSha256": "86657c75b9a73251b610f316eb88f38b27685394bac3a4aa0acbae8e98504a51",
-      "sha256": "86657c75b9a73251b610f316eb88f38b27685394bac3a4aa0acbae8e98504a51",
-      "bytes": 19989
+      "originalSha256": "824c409e8c21f7dc22c045801e8b9b6d1f267cc2e90e6447eb33f309f6fd73db",
+      "sha256": "824c409e8c21f7dc22c045801e8b9b6d1f267cc2e90e6447eb33f309f6fd73db",
+      "bytes": 20200
     },
     {
       "file": "ui/assets/premium-nic-recommendations.js",
@@ -2736,9 +2750,9 @@
     {
       "file": "ui/assets/premium-workspaces.js",
       "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/premium-workspaces.js",
-      "originalSha256": "78f41d862820ce3e3631da0e970d225c4d5bd5518f4dcae6ee2dd67c2086387b",
-      "sha256": "78f41d862820ce3e3631da0e970d225c4d5bd5518f4dcae6ee2dd67c2086387b",
-      "bytes": 187434
+      "originalSha256": "b075aec020ad5ab21eb776f16df02a1c3dd6f9627cc685258ebcaa27307a74e0",
+      "sha256": "b075aec020ad5ab21eb776f16df02a1c3dd6f9627cc685258ebcaa27307a74e0",
+      "bytes": 198968
     },
     {
       "file": "ui/assets/quality-pass.css",
@@ -3114,9 +3128,9 @@
     {
       "file": "ui/index.html",
       "input": "suite/build/v3/payload/TaC9/PremiumUI/index.html",
-      "originalSha256": "9458c815c0e7b161749c649ed865787987c2987d45dffe3347904c61e43d51fc",
-      "sha256": "9458c815c0e7b161749c649ed865787987c2987d45dffe3347904c61e43d51fc",
-      "bytes": 454924
+      "originalSha256": "ae3fcb1ea4e16627851c60ee6dd4e06d6662c7ea708f762abbbf8ea72aa3a759",
+      "sha256": "ae3fcb1ea4e16627851c60ee6dd4e06d6662c7ea708f762abbbf8ea72aa3a759",
+      "bytes": 457342
     },
     {
       "file": "ui/splash-startup.js",
@@ -3212,9 +3226,9 @@
     {
       "file": "ui-authoring/index.html",
       "input": "workspace/design-mockups/tac9-blender-ui-test/index.html",
-      "originalSha256": "7c49dbee81d111554f91afe855adb50c81a45a4bb8256997791e712a5673e4e3",
-      "sha256": "7c49dbee81d111554f91afe855adb50c81a45a4bb8256997791e712a5673e4e3",
-      "bytes": 303510
+      "originalSha256": "6a1d9253f3439cc6e10bb5e739b2a6a27e6a591bc5b2ef0872506b68cf11e809",
+      "sha256": "6a1d9253f3439cc6e10bb5e739b2a6a27e6a591bc5b2ef0872506b68cf11e809",
+      "bytes": 305928
     },
     {
       "file": "ui-authoring/README.md",
@@ -4184,6 +4198,13 @@
       "bytes": 1682
     },
     {
+      "file": "tests/Test-GamingNetworkDiagnostics.ps1",
+      "input": "suite/tests/Test-GamingNetworkDiagnostics.ps1",
+      "originalSha256": "bd003ae448cc5b2bc1dfa649796c06ead844a8393cd7a6949f825fb17e7568a3",
+      "sha256": "bd003ae448cc5b2bc1dfa649796c06ead844a8393cd7a6949f825fb17e7568a3",
+      "bytes": 6712
+    },
+    {
       "file": "tests/Test-GpuRollbackAvailabilityUi.cjs",
       "input": "suite/tests/Test-GpuRollbackAvailabilityUi.cjs",
       "originalSha256": "8d562494857849c88b83753005f3b151196913a954bcb2e796c15b5e5e428a78",
@@ -4203,6 +4224,13 @@
       "originalSha256": "ce72af4a4ac3da6b50988b5b715ba1653a770cd069fec7b0769b726ba8803786",
       "sha256": "ce72af4a4ac3da6b50988b5b715ba1653a770cd069fec7b0769b726ba8803786",
       "bytes": 6089
+    },
+    {
+      "file": "tests/Test-LibreSpeed.cjs",
+      "input": "suite/tests/Test-LibreSpeed.cjs",
+      "originalSha256": "7f3f44693774979bf64148c072ef35eb7308841f431fd24cef79376334138983",
+      "sha256": "7f3f44693774979bf64148c072ef35eb7308841f431fd24cef79376334138983",
+      "bytes": 4047
     },
     {
       "file": "tests/Test-Mw4ConnectionComparison.cjs",
@@ -4298,9 +4326,9 @@
     {
       "file": "tests/Test-PersonalProgressUi.cjs",
       "input": "suite/tests/Test-PersonalProgressUi.cjs",
-      "originalSha256": "39ce592f1dbd1457eb087175fedde38708c35d9609406009261ad18a19a91d42",
-      "sha256": "39ce592f1dbd1457eb087175fedde38708c35d9609406009261ad18a19a91d42",
-      "bytes": 15060
+      "originalSha256": "6d1956c808a27920724ae1f5eb7ff543d9fd287af57434b2b8b1ad5799ba2f6a",
+      "sha256": "6d1956c808a27920724ae1f5eb7ff543d9fd287af57434b2b8b1ad5799ba2f6a",
+      "bytes": 22593
     },
     {
       "file": "tests/Test-PersonalRestorePoint.ps1",
@@ -4445,9 +4473,9 @@
     {
       "file": "tests/Test-ReviewedPersonalUi.cjs",
       "input": "suite/tests/Test-ReviewedPersonalUi.cjs",
-      "originalSha256": "6b9ddc081281b0e880e9b429d9daa88019c5abea01a29614ea509ab65b565967",
-      "sha256": "6b9ddc081281b0e880e9b429d9daa88019c5abea01a29614ea509ab65b565967",
-      "bytes": 26245
+      "originalSha256": "71e1b3c62efe75655267ef6cb890db205f7341bca6570957df170195a0018fc7",
+      "sha256": "71e1b3c62efe75655267ef6cb890db205f7341bca6570957df170195a0018fc7",
+      "bytes": 26586
     },
     {
       "file": "tests/Test-ReviewedPersonalValorantApply.ps1",
@@ -4518,6 +4546,41 @@
       "originalSha256": "4f3c4b8718fd932b909895299ec805abc8fa07e238a6a87d53b46728a821d79d",
       "sha256": "4f3c4b8718fd932b909895299ec805abc8fa07e238a6a87d53b46728a821d79d",
       "bytes": 12578
+    },
+    {
+      "file": "diagnostics/mw4/TaC9-MW4-NAT.ps1",
+      "input": "workspace/diagnostics/mw4/TaC9-MW4-NAT.ps1",
+      "originalSha256": "8a6843d6fb7a9639dc29473a031ea13845e674db0177e033adda252be75bb669",
+      "sha256": "8a6843d6fb7a9639dc29473a031ea13845e674db0177e033adda252be75bb669",
+      "bytes": 31262
+    },
+    {
+      "file": "diagnostics/mw4/Test-Mw4Nat.ps1",
+      "input": "workspace/diagnostics/mw4/Test-Mw4Nat.ps1",
+      "originalSha256": "c2d7efe8df75027ddfdb3e901cd46328dadc85825119bd054cbad9e4a0c5a28a",
+      "sha256": "c2d7efe8df75027ddfdb3e901cd46328dadc85825119bd054cbad9e4a0c5a28a",
+      "bytes": 18618
+    },
+    {
+      "file": "third-party/librespeed/LICENSE",
+      "input": "suite/vendor/LibreSpeed/LICENSE",
+      "originalSha256": "e3a994d82e644b03a792a930f574002658412f62407f5fee083f2555c5f23118",
+      "sha256": "e3a994d82e644b03a792a930f574002658412f62407f5fee083f2555c5f23118",
+      "bytes": 7652
+    },
+    {
+      "file": "third-party/librespeed/GPL-3.0.txt",
+      "input": "suite/vendor/LibreSpeed/GPL-3.0.txt",
+      "originalSha256": "fb981668c18a279e285fc4d83fba1e836cc84dd4daa73c9697d3cfd2d8aca6e0",
+      "sha256": "fb981668c18a279e285fc4d83fba1e836cc84dd4daa73c9697d3cfd2d8aca6e0",
+      "bytes": 34674
+    },
+    {
+      "file": "third-party/librespeed/NOTICE.txt",
+      "input": "suite/vendor/LibreSpeed/NOTICE.txt",
+      "originalSha256": "191b75f0450d915b6364a99443901cc7c0437a22f25eeb8209a07ce4dd952c23",
+      "sha256": "191b75f0450d915b6364a99443901cc7c0437a22f25eeb8209a07ce4dd952c23",
+      "bytes": 371
     },
     {
       "file": "tests/Test-WindowsReadOnlyDiagnostics.ps1",

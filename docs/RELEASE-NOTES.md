@@ -1,5 +1,38 @@
 # Release Notes
 
+## TaC9 Suite 13.0.31.7
+
+### Gaming Network Diagnostics
+
+You can now check whether a busy internet connection adds delay while you play. Open **MW4 Network Test** and select **Gaming Network Diagnostics**. The panel is also available from **Network diagnostics** after TaC9 Personal Settings finishes.
+
+**Choose the test that matches your question:**
+
+- **Is my game connecting correctly?** In the MW4 lobby, select **Run diagnostics**. The Suite checks router discovery, the UDP 3074 port used by MW4, response times, missed replies and network adapter errors. It also compares supported adapter settings with your saved TaC9 profile when available. This check does not change any settings.
+- **Does my connection slow down under load?** Pause games and streams first. **Bufferbloat test** starts immediately and can use several GB of data. The built-in LibreSpeed test selects a server, measures your connection at idle and during downloads and uploads, then shows the results in the Suite. No browser or separate installation is required. Select **Stop sampling** to end the test early.
+
+### Reading the results
+
+Compare **Change vs idle** for download and upload. For example, **+20 ms** during upload means replies took 20 milliseconds longer while sending data. The test measures your router and public internet targets, not the MW4 game server. A missed reply alone does not establish that the game lost packets.
+
+### Optional MW4 repairs
+
+Use these only on a trusted home network you manage. Close the game first. Each action requires confirmation.
+
+- **Fix discovery** refreshes Windows router discovery if it is using the wrong network path. It does not forward a port.
+- **Repair UDP 3074** can forward incoming game traffic to this PC. The rule may remain after you close MW4.
+- **Undo** removes only the forwarding rule created by this tool.
+
+Neither test runs a repair automatically. After a repair, reopen MW4 and check the NAT type in the lobby.
+
+### How to update
+
+Close and reopen TaC9 Suite to start the normal update check. You do not need to reinstall Windows or reapply Personal Settings.
+
+### Download integrity
+
+For a fresh install, [download TaC9 Suite 13.0.31.7 for Windows](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/download/v13.0.31.7/TaC9-PC-Optimization-Suite-V3.exe). The executable is 681,627,216 bytes. Its SHA-256 is `50053F11190E5D8998DC2AD672AD1C65A83407CA8F99CA46486B3AC62EB2936D`.
+
 ## TaC9 Suite 13.0.31.6
 
 ### Windows Repair recognizes TaC9 OS

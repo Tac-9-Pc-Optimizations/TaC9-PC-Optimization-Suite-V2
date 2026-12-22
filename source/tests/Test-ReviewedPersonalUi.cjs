@@ -106,6 +106,10 @@ for (const route of ['apply-personal', 'restore-personal']) check(streaming.incl
     await page.locator('[data-workspace="personal"]').first().click();
     check((await queryCount()) === readsBeforeOpen + 1, 'Opening Personal Settings loads reviewed profile by default');
     check(await summary.isVisible() && /what this does/i.test(await summary.textContent()), 'One What this does bar holds the scope');
+    await page.locator('#personalMw4Nat').click();
+    check(await page.locator('#mw4NatDialog').isVisible(), 'NAT requires a Personal Settings apply');
+    await page.keyboard.press('Escape');
+    check(await summary.isVisible() && !(await messages()).some(m => m.action === 'mw4Nat'), 'Closing NAT left the preset or launched an action');
     check(!await info.evaluate(element => element.open) && !await page.locator('#personalRecallNotice').isVisible(), 'Details start collapsed');
     check(await page.locator('#personalPlan input[type="radio"]').count() === 6, 'Exactly three Yes/No pairs');
     for (const [name, values] of Object.entries(choices)) {

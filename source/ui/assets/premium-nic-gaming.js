@@ -24,7 +24,9 @@
       '<section id="nicAdapterPanel" aria-label="Network adapter"></section></details>' +
       '<details><summary>Test with MW4 closed</summary><section id="nicConnectionPanel"></section></details>' +
       '<section id="nicMatchPanel"></section></details>';
-    el('workspaceFooterActions').replaceChildren();
+    el('workspaceFooterActions').innerHTML = '<button type="button" class="secondary-button" id="nicDiagnostics"><i data-lucide="activity"></i> Gaming Network Diagnostics</button>';
+    el('nicDiagnostics').onclick = host.openDiagnostics;
+    host.iconRefresh();
     el('nicAdapterPicker').onchange = event => {
       selectedId = event.target.value;
       inventorySearch = '';

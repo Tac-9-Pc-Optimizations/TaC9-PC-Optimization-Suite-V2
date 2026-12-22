@@ -2,7 +2,7 @@
 
 Start with the feature you use in the app. For a Windows change, the Optimization guide takes you from the button to the code that reads the current setting, saves its previous value where supported, and applies or restores it. [Optimization controls and scripts](OPTIMIZATION.md)
 
-This snapshot covers **TaC9 Suite 13.0.31.6** and package build ID `27906f9f-404f-4df8-9e65-b0d3f57fb8d0`. [GitHub release](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/tag/v13.0.31.6)
+This snapshot covers **TaC9 Suite 13.0.31.7** and package build ID `1fd1dd81-ba3d-4a29-a358-45c52ed5098b`. [GitHub release](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/tag/v13.0.31.7)
 
 | What you want to inspect | Where to look |
 | --- | --- |
@@ -19,7 +19,7 @@ This snapshot covers **TaC9 Suite 13.0.31.6** and package build ID `27906f9f-404
 | Round 2 gift selection, desktop presentation, and redemption | [Studio and gift picker](src/christmas-studio/) · [Snow crystal artwork and motion](src/snow/) · [Native gift ticket](src/PremiumChristmasDraw.cs) · [Desktop shortcut icons](src/PremiumDesktopIcons.cs) · [Santa voice generator](build-tools/Render-Christmas-Santa-Invitation.py) · [Caption timing](src/christmas-media/christmas-santa-invitation.json) |
 | Build scripts, launcher and test code | [Build tools](build-tools/) · [Launcher templates](launcher/) · [Tests](tests/) |
 
-The in-app source viewer uses an offline catalog of commands for individual actions. To see the example from Windows Repair, search the catalog for `card:17`. [Action source catalog](ui/assets/optimization-source.json) · [Windows Settings live refresh](src/PremiumPreferenceShellRefresh.ps1) · [MW4 network measurements](src/PremiumNicConnection.ps1)
+The in-app source viewer uses an offline catalog of commands for individual actions. To see the example from Windows Repair, search the catalog for `card:17`. [Action source catalog](ui/assets/optimization-source.json) · [Windows Settings live refresh](src/PremiumPreferenceShellRefresh.ps1) · [MW4 network measurements](src/PremiumNicConnection.ps1) · [Gaming Network Diagnostics](src/PremiumNetworkDiagnostics.ps1) · [MW4 port checks and repairs](diagnostics/mw4/TaC9-MW4-NAT.ps1) · [LibreSpeed license and source](third-party/librespeed/NOTICE.txt)
 
 Live Christmas claim codes are issued separately for each gift. The public snapshot shows how the app reads a ticket. The inventory identifies any substitutions in exported files and records the original and public file hashes. [Export transformations](redactions.json)
 

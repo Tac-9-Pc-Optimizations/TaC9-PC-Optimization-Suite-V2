@@ -2502,7 +2502,7 @@
           <div class="button-row"><button class="secondary-button" id="updateRecoveryRetry" type="button">Check for updates</button><button class="secondary-button" id="updateRecoveryDownload" type="button">Download latest</button></div>
         </div>
         <div class="status-left"><span class="status-ready"><span class="dot"></span> READY</span><span class="status-divider"></span><span id="statusText">Command Center loaded</span></div>
-        <div class="status-right"><span id="runtimeVersion">TaC9 V3 Runtime 13.0.31.6</span><span class="status-divider"></span><span id="runtimeMode">Native suite V3 runtime</span></div>
+        <div class="status-right"><span id="runtimeVersion">TaC9 V3 Runtime 13.0.31.7</span><span class="status-divider"></span><span id="runtimeMode">Native suite V3 runtime</span></div>
       </footer>
     </section>
   </div>
@@ -2561,9 +2561,39 @@
         <div class="operation-safety-warning" id="operationSafetyWarning" hidden><i data-lucide="triangle-alert"></i><span>Do not touch anything until this reaches 100%. Restart your PC when it is done.</span></div>
         <div class="operation-log" id="operationLog" tabindex="0" aria-label="Live operation activity"><strong>READY</strong>  Waiting for the operation to begin.</div>
       </div>
-      <footer class="operation-foot"><p id="operationPolicy">The native build will keep this window open until the child process exits and its result is verified.</p><button class="secondary-button" id="operationClose" disabled><i data-lucide="x"></i> Close</button></footer>
+      <footer class="operation-foot"><p id="operationPolicy">The native build will keep this window open until the child process exits and its result is verified.</p>
+        <button class="secondary-button" id="operationMw4Nat" type="button" hidden><i data-lucide="activity"></i> Network diagnostics</button>
+        <button class="secondary-button" id="operationClose" disabled><i data-lucide="x"></i> Close</button></footer>
     </section>
   </div>
+  <dialog id="mw4NatDialog" aria-labelledby="mw4NatTitle">
+    <header>
+      <div><span>TaC9 / MW4 NAT</span><h2 id="mw4NatTitle">Gaming Network Diagnostics</h2></div>
+      <button class="secondary-button" id="mw4NatClose" type="button" aria-label="Close diagnostics" title="Close"><i data-lucide="x"></i></button>
+    </header>
+    <p id="mw4NatStatus" role="status"></p>
+    <ol id="networkLoadSteps" aria-label="LibreSpeed test progress" hidden>
+      <li>Idle latency</li><li>Test server</li><li>Download</li><li>Upload</li>
+    </ol>
+    <button class="secondary-button" id="mw4NatStop" type="button" hidden><i data-lucide="square"></i> Stop sampling</button>
+    <div id="networkResults" tabindex="-1" hidden></div>
+    <details id="networkDetails" hidden>
+      <summary>Diagnostic log</summary>
+      <pre id="mw4NatReport" tabindex="0" aria-label="Diagnostic messages"></pre>
+    </details>
+    <footer id="mw4NatActions">
+      <p id="networkLoadNotice">Bufferbloat test starts immediately. LibreSpeed can use several GB and slow other devices. Pause games and streams first.</p>
+      <button class="primary-button" data-nat="Check"><i data-lucide="activity"></i> Run diagnostics</button>
+      <button class="secondary-button" data-nat="Load" aria-describedby="networkLoadNotice"><i data-lucide="gauge"></i> Bufferbloat test</button>
+      <button class="secondary-button" data-nat="Discovery"><i data-lucide="radar"></i> Fix discovery</button>
+      <button class="secondary-button" data-nat="Repair"><i data-lucide="wrench"></i> Repair UDP 3074</button>
+      <button class="secondary-button" data-nat="Undo"><i data-lucide="undo-2"></i> Undo</button>
+    </footer>
+    <footer id="mw4NatReview" hidden>
+      <button class="secondary-button" id="mw4NatCancel">Cancel</button>
+      <button class="primary-button" id="mw4NatConfirm"></button>
+    </footer>
+  </dialog>
 
   <div class="operation-overlay" id="confirmOverlay" hidden>
     <section class="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmMessage">
@@ -3426,6 +3456,7 @@
       }
       const overlay = document.getElementById('operationOverlay');
       const close = document.getElementById('operationClose');
+      document.getElementById('operationMw4Nat').hidden = true;
       const progress = document.getElementById('operationProgress');
       const fill = document.getElementById('operationProgressFill');
       const percent = document.getElementById('operationPercent');
@@ -3647,7 +3678,7 @@ if(document.querySelector('.view.active[data-screen="socials"]')&&window.ensureT
       const runtimeLabel = mode && mode.standalone ? 'Native standalone runtime' : 'Native suite runtime';
       const buildId = mode && typeof mode.buildId === 'string' ? mode.buildId.replace(/[^a-fA-F0-9-]/g, '') : '';
       document.getElementById('runtimeMode').textContent = buildId ? `${runtimeLabel} | Build ${buildId.slice(0, 8).toUpperCase()}` : runtimeLabel;
-      document.getElementById('runtimeVersion').textContent = 'TaC9 V3 Runtime ' + ((mode && mode.version) || '13.0.31.6');
+      document.getElementById('runtimeVersion').textContent = 'TaC9 V3 Runtime ' + ((mode && mode.version) || '13.0.31.7');
       const fullVersion = mode && typeof mode.runtimeVersion === 'string' ? mode.runtimeVersion : '';
       const topBuildVersion = document.getElementById('topBuildVersion');
       // Show only the running native binary's full version, never a release label or cached value.
@@ -4048,6 +4079,7 @@ if(document.querySelector('.view.active[data-screen="socials"]')&&window.ensureT
         setOperationTraceRunning(false);
         stopOperationTotalTimer();
         document.getElementById('operationClose').disabled = false;
+        document.getElementById('operationMw4Nat').hidden = !(completedKey === 'windowsApplyPersonal' && message.success === true);
         if (activeOperationTrigger) activeOperationTrigger.disabled = false;
         activeOperationTrigger = null;
         activeOperation = false;
@@ -4164,6 +4196,8 @@ if(document.querySelector('.view.active[data-screen="socials"]')&&window.ensureT
           applyHardware(message.data);
         } else if (message.type === 'mode') {
           applyNativeIdleState(message);
+        } else if (message.type === 'mw4NatResult' || message.type === 'networkSamplePhase') {
+          window.TaC9Workspace?.receiveMw4Nat(message);
         } else if (message.type === 'personalMaintenancePrompt') {
           if (activeOperation && activeOperationKey === 'windowsApplyPersonal') window.TaC9Workspace?.showPersonalMaintenance(message);
         } else if (message.type === 'operation') {

@@ -1,0 +1,7 @@
+LibreSpeed CLI v1.0.15 for Windows x64, unmodified, separate executable
+https://github.com/librespeed/speedtest-cli/releases/tag/v1.0.15
+License: GNU LGPL v3 (LICENSE and GPL-3.0.txt)
+Source: speedtest-cli-1.0.15-source.zip
+https://github.com/librespeed/speedtest-cli/tree/v1.0.15
+Release archive SHA-256:
+198dfb0b5a01a2e7a0bf440de674889967434a72f61d79afb783b44da35cc157

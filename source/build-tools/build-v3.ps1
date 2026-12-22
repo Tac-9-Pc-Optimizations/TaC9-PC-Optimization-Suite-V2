@@ -12,8 +12,8 @@ param(
 $ErrorActionPreference = 'Stop'
 if ($LocalTest -and $EnableChristmasPrizeDraw) { throw 'Local test builds cannot enter the live Christmas prize draw.' }
 Set-StrictMode -Version 2.0
-$Version = '13.0.31.6'
-$ReleaseVersion = '13.0.31.6'
+$Version = '13.0.31.7'
+$ReleaseVersion = '13.0.31.7'
 $ProjectRoot = $PSScriptRoot
 $WorkspaceRoot = [IO.Path]::GetFullPath((Join-Path $ProjectRoot '..\..'))
 $WorkRoot = Join-Path $ProjectRoot 'build\v3'
@@ -150,6 +150,11 @@ if (-not $SkipStage) {
     if ((Get-FileHash -LiteralPath $frameTool -Algorithm SHA256).Hash -ne '809C339627136CB618B1C702A330045614D90BED42A9A4C74F0D817D8142845A') { throw 'PresentMon failed package verification.' }
     Require-File (Join-Path $frameTimingSource 'LICENSE.txt')
     Copy-Tree $frameTimingSource (Join-Path $PackageRoot 'FrameTiming') { param($p) $p -in @('PresentMon-2.6.1-x64.exe','LICENSE.txt') }
+    $speedSource = Join-Path $ProjectRoot 'vendor\LibreSpeed'
+    $speedFiles = @('librespeed-cli.exe','LICENSE','GPL-3.0.txt','speedtest-cli-1.0.15-source.zip','NOTICE.txt')
+    foreach ($file in $speedFiles) { Require-File (Join-Path $speedSource $file) }
+    if ((Get-FileHash -LiteralPath (Join-Path $speedSource 'librespeed-cli.exe')).Hash -ne 'ADFF386571CCC059AEF15639CE76285E406691766AEBAD1899C3591CC6B03180') { throw 'LibreSpeed v1.0.15 package verification failed.' }
+    Copy-Tree $speedSource (Join-Path $PackageRoot 'LibreSpeed') { param($p) $p -in $speedFiles }
     $Ui = Join-Path $PackageRoot 'PremiumUI'
     # This directory belongs only to the V3 build, never the original or the visual test.
     $absoluteUi = [IO.Path]::GetFullPath($Ui)
@@ -288,10 +293,14 @@ $references = @('System.dll','System.Core.dll','System.Drawing.dll','System.Mana
     (Join-Path $Vendor 'lib\net462\Microsoft.Web.WebView2.Core.dll'),(Join-Path $Vendor 'lib\net462\Microsoft.Web.WebView2.Wpf.dll'),(Join-Path $Hardware 'LibreHardwareMonitorLib.dll'))
 $sources = @('PremiumShell.cs','PremiumDesktopIcons.cs','PremiumChristmasDraw.cs','PremiumAppUpdaterForeground.cs','PremiumV3Startup.cs','HealthSnapshotCollector.cs','PremiumDashboardSnapshot.cs','PremiumAssemblyInfo.cs','HardwareMonitorService.cs','HealthSensorMonitor.cs','HealthSensorSupport.cs','CpuSensorAccess.cs') | ForEach-Object { Join-Path $ProjectRoot "src\$_" }
 $sources += $integritySource
+$sources += Join-Path $ProjectRoot 'src\NetworkSampleJob.cs'
 $sources += @('SessionModels.cs','CpuSensorPolicy.cs') | ForEach-Object { Join-Path $HardwareSource $_ }
 $compilerArgs = @('/nologo','/target:winexe','/platform:x64','/optimize+','/debug-','/warn:4','/codepage:65001','/main:TaC9.PremiumSuite.PremiumProgram',"/out:$shell","/win32icon:$launcherIcon","/win32manifest:$(Join-Path $ProjectRoot 'app.manifest')")
 $compilerArgs += $references | ForEach-Object { "/reference:$_" }
 $compilerArgs += '/resource:{0},TaC9.Mw4Screenshot.ps1' -f (Join-Path $ProjectRoot 'src\PremiumMw4Screenshot.ps1')
+$compilerArgs += '/resource:{0},TaC9.Mw4Nat.ps1' -f (Join-Path $WorkspaceRoot 'diagnostics\mw4\TaC9-MW4-NAT.ps1')
+$compilerArgs += '/resource:{0},TaC9.NicSession.ps1' -f (Join-Path $ProjectRoot 'src\PremiumNicSession.ps1')
+$compilerArgs += '/resource:{0},TaC9.NetworkDiagnostics.ps1' -f (Join-Path $ProjectRoot 'src\PremiumNetworkDiagnostics.ps1')
 if ($LocalTest) { $compilerArgs += '/define:TAC9_LOCAL_TEST' }
 if (-not $RequireSuiteLicense) { $compilerArgs += '/define:TAC9_FREE_EDITION' }
 if ($EnableChristmasPrizeDraw) { $compilerArgs += '/define:TAC9_CHRISTMAS_PRIZE_DRAW' }

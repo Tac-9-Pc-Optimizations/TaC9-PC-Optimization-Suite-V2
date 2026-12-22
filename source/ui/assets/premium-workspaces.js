@@ -462,7 +462,7 @@
     document.getElementById('workspaceBody').innerHTML = '<div class="loading-state">Reading the current system state...</div>';
     document.getElementById('workspaceFooterActions').innerHTML = '';
     if (kind === 'nic-gaming') {
-      window.TaC9NicGaming.open({ core, setWorkspaceChrome, iconRefresh, escapeHtml });
+      window.TaC9NicGaming.open({ core, setWorkspaceChrome, iconRefresh, escapeHtml, openDiagnostics:openMw4Nat });
     } else if (kind === 'startup-manager') {
       window.TaC9StartupManager.open({ core, setWorkspaceChrome, iconRefresh, preserveSettingsPosition, sourceButton, setWorkspaceSource });
     } else if (kind === 'windows-preferences') {
@@ -770,6 +770,183 @@
     dialog.showModal();
   }
 
+  const natDialog = document.getElementById('mw4NatDialog');
+  const natStatus = document.getElementById('mw4NatStatus');
+  const natReport = document.getElementById('mw4NatReport');
+  const natClose = document.getElementById('mw4NatClose');
+  const natActions = document.getElementById('mw4NatActions');
+  const natReview = document.getElementById('mw4NatReview');
+  const natConfirm = document.getElementById('mw4NatConfirm');
+  const natStop = document.getElementById('mw4NatStop');
+  const networkResults = document.getElementById('networkResults');
+  const networkDetails = document.getElementById('networkDetails');
+  const loadSteps = document.getElementById('networkLoadSteps');
+  const natPrompts = {
+    Discovery: ['Fix discovery', 'Refresh only a confirmed Windows loopback cache entry and test router discovery. No port will be forwarded.'],
+    Repair: ['Forward UDP 3074', 'Repair discovery and forward inbound UDP 3074 to this PC if missing. The port can remain open after COD exits. Personal Settings Restore does not remove it.'],
+    Undo: ['Remove TaC9 forward', 'Remove only the UDP 3074 rule created by TaC9 for this account and PC address. Game and manual rules stay untouched.']
+  };
+  let natPending = null;
+  let natMode = '';
+  function renderNetworkResults(data) {
+    const number = (value, suffix = '') => Number.isFinite(value) ? value + suffix : '&ndash;';
+    const text = value => value == null ? '&ndash;' : escapeHtml(String(value));
+    const table = (title, headings, rows) => `<h3>${title}</h3><div class="net-scroll"><table aria-label="${title}"><thead><tr>${headings.map(h=>'<th scope="col">'+h+'</th>').join('')}</tr></thead><tbody>${rows.map(row=>'<tr>'+row.map((v,i)=>i ? '<td>'+v+'</td>' : '<th scope="row">'+v+'</th>').join('')+'</tr>').join('')}</tbody></table></div>`;
+    const parts = [];
+    if (data?.load?.speed) {
+      const speed = data.load.speed;
+      parts.push('<dl>'+[['Download',speed.downloadMbps,' Mbps'],['Upload',speed.uploadMbps,' Mbps'],['Server ping',speed.pingMs,' ms'],['Server jitter',speed.jitterMs,' ms']]
+        .map(([label,value,unit])=>'<div><dt>'+label+'</dt><dd>'+number(value,unit)+'</dd></div>').join('')+'</dl>');
+      parts.push('<p>LibreSpeed &middot; '+text(speed.server)+'</p>');
+    }
+    if (data?.nat) {
+      const { source, discovery, direct, mappings } = data.nat;
+      const mapping = [...new Set(mappings)].join(' / ') || 'Unknown';
+      const metrics = [['UDP 3074',mapping,mapping==='Mapped here'],['UPnP / automatic',discovery,discovery==='Reply'],['UPnP / direct',direct,direct==='Reply'],['Windows SSDP source',source,source==='home adapter']];
+      parts.push('<dl>'+metrics.map(([label,value,ok])=>`<div><dt>${label}</dt><dd class="${ok?'net-ok':'net-notice'}">${text(value)}</dd></div>`).join('')+'</dl>');
+      parts.push('<p>UPnP may not show manual forwards. Verify the destination IP on the router. SSDP is a Windows probe, not a game trace.</p>');
+    }
+    if (data?.paths?.length) {
+      parts.push(table(data.load ? 'Idle latency' : 'Connection sample', ['Target','Replies','Median','P95','Jitter','Ping loss'],
+        data.paths.map(p=>[text(p.label)+' <small>'+text(p.address)+'</small>',p.received ? number(p.received)+' / '+number(p.sent) : 'No replies',
+          number(p.medianMs,' ms'),number(p.p95Ms,' ms'),number(p.jitterMs,' ms'),number(p.lossPercent,'%')])));
+      parts.push('<p>ICMP probes, not game packets. A target may filter replies.</p>');
+    }
+    if (data?.load) {
+      const reasons = new Set();
+      const loadedRows = data.load.paths.flatMap(path=>['download','upload'].map(key=>{
+        const row = path[key];
+        if (row.reason) reasons.add(row.reason);
+        return [text(path.label),key==='download'?'Download':'Upload',number(row.samples),number(row.medianMs,' ms'),number(row.p95Ms,' ms'),
+          number(row.jitterMs,' ms'),number(row.lossPercent,'%'),row.reason ? '<span class="net-notice">Inconclusive</span>' : (row.addedMs>0?'+':'')+number(row.addedMs,' ms')];
+      }));
+      parts.push(table('Bufferbloat / Latency under load', ['Target','Traffic','Samples','Median','P95','Jitter','Ping loss','Change vs idle'], loadedRows));
+      for (const reason of reasons) parts.push('<p class="net-notice">'+text(reason)+'</p>');
+      parts.push('<p>Based on observed adapter traffic. Full link saturation is not guaranteed.</p>');
+    }
+    if (data?.paths) {
+      const stats = data.load ? data.load.counters : data.counters;
+      parts.push(table('Adapter counters / '+(data.load?'load':'sample')+' window', ['Direction','Average rate','Errors','Discarded packets'],
+        [['Receive','rx'],['Send','tx']].map(([label,key])=>[label,number(stats?.[key+'Mbps'],' Mbps'),number(stats?.[key+'Errors']),number(stats?.[key+'Discards'])])));
+      if (!stats) parts.push('<p class="net-notice">Counters unavailable or reset during the sample.</p>');
+    }
+    if (data?.profile) {
+      const profile = data.profile;
+      parts.push(table('TaC9 Personal Settings', ['Setting','Live','Last apply','Comparison'],profile.rows.map(row=>{
+        const compare = row.applied == null || row.current==='Unavailable' ? '&ndash;' :
+          row.current===row.applied ? '<span class="net-ok">Matches</span>' : '<span class="net-notice">Differs</span>';
+        return [text(row.name), text(row.current), text(row.applied), compare];
+      })));
+      parts.push('<p>'+text(profile.name)+' &middot; '+text(profile.note)+'</p>');
+    }
+    networkResults.innerHTML = parts.join('');
+    networkResults.hidden = !parts.length;
+  }
+  function resetNatActions() {
+    natMode = '';
+    natReview.hidden = true;
+    natActions.hidden = false;
+    natClose.disabled = false;
+    natStop.hidden = true;
+    loadSteps.hidden = true;
+    natStatus.textContent = 'Trusted home networks only. Run diagnostics in the MW4 lobby for a read-only check of UDP 3074, router discovery, latency, packet loss and adapter settings.';
+  }
+  function openMw4Nat() {
+    if (natDialog.open || natPending) return;
+    resetNatActions();
+    renderNetworkResults(null);
+    networkDetails.hidden = true;
+    natReport.textContent = '';
+    natDialog.showModal();
+    natActions.querySelector('[data-nat="Check"]').focus();
+  }
+  function receiveMw4Nat(message) {
+    if (!natPending || message.id !== natPending.id) return;
+    if (message.type === 'networkSamplePhase') {
+      const status = {
+        discovery:'Checking UPnP, Windows discovery and UDP 3074...',
+        baseline:natPending.mode==='Load' ? 'Measuring idle latency to the router, Cloudflare and Google for 8 seconds...' : 'Sampling the router and 1.1.1.1 for 8 seconds...',
+        selecting:'LibreSpeed is selecting a test server...',
+        ping:'Measuring latency to the LibreSpeed server...',
+        download:'Testing download speed and loaded latency...',
+        upload:'Testing upload speed and loaded latency...'
+      }[message.phase];
+      if (status && !natStop.disabled) {
+        natStatus.textContent = status;
+        if (natPending.mode === 'Load') {
+          const current = {baseline:0,selecting:1,ping:1,download:2,upload:3}[message.phase];
+          Array.from(loadSteps.children).forEach((step,index) => {
+            step.classList.toggle('complete',index<current);
+            if (index === current) step.setAttribute('aria-current','step');
+            else step.removeAttribute('aria-current');
+          });
+          loadSteps.hidden = false;
+        }
+      }
+      return;
+    }
+    clearTimeout(natPending.timer);
+    const mode = natPending.mode;
+    natPending = null;
+    resetNatActions();
+    natStatus.textContent = message.success === true
+      ? ({ Check:'Check complete. Only the MW4 lobby confirms Open NAT.', Load:'LibreSpeed test complete. Transfers stopped.', Repair:'Repair finished. Verify NAT in the MW4 lobby.', Discovery:'Discovery passed. Start MW4 and check the lobby.', Undo:'Undo finished.' })[mode]
+      : message.cancelled ? 'Sampling stopped' : 'Needs attention';
+    if (message.success && message.diagnostics?.nat?.complete === false) natStatus.textContent = 'Connection sampled. NAT check incomplete. See the diagnostic log.';
+    renderNetworkResults(message.diagnostics);
+    natReport.textContent = String(message.message || '');
+    networkDetails.hidden = !natReport.textContent;
+    networkDetails.open = !message.success || networkResults.hidden || message.diagnostics?.nat?.complete === false;
+    natReport.scrollTop = 0;
+    (networkDetails.open && !networkDetails.hidden ? natReport : networkResults).focus({preventScroll:true});
+    natDialog.scrollTop = 0;
+  }
+  function runMw4Nat(mode) {
+    if (natPending || !natDialog.open || (!['Check','Load'].includes(mode) && (!natPrompts[mode] || mode !== natMode))) return;
+    const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2,'0')).join('');
+    natPending = { id, mode, timer:setTimeout(() => {
+      if (mode === 'Load') core.postNative({ action:'cancelNetworkSample', id });
+      receiveMw4Nat({ id, message:mode === 'Load' ? 'LibreSpeed timed out. Check the connection before retrying.' : 'Result unavailable. Check the current mapping before retrying.' });
+    }, 100000) };
+    natClose.disabled = true;
+    natActions.hidden = natReview.hidden = networkDetails.hidden = networkResults.hidden = true;
+    natStop.disabled = false;
+    natStop.hidden = mode !== 'Check' && mode !== 'Load';
+    natStatus.textContent = 'Checking the home connection and router...';
+    if (!core.postNative({ action:'mw4Nat', id, mode, confirmed:mode !== 'Check' })) {
+      receiveMw4Nat({ id, message:'The desktop Suite is required. No changes made.' });
+    }
+  }
+  natActions.onclick = event => {
+    const mode = event.target.closest('[data-nat]')?.dataset.nat;
+    if (!mode || natPending) return;
+    if (mode === 'Check' || mode === 'Load') return runMw4Nat(mode);
+    natMode = mode;
+    natActions.hidden = networkDetails.hidden = networkResults.hidden = true;
+    natReview.hidden = false;
+    natStatus.textContent = 'Close COD first. Only continue on a home router you manage. ' + natPrompts[mode][1];
+    natConfirm.textContent = natPrompts[mode][0];
+    document.getElementById('mw4NatCancel').focus();
+  };
+  natConfirm.onclick = () => runMw4Nat(natMode);
+  natStop.onclick = () => {
+    if (!natPending || !['Check','Load'].includes(natPending.mode)) return;
+    if (core.postNative({ action:'cancelNetworkSample', id:natPending.id })) {
+      natStop.disabled = true;
+      natStatus.textContent = 'Stopping sampling...';
+    }
+  };
+  document.getElementById('mw4NatCancel').onclick = () => {
+    const previous = natMode;
+    resetNatActions();
+    networkDetails.hidden = !natReport.textContent;
+    networkResults.hidden = !networkResults.childElementCount;
+    natActions.querySelector('[data-nat="' + previous + '"]').focus();
+  };
+  natDialog.oncancel = event => { if (natPending) event.preventDefault(); };
+  natClose.onclick = () => natDialog.close();
+  document.getElementById('operationMw4Nat').onclick = openMw4Nat;
+
   function renderPersonal() {
     const data = state.data.windowsPersonal || {};
     const restorePosition = preserveSettingsPosition();
@@ -874,7 +1051,8 @@
         </details>
       </div>`;
     document.getElementById('personalBrowseTweaks').onclick = () => openWorkspace('personal-tweaks');
-    document.getElementById('workspaceFooterActions').innerHTML = `<button class="secondary-button" id="personalRestore" ${canRestore ? '' : 'disabled'}><i data-lucide="rotate-ccw"></i> Restore Personal Settings backup</button><button class="primary-button" id="personalApply" disabled><i data-lucide="check"></i> Apply Personal Settings</button>`;
+    document.getElementById('workspaceFooterActions').innerHTML = `<button class="secondary-button" id="personalMw4Nat" type="button"><i data-lucide="activity"></i> Network diagnostics</button><button class="secondary-button" id="personalRestore" ${canRestore ? '' : 'disabled'}><i data-lucide="rotate-ccw"></i> Restore Personal Settings backup</button><button class="primary-button" id="personalApply" disabled><i data-lucide="check"></i> Apply Personal Settings</button>`;
+    document.getElementById('personalMw4Nat').onclick = openMw4Nat;
     const retry = document.getElementById('personalRetryRead');
     if (retry) retry.onclick = () => { query('windowsPersonal'); renderPersonal(); };
     const answers = state.personalAnswers;
@@ -2493,13 +2671,13 @@
   });
 
   document.addEventListener('keydown', event => {
-    if (event.key !== 'Escape' || document.getElementById('personalTweaksRisk')?.open) return;
+    if (event.key !== 'Escape' || natDialog.open || document.getElementById('personalTweaksRisk')?.open) return;
     if (!document.getElementById('confirmOverlay').hidden) cancelConfirmation();
     else if (state.workspace && document.getElementById('operationOverlay').hidden) backWorkspace();
   });
 
   
-  window.TaC9Workspace = { showPersonalMaintenance, handleQuery, handleOperationResult, handleCacheRefresh, open: openWorkspace, close: closeWorkspace, loadViewData, normalizeNvidiaDriverVersion, confirmNvidiaDriverUpdate, state };
+  window.TaC9Workspace = { showPersonalMaintenance, receiveMw4Nat, handleQuery, handleOperationResult, handleCacheRefresh, open: openWorkspace, close: closeWorkspace, loadViewData, normalizeNvidiaDriverVersion, confirmNvidiaDriverUpdate, state };
   loadViewData(state.view);
   iconRefresh();
 })();

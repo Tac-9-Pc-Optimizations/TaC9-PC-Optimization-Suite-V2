@@ -1,5 +1,5 @@
 /* Share the active Suite palette across the catalog and the preset review. */
-#personalPlan, #personalMaintenanceDialog, [data-screen="suite"] .command-panel {
+#personalPlan, #personalMaintenanceDialog, #mw4NatDialog, [data-screen="suite"] .command-panel {
   --guide-surface: var(--winter-inset, #050608);
   --guide-line: var(--winter-rule, #293440);
   --guide-text: var(--winter-frost, #f6f8ff);
@@ -106,6 +106,50 @@
 #personalPlan .plan-effects b {color:var(--guide-label)}
 #personalPlan #personalBrowseTweaks {margin-top:10px; min-height:38px}
 #personalPlan .plan-optional {margin-top:26px}
+#operationMw4Nat, #personalMw4Nat {flex:none; white-space:nowrap}
+#operationMw4Nat {margin-inline-start:auto}
+#mw4NatDialog {
+  width:min(936px,94vw); max-height:92vh; overflow:auto; padding:22px;
+  color:var(--guide-text); background:var(--guide-surface); font:400 16px/1.4 var(--guide-font);
+  border:1px solid var(--guide-line); border-top:2px solid var(--guide-accent); border-radius:8px;
+}
+#mw4NatDialog::backdrop {background:#000b; backdrop-filter:blur(5px)}
+#mw4NatDialog header, #mw4NatDialog footer {display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+#mw4NatDialog header {justify-content:space-between}
+#mw4NatDialog header span {color:var(--guide-accent)}
+#mw4NatTitle {margin:0; font:400 25px/1.3 var(--guide-font)}
+#mw4NatStatus {margin:12px 0; color:var(--guide-dim); overflow-wrap:anywhere; font:15px/1.5 "Segoe UI",sans-serif}
+#mw4NatDialog [hidden] {display:none!important}
+#networkResults {outline:none; font:14px/1.4 "Segoe UI",sans-serif; font-variant-numeric:tabular-nums}
+#networkResults dl {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr)); gap:12px; margin:0; padding:12px 0; border-block:1px solid var(--guide-line)}
+#networkResults dt, #networkResults small, #networkResults p {color:var(--guide-dim); font-size:13px; font-weight:400}
+#networkResults dd {margin:2px 0 0; font-size:17px; font-weight:600; overflow-wrap:anywhere}
+#networkResults p {margin:5px 0; overflow-wrap:anywhere}
+#networkResults h3 {color:var(--guide-label); font:400 17px/1.3 var(--guide-font); margin:14px 0 5px}
+#networkResults .net-scroll {overflow-x:auto}
+#networkResults table {width:100%; border-collapse:collapse}
+#networkResults table :is(th,td,small,span) {font-family:"Segoe UI",sans-serif!important; font-variant-numeric:tabular-nums}
+#networkResults th, #networkResults td {padding:5px 10px; text-align:right; white-space:nowrap; border-bottom:1px solid var(--guide-line)}
+#networkResults th {font-weight:600; text-align:left}
+#networkResults thead th {color:var(--guide-dim); font-size:13px; background:#8594ae13}
+#networkResults thead th:not(:first-child) {text-align:right}
+#networkResults .net-ok {color:#72e3b1}
+#networkResults .net-notice {color:var(--guide-accent)}
+#networkDetails summary {cursor:pointer; color:var(--guide-label); padding:10px 0 5px}
+#mw4NatDialog #mw4NatActions {gap:8px}
+#networkLoadNotice {flex:1 0 100%; margin:0 0 6px; color:var(--guide-dim); font:13px/1.4 "Segoe UI",sans-serif}
+#networkLoadSteps {list-style:none; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; padding:0; margin:22px 0}
+#networkLoadSteps li {border-top:4px solid var(--guide-line); color:var(--guide-dim); padding-top:8px; overflow-wrap:anywhere}
+#networkLoadSteps li.complete {border-color:#72e3b1}
+#networkLoadSteps li[aria-current] {border-color:var(--guide-accent); color:var(--guide-accent)}
+#mw4NatReport {
+  margin:0; padding:14px; border:1px solid var(--guide-line); border-radius:5px;
+  max-height:40vh; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere;
+  font:14px/1.55 Consolas,monospace; color:var(--guide-text); background:rgba(0,0,0,.26);
+}
+#mw4NatDialog footer {border-top:1px solid var(--guide-line); margin-top:18px; padding-top:16px}
+#mw4NatDialog #mw4NatReview {justify-content:flex-end}
+#mw4NatDialog #mw4NatClose {min-width:34px; width:34px; height:34px; padding:0; justify-content:center}
 #personalMaintenanceDialog {
   container-type:inline-size; width:min(810px,94vw); max-height:94vh; overflow:auto; padding:clamp(15px,2.2vw,28px);
   color:var(--guide-text); font:400 16px/1.4 var(--guide-font); background:var(--guide-surface);
