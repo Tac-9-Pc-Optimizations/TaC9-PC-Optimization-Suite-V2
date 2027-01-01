@@ -7625,8 +7625,10 @@ function Get-TaC9ReviewedPersonalSettingsPlan {
     [pscustomobject]@{
         Profile='ReviewedPersonalSettingsV2'; ValorantCompatible=$ValorantCompatible; XboxCompatible=$XboxCompatible
         Registry=@($registry | ForEach-Object { [pscustomobject]$_ } | Where-Object { !$XboxCompatible -or !(Test-TaC9RpsXboxProtectedTarget $_) })
+        # Keep every Hyper-V service reserved from the separate startup preset,
+        # including when this profile leaves all their settings alone.
         DisabledServices=$common; HyperVServices=$hyperV
-        HyperVPolicy=$(if ($ValorantCompatible) { 'RecoverDisabledToManual' } else { 'Disable' })
+        HyperVPolicy=$(if ($ValorantCompatible) { 'RecoverDisabledToManual' } else { 'Preserve' })
         PowerGuid='ff7a1d3e-da0a-4d65-8c24-e3cd43a9ab68'
         Notes=@('Restart Windows to finish applying settings.', 'Printing and location services are disabled by your selected profile.', 'Already enabled accessibility features stay enabled.')
     }
@@ -7998,10 +8000,19 @@ function Get-TaC9RpsHagsSupport {
     } catch { return [pscustomobject]@{ Supported=$false; Reason=('HAGS capability could not be checked: ' + $_.Exception.Message) } }
 }
 
+function Get-TaC9RpsPlannedServiceNames {
+    param($Plan)
+    $Plan.DisabledServices
+    if ($Plan.ValorantCompatible -and $Plan.HyperVPolicy -eq 'RecoverDisabledToManual') {
+        # HvHost has its own identity and prerequisite checks in VALORANT repair.
+        $Plan.HyperVServices | Where-Object { $_ -ne 'HvHost' }
+    }
+}
+
 function Get-TaC9RpsServices {
     param($Plan)
     $live=@(Get-Service -ErrorAction Stop)
-    $names=@($Plan.DisabledServices) + @($Plan.HyperVServices) + @($live | Where-Object { $_.Name -match '^PrintWorkflowUserSvc_[a-zA-Z0-9]+$' } | ForEach-Object { $_.Name })
+    $names=@(Get-TaC9RpsPlannedServiceNames $Plan) + @($live | Where-Object { $_.Name -match '^PrintWorkflowUserSvc_[a-zA-Z0-9]+$' } | ForEach-Object { $_.Name })
     foreach ($name in @($names | Select-Object -Unique)) {
         if (-not (Test-TaC9RpsExplicitServiceIdentity $name)) { continue }
         $path='HKLM:\SYSTEM\CurrentControlSet\Services\' + $name
@@ -8943,10 +8954,11 @@ function Get-TaC9RpsAllowedRegistry {
 
 function New-TaC9RpsSnapshot {
     param($Configuration,[string]$Directory)
+    if ($Configuration.ValorantCompatible -isnot [bool]) { throw 'Choose Yes or No for VALORANT compatibility.' }
     $searchChoice=if ($null -eq $Configuration.PSObject.Properties['WindowsSearchChoice']) { 'Keep' } else { [string]$Configuration.WindowsSearchChoice }
     if (@('Enable','Disable','Keep') -notcontains $searchChoice) { throw 'Invalid Windows Search choice.' }
     $edition=(Get-TaC9RpsRegistry 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' 'EditionID').Value
-    $plan=Get-TaC9ReviewedPersonalSettingsPlan -ValorantCompatible ([bool]$Configuration.ValorantCompatible) -EditionID $edition -XboxCompatible (Get-TaC9RpsXboxChoice $Configuration)
+    $plan=Get-TaC9ReviewedPersonalSettingsPlan -ValorantCompatible $Configuration.ValorantCompatible -EditionID $edition -XboxCompatible (Get-TaC9RpsXboxChoice $Configuration)
     $operations=New-Object Collections.Generic.List[object]
     $warnings=New-Object Collections.Generic.List[string]
     $power=Get-TaC9RpsPower $Directory
@@ -8954,17 +8966,8 @@ function New-TaC9RpsSnapshot {
     foreach ($entry in $plan.Registry) {
         $operations.Add([pscustomobject]@{ Id=('registry-' + $operations.Count); Type='Registry'; Label=$entry.Label; Path=$entry.Path; Name=$entry.Name; Before=(Get-TaC9RpsRegistry $entry.Path $entry.Name); After=[pscustomobject]@{ Exists=$true; Kind=$entry.Kind; Value=$entry.Value } })
     }
-    $virtualizationAllowed=$true
     if ($plan.ValorantCompatible) {
         Add-TaC9RpsValorantOperations $operations $warnings $Configuration.BackupRoot
-    } else {
-        try{
-            $virtualization=New-TaC9RpsVirtualizationOperation
-            if($null -ne $virtualization){$operations.Add($virtualization)}
-        }catch{
-            $virtualizationAllowed=$false
-            $warnings.Add('Virtualization off: '+$_.Exception.Message+' Hyper-V service changes were also skipped.')
-        }
     }
     $hags=Get-TaC9RpsHagsSupport $Directory
     if ($hags.Supported) {
@@ -8980,16 +8983,14 @@ function New-TaC9RpsSnapshot {
     $services=@(Get-TaC9RpsServices $plan)
     foreach ($service in $services) {
         if ($plan.XboxCompatible -and (Test-TaC9RpsXboxServiceProtected -Name $service.Name)) { continue }
-        if ($plan.ValorantCompatible -and $service.Name -eq 'HvHost') { continue }
-        if(-not $virtualizationAllowed -and $plan.HyperVServices -contains $service.Name){continue}
         $target=4
-        if ($plan.HyperVServices -contains $service.Name -and $plan.ValorantCompatible) {
-            if ([int]$service.Start.Value -ne 4) { continue }
+        if ($plan.HyperVServices -contains $service.Name) {
+            if (!$plan.ValorantCompatible -or $service.Name -eq 'HvHost' -or [int]$service.Start.Value -ne 4) { continue }
             $target=3
         }
         $operations.Add([pscustomobject]@{ Id=('service-' + $service.Name); Type='Service'; Label=('Service: ' + $service.Name); Name=$service.Name; Before=$service; Target=$target })
     }
-    foreach ($name in @($plan.DisabledServices) + @($plan.HyperVServices)) {
+    foreach ($name in @(Get-TaC9RpsPlannedServiceNames $plan)) {
         if ($plan.XboxCompatible -and (Test-TaC9RpsXboxServiceProtected -Name $name)) { continue }
         if (@($services | Where-Object { $_.Name -eq $name }).Count -eq 0) { $warnings.Add("Windows service missing or identity unverified: $name") }
     }
@@ -9029,11 +9030,6 @@ function New-TaC9RpsSnapshot {
     [pscustomobject]@{ Schema=2; Profile='ReviewedPersonalSettingsV2'; CreatedAt=[DateTime]::UtcNow.ToString('o'); Identity=(Get-TaC9RpsIdentity); ValorantCompatible=[bool]$plan.ValorantCompatible; XboxCompatible=$plan.XboxCompatible; WindowsSearchChoice=$searchChoice; Operations=@($operations.ToArray()); ServiceStartupSummary=$serviceSummary; Warnings=@($warnings.ToArray()); Notes=$plan.Notes; RestartRequired=[bool]$restartRequired }
 }
 
-function New-TaC9RpsVirtualizationOperation {
-    $saved=New-TaC9VbsPlan -Mode Disable
-    [pscustomobject]@{Id='virtualization-off';Type='Virtualization';Label='Windows hypervisor, VBS and Memory Integrity off (restart required)';Plan=$saved}
-}
-
 function Assert-TaC9RpsRegistryState {
     param($State)
     if ($null -eq $State -or $State.Exists -isnot [bool]) { throw 'Invalid registry snapshot state.' }
@@ -9047,7 +9043,7 @@ function Assert-TaC9RpsRegistryState {
 }
 
 function Assert-TaC9RpsSnapshot {
-    param($Snapshot,[string]$Path,[string]$Root,[switch]$SkipIdentity)
+    param($Snapshot,[string]$Path,[string]$Root,[switch]$SkipIdentity,[switch]$ForApply)
     $full=[IO.Path]::GetFullPath($Path)
     $safeRoot=[IO.Path]::GetFullPath($Root).TrimEnd('\') + '\'
     if (-not $full.StartsWith($safeRoot,[StringComparison]::OrdinalIgnoreCase) -or [IO.Path]::GetFileName($full) -ne 'snapshot.json') { throw 'The restore record is outside Reviewed Personal Settings.' }
@@ -9074,6 +9070,13 @@ function Assert-TaC9RpsSnapshot {
     if (@($Snapshot.Operations).Count -lt 1 -or (@($Snapshot.Operations).Count-$startupCount) -gt 512 -or ($startupCount -gt 0 -and $startupCount -gt $serviceReference.Count)) { throw 'Invalid operation count in restore record.' }
     if ($Snapshot.Operations.Type -contains 'ReferencePreference') { $referenceCatalog=Get-TaC9RpsReferenceCatalog (Get-TaC9RpsPlatform) }
     foreach ($op in $Snapshot.Operations) {
+        if ($ForApply) {
+            if ($op.Type -in 'Virtualization','SampleConsent') { throw 'This older security operation is only supported for Restore.' }
+            if ($op.Type -eq 'Service' -and $op.Name -in $plan.HyperVServices -and
+                ($Snapshot.ValorantCompatible -isnot [bool] -or !$Snapshot.ValorantCompatible -or $op.Name -eq 'HvHost' -or $op.Target -ne 3 -or $op.Before.Start.Value -ne 4)) {
+                throw 'Only VALORANT compatibility can recover a disabled Hyper-V guest service to Manual.'
+            }
+        }
         if ($xboxCompatible -and (Test-TaC9RpsXboxProtectedOperation $op)) { throw 'This Xbox-compatible restore record contains a protected operation.' }
         if (-not $op.Id -or $ids.ContainsKey([string]$op.Id)) { throw 'Duplicate or absent snapshot operation identity.' }
         $ids[[string]$op.Id]=$true
@@ -9170,11 +9173,11 @@ function Assert-TaC9RpsSnapshot {
 }
 
 function Read-TaC9RpsSnapshot {
-    param([string]$Path,[string]$Root,[switch]$SkipIdentity)
+    param([string]$Path,[string]$Root,[switch]$SkipIdentity,[switch]$ForApply)
     if (-not [IO.File]::Exists($Path) -or -not [IO.File]::Exists($Path + '.sha256')) { throw 'The reviewed restore record or integrity record is missing.' }
     if ([IO.File]::ReadAllText($Path + '.sha256').Trim() -ne (Get-TaC9RpsHash $Path)) { throw 'The reviewed restore record failed its integrity check.' }
     $snapshot=[IO.File]::ReadAllText($Path) | ConvertFrom-Json -ErrorAction Stop
-    Assert-TaC9RpsSnapshot $snapshot $Path $Root -SkipIdentity:$SkipIdentity
+    Assert-TaC9RpsSnapshot $snapshot $Path $Root -SkipIdentity:$SkipIdentity -ForApply:$ForApply
     return $snapshot
 }
 
@@ -9199,7 +9202,10 @@ function Invoke-TaC9RpsOperation {
         'TscSyncPolicy' { Set-TaC9RpsTscPolicy $Operation $Restore }
         'ServiceStartup' { Set-TaC9RpsServiceStartup $Operation $Restore }
         'ReferencePreference' { Set-TaC9RpsReferencePreference $Operation $Restore }
-        'Virtualization' { Set-TaC9VbsPlan $Operation.Plan $Restore }
+        'Virtualization' {
+            if (!$Restore) { throw 'Personal Settings supports this older virtualization operation only for Restore.' }
+            Set-TaC9VbsPlan $Operation.Plan -Restore $true
+        }
         'Registry' { $state=if ($Restore) { $Operation.Before } else { $Operation.After }; Set-TaC9RpsRegistry $Operation.Path $Operation.Name $state }
         { $_ -in 'GroupRegistry','AiVisibility','ExplorerViews','AiPackages','Hibernation','SampleConsent' } { Set-TaC9RpsGroupOperation $Operation $Restore }
         'FullscreenLayers' { Set-TaC9RpsFullscreenLayers $Operation $Restore }
@@ -9319,7 +9325,7 @@ function Invoke-TaC9RpsProfileWorker {
     $ErrorActionPreference='Stop'
     $warnings=New-Object Collections.Generic.List[string]
     $failures=New-Object Collections.Generic.List[string]
-    $directory=''; $snapshotPath=''; $total=1; $index=0; $restartRequired=$false; $virtualizationFailed=$false; $unresolvedService=$false
+    $directory=''; $snapshotPath=''; $total=1; $index=0; $restartRequired=$false; $unresolvedService=$false
     $independentFailures=0
     $allowPartialMaintenance=$false
     $restorePoint=$null
@@ -9357,10 +9363,10 @@ function Invoke-TaC9RpsProfileWorker {
             $snapshotPath=Join-Path $directory 'snapshot.json'
             Write-TaC9RpsProgress $Configuration.ProgressPath 'RUN' 0 1 'Checking support and saving your current settings'
             $snapshot=New-TaC9RpsSnapshot $Configuration $directory
-            Assert-TaC9RpsSnapshot $snapshot $snapshotPath $Configuration.BackupRoot
+            Assert-TaC9RpsSnapshot $snapshot $snapshotPath $Configuration.BackupRoot -ForApply
             Write-TaC9RpsJson $snapshotPath $snapshot
             [IO.File]::WriteAllText($snapshotPath + '.sha256',(Get-TaC9RpsHash $snapshotPath))
-            $snapshot=Read-TaC9RpsSnapshot $snapshotPath $Configuration.BackupRoot
+            $snapshot=Read-TaC9RpsSnapshot $snapshotPath $Configuration.BackupRoot -ForApply
             $journal=[pscustomobject]@{ Attempted=@(); Completed=@() }
             $journalPath=Join-Path $directory 'journal.json'
             Write-TaC9RpsJson $journalPath $journal
@@ -9417,7 +9423,6 @@ function Invoke-TaC9RpsProfileWorker {
                         continue
                     }
                 }
-                if($virtualizationFailed -and $Configuration.Mode -ne 'Restore' -and $operation.Type -eq 'Service' -and $operation.Name -in @(Get-TaC9VbsServiceNames)){throw 'Skipped because the virtualization security operation failed.'}
                 if ($Configuration.Mode -ne 'Restore') {
                     $journal.Attempted=@($journal.Attempted) + @($operation.Id)
                     # Persist intent BEFORE mutation so interrupted and partially applied writes can be restored.
@@ -9472,7 +9477,6 @@ function Invoke-TaC9RpsProfileWorker {
                 $canceled=Test-TaC9RpsCanceled $_.Exception
                 if ($independentStep -and !$canceled) { $independentFailures++ }
                 if ($operation.Type -eq 'ValorantRepair' -and $operation.Change.Type -in @('Registry','Policy')) { $valorantDependencyFailed=$true }
-                if($operation.Type -eq 'Virtualization'){$virtualizationFailed=$true}
                 $message=$operation.Label + ': ' + $_.Exception.Message
                 $failures.Add($message)
                 Write-TaC9RpsProgress $Configuration.ProgressPath 'ERROR' $index $total $message
@@ -9480,7 +9484,7 @@ function Invoke-TaC9RpsProfileWorker {
             }
         }
         if ($Configuration.Mode -eq 'Apply' -and $index -eq $total -and $independentFailures -gt 0 -and
-            $failures.Count -eq $independentFailures -and !$valorantDependencyFailed -and !$virtualizationFailed -and
+            $failures.Count -eq $independentFailures -and !$valorantDependencyFailed -and
             @($journal.Completed).Count -gt 0) {
             # The normal exit remains failure. Confirm the validated backup and the
             # durable list of attempted changes still match before allowing follow-ups.
@@ -10577,14 +10581,8 @@ function Add-TaC9RpsGroupOperations {
     if (!$platform.KnownWindows) { $Warnings.Add('Privacy, app, Explorer and power groups require a supported Windows client.'); return }
     # Reset the view database before setting AllFolders\Shell\FolderType.
     $Operations.Add([pscustomobject]@{Id='personal-explorer-views';Type='ExplorerViews';Label='Reset saved Explorer folder views'})
-    try {
-        $managed=Get-TaC9RpsRegistry 'HKLM:\SOFTWARE\Policies\Microsoft\Windows Defender\Spynet' 'SubmitSamplesConsent'
-        if ($managed.Exists) { $Warnings.Add('Defender sample consent is managed by policy.') }
-        else {
-            $consent=Get-TaC9RpsSampleConsent
-            if ($consent -in 1,3) { $Operations.Add([pscustomobject]@{Id='personal-sample-consent';Type='SampleConsent';Label='Ask before sending Defender samples';Before=$consent}) }
-        }
-    } catch { $Warnings.Add('Defender sample consent unavailable: '+$_.Exception.Message) }
+    # Defender sample submission is managed in Windows Security. Only older
+    # backups contain SampleConsent, which remains supported for Restore.
     foreach ($definition in @(Get-TaC9RpsGroupRegistry)) {
         if ($XboxCompatible -and (Test-TaC9RpsXboxProtectedTarget $definition)) { continue }
         $label=$definition.Label+' / '+$definition.Name
@@ -10651,9 +10649,10 @@ function Set-TaC9RpsGroupOperation {
     Assert-TaC9RpsGroupOperation $Operation
     switch ($Operation.Type) {
         'SampleConsent' {
+            if (!$Restore) { throw 'Personal Settings supports Defender sample consent only for Restore.' }
             $managed=Get-TaC9RpsRegistry 'HKLM:\SOFTWARE\Policies\Microsoft\Windows Defender\Spynet' 'SubmitSamplesConsent'
             if ($managed.Exists) { return [pscustomobject]@{State='WARN';Verified=$false;Detail='Windows policy manages Defender sample consent.'} }
-            $desired=if ($Restore) { [int]$Operation.Before } else { 0 }
+            $desired=[int]$Operation.Before
             try {
                 if ((Get-TaC9RpsSampleConsent) -ne $desired) {
                     Set-MpPreference -SubmitSamplesConsent $desired -ErrorAction Stop

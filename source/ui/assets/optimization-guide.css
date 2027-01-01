@@ -135,7 +135,17 @@
 #networkResults thead th:not(:first-child) {text-align:right}
 #networkResults .net-ok {color:#72e3b1}
 #networkResults .net-notice {color:var(--guide-accent)}
-#networkDetails summary {cursor:pointer; color:var(--guide-label); padding:10px 0 5px}
+#mw4NatDialog summary {cursor:pointer; color:var(--guide-label); padding:10px 0 5px}
+#mw4NatDialog details {border-top:1px solid var(--guide-line); margin-top:9px}
+#mw4NatDialog :is(#natGuideText,#natEvidence p,#natCopyStatus,#natGuide label) {
+  color:var(--guide-dim); font:14px/1.5 "Segoe UI",sans-serif; overflow-wrap:anywhere; white-space:pre-line;
+}
+#natFamily {margin-left:8px; min-width:130px; padding:5px; color:var(--guide-text); background:var(--guide-surface); border:1px solid var(--guide-line)}
+#natFamily option {background:#151a1c; color:white}
+#natEvidenceText {display:block; box-sizing:border-box; width:100%; background:#0004; color:var(--guide-text); border:1px solid var(--guide-line);
+  padding:10px; margin-bottom:8px; resize:vertical; font:13px/1.5 Consolas,monospace}
+#mw4NatDialog #natClear {min-width:36px; padding-inline:9px}
+#networkResults .nat-fault {padding-left:10px; border-left:3px solid var(--guide-accent); color:var(--guide-text); font-family:Consolas,monospace}
 #mw4NatDialog #mw4NatActions {gap:8px}
 #networkLoadNotice {flex:1 0 100%; margin:0 0 6px; color:var(--guide-dim); font:13px/1.4 "Segoe UI",sans-serif}
 #networkLoadSteps {list-style:none; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; padding:0; margin:22px 0}

@@ -14,6 +14,17 @@ internal static class TaC9PackageIntegrity
     private const string ManifestHeader = "TAC9-INTEGRITY-V1";
     private const string ExpectedProduct = "TaC9 PC Optimization Suite V2";
     private const string ExpectedIssuer = "TaC-_-9s PC Optimizations";
+    private const string AppUpdaterDirectory = @"Apps\AppUpdater\";
+    private static readonly string[] AppUpdaterRequiredFiles = {
+        "TaC9 App Updater Engine.exe",
+        "TaC9 App Updater Engine.exe.config",
+        "PremiumAppUpdater.ps1",
+        "PremiumAppUpdaterWorker.ps1",
+        @"Microsoft.WinGet.Client\tac9-engine-manifest.json",
+        @"Microsoft.WinGet.Client\Microsoft.WinGet.Client.psd1",
+        @"Microsoft.WinGet.Client\Format.ps1xml",
+        @"Microsoft.WinGet.Client\net48\Microsoft.WinGet.Client.Cmdlets.dll"
+    };
     private const int OuterFooterLength = 64;
     private static readonly byte[] OuterMagic = Encoding.ASCII.GetBytes("TAC9PK2!");
     private const string PublicKeyXmlBase64 = "__TAC9_PUBLIC_KEY_XML_BASE64__";
@@ -39,13 +50,40 @@ internal static class TaC9PackageIntegrity
             out error);
     }
 
+    // The runtime directory is reusable. Revalidate the signed files just
+    // before dispatch, keeping the verified handles open through worker exit.
+    internal static IDisposable LockVerifiedAppUpdater(string packageRoot, string expectedBuildId)
+    {
+        var handles = new VerifiedFiles();
+        var gateway = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "TaC9 Premium Gateway.exe" };
+        string buildId, error;
+        if (!TryVerifyRuntimeFiles(packageRoot, null, 0, gateway, out buildId, out error, handles, expectedBuildId))
+        {
+            handles.Dispose();
+            throw new InvalidDataException("App Updater stopped before launch. " + error);
+        }
+        return handles;
+    }
+
+    private sealed class VerifiedFiles : IDisposable
+    {
+        internal readonly List<FileStream> Streams = new List<FileStream>();
+        public void Dispose()
+        {
+            foreach (FileStream stream in Streams) stream.Dispose();
+            Streams.Clear();
+        }
+    }
+
     private static bool TryVerifyRuntimeFiles(
         string packageRoot,
         string outerPackagePath,
         long outerStubLength,
         HashSet<string> selectedFiles,
         out string buildId,
-        out string error)
+        out string error,
+        VerifiedFiles handles = null,
+        string expectedBuildId = null)
     {
         buildId = string.Empty;
         error = string.Empty;
@@ -64,6 +102,9 @@ internal static class TaC9PackageIntegrity
             VerifyManifestSignature(manifestBytes, signature);
             IntegrityManifest manifest = ParseManifest(manifestBytes);
             VerifyManifestIdentity(manifest);
+            if (handles != null && (!manifest.HasAppUpdater ||
+                !string.Equals(manifest.BuildId, expectedBuildId, StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidDataException("The App Updater does not belong to this running Suite build.");
 
             if (!string.IsNullOrWhiteSpace(outerPackagePath))
             {
@@ -73,26 +114,29 @@ internal static class TaC9PackageIntegrity
             HashSet<string> remaining = selectedFiles == null
                 ? null
                 : new HashSet<string>(selectedFiles, StringComparer.OrdinalIgnoreCase);
+            // Even the fast startup path must authenticate the engine and
+            // its loose inputs. Legacy packages without App Updater are valid.
+            VerifyAppUpdaterInventory(root, manifest);
             foreach (IntegrityFile file in manifest.Files)
             {
-                if (remaining != null && !remaining.Remove(file.RelativePath)) continue;
+                if (remaining != null && !remaining.Remove(file.RelativePath) &&
+                    !file.RelativePath.StartsWith(AppUpdaterDirectory, StringComparison.OrdinalIgnoreCase)) continue;
                 string filePath = ResolveProtectedPath(root, file.RelativePath);
                 if (!File.Exists(filePath))
                 {
                     throw new InvalidDataException("A protected TaC9 file is missing: " + file.RelativePath);
                 }
 
-                FileInfo item = new FileInfo(filePath);
-                if (item.Length != file.Length)
+                var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
+                if (handles != null) handles.Streams.Add(stream);
+                try
                 {
-                    throw new InvalidDataException("A protected TaC9 file has been changed: " + file.RelativePath);
+                    if (stream.Length != file.Length)
+                        throw new InvalidDataException("A protected TaC9 file has been changed: " + file.RelativePath);
+                    if (!FixedTimeTextEquals(ComputeStreamSha256(stream), file.Sha256))
+                        throw new InvalidDataException("A protected TaC9 file failed its ownership check: " + file.RelativePath);
                 }
-
-                string actualHash = ComputeFileSha256(filePath);
-                if (!FixedTimeTextEquals(actualHash, file.Sha256))
-                {
-                    throw new InvalidDataException("A protected TaC9 file failed its ownership check: " + file.RelativePath);
-                }
+                finally { if (handles == null) stream.Dispose(); }
             }
             if (remaining != null && remaining.Count != 0)
             {
@@ -131,6 +175,12 @@ internal static class TaC9PackageIntegrity
                 IntegrityManifest manifest = ParseManifest(manifestBytes);
                 VerifyManifestIdentity(manifest);
                 VerifyOuterStub(outerPackagePath, outerStubLength, manifest);
+                foreach (string name in entries.Keys)
+                {
+                    if (name.StartsWith("TaC9/Apps/AppUpdater/", StringComparison.OrdinalIgnoreCase) &&
+                        !manifest.UpdaterPaths.Contains(name.Substring("TaC9/".Length).Replace('/', '\\')))
+                        throw new InvalidDataException("The archive contains an unsigned App Updater file.");
+                }
 
                 foreach (IntegrityFile file in manifest.Files)
                 {
@@ -338,11 +388,21 @@ internal static class TaC9PackageIntegrity
                     throw new InvalidDataException("The TaC9 ownership manifest contains an invalid file record.");
                 }
                 manifest.Files.Add(new IntegrityFile(relativePath, length, parts[2].ToUpperInvariant()));
+                if (relativePath.StartsWith(AppUpdaterDirectory, StringComparison.OrdinalIgnoreCase))
+                    manifest.UpdaterPaths.Add(relativePath);
                 continue;
             }
             throw new InvalidDataException("The TaC9 ownership manifest contains an unknown record.");
         }
 
+        if (manifest.HasAppUpdater)
+        {
+            foreach (string required in AppUpdaterRequiredFiles)
+            {
+                if (!paths.Contains(AppUpdaterDirectory + required))
+                    throw new InvalidDataException("The signed TaC9 manifest is missing an App Updater file: " + required);
+            }
+        }
         manifest.BuildId = Metadata(manifest, "build_id");
         if (manifest.StubLength <= 0 || manifest.Files.Count == 0)
         {
@@ -505,11 +565,30 @@ internal static class TaC9PackageIntegrity
         return Encoding.UTF8.GetString(Convert.FromBase64String(PublicKeyXmlBase64));
     }
 
-    private static string ComputeFileSha256(string path)
+    private static void VerifyAppUpdaterInventory(string root, IntegrityManifest manifest)
     {
-        using (FileStream stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
+        string updaterRoot = Path.Combine(root, AppUpdaterDirectory);
+        if (!manifest.HasAppUpdater && !Directory.Exists(updaterRoot)) return;
+        if (!manifest.HasAppUpdater)
+            throw new InvalidDataException("The App Updater is missing from the signed TaC9 manifest.");
+        if ((File.GetAttributes(Path.Combine(root, "Apps")) & FileAttributes.ReparsePoint) != 0)
+            throw new InvalidDataException("The Suite apps directory is redirected.");
+        var pending = new Stack<string>();
+        pending.Push(updaterRoot);
+        while (pending.Count != 0)
         {
-            return ComputeStreamSha256(stream);
+            string directory = pending.Pop();
+            if ((File.GetAttributes(directory) & FileAttributes.ReparsePoint) != 0)
+                throw new InvalidDataException("The App Updater directory is redirected.");
+            foreach (string path in Directory.EnumerateFileSystemEntries(directory))
+            {
+                FileAttributes attributes = File.GetAttributes(path);
+                if ((attributes & FileAttributes.ReparsePoint) != 0)
+                    throw new InvalidDataException("The App Updater contains a redirected file or directory.");
+                if ((attributes & FileAttributes.Directory) != 0) pending.Push(path);
+                else if (!manifest.UpdaterPaths.Contains(path.Substring(root.Length)))
+                    throw new InvalidDataException("The App Updater contains an unsigned file.");
+            }
         }
     }
 
@@ -579,6 +658,8 @@ internal static class TaC9PackageIntegrity
     {
         internal readonly Dictionary<string, string> Metadata = new Dictionary<string, string>(StringComparer.Ordinal);
         internal readonly List<IntegrityFile> Files = new List<IntegrityFile>();
+        internal readonly HashSet<string> UpdaterPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        internal bool HasAppUpdater { get { return UpdaterPaths.Count != 0; } }
         internal string BuildId;
         internal long StubLength;
         internal string StubSha256;

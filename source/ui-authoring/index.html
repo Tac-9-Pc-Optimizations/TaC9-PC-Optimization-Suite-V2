@@ -2578,16 +2578,33 @@
     </ol>
     <button class="secondary-button" id="mw4NatStop" type="button" hidden><i data-lucide="square"></i> Stop sampling</button>
     <div id="networkResults" tabindex="-1" hidden></div>
+    <details id="natGuide" hidden>
+      <summary>DHCP reservation and manual forwarding</summary>
+      <label>Router <select id="natFamily">
+        <option>Other</option><option>Calix</option><option>Nokia</option><option>NETGEAR</option>
+      </select></label>
+      <p id="natGuideText"></p>
+    </details>
+    <details id="natEvidence" hidden>
+      <summary>Support report</summary>
+      <p>Recent NAT checks in this session. Includes local IP addresses and filtered router responses. Review before sharing.</p>
+      <textarea id="natEvidenceText" rows="7" readonly aria-label="NAT support report" spellcheck="false"></textarea>
+      <button class="secondary-button" id="natCopy" type="button"><i data-lucide="copy"></i> Copy report</button>
+      <button class="secondary-button" id="natClear" type="button" title="Clear report" aria-label="Clear report"><i data-lucide="trash-2"></i></button>
+      <span id="natCopyStatus" role="status"></span>
+    </details>
     <details id="networkDetails" hidden>
       <summary>Diagnostic log</summary>
       <pre id="mw4NatReport" tabindex="0" aria-label="Diagnostic messages"></pre>
     </details>
     <footer id="mw4NatActions">
-      <p id="networkLoadNotice">Bufferbloat test starts immediately. LibreSpeed can use several GB and slow other devices. Pause games and streams first.</p>
       <button class="primary-button" data-nat="Check"><i data-lucide="activity"></i> Run diagnostics</button>
+      <button class="secondary-button" data-nat="Watch"><i data-lucide="gamepad-2"></i> Watch COD launch</button>
       <button class="secondary-button" data-nat="Load" aria-describedby="networkLoadNotice"><i data-lucide="gauge"></i> Bufferbloat test</button>
+      <p id="networkLoadNotice">Bufferbloat test starts immediately. LibreSpeed can use several GB and slow other devices. Pause games and streams first.</p>
       <button class="secondary-button" data-nat="Discovery"><i data-lucide="radar"></i> Fix discovery</button>
       <button class="secondary-button" data-nat="Repair"><i data-lucide="wrench"></i> Repair UDP 3074</button>
+      <button class="secondary-button" data-nat="Probe"><i data-lucide="timer"></i> Test short lease</button>
       <button class="secondary-button" data-nat="Undo"><i data-lucide="undo-2"></i> Undo</button>
     </footer>
     <footer id="mw4NatReview" hidden>
@@ -3251,7 +3268,7 @@
 
     const bootStages = [
       [5, 'Suite update', 'Checking the signed TaC9 release manifest...'],
-      [13, 'Tool catalog', 'Checking DDU, NVCleanstall, ISLC, and NVIDIA Profile Inspector...'],
+      [13, 'Bundled tools', 'You can check for tool updates after startup.'],
       [24, 'Runtime validation', 'Validating the TaC9 runtime and bundled tools...'],
       [40, 'Hardware discovery', 'Identifying processor, graphics, motherboard, memory, BIOS, and Windows edition/build...'],
       [58, 'Live telemetry', 'Opening the shared hardware sensor engine...'],
@@ -3271,19 +3288,19 @@
     const operationProfiles = {
       update: {
         kicker: 'Verified Update Center',
-        title: 'Checking suite and tool updates',
-        description: 'No license is required. The signed suite channel and every verified tool catalog entry are checked in one pass.',
-        stages: ['Manifest', 'Signature', 'Suite', 'Tool catalog', 'Restart policy'],
+        title: 'Checking for Suite updates',
+        description: 'No license is required. You decide whether to install an available update.',
+        stages: ['Manifest', 'Signature', 'Suite', 'Review', 'Result'],
         messages: [
           'Downloading the signed TaC9 release manifest over HTTPS.',
           'Validating manifest signature, package URL policy, and SHA-256 metadata.',
           'Comparing the installed suite with the newest verified package.',
-          'Checking DDU, NVCleanstall, ISLC, and NVIDIA Profile Inspector while preserving tool settings.',
-          'All packages are current. If a suite update is found, TaC9 stages it, verifies it, installs with rollback, restarts, and verifies the new package.'
+          'When the Suite is current, you can choose to update DDU, NVCleanstall, ISLC and NVIDIA Profile Inspector.',
+          'TaC9 verifies approved updates before installation. A Suite update restarts the app.'
         ],
-        policy: 'Checking, downloading, installing, rollback, and restart are license-free. Suite updates are hash-checked, internally verified after replacement, rolled back on failure, and relaunched automatically.',
-        done: 'Suite and tools are current',
-        status: 'Suite, DDU, NVCleanstall, ISLC, and NPI are current'
+        policy: 'Startup only checks for a new Suite release. Choose Yes to install an offered update or No to keep the current version.',
+        done: 'Update check complete',
+        status: 'Review the update result'
       },
       gpu: {
         kicker: 'GPU Auto Debloat',

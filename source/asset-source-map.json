@@ -24,6 +24,14 @@
     "file": "ui/assets/christmas-theme.css"
   },
   {
+    "authoring": "assets/christmas-ticket-archive.css",
+    "file": "ui/assets/christmas-ticket-archive.css"
+  },
+  {
+    "authoring": "assets/christmas-ticket-archive.js",
+    "file": "ui/assets/christmas-ticket-archive.js"
+  },
+  {
     "authoring": "assets/christmas-wordmarks.css",
     "file": "ui/assets/christmas-wordmarks.css"
   },

@@ -18,7 +18,7 @@ function Assert-Gate([bool]$ok,[string]$reason) {
     $script:checks++
 }
 $state=Get-ShellFragment 'private bool readyHandled;' 'private int activeMaintenanceOperations;'
-$acceptance=Get-ShellFragment 'private void AcceptStartupRisk(' 'private bool mw4ScreenshotBusy;'
+$acceptance=Get-ShellFragment 'private void AcceptStartupRisk(' 'private bool mw4NatBusy;'
 $dictionary=Get-ShellFragment 'private static object DictionaryValue(' 'private static string DictionaryString('
 $route=Get-ShellFragment 'internal sealed class OperationRoute' 'internal sealed class HardwareInfo'
 $policy=Get-ShellFragment 'internal sealed class UpdateRecoveryPolicy' 'internal sealed class PersonalProgressEventReader'
@@ -44,7 +44,7 @@ public sealed class StartupRiskFixture
     $servicing
     $run
     $read
-    bool closingForUpdate, sensorSupportBusy = false, changingInlineSetting, applyingPersonalPreset;
+    bool closingForUpdate, sensorSupportBusy = false, mw4NatBusy = false, changingInlineSetting, applyingPersonalPreset;
     int activeMaintenanceOperations, activeAppUpdaterOperations, activeGatewayOperations=0;
     readonly UpdateRecoveryPolicy updateRecovery=new UpdateRecoveryPolicy();
     public int Prompts, Calls, FailedResults, FailedOverlays;

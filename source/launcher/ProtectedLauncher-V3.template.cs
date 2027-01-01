@@ -15,8 +15,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("TaC-_-9s PC Optimizations")]
 [assembly: AssemblyProduct("TaC9 PC Optimization Suite V3")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 TaC-_-9s PC Optimizations")]
-[assembly: AssemblyVersion("13.0.31.7")]
-[assembly: AssemblyFileVersion("13.0.31.7")]
+[assembly: AssemblyVersion("13.0.31.8")]
+[assembly: AssemblyFileVersion("13.0.31.8")]
 
 internal static class ProtectedLauncher
 {
@@ -871,7 +871,7 @@ internal static class ProtectedLauncher
         {
             return new FailureInfo(
                 "T9-ACCESS-201",
-                "Windows or security software blocked TaC9 from preparing its per-user runtime. Allow the TaC9 EXE in Windows Security and try again.");
+                "Access denied while preparing TaC9. Check Windows Security > Protection history. Leave blocked files in quarantine. Record the detection name and contact TaC9 support before trying again.");
         }
         if (FindException(exception, typeof(InvalidDataException)) != null ||
             FindException(exception, typeof(CryptographicException)) != null ||
@@ -885,14 +885,14 @@ internal static class ProtectedLauncher
         {
             return new FailureInfo(
                 "T9-BLOCK-301",
-                "A required protected file is missing after extraction. Check Windows Security protection history for a blocked or quarantined TaC9 component.");
+                "A required TaC9 file is missing. Check Windows Security > Protection history. Leave blocked files in quarantine. Record the detection name and contact TaC9 support before trying again.");
         }
         if (FindException(exception, typeof(Win32Exception)) != null ||
             string.Equals(phase, "launcher-start", StringComparison.OrdinalIgnoreCase))
         {
             return new FailureInfo(
                 "T9-START-301",
-                "Windows blocked the extracted TaC9 launcher from starting. Approve any administrator prompt and check Windows Security or application-control policy.");
+                "Windows could not start TaC9. Check Windows Security > Protection history. Leave blocked files in quarantine. Record the detection name and contact TaC9 support before trying again.");
         }
         if (FindException(exception, typeof(IOException)) != null)
         {

@@ -115,14 +115,8 @@ function Add-TaC9RpsGroupOperations {
     if (!$platform.KnownWindows) { $Warnings.Add('Privacy, app, Explorer and power groups require a supported Windows client.'); return }
     # Reset the view database before setting AllFolders\Shell\FolderType.
     $Operations.Add([pscustomobject]@{Id='personal-explorer-views';Type='ExplorerViews';Label='Reset saved Explorer folder views'})
-    try {
-        $managed=Get-TaC9RpsRegistry 'HKLM:\SOFTWARE\Policies\Microsoft\Windows Defender\Spynet' 'SubmitSamplesConsent'
-        if ($managed.Exists) { $Warnings.Add('Defender sample consent is managed by policy.') }
-        else {
-            $consent=Get-TaC9RpsSampleConsent
-            if ($consent -in 1,3) { $Operations.Add([pscustomobject]@{Id='personal-sample-consent';Type='SampleConsent';Label='Ask before sending Defender samples';Before=$consent}) }
-        }
-    } catch { $Warnings.Add('Defender sample consent unavailable: '+$_.Exception.Message) }
+    # Defender sample submission is managed in Windows Security. Only older
+    # backups contain SampleConsent, which remains supported for Restore.
     foreach ($definition in @(Get-TaC9RpsGroupRegistry)) {
         if ($XboxCompatible -and (Test-TaC9RpsXboxProtectedTarget $definition)) { continue }
         $label=$definition.Label+' / '+$definition.Name
@@ -189,9 +183,10 @@ function Set-TaC9RpsGroupOperation {
     Assert-TaC9RpsGroupOperation $Operation
     switch ($Operation.Type) {
         'SampleConsent' {
+            if (!$Restore) { throw 'Personal Settings supports Defender sample consent only for Restore.' }
             $managed=Get-TaC9RpsRegistry 'HKLM:\SOFTWARE\Policies\Microsoft\Windows Defender\Spynet' 'SubmitSamplesConsent'
             if ($managed.Exists) { return [pscustomobject]@{State='WARN';Verified=$false;Detail='Windows policy manages Defender sample consent.'} }
-            $desired=if ($Restore) { [int]$Operation.Before } else { 0 }
+            $desired=[int]$Operation.Before
             try {
                 if ((Get-TaC9RpsSampleConsent) -ne $desired) {
                     Set-MpPreference -SubmitSamplesConsent $desired -ErrorAction Stop

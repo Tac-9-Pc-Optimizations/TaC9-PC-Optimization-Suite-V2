@@ -14,6 +14,8 @@
     Keep the same Windows account for Undo. A random, non-secret ownership label
     is stored under LocalAppData\TaC9\MW4-NAT only when requesting a mapping.
     Undo removes that mapping, not the game's rules or temporary cache history.
+    The Suite also offers a separately confirmed 300-second lease test. A
+    gateway can ignore the requested lifetime. Check the removal result.
 .EXAMPLE
     .\TaC9-MW4-NAT.ps1 -Action Check -NoPause
 .EXAMPLE
@@ -48,7 +50,47 @@ function Get-Mw4Link {
             throw 'The PC and gateway must use private home IPv4 addresses.'
         }
     }
-    [pscustomobject]@{ Index=$index; Name=$adapter[0].Name; IP=$ip; Gateway=$gateway }
+    $assignment = switch ([string]$source[0].PrefixOrigin) {
+        'Dhcp' { 'DHCP' }
+        'Manual' { 'Manual' }
+        default { 'Unknown' }
+    }
+    [pscustomobject]@{ Index=$index; Name=$adapter[0].Name; IP=$ip; Gateway=$gateway; Assignment=$assignment }
+}
+
+function Get-Mw4LocalFacts($Link) {
+    $facts = @{ ipv6='Unknown'; policy='Unknown'; bootMinutes=$null; build=[Environment]::OSVersion.Version.Build }
+    try {
+        $version=Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -Name CurrentBuildNumber,UBR -ErrorAction Stop
+        $facts.build='{0}.{1}' -f [int]$version.CurrentBuildNumber,[int]$version.UBR
+    } catch {}
+    try {
+        $binding = @(Get-NetAdapterBinding -Name ([WildcardPattern]::Escape($Link.Name)) -ComponentID ms_tcpip6 -ErrorAction Stop)
+        if ($binding.Count -eq 1) { $facts.ipv6 = if ($binding[0].Enabled) { 'On' } else { 'Off' } }
+    } catch {}
+    try {
+        $key = Get-Item -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip6\Parameters' -ErrorAction Stop
+        $facts.policy = [string]$key.GetValue('DisabledComponents','Default')
+        if ($facts.policy -notmatch '^(Default|\d{1,10})$') { $facts.policy='Unknown' }
+    } catch {}
+    try {
+        $last = (Get-CimInstance Win32_OperatingSystem -Property LastBootUpTime -ErrorAction Stop).LastBootUpTime
+        $facts.bootMinutes = [int][Math]::Floor(([datetime]::Now - $last).TotalMinutes)
+    } catch {}
+    return $facts
+}
+
+# Treat even a gateway on a trusted LAN as untrusted text. Never return its XML,
+# URL, serial number or unfiltered fault to the support report.
+function Get-Mw4Description([string]$Value) {
+    if (!$Value.Trim()) { return 'No description supplied' }
+    if ($Value.Length -gt 512 -or $Value -match '(?i)https?://|@|password|token|secret|bearer|credential|serial|[<>]|[0-9a-f]{2}[:-][0-9a-f]{2}[:-]|[0-9a-f]{1,4}::|[0-9a-f]{1,4}:[0-9a-f]{1,4}:') {
+        return 'Description withheld'
+    }
+    $safe = ($Value -replace '(?:\d{1,3}\.){3}\d{1,3}|\d{6,}|[a-f0-9]{10,}', '[redacted]') -replace '[^a-zA-Z0-9 .,;:()/\[\]_-]', ' '
+    $safe = ($safe -replace '\s+', ' ').Trim()
+    if (!$safe) { return 'Description unavailable' }
+    $safe.Substring(0,[Math]::Min(140,$safe.Length))
 }
 
 function Get-Mw4LoopIndex {
@@ -122,10 +164,12 @@ function Get-Mw4Peer($Link) {
     return $address
 }
 
-function Repair-Mw4Discovery($Link) {
+function Repair-Mw4Discovery($Link,$Observation) {
     $index = Get-Mw4LoopIndex
     $cached = Test-Mw4LoopCache $index
     $source = Get-Mw4DiscoverySource
+    $Observation.initialSource = if ($source -eq '127.0.0.1') { 'loopback' }
+        elseif ($source -eq $Link.IP.ToString()) { 'home adapter' } else { 'another adapter' }
     if ($source -eq '127.0.0.1' -and $cached) {
         Write-Host 'Windows selected loopback instead of your home adapter.' -ForegroundColor Yellow
         Assert-Mw4Link $Link
@@ -135,6 +179,7 @@ function Repair-Mw4Discovery($Link) {
             throw 'Discovery changed while checking. Nothing cleared. Run again.'
         }
         Clear-Mw4LoopCache $index
+        $Observation.refreshed=$true
         Write-Host 'Windows accepted the cache refresh. Rechecking...'
         $source = Get-Mw4DiscoverySource
     } else {
@@ -230,7 +275,7 @@ function Invoke-Mw4Http($Client, [uri]$Url, [string]$SoapAction, [string]$Body) 
     }
 }
 
-function Get-Mw4Service($Client, $Link, [uri]$Descriptor, [switch]$All) {
+function Get-Mw4Service($Client, $Link, [uri]$Descriptor, [hashtable]$Observation) {
     Assert-Mw4Url $Descriptor $Link.Gateway
     $answer = Invoke-Mw4Http $Client $Descriptor
     if ($answer.Status -ne 200) { throw 'Cannot load the gateway description.' }
@@ -240,30 +285,43 @@ function Get-Mw4Service($Client, $Link, [uri]$Descriptor, [switch]$All) {
         $base = [uri]$urlBase.InnerText.Trim()
         Assert-Mw4Url $base $Link.Gateway $Descriptor
     }
+    $device = $answer.Xml.SelectSingleNode("/*[local-name()='root']/*[local-name()='device']")
+    $brand = 'Other'
+    if ($device) {
+        $identity = ([string]$device.manufacturer) + ' ' + ([string]$device.modelName)
+        foreach ($known in 'Calix','Nokia','NETGEAR') {
+            if ($identity -match "\b$known\b") { $brand=$known; break }
+        }
+    }
+    $Observation.brand = $brand
+    Write-Host "Gateway family: $brand"
     $services = $answer.Xml.SelectNodes("//*[local-name()='serviceList']/*[local-name()='service']")
     $found = $false
     foreach ($kind in 'WANIPConnection:2','WANIPConnection:1','WANPPPConnection:1') {
         $urn = "urn:schemas-upnp-org:service:$kind"
         $candidates = @($services | Where-Object { ([string]$_.serviceType).Trim() -ceq $urn })
         if (-not $candidates.Count) { continue }
-        if ($candidates.Count -ne 1 -or -not ([string]$candidates[0].controlURL).Trim()) {
-            throw 'The gateway did not advertise a unique WAN control endpoint.'
+        foreach ($candidate in $candidates) {
+            if ($Observation.services.Count -ge 6 -or !([string]$candidate.controlURL).Trim()) {
+                throw 'Incomplete or excessive WAN service list. No changes attempted.'
+            }
+            $url = [uri]::new($base,([string]$candidate.controlURL).Trim())
+            Assert-Mw4Url $url $Link.Gateway $Descriptor
+            $found = $true
+            $record = @{kind=$kind; status='Unknown'; wan='Unknown'; mapping='Unknown'; selected=$false; faults=@(); attempts=@(); trace=@()}
+            $Observation.services += $record
+            [pscustomobject]@{ Client=$Client; Link=$Link; Url=$url; Urn=$urn; Kind=$kind; Record=$record }
         }
-        $url = [uri]::new($base,([string]$candidates[0].controlURL).Trim())
-        Assert-Mw4Url $url $Link.Gateway $Descriptor
-        $found = $true
-        [pscustomobject]@{ Client=$Client; Link=$Link; Url=$url; Urn=$urn; Kind=$kind }
-        if (-not $All) { return }
     }
     if (-not $found) { throw 'The gateway does not advertise a supported WAN IP or PPP service.' }
 }
 
 function Invoke-Mw4Port($Service,
-    [ValidateSet('GetSpecificPortMappingEntry','GetExternalIPAddress','AddPortMapping','DeletePortMapping')][string]$Operation,
-    [string]$Label, [ValidateSet('0','604800')][string]$Lease='0') {
+    [ValidateSet('GetSpecificPortMappingEntry','GetExternalIPAddress','GetStatusInfo','AddPortMapping','DeletePortMapping')][string]$Operation,
+    [string]$Label, [ValidateSet('0','604800','300')][string]$Lease='0') {
     $urn = $Service.Urn
     $inputs = '<NewRemoteHost></NewRemoteHost><NewExternalPort>3074</NewExternalPort><NewProtocol>UDP</NewProtocol>'
-    if ($Operation -eq 'GetExternalIPAddress') { $inputs = '' }
+    if ($Operation -in 'GetExternalIPAddress','GetStatusInfo') { $inputs = '' }
     if ($Operation -eq 'AddPortMapping') {
         if ($Label -cnotmatch '^T9M[0-9a-f]{12}$') { throw 'Invalid mapping label.' }
         $inputs += '<NewInternalPort>3074</NewInternalPort><NewInternalClient>' + $Service.Link.IP.ToString() +
@@ -273,7 +331,24 @@ function Invoke-Mw4Port($Service,
     $body = '<?xml version="1.0" encoding="utf-8"?>' +
         '<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/">' +
         '<s:Body><u:' + $Operation + ' xmlns:u="' + $urn + '">' + $inputs + '</u:' + $Operation + '></s:Body></s:Envelope>'
-    $reply = Invoke-Mw4Http $Service.Client $Service.Url "$urn#$Operation" $body
+    $step=$Operation
+    if ($Operation -eq 'AddPortMapping') {
+        $Service.Record.attempts += $Lease
+        $step += "($Lease s)"
+    }
+    if ($Operation -in 'AddPortMapping','DeletePortMapping','GetSpecificPortMappingEntry') {
+        $Service.Record.mapping='Unverified'
+    }
+    try { $reply = Invoke-Mw4Http $Service.Client $Service.Url "$urn#$Operation" $body }
+    catch {
+        $failureText=$_.Exception.GetBaseException().Message
+        $result=if ($failureText -match 'gateway returned HTTP (\d{3})') { "HTTP $($Matches[1])" }
+                elseif ($failureText -match 'timeout|timed out|cancel') { 'timeout or cancellation' }
+                else { 'no valid response' }
+        $Service.Record.trace += "$step : $result"
+        throw
+    }
+    $Service.Record.trace += "$step : HTTP $($reply.Status)"
     $elements = $reply.Xml.SelectNodes("/*[local-name()='Envelope']/*[local-name()='Body']/*")
     if ($elements.Count -ne 1) { throw 'Invalid gateway SOAP envelope.' }
     $node = $elements[0]
@@ -281,9 +356,20 @@ function Invoke-Mw4Port($Service,
         $codes = $node.SelectNodes(".//*[local-name()='UPnPError']/*[local-name()='errorCode']")
         if ($codes.Count -ne 1 -or $codes[0].InnerText.Trim() -notmatch '^\d{3}$') { throw 'Unrecognized gateway fault.' }
         $number = [int]$codes[0].InnerText
+        $Service.Record.trace[-1] += "/UPnP $number"
         # A timeout, generic 500 or unsuccessful query is NOT proof a port is free.
         if ($Operation -eq 'GetSpecificPortMappingEntry' -and $reply.Status -eq 500 -and $number -eq 714) {
+            $Service.Record.mapping = 'Missing'
             return $null
+        }
+        $desc = $node.SelectSingleNode(".//*[local-name()='UPnPError']/*[local-name()='errorDescription']")
+        $reason = Get-Mw4Description ([string]$desc.InnerText)
+        $fault = "$Operation HTTP $($reply.Status) / UPnP $number"
+        if ($Operation -eq 'AddPortMapping') { $fault += " (lease $Lease s)" }
+        $Service.Record.faults += "$fault : $reason"
+        Write-Host "Router response: $fault : $reason" -ForegroundColor Yellow
+        if ($Operation -eq 'AddPortMapping' -and $number -in 501,718) {
+            $Service.Record.conflictPossible = $true
         }
         if ($number -eq 718) { throw 'UDP 3074 conflicts with another rule. No replacement attempted.' }
         if ($number -eq 725) { throw 'UPnP 725: gateway requires a permanent lease. No further request made.' }
@@ -296,6 +382,13 @@ function Invoke-Mw4Port($Service,
     }
     if ($reply.Status -ne 200 -or $node.LocalName -cne ($Operation+'Response') -or $node.NamespaceURI -cne $urn) {
         throw "Unexpected response to $Operation."
+    }
+    if ($Operation -eq 'GetStatusInfo') {
+        $state = $node.SelectNodes("./*[local-name()='NewConnectionStatus']")
+        if ($state.Count -ne 1 -or $state[0].InnerText.Trim() -cnotin 'Connected','Disconnected','Connecting','Disconnecting','PendingDisconnect','Unconfigured') {
+            throw 'No recognized WAN connection status.'
+        }
+        return $state[0].InnerText.Trim()
     }
     if ($Operation -eq 'GetExternalIPAddress') {
         $values = $node.SelectNodes("./*[local-name()='NewExternalIPAddress']")
@@ -313,11 +406,17 @@ function Invoke-Mw4Port($Service,
     }
     if ($fields.NewInternalPort -notmatch '^\d{1,5}$' -or $fields.NewEnabled -notmatch '^(1|0|true|false|yes|no)$' -or
         $fields.NewLeaseDuration -notmatch '^\d{1,10}$') { throw 'Invalid UPnP mapping details.' }
-    [pscustomobject]@{
+    $entry = [pscustomobject]@{
         IP=[ipaddress]$fields.NewInternalClient; Port=[int]$fields.NewInternalPort
         Enabled=($fields.NewEnabled -in '1','true','yes')
         Label=$fields.NewPortMappingDescription; Seconds=[long]$fields.NewLeaseDuration
     }
+    $Service.Record.mapping = if (!(Test-Mw4Target $entry $Service.Link)) { 'Other target' }
+        elseif (!$entry.Enabled) { 'Disabled' } else { 'Mapped here' }
+    $Service.Record.seconds = $entry.Seconds
+    $Service.Record.lastOwner=if ($entry.Label -ceq 'DemonwarePortMapping') { 'Game' }
+        elseif ($entry.Label -and $entry.Label -ceq (Get-Mw4Label)) { 'TaC9' } else { 'Other' }
+    return $entry
 }
 
 function Get-Mw4Label([switch]$Create) {
@@ -362,6 +461,8 @@ function Show-Mw4LocalCheck($Link, [hashtable]$Observation) {
         elseif ($gamePorts.Count) { Write-Host ('cod.exe UDP ports: ' + ($gamePorts -join ', ')) }
         else { Write-Host 'cod.exe is running but no UDP sockets were found for it.' }
         $bound = @($sockets | Where-Object { $_.LocalPort -eq 3074 })
+        $Observation.game = if (!$gameIds.Count) { 'Closed' }
+            elseif ($gamePorts -contains 3074) { 'COD owns UDP 3074' } else { 'COD running, no UDP 3074' }
         if (-not $bound.Count) { Write-Host 'Local UDP 3074: unused.' }
         foreach ($socket in $bound) {
             $owner = if ($socket.OwningProcess -in $gameIds) { 'cod.exe' } else { 'another process' }
@@ -378,15 +479,66 @@ function Show-Mw4WanCheck($Service) {
         $ip = Invoke-Mw4Port $Service GetExternalIPAddress
         $bytes = $ip.GetAddressBytes()
         if ($bytes[0] -eq 100 -and $bytes[1] -ge 64 -and $bytes[1] -le 127) {
+            $Service.Record.wan='Shared (possible CGNAT)'
             Write-Host 'Router WAN: shared address space. Ask the ISP about CGNAT.' -ForegroundColor Yellow
         } elseif ($ip.ToString() -match '^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)') {
+            $Service.Record.wan='Private (possible double NAT)'
             Write-Host 'Router WAN: private IPv4. Another NAT upstream is possible.' -ForegroundColor Yellow
         } elseif ($bytes[0] -in 0,127 -or $bytes[0] -ge 224 -or $ip.ToString() -match '^169\.254\.') {
+            $Service.Record.wan='Unusable'
             Write-Host 'Router WAN: no usable IPv4 reported on this service.'
         } else {
+            $Service.Record.wan='Outside private/shared ranges'
             Write-Host 'Router WAN: outside private and shared ranges. Internet reachability not tested.'
         }
     } catch { Write-Host 'Router WAN: unavailable. Upstream NAT unknown.' }
+}
+
+function Select-Mw4Service($Services) {
+    # Prefer a confirmed connected service. Never try writes on multiple WANs.
+    $active = @($Services | Where-Object { $_.Record.status -eq 'Connected' })
+    if (!$active.Count -and $Services.Count -eq 1 -and $Services[0].Record.status -eq 'Unknown') {
+        $active = @($Services[0])
+    }
+    if (!$active.Count) { throw 'Cannot identify a connected WAN service. Check the Internet connection on the router.' }
+    if ($Services.Count -gt 1 -and @($Services | Where-Object { $_.Record.status -notin 'Connected','Disconnected','Unconfigured' }).Count) {
+        throw 'WAN selection is ambiguous. An additional connection is changing or could not be checked.'
+    }
+    if ($active.Count -gt 1) {
+        # V2 and v1 may be aliases of the same control endpoint. No guessing
+        # across distinct URLs, duplicate service types, or contradictory replies.
+        if ($active.Count -ne 2 -or $active[0].Kind -ne 'WANIPConnection:2' -or
+            $active[1].Kind -ne 'WANIPConnection:1' -or $active[0].Url.AbsoluteUri -cne $active[1].Url.AbsoluteUri -or
+            $active[0].Record.wan -ne $active[1].Record.wan -or $active[0].Record.mapping -ne $active[1].Record.mapping) {
+            throw 'Cannot identify a unique WAN control endpoint. Multiple services report Connected.'
+        }
+    }
+    $active[0].Record.selected=$true
+    return $active[0]
+}
+
+function Get-Mw4GatewayState($Services,$Observation) {
+    $timer=[Diagnostics.Stopwatch]::StartNew()
+    $label=Get-Mw4Label
+    foreach ($service in $Services) {
+        if ($timer.Elapsed.TotalSeconds -gt 25) { throw 'WAN inventory timed out. No changes attempted.' }
+        Write-Host "Gateway service: $($service.Kind)"
+        try { $service.Record.status=Invoke-Mw4Port $service GetStatusInfo }
+        catch { Write-Host 'WAN status unavailable.' }
+        Write-Host "Connection: $($service.Record.status)"
+        Show-Mw4WanCheck $service
+        try {
+            $entry=Invoke-Mw4Port $service GetSpecificPortMappingEntry
+            $service | Add-Member -NotePropertyName Entry -NotePropertyValue $entry
+            Show-Mw4Mapping $entry $service.Link $label
+        } catch {
+            $service.Record.mapping='Unknown'
+            Write-Host ('Mapping unknown: ' + $_.Exception.Message) -ForegroundColor Yellow
+            $service | Add-Member -NotePropertyName ReadFailure -NotePropertyValue $_.Exception.Message
+        }
+        $service.Record.before=$service.Record.mapping
+        $Observation.mappings += $service.Record.mapping
+    }
 }
 
 function Show-Mw4Mapping($Entry,$Link,$Label) {
@@ -420,21 +572,47 @@ function Remove-Mw4OwnedPort($Service,$Label,$Peer) {
     Write-Host 'Verified: the TaC9 UDP 3074 mapping is gone.' -ForegroundColor Green
 }
 
-function Update-Mw4Port($Service, [ValidateSet('Check','Repair','Undo')][string]$Mode, [switch]$RemovalConfirmed, [hashtable]$Observation) {
-    $link = $Service.Link
-    $entry = Invoke-Mw4Port $Service GetSpecificPortMappingEntry
-    $label = Get-Mw4Label
-    Show-Mw4Mapping $entry $link $label
-    if ($Mode -eq 'Check') {
-        if ($null -ne $Observation) {
-            $status = if (!$entry) { 'Missing' }
-                      elseif (!(Test-Mw4Target $entry $link)) { 'Other target' }
-                      elseif (!$entry.Enabled) { 'Disabled' }
-                      else { 'Mapped here' }
-            $Observation.mappings += $status
-        }
-        return
+function Test-Mw4ShortLease($Service,$Peer) {
+    $link=$Service.Link
+    Assert-Mw4Link $link
+    Assert-Mw4Closed
+    if (@(Get-NetUDPEndpoint -ErrorAction Stop | Where-Object { $_.LocalPort -eq 3074 }).Count) {
+        throw 'UDP 3074 is already in use. Lease test skipped.'
     }
+    $label=Get-Mw4Label -Create
+    if ((Get-Mw4Peer $link) -ne $Peer) { throw 'Router changed. Test skipped.' }
+    if (Invoke-Mw4Port $Service GetSpecificPortMappingEntry) { throw 'A mapping appeared while waiting. Test skipped.' }
+    $record=$Service.Record
+    $record.test='Unverified. Inspect the router before retrying.'
+    $failed=$null
+    # Some gateways add a rule even on a timeout or fault. Always read back.
+    try { Invoke-Mw4Port $Service AddPortMapping $label '300' }
+    catch { $failed=$_.Exception.Message }
+    Assert-Mw4Link $link
+    if ((Get-Mw4Peer $link) -ne $Peer) { throw 'Router changed. Inspect the original router for the test rule.' }
+    $after=Invoke-Mw4Port $Service GetSpecificPortMappingEntry
+    if (!$after) {
+        $record.test='No test mapping found on readback.'
+        if ($failed) { throw $failed }
+        throw 'The router acknowledged the lease test but no rule was found.'
+    }
+    if (!(Test-Mw4Target $after $link) -or $after.Label -cne $label) {
+        $record.test='Unrecognized rule left untouched. Inspect UDP 3074 manually.'
+        throw $record.test
+    }
+    $record.test='Cleanup unconfirmed. Inspect UDP 3074 and use Undo if still owned by TaC9.'
+    Assert-Mw4Closed
+    Remove-Mw4OwnedPort $Service $label $Peer
+    $record.test="Requested 300 s; router reported $($after.Seconds) s. Removal verified."
+    Write-Host $record.test
+    if ($failed) { throw "The router created the test mapping despite an error. $failed" }
+    if (!$after.Enabled -or !$after.Seconds -or $after.Seconds -gt 300) { throw 'The router did not honor the short lease as requested.' }
+}
+
+function Update-Mw4Port($Service, [ValidateSet('Repair','Probe','Undo')][string]$Mode, [switch]$RemovalConfirmed, [hashtable]$Observation) {
+    $link = $Service.Link
+    $entry = $Service.Entry
+    $label = Get-Mw4Label
 
     if ($Mode -eq 'Undo') {
         if (-not $entry) { Write-Host 'Nothing to undo.'; return }
@@ -449,8 +627,15 @@ function Update-Mw4Port($Service, [ValidateSet('Check','Repair','Undo')][string]
         Remove-Mw4OwnedPort $Service $label $peer
         return
     }
-    if ($entry) { Write-Host 'Existing router entry left alone.'; return }
+    if ($entry) {
+        if ($Mode -eq 'Probe' -or !(Test-Mw4Target $entry $link) -or !$entry.Enabled) {
+            throw 'Existing router entry left alone. No change made.'
+        }
+        Write-Host 'Existing router entry left alone.'
+        return
+    }
     $peer = Get-Mw4Peer $link
+    if ($Mode -eq 'Probe') { Test-Mw4ShortLease $Service $peer; return }
     # WANIPConnection:2 specifies 604800 seconds for zero. Try the explicit
     # equivalent only on a confirmed SOAP 501 plus a new missing-entry response.
     foreach ($lease in '0','604800') {
@@ -475,7 +660,7 @@ function Update-Mw4Port($Service, [ValidateSet('Check','Repair','Undo')][string]
         $after = Invoke-Mw4Port $Service GetSpecificPortMappingEntry
         if ($after -or -not $failed) { break }
         if ($Service.Kind -ne 'WANIPConnection:2' -or $lease -ne '0') {
-            throw "UPnP 501: no rule confirmed. Check for manual UDP 3074 forwards to an old address instead of $($link.IP). Do not change another device's rule."
+            throw "UPnP 501: no rule confirmed. Check manual UDP 3074 forwards against $($link.IP), gateway policy and lease support. 501 alone does not identify the cause."
         }
         Write-Host 'No rule found. Trying the equivalent explicit seven-day v2 lease once.'
     }
@@ -487,21 +672,43 @@ function Update-Mw4Port($Service, [ValidateSet('Check','Repair','Undo')][string]
     Write-Host 'Use Undo on this account before changing IP addresses or Windows installs.'
 }
 
-function Invoke-Mw4Nat([ValidateSet('Check','Repair','Undo','Discovery')][string]$Mode, [switch]$RemovalConfirmed, [hashtable]$Observation) {
+function Invoke-Mw4Nat([ValidateSet('Check','Repair','Probe','Undo','Discovery')][string]$Mode, [switch]$RemovalConfirmed, [hashtable]$Observation) {
     $ErrorActionPreference = 'Stop'
+    if ($null -eq $Observation) { $Observation=@{} }
+    $Observation.mode=$Mode
+    $Observation.utc=[datetime]::UtcNow.ToString('yyyy-MM-dd HH:mm:ss')
+    $Observation.mappings=@()
+    $Observation.services=@()
+    $Observation.discovery='Not tested'
+    $Observation.direct='Not tested'
+    $Observation.source='Unknown'
+    $Observation.refreshed=$false
     if ($Mode -ne 'Check') { Assert-Mw4Closed }
     $link = Get-Mw4Link
+    $Observation.pc=$link.IP.ToString()
+    $Observation.gateway=$link.Gateway.ToString()
+    $Observation.assignment=$link.Assignment
+    $Observation.local=Get-Mw4LocalFacts $link
     Write-Host "Private connection: $($link.Name)   PC: $($link.IP)   Router: $($link.Gateway)"
+    Write-Host "IPv6 binding: $($Observation.local.ipv6); DisabledComponents: $($Observation.local.policy). Read only."
+    try {
+        $Observation.loopCache = Test-Mw4LoopCache (Get-Mw4LoopIndex)
+        Write-Host "Loopback SSDP cache before test: $($Observation.loopCache)"
+    } catch { Write-Host 'Loopback cache unavailable.' }
     if ($Mode -eq 'Check') {
         Show-Mw4LocalCheck $link $Observation
-        if ($null -ne $Observation -and $Observation.source -eq 'home adapter') {
+        if ($Observation.source -eq 'home adapter') {
             try {
                 $Observation.discovery = if (Find-Mw4Descriptor $link -Automatic) { 'Reply' } else { 'No reply' }
             } catch { $Observation.discovery = 'Unavailable' }
         }
     }
     if ($Mode -in 'Repair','Discovery') {
-        if ((Repair-Mw4Discovery $link) -and (Find-Mw4Descriptor $link -Automatic)) {
+        $automatic=Repair-Mw4Discovery $link $Observation
+        $Observation.source=if ($automatic) { 'home adapter' } else { 'loopback' }
+        $Observation.discovery=if ($automatic) { 'No reply' } else { 'Not tested' }
+        if ($automatic -and (Find-Mw4Descriptor $link -Automatic)) {
+            $Observation.discovery='Reply'
             Write-Host 'Automatic discovery passed.' -ForegroundColor Green
             if ($Mode -eq 'Discovery') {
                 Write-Host 'No port change requested. Start COD now. Run Check in the lobby.'
@@ -529,35 +736,41 @@ function Invoke-Mw4Nat([ValidateSet('Check','Repair','Undo','Discovery')][string
     try {
         $client.Timeout = [TimeSpan]::FromSeconds(5)
         $client.MaxResponseContentBufferSize = 524288
-        $services = @(Get-Mw4Service $client $link $descriptor -All:($Mode -eq 'Check'))
-        $checksFailed = 0
-        foreach ($service in $services) {
-            Write-Host "Gateway service: $($service.Kind)"
-            if ($Mode -ne 'Check') {
-                Update-Mw4Port $service $Mode -RemovalConfirmed:$RemovalConfirmed
-                continue
+        $services = @(Get-Mw4Service $client $link $descriptor $Observation)
+        Get-Mw4GatewayState $services $Observation
+        $unreadable=@($services | Where-Object { $_.Record.mapping -eq 'Unknown' })
+        if ($Mode -eq 'Check') {
+            try { $null=Select-Mw4Service $services }
+            catch { Write-Host $_.Exception.Message -ForegroundColor Yellow }
+            if ($unreadable.Count -eq $services.Count) { throw 'No service could confirm the mapping state.' }
+        } else {
+            $service=Select-Mw4Service $services
+            if ($unreadable.Count) { throw $unreadable[0].ReadFailure }
+            if ($Mode -ne 'Undo') {
+                if ($service.Record.wan -eq 'Unusable') { throw 'No usable WAN IPv4 address. No mapping requested.' }
+                foreach ($other in $services) {
+                    if ($other.Entry -and (!$service.Entry -or $other.Entry.Label -cne $service.Entry.Label -or
+                        !(Test-Mw4Target $other.Entry $link) -or !$other.Entry.Enabled)) {
+                        throw 'UDP 3074 already has a conflicting or disabled rule. Existing router entry left alone.'
+                    }
+                }
             }
-            try { Update-Mw4Port $service Check -Observation $Observation }
-            catch {
-                $checksFailed++
-                if ($null -ne $Observation) { $Observation.mappings += 'Unknown' }
-                Write-Host ('Mapping unknown: ' + $_.Exception.Message) -ForegroundColor Yellow
-            }
-            Show-Mw4WanCheck $service
+            Write-Host "Selected WAN: $($service.Kind) ($($service.Record.status))."
+            Update-Mw4Port $service $Mode -RemovalConfirmed:$RemovalConfirmed -Observation $Observation
         }
-        if ($checksFailed -eq $services.Count) { throw 'No service could confirm the mapping state.' }
     } finally { $client.Dispose() }
-    if ($Mode -ne 'Undo') { Write-Host 'Check NAT in the MW4 lobby. A router entry alone cannot prove Open NAT.' }
+    if ($Mode -in 'Check','Repair') { Write-Host 'Check NAT in the MW4 lobby. A router entry alone cannot prove Open NAT.' }
 }
 
 function Invoke-Mw4SuiteAction {
     param(
-        [Parameter(Mandatory)][ValidateSet('Check','Repair','Undo','Discovery')][string]$Mode,
+        [Parameter(Mandatory)][ValidateSet('Check','Repair','Probe','Undo','Discovery')][string]$Mode,
         [switch]$Confirmed,
         [hashtable]$Observation
     )
     # The embedded host runs non-interactively. Keep partial diagnostics on a failed check.
     $lines = [Collections.Generic.List[string]]::new()
+    if ($null -eq $Observation) { $Observation=@{} }
     $ok = $false
     try {
         if ($Mode -ne 'Check' -and -not $Confirmed) { throw 'Confirmation required.' }
@@ -566,9 +779,10 @@ function Invoke-Mw4SuiteAction {
         $ok = $true
     } catch {
         $lines.Add('Stopped: ' + $_.Exception.GetBaseException().Message)
-        if ($Mode -in 'Repair','Undo') { $lines.Add('Run Check to verify the current mapping before retrying.') }
+        if ($Mode -in 'Repair','Probe','Undo') { $lines.Add('Run Check to verify the current mapping before retrying.') }
     }
-    [pscustomobject]@{success=$ok; message=($lines -join [Environment]::NewLine)}
+    $Observation.complete=$ok
+    [pscustomobject]@{success=$ok; message=($lines -join [Environment]::NewLine); diagnostics=@{nat=$Observation}}
 }
 
 if ($MyInvocation.InvocationName -ne '.') {

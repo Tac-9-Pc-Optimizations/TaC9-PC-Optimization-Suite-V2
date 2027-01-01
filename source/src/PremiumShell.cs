@@ -7,6 +7,8 @@ using System.Linq;
 using System.Management;
 using System.Reflection;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -25,6 +27,103 @@ using Microsoft.Web.WebView2.Wpf;
 
 namespace TaC9.PremiumSuite
 {
+    // This digest is for the reviewed bootstrapper in vendor. A replacement
+    // requires reviewing the new binary and its Microsoft signature together.
+    internal static class WebViewBootstrapper
+    {
+        internal const string Sha256 = "94314D8B20C8A370DF81C5CC3D8D7A3E23FE5DE14EF5E988229FF3208E449146";
+
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        private struct TrustFile
+        {
+            public uint Size;
+            [MarshalAs(UnmanagedType.LPWStr)] public string FileName;
+            public IntPtr Handle, KnownSubject;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct TrustData
+        {
+            public uint Size;
+            public IntPtr Policy, Client;
+            public uint UiChoice, Revocation, UnionChoice;
+            public IntPtr File;
+            public uint StateAction;
+            public IntPtr StateData, Url;
+            public uint Flags, Context;
+            public IntPtr SignatureSettings;
+        }
+
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [DllImport("wintrust.dll", ExactSpelling = true)]
+        private static extern int WinVerifyTrust(IntPtr owner, ref Guid action, ref TrustData data);
+
+        internal static bool IsTrusted(FileStream stream)
+        {
+            using (var sha = SHA256.Create())
+            {
+                if (BitConverter.ToString(sha.ComputeHash(stream)).Replace("-", "") != Sha256) return false;
+            }
+            stream.Position = 0;
+            var file = new TrustFile {
+                Size = (uint)Marshal.SizeOf(typeof(TrustFile)), FileName = stream.Name,
+                Handle = stream.SafeFileHandle.DangerousGetHandle()
+            };
+            var pointer = Marshal.AllocHGlobal((int)file.Size);
+            try
+            {
+                Marshal.StructureToPtr(file, pointer, false);
+                try
+                {
+                    var action = new Guid("00AAC56B-CD44-11D0-8CC2-00C04FC295EE");
+                    // Authenticode file policy, no trust UI or network retrieval.
+                    var data = new TrustData {
+                        Size = (uint)Marshal.SizeOf(typeof(TrustData)), UiChoice = 2,
+                        UnionChoice = 1, File = pointer, Flags = 0x1000
+                    };
+                    if (WinVerifyTrust(new IntPtr(-1), ref action, ref data) != 0) return false;
+                    using (var certificate = X509Certificate.CreateFromSignedFile(stream.Name))
+                    using (var signer = new X509Certificate2(certificate))
+                        return signer.GetNameInfo(X509NameType.SimpleName, false) == "Microsoft Corporation";
+                }
+                finally { Marshal.DestroyStructure(pointer, typeof(TrustFile)); }
+            }
+            finally { Marshal.FreeHGlobal(pointer); }
+        }
+    }
+
+    // A receipt describes an offer. It cannot authorize an installation.
+    // The gateway must re-check the signed manifest against BOTH approved fields.
+    internal sealed class SuiteUpdateOffer
+    {
+        internal const int Available = 41;
+        internal const int HandedOff = 42;
+        internal readonly string VersionText;
+        internal readonly string Sha256;
+
+        private SuiteUpdateOffer(string version, string hash)
+        {
+            VersionText = version;
+            Sha256 = hash;
+        }
+
+        internal static SuiteUpdateOffer Read(IDictionary<string, object> receipt, string trigger, string attemptId,
+            string currentVersion, DateTime startedUtc, DateTime now)
+        {
+            if (!UpdateRecoveryPolicy.IsFreshReceipt(receipt, attemptId, currentVersion, startedUtc, now)) return null;
+            object source, outcome, remote, hash;
+            Version current, version;
+            if (!receipt.TryGetValue("trigger", out source) || !object.Equals(source, trigger) ||
+                !receipt.TryGetValue("outcome", out outcome) || !object.Equals(outcome, "update-available") ||
+                !receipt.TryGetValue("remoteVersion", out remote) || !(remote is string) ||
+                !Version.TryParse((string)remote, out version) || version.ToString() != (string)remote ||
+                !Version.TryParse(currentVersion, out current) || version <= current ||
+                !receipt.TryGetValue("sha256", out hash) || !(hash is string) ||
+                !Regex.IsMatch((string)hash, @"\A[0-9A-Fa-f]{64}\z")) return null;
+            return new SuiteUpdateOffer((string)remote, ((string)hash).ToUpperInvariant());
+        }
+    }
+
     // UI-thread policy shared by startup, deferred, and manual update attempts.
     // An idle check reserves the updater before the first await, so a later
     // maintenance request cannot race an installer handoff.
@@ -232,13 +331,13 @@ namespace TaC9.PremiumSuite
 
     internal sealed partial class PremiumShellWindow : Window
     {
-        private const string RuntimeVersion = "13.0.31.7";
+        private const string RuntimeVersion = "13.0.31.8";
 #if TAC9_FREE_EDITION
         private static readonly bool RequiresSuiteLicense = false;
 #else
         private static readonly bool RequiresSuiteLicense = true;
 #endif
-        private const string DisplayVersion = "13.0.31.7";
+        private const string DisplayVersion = "13.0.31.8";
         private const int WmGetMinMaxInfo = 0x0024;
         private const uint MonitorDefaultToNearest = 0x00000002;
         private readonly string[] arguments;
@@ -265,6 +364,7 @@ namespace TaC9.PremiumSuite
         private bool changingInlineSetting;
         private int activeGatewayOperations;
         private bool browserInstallRetried;
+        private bool desktopConsentPending;
         private bool closingForUpdate;
         private bool cpuTelemetryStarting;
         private bool cpuTelemetryStarted;
@@ -503,13 +603,27 @@ namespace TaC9.PremiumSuite
                     browser.Source = new Uri(address);
                     return;
                 }
+                catch (WebView2RuntimeNotFoundException)
+                {
+                    if (browserInstallRetried || IsV3Smoke || !File.Exists(Path.Combine(runtimeRoot, "MicrosoftEdgeWebview2Setup.exe")))
+                    {
+                        MessageBox.Show(this, "Microsoft Edge WebView2 Runtime is required to open TaC9. Install it from Microsoft, then reopen TaC9.",
+                            "WebView2 required", MessageBoxButton.OK, MessageBoxImage.Error);
+                        Close();
+                        return;
+                    }
+                    if (MessageBox.Show(this, "TaC9 needs Microsoft Edge WebView2 Runtime to display its interface.\r\n\r\n" +
+                        "Allow the bundled Microsoft setup program to download and install WebView2 on this PC? Windows may request administrator permission.\r\n\r\n" +
+                        "Choose No to close TaC9 without installing anything.",
+                        "Install Microsoft WebView2?", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
+                    {
+                        Close();
+                        return;
+                    }
+                    browserInstallRetried = true;
+                }
                 catch (Exception exception)
                 {
-                    if (!browserInstallRetried && TryInstallWebView2())
-                    {
-                        browserInstallRetried = true;
-                        continue;
-                    }
                     MessageBox.Show(
                         "TaC9 could not initialize the Microsoft WebView2 runtime.\r\n\r\n" + exception.Message,
                         "TaC9 Premium Runtime V3",
@@ -518,27 +632,43 @@ namespace TaC9.PremiumSuite
                     Close();
                     return;
                 }
+                string error = await Task.Run(() => InstallApprovedWebView2());
+                if (!IsLoaded) return;
+                if (error != null)
+                {
+                    MessageBox.Show(this, error, "WebView2 setup", MessageBoxButton.OK, MessageBoxImage.Error);
+                    Close();
+                    return;
+                }
             }
         }
 
-        private bool TryInstallWebView2()
+        private string InstallApprovedWebView2()
         {
             string setup = Path.Combine(runtimeRoot, "MicrosoftEdgeWebview2Setup.exe");
-            if (!File.Exists(setup)) return false;
+            const string unverified = "The WebView2 installer could not be verified. Nothing was run. Install WebView2 from Microsoft, then reopen TaC9.";
             try
             {
-                Process process = Process.Start(new ProcessStartInfo
+                if ((File.GetAttributes(setup) & FileAttributes.ReparsePoint) != 0) return unverified;
+                // Deny writes, replacement or deletion from verification through launch.
+                using (var locked = new FileStream(setup, FileMode.Open, FileAccess.Read, FileShare.Read))
                 {
-                    FileName = setup,
-                    Arguments = "/silent /install",
-                    UseShellExecute = true,
-                    WorkingDirectory = runtimeRoot
-                });
-                if (process == null) return false;
-                process.WaitForExit(180000);
-                return process.HasExited && process.ExitCode == 0;
+                    if (!WebViewBootstrapper.IsTrusted(locked)) return unverified;
+                    using (Process process = Process.Start(new ProcessStartInfo
+                    {
+                        FileName = setup,
+                        Arguments = "/install",
+                        UseShellExecute = true,
+                        WorkingDirectory = runtimeRoot
+                    }))
+                    {
+                        if (process == null) return "Windows could not start WebView2 setup.";
+                        if (!process.WaitForExit(180000)) return "WebView2 setup is still running. Let it finish, then reopen TaC9.";
+                        return process.ExitCode == 0 ? null : "WebView2 setup did not complete. Install WebView2 from Microsoft, then reopen TaC9.";
+                    }
+                }
             }
-            catch { return false; }
+            catch (Exception) { return "TaC9 could not verify or complete WebView2 setup. Install WebView2 from Microsoft, then reopen TaC9."; }
         }
 
         private void BrowserNavigationCompleted(object sender, CoreWebView2NavigationCompletedEventArgs eventArgs)
@@ -618,11 +748,15 @@ namespace TaC9.PremiumSuite
             {
                 ApplyWindowAppearance(Value(message, "theme"));
             }
-            else if (action == "christmasGiftPrepare")
+            else if (action == "christmasGiftLookup" && source.IsDefaultPort)
+            {
+                LookupChristmasGift();
+            }
+            else if (action == "christmasGiftPrepare" && ChristmasDraw.Enabled(IsV3Smoke))
             {
                 PrepareChristmasGift();
             }
-            else if (action == "christmasGiftDraw")
+            else if (action == "christmasGiftDraw" && (IsV3Smoke || ChristmasDraw.Enabled(IsV3Smoke)))
             {
                 DrawChristmasGift(Value(message, "gift"));
             }
@@ -707,7 +841,7 @@ namespace TaC9.PremiumSuite
                 activeMaintenanceOperations++;
                 try
                 {
-                    if (mode == "Check" || mode == "Load")
+                    if (mode == "Check" || mode == "Load" || mode == "Watch")
                     {
                         networkSampleId = id;
                         networkSample = new CancellationTokenSource();
@@ -743,8 +877,9 @@ namespace TaC9.PremiumSuite
 
         private static Dictionary<string, object> RunMw4Nat(string mode, bool confirmed, CancellationToken cancel, Action<string> progress)
         {
-            if ((mode != "Check" && mode != "Load" && mode != "Discovery" && mode != "Repair" && mode != "Undo") ||
-                (mode != "Check" && !confirmed)) throw new ArgumentException("Invalid NAT action or missing confirmation.");
+            bool readOnly = mode == "Check" || mode == "Watch";
+            if (!readOnly && (!confirmed || (mode != "Load" && mode != "Discovery" && mode != "Repair" && mode != "Probe" && mode != "Undo")))
+                throw new ArgumentException("Invalid NAT action or missing confirmation.");
             // Dot-source only our compiled resource. No paths, ports or script text from the WebView.
             var start = new ProcessStartInfo {
                 FileName = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe"),
@@ -767,7 +902,7 @@ namespace TaC9.PremiumSuite
                 var output = child.StandardOutput.ReadToEndAsync();
                 child.ErrorDataReceived += (sender, e) => {
                     if (e.Data == "discovery" || e.Data == "baseline" || e.Data == "selecting" ||
-                        e.Data == "ping" || e.Data == "download" || e.Data == "upload") progress(e.Data);
+                        e.Data == "waiting" || e.Data == "recheck" || e.Data == "ping" || e.Data == "download" || e.Data == "upload") progress(e.Data);
                 };
                 child.BeginErrorReadLine();
                 using (cancel.Register(() => { try { child.Kill(); } catch (InvalidOperationException) { } }))
@@ -783,7 +918,7 @@ namespace TaC9.PremiumSuite
                                 child.StandardInput.WriteLine(reader.ReadToEnd());
                         }
                         child.StandardInput.Close();
-                        if (!child.WaitForExit(90000)) throw new TimeoutException();
+                        if (!child.WaitForExit(mode == "Watch" ? 320000 : 90000)) throw new TimeoutException();
                         child.WaitForExit();
                     }
                     catch
@@ -853,6 +988,7 @@ namespace TaC9.PremiumSuite
 
         private bool christmasDrawPending;
         private bool christmasPreparePending;
+        private bool christmasLookupPending;
         private async void PrepareChristmasGift()
         {
             if (christmasPreparePending) return;
@@ -865,15 +1001,28 @@ namespace TaC9.PremiumSuite
         {
             if (christmasDrawPending) return;
             christmasDrawPending = true;
+            try { await SendChristmasReplyAsync(() => ChristmasDraw.Request(IsV3Smoke, gift)); }
+            finally { christmasDrawPending = false; }
+        }
+
+        private async void LookupChristmasGift()
+        {
+            if (christmasLookupPending) return;
+            christmasLookupPending = true;
+            try { await SendChristmasReplyAsync(() => ChristmasDraw.Lookup(IsV3Smoke)); }
+            finally { christmasLookupPending = false; }
+        }
+
+        private async Task SendChristmasReplyAsync(Func<Dictionary<string, object>> request)
+        {
             try
             {
-                var reply = await Task.Run(() => ChristmasDraw.Request(IsV3Smoke, gift));
+                var reply = await Task.Run(request);
                 if (browser.CoreWebView2 != null && browser.Source != null && browser.Source.Scheme == "https" &&
-                    browser.Source.Host == "app-v3.tac9.local")
+                    browser.Source.Host == "app-v3.tac9.local" && browser.Source.IsDefaultPort)
                     browser.CoreWebView2.PostWebMessageAsJson(json.Serialize(reply));
             }
             catch (InvalidOperationException) { /* The window may have closed while the request was pending. */ }
-            finally { christmasDrawPending = false; }
         }
 
         private static object RecognizeMw4Screenshot(string path, int monitorSeconds)
@@ -1094,7 +1243,7 @@ namespace TaC9.PremiumSuite
             if (!updateRecovery.TryBegin(false, DateTime.UtcNow, false)) return 8;
             string attemptId = Guid.NewGuid().ToString("N");
             DateTime startedUtc = DateTime.UtcNow;
-            SendBoot(38, "Checking for updates", "Checking the suite, built-in workspaces, and supported tool releases...", false);
+            SendBoot(38, "Checking for updates", "Checking the signed Suite release. Nothing will install automatically.", false);
             string progressFile = Path.Combine(Path.GetTempPath(), "TaC9_Update_" + Guid.NewGuid().ToString("N") + ".progress");
             int exitCode = await RunGatewayAsync(new[] { "premium-update-auto", "update-attempt-id", attemptId, "progress-file", progressFile }, delegate(int percent, string stage, string detail)
             {
@@ -1103,16 +1252,13 @@ namespace TaC9.PremiumSuite
             });
             TryDelete(progressFile);
             CompleteUpdateAttempt(exitCode, attemptId, startedUtc);
-            if (exitCode == 42 && !closingForUpdate)
+            if (exitCode == SuiteUpdateOffer.Available)
             {
-                closingForUpdate = true;
-                SendBoot(100, "Installing verified update", "A signed TaC9 update was verified. TaC9 will restart after installation.", true);
-                await Task.Delay(650);
-                Close();
+                SendBoot(62, "Update available", "Select Check for updates to review the new version.", false);
             }
             else if (exitCode == 0)
             {
-                SendBoot(62, "Update check complete", "The suite, built-in workspaces, and supported tool releases were checked and verified.", false);
+                SendBoot(62, "Update check complete", "The Suite is up to date.", false);
             }
             else
             {
@@ -1126,20 +1272,41 @@ namespace TaC9.PremiumSuite
             Send(new Dictionary<string, object> { { "type", "updateStatus" }, { "state", state }, { "message", message }, { "busy", busy } });
         }
 
-        private void CompleteUpdateAttempt(int exitCode, string attemptId, DateTime startedUtc)
+        private Dictionary<string, object> ReadUpdateReceipt()
         {
-            if (exitCode == 0 || exitCode == 42)
+            try
+            {
+                string path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TaC9", "Logs", "LastUpdateCheck.json");
+                var file = new FileInfo(path);
+                if (file.Exists && file.Length <= 65536 && (file.Attributes & FileAttributes.ReparsePoint) == 0)
+                    return json.DeserializeObject(File.ReadAllText(path, Encoding.UTF8)) as Dictionary<string, object>;
+            }
+            catch { }
+            return null;
+        }
+
+        private void CompleteUpdateAttempt(int exitCode, string attemptId, DateTime startedUtc, string trigger = "startup")
+        {
+            bool installing = trigger == "manual" && exitCode == SuiteUpdateOffer.HandedOff;
+            if (exitCode == 0 || installing)
             {
                 updateRecovery.Complete(true, false, DateTime.UtcNow);
-                SendUpdateStatus(exitCode == 42 ? "installing" : "current", exitCode == 42 ? "The verified update is ready. TaC9 is restarting." : string.Empty, exitCode == 42);
+                SendUpdateStatus(installing ? "installing" : "current", installing ? "The verified update is ready. TaC9 is restarting." : string.Empty, installing);
+                return;
+            }
+            var receipt = ReadUpdateReceipt();
+            if (exitCode == SuiteUpdateOffer.Available)
+            {
+                var offer = SuiteUpdateOffer.Read(receipt, trigger, attemptId, RuntimeVersion, startedUtc, DateTime.UtcNow);
+                updateRecovery.Complete(offer != null, false, DateTime.UtcNow);
+                SendUpdateStatus("warning", offer == null ? "The update offer could not be verified. Check again."
+                    : "TaC9 " + offer.VersionText + " is available. Select Check for updates to review it. Nothing has been installed.", false);
                 return;
             }
             string message = "TaC9 could not finish checking for updates.";
             bool retryable = exitCode == 7;
             try
             {
-                string path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TaC9", "Logs", "LastUpdateCheck.json");
-                var receipt = File.Exists(path) ? json.DeserializeObject(File.ReadAllText(path, Encoding.UTF8)) as Dictionary<string, object> : null;
                 if (UpdateRecoveryPolicy.IsFreshReceipt(receipt, attemptId, RuntimeVersion, startedUtc, DateTime.UtcNow))
                 {
                     message = FirstNonEmpty(DictionaryString(receipt, "message"), message);
@@ -1175,7 +1342,7 @@ namespace TaC9.PremiumSuite
                     int exitCode = 7;
                     try
                     {
-                        SendUpdateStatus("checking", "Retrying the update automatically. TaC9 will restart if an update is installed.", true);
+                        SendUpdateStatus("checking", "Checking for updates again. Nothing will install automatically.", true);
                         exitCode = await RunGatewayAsync(new[] { "premium-update-auto", "update-attempt-id", attemptId, "progress-file", progressFile }, delegate(int percent, string stage, string detail)
                         {
                             SendUpdateStatus("checking", FirstNonEmpty(detail, stage, "Checking for updates..."), true);
@@ -1184,13 +1351,6 @@ namespace TaC9.PremiumSuite
                     catch (Exception exception) { WriteGatewayLaunchFailure(exception, true); }
                     finally { activeMaintenanceOperations--; TryDelete(progressFile); }
                     CompleteUpdateAttempt(exitCode, attemptId, startedUtc);
-                    if (exitCode == 42)
-                    {
-                        closingForUpdate = true;
-                        await Task.Delay(650);
-                        Close();
-                        break;
-                    }
                 }
             }
             finally { updateRecoveryLoopRunning = false; }
@@ -1790,25 +1950,62 @@ namespace TaC9.PremiumSuite
             await Task.Delay(120);
             if (reportToUi) SendOperation(34, 1, !RequiresSuiteLicense || route.Free ? "Preparing the selected tool." : "Using the TaC9 access session already confirmed when the suite opened.", false, true, null, null);
 
-            List<string> gatewayArguments = new List<string>();
             if (route.Update)
             {
-                string attemptId = Guid.NewGuid().ToString("N");
-                DateTime startedUtc = DateTime.UtcNow;
-                string progressFile = Path.Combine(Path.GetTempPath(), "TaC9_Manual_Update_" + Guid.NewGuid().ToString("N") + ".progress");
-                gatewayArguments.Add("premium-update-manual");
-                gatewayArguments.Add("update-attempt-id");
-                gatewayArguments.Add(attemptId);
-                gatewayArguments.Add("progress-file");
-                gatewayArguments.Add(progressFile);
-                SendUpdateStatus("checking", "Checking for updates. TaC9 will restart if an update is installed.", true);
-                int updateExit = await RunGatewayAsync(gatewayArguments, delegate(int percent, string stage, string detail)
+                // Only a user-initiated second request can install an update.
+                // Never carry approval across a retry, a new offer or a restart.
+                SuiteUpdateOffer approved = null;
+                bool approveTools = false;
+                int updateExit = 8;
+                for (int pass = 0; pass < 2; pass++)
                 {
-                    if (reportToUi) SendOperation(percent, Math.Min(4, Math.Max(0, percent / 20)), detail, false, true, stage, null);
-                });
-                TryDelete(progressFile);
-                CompleteUpdateAttempt(updateExit, attemptId, startedUtc);
-                if (updateExit == 42)
+                    string attemptId = Guid.NewGuid().ToString("N");
+                    DateTime startedUtc = DateTime.UtcNow;
+                    string progressFile = Path.Combine(Path.GetTempPath(), "TaC9_Manual_Update_" + attemptId + ".progress");
+                    var gatewayArguments = new List<string> { "premium-update-manual", "update-attempt-id", attemptId, "progress-file", progressFile };
+                    if (approved != null)
+                        gatewayArguments.AddRange(new[] { "approved-version", approved.VersionText, "approved-sha256", approved.Sha256 });
+                    else if (approveTools)
+                        gatewayArguments.AddRange(new[] { "approve-tools", "1" });
+                    SendUpdateStatus("checking", pass == 0 ? "Checking for Suite updates..." : "Verifying your selection...", true);
+                    try
+                    {
+                        updateExit = await RunGatewayAsync(gatewayArguments, delegate(int percent, string stage, string detail)
+                        {
+                            if (reportToUi) SendOperation(percent, Math.Min(4, Math.Max(0, percent / 20)), detail, false, true, stage, null);
+                        });
+                    }
+                    finally { TryDelete(progressFile); }
+                    if (updateExit == SuiteUpdateOffer.HandedOff && approved == null) updateExit = 8;
+                    if (pass == 0 && startupRiskAccepted && IsLoaded && !closingForUpdate && reportToUi && !IsV3Smoke)
+                    {
+                        var receipt = ReadUpdateReceipt();
+                        if (updateExit == SuiteUpdateOffer.Available)
+                        {
+                            var offer = SuiteUpdateOffer.Read(receipt, "manual", attemptId, RuntimeVersion, startedUtc, DateTime.UtcNow);
+                            if (offer == null) updateExit = 8;
+                            else if (MessageBox.Show(this, "Download and install TaC9 " + offer.VersionText + "?\r\n\r\n" +
+                                "The Suite will restart after the signed update is verified. Choose No to keep this version.",
+                                "Install Suite update?", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes)
+                            {
+                                approved = offer;
+                                continue;
+                            }
+                        }
+                        else if (updateExit == 0 && UpdateRecoveryPolicy.IsFreshReceipt(receipt, attemptId, RuntimeVersion, startedUtc, DateTime.UtcNow)
+                            && DictionaryString(receipt, "trigger") == "manual"
+                            && (DictionaryString(receipt, "outcome") == "current" || DictionaryString(receipt, "outcome") == "ahead-of-channel")
+                            && MessageBox.Show(this, "The Suite is up to date. Also check for and install verified updates to DDU, NVCleanstall, ISLC and NVIDIA Profile Inspector?\r\n\r\n" +
+                                "Choose No to keep your current tools.", "Update bundled tools?", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes)
+                        {
+                            approveTools = true;
+                            continue;
+                        }
+                    }
+                    CompleteUpdateAttempt(updateExit, attemptId, startedUtc, "manual");
+                    break;
+                }
+                if (updateExit == SuiteUpdateOffer.HandedOff)
                 {
                     closingForUpdate = true;
                     if (reportToUi) SendOperation(100, 4, "Verified update handed to the rollback-safe installer. TaC9 is restarting.", true, true, "Restarting TaC9", "The current process will close after the updater takes ownership.");
@@ -1816,7 +2013,11 @@ namespace TaC9.PremiumSuite
                     Close();
                     return updateExit;
                 }
-                if (reportToUi) SendOperation(100, 4, updateExit == 0 ? "Suite and verified tool checks finished." : "Update check stopped safely; no unverified file was installed.", true, updateExit == 0, updateExit == 0 ? "Update check complete" : "Update check warning", null);
+                bool checkedOk = updateExit == 0 || updateExit == SuiteUpdateOffer.Available;
+                string summary = updateExit == SuiteUpdateOffer.Available ? "Update available. Nothing was installed."
+                    : updateExit != 0 ? "Could not complete the update. Review the notice and check again."
+                    : approveTools ? "Suite and tool checks finished." : "The Suite is up to date. Bundled tools were left unchanged.";
+                if (reportToUi) SendOperation(100, 4, summary, true, checkedOk, checkedOk ? "Update check complete" : "Update check warning", null);
                 return updateExit;
             }
 
@@ -1905,10 +2106,17 @@ namespace TaC9.PremiumSuite
                         Convert.ToString(DictionaryValue(payload as IDictionary<string, object> ?? new Dictionary<string, object>(), "requestId"), CultureInfo.InvariantCulture));
                     installerForeground.Start();
                 }
-                int exitCode = await RunGatewayAsync(gatewayArguments, delegate(int percent, string stage, string detail)
+                int exitCode;
+                using (IDisposable verifiedUpdater = string.Equals(route.Target, "appupdater", StringComparison.Ordinal)
+                    ? await Task.Run(() => TaC9PackageIntegrity.LockVerifiedAppUpdater(runtimeRoot,
+                        Environment.GetEnvironmentVariable("TAC9_BUILD_ID", EnvironmentVariableTarget.Process)))
+                    : null)
                 {
-                    if (reportToUi) SendOperation(personalPreset ? Math.Min(80, percent * 80 / 100) : percent, personalAction ? 0 : Math.Min(4, Math.Max(0, percent / 20)), detail, false, true, stage, null);
-                }, personalProgress);
+                    exitCode = await RunGatewayAsync(gatewayArguments, delegate(int percent, string stage, string detail)
+                    {
+                        if (reportToUi) SendOperation(personalPreset ? Math.Min(80, percent * 80 / 100) : percent, personalAction ? 0 : Math.Min(4, Math.Max(0, percent / 20)), detail, false, true, stage, null);
+                    }, personalProgress);
+                }
 
                 Dictionary<string, object> result = ReadEngineResult(resultFile);
                 bool success = ResultBoolean(result, "success", exitCode == 0);

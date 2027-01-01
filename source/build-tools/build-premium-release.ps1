@@ -386,11 +386,7 @@ $webViewLoader = Join-Path $WebViewVendor 'runtimes\win-x64\native\WebView2Loade
 $x3dHardwareLibrary = Join-Path $X3dHardwareFolder 'LibreHardwareMonitorLib.dll'
 foreach ($file in @($webViewCore, $webViewWpf, $webViewLoader, $x3dHardwareLibrary)) { Assert-File $file }
 
-if (-not (Test-Path -LiteralPath $WebViewBootstrapper -PathType Leaf)) {
-    Invoke-WebRequest -UseBasicParsing -Uri 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile $WebViewBootstrapper
-}
-Assert-File $WebViewBootstrapper
-if ((Get-Item -LiteralPath $WebViewBootstrapper).Length -lt 100000) { throw 'The WebView2 bootstrapper download is incomplete.' }
+& (Join-Path $ProjectRoot 'tools\Test-SuiteVendorInputs.ps1') -ProjectRoot $ProjectRoot -WebViewOnly
 
 $shellOutput = Join-Path $PackageRoot 'TaC-_-9s Opti.exe'
 $shellArguments = @(
@@ -437,6 +433,7 @@ Copy-Item -LiteralPath $webViewCore -Destination (Join-Path $PackageRoot 'Micros
 Copy-Item -LiteralPath $webViewWpf -Destination (Join-Path $PackageRoot 'Microsoft.Web.WebView2.Wpf.dll') -Force
 Copy-Item -LiteralPath $webViewLoader -Destination (Join-Path $PackageRoot 'WebView2Loader.dll') -Force
 Copy-Item -LiteralPath $WebViewBootstrapper -Destination (Join-Path $PackageRoot 'MicrosoftEdgeWebview2Setup.exe') -Force
+& (Join-Path $ProjectRoot 'tools\Test-SuiteVendorInputs.ps1') -ProjectRoot $ProjectRoot -PackageRoot $PackageRoot -WebViewOnly
 
 Write-Host '[7/9] Running native runtime smoke verification...' -ForegroundColor Cyan
 Start-And-Wait -FilePath $shellOutput -ArgumentList @('--verify-runtime')

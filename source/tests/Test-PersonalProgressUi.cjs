@@ -16,6 +16,7 @@ function check(value, message) { assert(value, message); checks++; }
     page.on('pageerror', error => errors.push(error.message));
     await page.addInitScript(() => {
       window.testNativeMessages = [];
+      Object.defineProperty(navigator, 'clipboard', { value:{writeText:async value => {window.copied=value;}} });
       window.chrome = window.chrome || {};
       window.chrome.webview = { postMessage:message => window.testNativeMessages.push(message), addEventListener:() => {} };
     });
@@ -114,7 +115,7 @@ function check(value, message) { assert(value, message); checks++; }
     await natButton('Repair').click();
     await page.locator('#mw4NatCancel').click();
     check((await natMessages()).length === 0, 'Cancel requested a repair');
-    for (const mode of ['Check','Repair','Discovery','Undo']) {
+    for (const mode of ['Check','Repair','Probe','Discovery','Undo']) {
       const before = (await natMessages()).length;
       await natButton(mode).click();
       if (mode !== 'Check') {
@@ -151,6 +152,39 @@ function check(value, message) { assert(value, message); checks++; }
       nat:{source:'loopback',discovery:'Not tested',direct:'No reply',mappings:[],complete:false},profile:{name:'<b>unsafe</b>',rows:[]}
     }});
     check(await results.locator('b').count()===0 && await page.locator('#mw4NatReport').isVisible() && (await results.innerText()).includes('loopback'), 'Unsafe or missing partial result');
+    const gateway={utc:'2026-12-22 18:34:21',pc:'192.168.1.169',gateway:'192.168.1.1',assignment:'DHCP',brand:'Calix',
+      local:{ipv6:'Off',policy:'255',build:26300,bootMinutes:4},source:'home adapter',loopCache:false,discovery:'Reply',direct:'Reply',
+      services:[{kind:'WANIPConnection:1',status:'Connected',wan:'Shared (possible CGNAT)',selected:true,mapping:'Missing',before:'Missing',
+        attempts:['0'],faults:['AddPortMapping HTTP 500 / UPnP 501 (lease 0 s) : Action Failed'],conflictPossible:true}],
+      mode:'Repair',mappings:['Missing'],complete:false};
+    await natButton('Repair').click();
+    await page.locator('#mw4NatConfirm').click();
+    await deliver({type:'mw4NatResult',id:(await natMessages()).at(-1).id,success:false,message:'Simulated rejection. Private log marker.',diagnostics:{nat:gateway}});
+    check((await label('#mw4NatStatus')).includes('501') && (await results.innerText()).includes('CGNAT'),'Missing 501 context');
+    await page.locator('#natGuide summary').click();
+    check((await label('#natGuideText')).includes('DHCP Reservation') && (await label('#natGuideText')).includes('192.168.1.169'),'Missing Calix instructions');
+    await page.screenshot({path:path.join(output,'nat-router-rejection.png')});
+    await page.setViewportSize({width:900,height:650});
+    check(await page.locator('#mw4NatDialog').evaluate(d=>d.scrollWidth<=d.clientWidth+1),'NAT dialog overflow');
+    await page.locator('#natFamily').selectOption({label:'Nokia'});
+    check((await label('#natGuideText')).includes('Static IPv4'),'Router override not applied');
+    await page.setViewportSize({width:1600,height:1000});
+    await natButton('Watch').click();
+    const watch=(await natMessages()).at(-1);
+    check(watch.mode==='Watch' && !watch.confirmed && await page.locator('#mw4NatStop').isVisible(),'Watch must be read-only and cancellable');
+    await deliver({type:'networkSamplePhase',id:watch.id,phase:'waiting'});
+    check((await label('#mw4NatStatus')).includes('Start COD'),'Launch phase missing');
+    await deliver({type:'mw4NatResult',id:watch.id,success:true,diagnostics:{
+      before:{...gateway,mode:'Check',game:'Closed',services:[],complete:true},
+      nat:{...gateway,mode:'Check',game:'COD owns UDP 3074',source:'loopback',services:[],complete:true}
+    }});
+    check((await results.innerText()).includes('COD owns UDP 3074'),'Second sample missing');
+    await page.locator('#natEvidence summary').click();
+    await page.locator('#natCopy').click();
+    const copied=await page.evaluate(()=>window.copied);
+    check(copied.includes('501') && copied.includes('Launch recheck') && !copied.includes('Private log marker'),'Report missing before/after evidence or copied private log');
+    await page.locator('#natClear').click();
+    check(!(await page.locator('#natEvidenceText').inputValue()),'Report was not cleared');
     const beforeLoad = (await natMessages()).length;
     check(await page.locator('#networkLoadNotice').isVisible() && (await label('#networkLoadNotice')).includes('several GB'), 'No bandwidth notice');
     await natButton('Load').evaluate(b=>{b.click();b.click();});

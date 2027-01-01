@@ -266,8 +266,10 @@ namespace TaC9.PremiumSuite
             var info = new FileInfo(path);
             if (info.Length > 1024 * 1024 || (info.Attributes & FileAttributes.ReparsePoint) != 0) return false;
             byte[] bytes = File.ReadAllBytes(path);
-            // Original pre-honey Suite ICO also shipped as both TaC9_Launcher_Icon and TaC9_Opti_App.
-            return Digest(bytes) == "7623676b660d323050d4e7e1ea0df93293bdbe5e827b9df844b5cb735e495b8b" ||
+            // Only migrate known pre-honey and first-generation honey artwork.
+            string digest = Digest(bytes);
+            return digest == "7623676b660d323050d4e7e1ea0df93293bdbe5e827b9df844b5cb735e495b8b" ||
+                digest == "8074f928cdce3240e772b9b59bd543226a4b6cd2cd3346105f913d02288643d0" ||
                 bytes.SequenceEqual(File.ReadAllBytes(classic)) ||
                 bytes.SequenceEqual(File.ReadAllBytes(Path.Combine(runtimeRoot, "PremiumUI", "assets", "christmas-emblem.ico")));
         }

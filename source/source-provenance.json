@@ -1,8 +1,8 @@
 {
-  "version": "13.0.31.7",
-  "packagedBuildId": "1fd1dd81-ba3d-4a29-a358-45c52ed5098b",
+  "version": "13.0.31.8",
+  "packagedBuildId": "b0764467-34ea-4517-8717-4d4f44a32bd3",
   "buildKind": "public release",
-  "sourceEntries": 640,
+  "sourceEntries": 649,
   "files": [
     {
       "file": "engines/embedded-windows/01_Gaming_Optimizations.ps1",
@@ -423,9 +423,9 @@
     {
       "file": "engines/TaC9 V3 Windows.ps1",
       "input": "suite/build/v3/prepared/TaC9 V3 Windows.ps1",
-      "originalSha256": "0683799ab2ecb0aeba4a4d43a43526561e6cf768c4c550572450595888129d63",
-      "sha256": "5a2e406436ad9c29271f0565de84f05081b06e82d632a0c839163e72936c4216",
-      "bytes": 1234029,
+      "originalSha256": "b571d132a1b0974c421fed6f1c2780a5267a702540e1a24fd4562030c81c290b",
+      "sha256": "e4704cb07caa10473eddf835669672a14d5de09bad109a10a0af766fa58eccf3",
+      "bytes": 1233861,
       "transformation": "reads the expanded and sanitized Windows sources and service catalog"
     },
     {
@@ -869,9 +869,9 @@
     {
       "file": "engines/TaC9 V3 Gateway.ps1",
       "input": "suite/build/v3/prepared/TaC9 V3 Gateway.ps1",
-      "originalSha256": "64bc040bce39fb79999569dd8ea016f3626ca3f8e9616c95da118924a8ff5005",
-      "sha256": "a71ed25593c6c6f95bec406389d08f603d52014e61822fce852e4d50a18416a3",
-      "bytes": 194495,
+      "originalSha256": "3b6ffbd6bba716feea2d2d34058dd82c4c2f31894c8c84328bf888b8980e8e8a",
+      "sha256": "541dd070fb5359a32452afb3fda2b38aa25aa66f30916c3b9ce4c13c0f92dac6",
+      "bytes": 195997,
       "transformation": "public source redactions"
     },
     {
@@ -948,9 +948,9 @@
     {
       "file": "launcher/ProtectedLauncher-V3.template.cs",
       "input": "suite/build/v3/prepared/ProtectedLauncher-V3.cs",
-      "originalSha256": "61e169726f9ea5480bc64f2ac498e09f6d83846724320e3e8de7a1846328a994",
-      "sha256": "f63502286041d84a9fc19c9e1fddde9cf7612867fee6d777d9e3ce39924387a4",
-      "bytes": 43085,
+      "originalSha256": "dc20914fce5ef6ac4ff044d20e708bc7f767fbdbd7c241a835d754864f4fd1a9",
+      "sha256": "b1f46372de00ffdaa947a4531f187a73613a5b9fc364529567019dc7ffaf00eb",
+      "bytes": 43215,
       "transformation": "per-build accessor identifiers replaced by the original generation placeholders"
     },
     {
@@ -1246,6 +1246,14 @@
       "bytes": 5447
     },
     {
+      "file": "src/honey-desktop-emblem/classic-hd/build-ico.cjs",
+      "input": "suite/src/honey-desktop-emblem/classic-hd/build-ico.cjs",
+      "originalSha256": "1f11c52328124c91e5e4f79d41e8240c5ec56c9fdc388cc9697e23549fc09218",
+      "sha256": "0a8a3bbdb05ab3c6eebe8dedf4c37331ebb002d921c63014973d9663acead049",
+      "bytes": 4820,
+      "transformation": "public source redactions"
+    },
+    {
       "file": "src/honey-startup.css",
       "input": "suite/src/honey-startup.css",
       "originalSha256": "7deedb511d9751f98532d42a09caa7a7ee56c76f862c7b21b02f0fcfe5eef9d9",
@@ -1325,8 +1333,8 @@
     {
       "file": "src/PremiumAssemblyInfo.cs",
       "input": "suite/src/PremiumAssemblyInfo.cs",
-      "originalSha256": "4faa43a89c77a748ef0ad33413854fa37ad967f1a3562ea1b3466660d1a22e29",
-      "sha256": "4faa43a89c77a748ef0ad33413854fa37ad967f1a3562ea1b3466660d1a22e29",
+      "originalSha256": "0dcb1b8756d2e9ba962f0b2b195275a2b8b54f1e9d72d9ffb15e7bee017b169a",
+      "sha256": "0dcb1b8756d2e9ba962f0b2b195275a2b8b54f1e9d72d9ffb15e7bee017b169a",
       "bytes": 621
     },
     {
@@ -1346,9 +1354,9 @@
     {
       "file": "src/PremiumChristmasDraw.cs",
       "input": "suite/src/PremiumChristmasDraw.cs",
-      "originalSha256": "43d6e701bd5d2f12fa470ae84a2a7204ac4706c36b742233ce452e058c261acd",
-      "sha256": "4c840337a16bdaa2d606c1e1604ffc63893516348dea9306fef60bec7e805823",
-      "bytes": 15239,
+      "originalSha256": "264b41d9c17e098a3980de847839b115a36e6369d6c71b4c5292ae49e392c01d",
+      "sha256": "f0cc06e057d4b43cf6b533dc1a40fe81a20b751ccaae9a54b57cca9e1b4cae6a",
+      "bytes": 17254,
       "transformation": "public source redactions"
     },
     {
@@ -1389,16 +1397,16 @@
     {
       "file": "src/PremiumDesktopIcons.cs",
       "input": "suite/src/PremiumDesktopIcons.cs",
-      "originalSha256": "e4d7c1c3417b1571d75441a9bfc4f9efb7dff5efc241e5eca14af22c09611915",
-      "sha256": "e4d7c1c3417b1571d75441a9bfc4f9efb7dff5efc241e5eca14af22c09611915",
-      "bytes": 19257
+      "originalSha256": "c61b21cb14c2f2c9a5b55b456d8fe8a9e4a8f5b234f61a46553de5420e869c4c",
+      "sha256": "c61b21cb14c2f2c9a5b55b456d8fe8a9e4a8f5b234f61a46553de5420e869c4c",
+      "bytes": 19366
     },
     {
       "file": "src/PremiumGatewayCli.ps1",
       "input": "suite/src/PremiumGatewayCli.ps1",
-      "originalSha256": "a3635e00436b41ac3872f567ef47e0be40bb6e02c278fcac4598933dcd2be44f",
-      "sha256": "a3635e00436b41ac3872f567ef47e0be40bb6e02c278fcac4598933dcd2be44f",
-      "bytes": 76293
+      "originalSha256": "b870796f498233f23a55e99ba166f537f982a5f050eda76f51d8f2df064b4a8b",
+      "sha256": "b870796f498233f23a55e99ba166f537f982a5f050eda76f51d8f2df064b4a8b",
+      "bytes": 77795
     },
     {
       "file": "src/PremiumGpuAccessGuard.ps1",
@@ -1662,9 +1670,9 @@
     {
       "file": "src/PremiumNetworkDiagnostics.ps1",
       "input": "suite/src/PremiumNetworkDiagnostics.ps1",
-      "originalSha256": "4ea4ef526a7365cec4e034828ac21301ec547e228276eb0827ba28a6cc95d162",
-      "sha256": "4ea4ef526a7365cec4e034828ac21301ec547e228276eb0827ba28a6cc95d162",
-      "bytes": 14301
+      "originalSha256": "fcbde3767b389b5e128d140f0f2a5ace9cddca4c1681b3385596e86977e112ac",
+      "sha256": "fcbde3767b389b5e128d140f0f2a5ace9cddca4c1681b3385596e86977e112ac",
+      "bytes": 15895
     },
     {
       "file": "src/PremiumNicConnection.ps1",
@@ -1697,16 +1705,16 @@
     {
       "file": "src/PremiumPackageIntegrity.cs",
       "input": "suite/src/PremiumPackageIntegrity.cs",
-      "originalSha256": "6cb6f09a23286b665e8ee5e708fc6297386ed5964f9753a876ff3f1c111ff3fa",
-      "sha256": "6cb6f09a23286b665e8ee5e708fc6297386ed5964f9753a876ff3f1c111ff3fa",
-      "bytes": 23662
+      "originalSha256": "3bae432fbe9146e5ba4d18c2ad641192fd8c36a78bbd9051e081dc727c1cd449",
+      "sha256": "3bae432fbe9146e5ba4d18c2ad641192fd8c36a78bbd9051e081dc727c1cd449",
+      "bytes": 28479
     },
     {
       "file": "src/PremiumPersonalGroups.ps1",
       "input": "suite/src/PremiumPersonalGroups.ps1",
-      "originalSha256": "64127fae7c05ee5019f993c4b76a56aa61c088dee7e243aaf61ee7ebaa6a64e8",
-      "sha256": "64127fae7c05ee5019f993c4b76a56aa61c088dee7e243aaf61ee7ebaa6a64e8",
-      "bytes": 17645
+      "originalSha256": "d0dcd6357f344ff6496dc57702b05eab3ac58ccd971dc35df4bd06acfe0be6b8",
+      "sha256": "d0dcd6357f344ff6496dc57702b05eab3ac58ccd971dc35df4bd06acfe0be6b8",
+      "bytes": 17301
     },
     {
       "file": "src/PremiumPersonalIpv6.ps1",
@@ -1739,9 +1747,9 @@
     {
       "file": "src/PremiumPersonalSettingsV2.ps1",
       "input": "suite/src/PremiumPersonalSettingsV2.ps1",
-      "originalSha256": "9246dc2d13c306d8c1228f68c3f460a85800df374df879145377434d7c9718a0",
-      "sha256": "9246dc2d13c306d8c1228f68c3f460a85800df374df879145377434d7c9718a0",
-      "bytes": 138893
+      "originalSha256": "376c3db0fa9de2c138d015ab373e3e49d5ea914e0c475ba40bab5f2a604ce3ee",
+      "sha256": "376c3db0fa9de2c138d015ab373e3e49d5ea914e0c475ba40bab5f2a604ce3ee",
+      "bytes": 139069
     },
     {
       "file": "src/PremiumPersonalValorant.ps1",
@@ -1774,9 +1782,9 @@
     {
       "file": "src/PremiumShell.cs",
       "input": "suite/src/PremiumShell.cs",
-      "originalSha256": "b22eefee00e3dcf1dea63e1d3728cc8ff90c0282a43594400d68878fa849b3b1",
-      "sha256": "b22eefee00e3dcf1dea63e1d3728cc8ff90c0282a43594400d68878fa849b3b1",
-      "bytes": 202883
+      "originalSha256": "1fab2671d5172a572a4c6e0bd575f752a7233d08d4d5f6d547deaac07937a863",
+      "sha256": "1fab2671d5172a572a4c6e0bd575f752a7233d08d4d5f6d547deaac07937a863",
+      "bytes": 215225
     },
     {
       "file": "src/PremiumStartupApps.ps1",
@@ -2047,16 +2055,16 @@
     {
       "file": "build-tools/build-v3.ps1",
       "input": "suite/build-v3.ps1",
-      "originalSha256": "7ec6d14b65f5e98e3a6f8148d53f5a14d564378c0d4419e1a845de81e3232f15",
-      "sha256": "7ec6d14b65f5e98e3a6f8148d53f5a14d564378c0d4419e1a845de81e3232f15",
-      "bytes": 32809
+      "originalSha256": "39d8ef6aa9905d90a0dd0ec850eed241ebd51fa28c5c1b293ca297326791558e",
+      "sha256": "39d8ef6aa9905d90a0dd0ec850eed241ebd51fa28c5c1b293ca297326791558e",
+      "bytes": 35268
     },
     {
       "file": "build-tools/build-premium-release.ps1",
       "input": "suite/build-premium-release.ps1",
-      "originalSha256": "8fbb1d4c6a3c7b90fb11fb9f799ca76551087eccf81b37d663cb18331601dbf5",
-      "sha256": "8fbb1d4c6a3c7b90fb11fb9f799ca76551087eccf81b37d663cb18331601dbf5",
-      "bytes": 34039
+      "originalSha256": "f65aa9f66eebc3261c9f7d22229f7b14155c4595706b24688124e9e5f98851ec",
+      "sha256": "f65aa9f66eebc3261c9f7d22229f7b14155c4595706b24688124e9e5f98851ec",
+      "bytes": 33903
     },
     {
       "file": "build-tools/Stage-AdvancedRegistry.ps1",
@@ -2096,9 +2104,9 @@
     {
       "file": "build-tools/Stage-PersonalLauncherSource.ps1",
       "input": "suite/tools/Stage-PersonalLauncherSource.ps1",
-      "originalSha256": "a7b581b237f794f5315f1dcbd68653ff7cdb122141ff46bc8d0501716e37cd0b",
-      "sha256": "a7b581b237f794f5315f1dcbd68653ff7cdb122141ff46bc8d0501716e37cd0b",
-      "bytes": 6237
+      "originalSha256": "3c6015438b22ed97c9ab302d74dea2bf7f37bcb5cb7c6fe12812455ab52b6b43",
+      "sha256": "3c6015438b22ed97c9ab302d74dea2bf7f37bcb5cb7c6fe12812455ab52b6b43",
+      "bytes": 6251
     },
     {
       "file": "build-tools/Stage-PersonalWorkerSource.ps1",
@@ -2152,24 +2160,24 @@
     {
       "file": "build-tools/Stage-V3-Honey-Video.cjs",
       "input": "suite/tools/Stage-V3-Honey-Video.cjs",
-      "originalSha256": "0f8bb74e457a4d261eddd9b3130ae8c8f322ac026552181ef6bfde99eac0d50e",
-      "sha256": "0f8bb74e457a4d261eddd9b3130ae8c8f322ac026552181ef6bfde99eac0d50e",
-      "bytes": 12179
+      "originalSha256": "62546dbda2f82d29508186afb6ae606a9580efa096f17e8fe09f446392cd3546",
+      "sha256": "62546dbda2f82d29508186afb6ae606a9580efa096f17e8fe09f446392cd3546",
+      "bytes": 12173
     },
     {
       "file": "build-tools/Stage-V3-Honey.cjs",
       "input": "suite/tools/Stage-V3-Honey.cjs",
-      "originalSha256": "a71f1a6aa59c83fc65b683ca8ae39e773eaf43069b02a10618f07b5b9c804725",
-      "sha256": "d3712f07cb94ae1da181a9e4f5580f0e9bdb3e17d78165f332c18c82d0ad7361",
-      "bytes": 22261,
+      "originalSha256": "986b7cd7ceecaf69e2003a55b71bec1fe8d6e80ba7d25bc76a1ee632a229322f",
+      "sha256": "757158a78afbc61a0d1b86fb91b3f3683f7d92b7ab225f0d0526159daa13f81b",
+      "bytes": 22466,
       "transformation": "public source redactions"
     },
     {
       "file": "build-tools/Stage-V3-Three.cjs",
       "input": "suite/tools/Stage-V3-Three.cjs",
-      "originalSha256": "0a25a1736903e6dadf879698630ef3567c285e19eb942b7713cc378000609193",
-      "sha256": "0a25a1736903e6dadf879698630ef3567c285e19eb942b7713cc378000609193",
-      "bytes": 2142
+      "originalSha256": "fcc37338ad87d85aae6aed88b1cdda8c191a0f06bed8840941af1ac724dd162a",
+      "sha256": "fcc37338ad87d85aae6aed88b1cdda8c191a0f06bed8840941af1ac724dd162a",
+      "bytes": 2140
     },
     {
       "file": "build-tools/New-TaC9ProtectedPackage.ps1",
@@ -2181,9 +2189,9 @@
     {
       "file": "build-tools/Protect-TaC9Package.ps1",
       "input": "suite/tools/Protect-TaC9Package.ps1",
-      "originalSha256": "49645f282bd4cf02715ad48f3b43264db9c77f66b3c2835b985bdede2c2c6b19",
-      "sha256": "49645f282bd4cf02715ad48f3b43264db9c77f66b3c2835b985bdede2c2c6b19",
-      "bytes": 7377
+      "originalSha256": "5d97d8c4248e76ba53a8af946b19a3a72913126e965b2480a54d8644e93a18e6",
+      "sha256": "5d97d8c4248e76ba53a8af946b19a3a72913126e965b2480a54d8644e93a18e6",
+      "bytes": 9966
     },
     {
       "file": "build-tools/Test-TaC9CustomerPackageSecrets.ps1",
@@ -2262,6 +2270,13 @@
       "originalSha256": "30d060babcb795e754a317d81700cbafeb98313cdfe86b2087b4b8d13d980165",
       "sha256": "30d060babcb795e754a317d81700cbafeb98313cdfe86b2087b4b8d13d980165",
       "bytes": 5785
+    },
+    {
+      "file": "build-tools/Test-SuiteVendorInputs.ps1",
+      "input": "suite/tools/Test-SuiteVendorInputs.ps1",
+      "originalSha256": "75ec92e69c9762f2aac3ea5a1ecfd65207027d744757e4cb3f191a4c49bcfdf7",
+      "sha256": "75ec92e69c9762f2aac3ea5a1ecfd65207027d744757e4cb3f191a4c49bcfdf7",
+      "bytes": 4106
     },
     {
       "file": "build-tools/Build-Christmas-Gaming-Room.cjs",
@@ -2475,6 +2490,20 @@
       "bytes": 40767
     },
     {
+      "file": "ui/assets/christmas-ticket-archive.css",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/christmas-ticket-archive.css",
+      "originalSha256": "75dfd4bc57edc818cf23cf0afe32c277c859db461ad55e10538b4ec89deb0108",
+      "sha256": "75dfd4bc57edc818cf23cf0afe32c277c859db461ad55e10538b4ec89deb0108",
+      "bytes": 3079
+    },
+    {
+      "file": "ui/assets/christmas-ticket-archive.js",
+      "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/christmas-ticket-archive.js",
+      "originalSha256": "4e8f92416a012fe824f25751e933ed9258d7245e6a97eb580efe5b26a4a89b93",
+      "sha256": "4e8f92416a012fe824f25751e933ed9258d7245e6a97eb580efe5b26a4a89b93",
+      "bytes": 7255
+    },
+    {
       "file": "ui/assets/christmas-wordmarks.css",
       "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/christmas-wordmarks.css",
       "originalSha256": "35f6d30f99eee71204ddf0d3e17f156e81f1d4fe33c8995b70ce159e1bdaf693",
@@ -2561,9 +2590,9 @@
     {
       "file": "ui/assets/optimization-guide.css",
       "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/optimization-guide.css",
-      "originalSha256": "9157f42fb7c47a0f9852b2c1ef638577becd8ca29363202ede4dac40080a6022",
-      "sha256": "9157f42fb7c47a0f9852b2c1ef638577becd8ca29363202ede4dac40080a6022",
-      "bytes": 14989
+      "originalSha256": "8c0cc736691cab9eb13ca88867f5124b763d379df77ed7ce5b5947514d5311c3",
+      "sha256": "8c0cc736691cab9eb13ca88867f5124b763d379df77ed7ce5b5947514d5311c3",
+      "bytes": 15904
     },
     {
       "file": "ui/assets/optimization-lists.css",
@@ -2575,9 +2604,9 @@
     {
       "file": "ui/assets/optimization-source.json",
       "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/optimization-source.json",
-      "originalSha256": "68105e654c9557e7ec3fc068a67cbbae4d80f823c877c8aba15314b3fd5eb858",
-      "sha256": "68105e654c9557e7ec3fc068a67cbbae4d80f823c877c8aba15314b3fd5eb858",
-      "bytes": 1070161
+      "originalSha256": "17d4c8548d80c47ee8ae24ea28f00c69e9e3e0f4b86842678e32334653ca3070",
+      "sha256": "17d4c8548d80c47ee8ae24ea28f00c69e9e3e0f4b86842678e32334653ca3070",
+      "bytes": 1070305
     },
     {
       "file": "ui/assets/personal-tweak-languages.js",
@@ -2750,9 +2779,9 @@
     {
       "file": "ui/assets/premium-workspaces.js",
       "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/premium-workspaces.js",
-      "originalSha256": "b075aec020ad5ab21eb776f16df02a1c3dd6f9627cc685258ebcaa27307a74e0",
-      "sha256": "b075aec020ad5ab21eb776f16df02a1c3dd6f9627cc685258ebcaa27307a74e0",
-      "bytes": 198968
+      "originalSha256": "93fcf2d4938f8f7542bca15a6da38345d5573b180fa06b2dec8467314d0f6604",
+      "sha256": "93fcf2d4938f8f7542bca15a6da38345d5573b180fa06b2dec8467314d0f6604",
+      "bytes": 206962
     },
     {
       "file": "ui/assets/quality-pass.css",
@@ -2841,9 +2870,9 @@
     {
       "file": "ui/assets/suite-i18n.js",
       "input": "suite/build/v3/payload/TaC9/PremiumUI/assets/suite-i18n.js",
-      "originalSha256": "18bd8042023fe66978e673f37651ddde50e00e8b8f47cfcb8375670993cfd693",
-      "sha256": "18bd8042023fe66978e673f37651ddde50e00e8b8f47cfcb8375670993cfd693",
-      "bytes": 75829
+      "originalSha256": "766e2bcb2b549ae4533d4460292deba1f6a3dfee19522304eac0e0385eb2f22d",
+      "sha256": "766e2bcb2b549ae4533d4460292deba1f6a3dfee19522304eac0e0385eb2f22d",
+      "bytes": 81102
     },
     {
       "file": "ui/assets/suite-languages.js",
@@ -3128,9 +3157,9 @@
     {
       "file": "ui/index.html",
       "input": "suite/build/v3/payload/TaC9/PremiumUI/index.html",
-      "originalSha256": "ae3fcb1ea4e16627851c60ee6dd4e06d6662c7ea708f762abbbf8ea72aa3a759",
-      "sha256": "ae3fcb1ea4e16627851c60ee6dd4e06d6662c7ea708f762abbbf8ea72aa3a759",
-      "bytes": 457342
+      "originalSha256": "7939f56af61415769183d7ce74a7462dbb6aab44678beaf7f846cd7812312686",
+      "sha256": "7939f56af61415769183d7ce74a7462dbb6aab44678beaf7f846cd7812312686",
+      "bytes": 458388
     },
     {
       "file": "ui/splash-startup.js",
@@ -3162,147 +3191,147 @@
     },
     {
       "file": "ui-authoring/app.js",
-      "input": "workspace/design-mockups/tac9-blender-ui-test/app.js",
+      "input": "suite/design-mockups/tac9-blender-ui-test/app.js",
       "originalSha256": "f3b03b70e81b9a244eaf55021738e44b93932343790e8c599ad0cc2015d77ef4",
       "sha256": "f3b03b70e81b9a244eaf55021738e44b93932343790e8c599ad0cc2015d77ef4",
       "bytes": 14116
     },
     {
       "file": "ui-authoring/assets/christmas-claim-celebration.css",
-      "input": "workspace/design-mockups/tac9-blender-ui-test/assets/christmas-claim-celebration.css",
+      "input": "suite/design-mockups/tac9-blender-ui-test/assets/christmas-claim-celebration.css",
       "originalSha256": "b89a24e782808cdfed32b4876829eb1976445a5efdd59efe8c6756118161af34",
       "sha256": "b89a24e782808cdfed32b4876829eb1976445a5efdd59efe8c6756118161af34",
       "bytes": 3378
     },
     {
       "file": "ui-authoring/assets/christmas-claim-celebration.js",
-      "input": "workspace/design-mockups/tac9-blender-ui-test/assets/christmas-claim-celebration.js",
+      "input": "suite/design-mockups/tac9-blender-ui-test/assets/christmas-claim-celebration.js",
       "originalSha256": "1f0591f75dc51d2d0aa5cee46f7bfb494a72f2b668e269b00779fee9b3ca7993",
       "sha256": "1f0591f75dc51d2d0aa5cee46f7bfb494a72f2b668e269b00779fee9b3ca7993",
       "bytes": 2944
     },
     {
       "file": "ui-authoring/assets/health-center.html",
-      "input": "workspace/design-mockups/tac9-blender-ui-test/assets/health-center.html",
+      "input": "suite/design-mockups/tac9-blender-ui-test/assets/health-center.html",
       "originalSha256": "4d255ac187fdc5bef5a418b78587d00292e39dc0352c476b5a288a8b13d3f018",
       "sha256": "4d255ac187fdc5bef5a418b78587d00292e39dc0352c476b5a288a8b13d3f018",
       "bytes": 40504
     },
     {
       "file": "ui-authoring/assets/splash-lightning/manifest.json",
-      "input": "workspace/design-mockups/tac9-blender-ui-test/assets/splash-lightning/manifest.json",
+      "input": "suite/design-mockups/tac9-blender-ui-test/assets/splash-lightning/manifest.json",
       "originalSha256": "f21c08b7b2924f3bd5ffd08509b2a7856dff2466493dcf7c26602ec24c8ac2b6",
       "sha256": "f21c08b7b2924f3bd5ffd08509b2a7856dff2466493dcf7c26602ec24c8ac2b6",
       "bytes": 399
     },
     {
       "file": "ui-authoring/blender/build_assets.py",
-      "input": "workspace/design-mockups/tac9-blender-ui-test/blender/build_assets.py",
+      "input": "suite/design-mockups/tac9-blender-ui-test/blender/build_assets.py",
       "originalSha256": "51ea693afac7fd48c5157dbfb4c7ef351b1d3e0fc550027cad4700986a5d26f3",
       "sha256": "51ea693afac7fd48c5157dbfb4c7ef351b1d3e0fc550027cad4700986a5d26f3",
       "bytes": 18281
     },
     {
       "file": "ui-authoring/blender/build_chamber.py",
-      "input": "workspace/design-mockups/tac9-blender-ui-test/blender/build_chamber.py",
+      "input": "suite/design-mockups/tac9-blender-ui-test/blender/build_chamber.py",
       "originalSha256": "a14c63b7a6ee6415cdb8995c60e5f8cb2d49936c261480ce70c7521727c0731e",
       "sha256": "a14c63b7a6ee6415cdb8995c60e5f8cb2d49936c261480ce70c7521727c0731e",
       "bytes": 9724
     },
     {
       "file": "ui-authoring/blender/build_splash_lightning.py",
-      "input": "workspace/design-mockups/tac9-blender-ui-test/blender/build_splash_lightning.py",
+      "input": "suite/design-mockups/tac9-blender-ui-test/blender/build_splash_lightning.py",
       "originalSha256": "53c17c78d8c26220b4c24aee534dd3d3f712404d15ad464e25860d57d5d42328",
       "sha256": "53c17c78d8c26220b4c24aee534dd3d3f712404d15ad464e25860d57d5d42328",
       "bytes": 8136
     },
     {
       "file": "ui-authoring/blender/live_preview.py",
-      "input": "workspace/design-mockups/tac9-blender-ui-test/blender/live_preview.py",
+      "input": "suite/design-mockups/tac9-blender-ui-test/blender/live_preview.py",
       "originalSha256": "414b603253a45867959e02f9a75d2dafb6fc0fe54e77104c187ae92b42155a79",
       "sha256": "414b603253a45867959e02f9a75d2dafb6fc0fe54e77104c187ae92b42155a79",
       "bytes": 2237
     },
     {
       "file": "ui-authoring/index.html",
-      "input": "workspace/design-mockups/tac9-blender-ui-test/index.html",
-      "originalSha256": "6a1d9253f3439cc6e10bb5e739b2a6a27e6a591bc5b2ef0872506b68cf11e809",
-      "sha256": "6a1d9253f3439cc6e10bb5e739b2a6a27e6a591bc5b2ef0872506b68cf11e809",
-      "bytes": 305928
+      "input": "suite/design-mockups/tac9-blender-ui-test/index.html",
+      "originalSha256": "5dbd0eec780d540e549d880ea22d537c458e284255168a09d3c237554a181c8b",
+      "sha256": "5dbd0eec780d540e549d880ea22d537c458e284255168a09d3c237554a181c8b",
+      "bytes": 306904
     },
     {
       "file": "ui-authoring/README.md",
-      "input": "workspace/design-mockups/tac9-blender-ui-test/README.md",
+      "input": "suite/design-mockups/tac9-blender-ui-test/README.md",
       "originalSha256": "bb97b28035115e22a4d24ab31473df496178d259e43b47c36139a56a98bc7808",
       "sha256": "bb97b28035115e22a4d24ab31473df496178d259e43b47c36139a56a98bc7808",
       "bytes": 5713
     },
     {
       "file": "ui-authoring/server.mjs",
-      "input": "workspace/design-mockups/tac9-blender-ui-test/server.mjs",
+      "input": "suite/design-mockups/tac9-blender-ui-test/server.mjs",
       "originalSha256": "877b0930c052d3619c1f2c31f56ece26f3637f18922ef71fb6fdb1ed0125a5da",
       "sha256": "877b0930c052d3619c1f2c31f56ece26f3637f18922ef71fb6fdb1ed0125a5da",
       "bytes": 3047
     },
     {
       "file": "ui-authoring/splash-chamber.js",
-      "input": "workspace/design-mockups/tac9-blender-ui-test/splash-chamber.js",
+      "input": "suite/design-mockups/tac9-blender-ui-test/splash-chamber.js",
       "originalSha256": "d13b5cb081ba3844c95983bc29ada85a987a84ea4a36bd5e0b3681ddf606f35a",
       "sha256": "d13b5cb081ba3844c95983bc29ada85a987a84ea4a36bd5e0b3681ddf606f35a",
       "bytes": 7055
     },
     {
       "file": "ui-authoring/splash-startup.js",
-      "input": "workspace/design-mockups/tac9-blender-ui-test/splash-startup.js",
+      "input": "suite/design-mockups/tac9-blender-ui-test/splash-startup.js",
       "originalSha256": "59e3c75417ce83f451d7c2297a2e066be36301a5d364c82ad0cd4cf5e8aa3b81",
       "sha256": "59e3c75417ce83f451d7c2297a2e066be36301a5d364c82ad0cd4cf5e8aa3b81",
       "bytes": 2229
     },
     {
       "file": "ui-authoring/style.css",
-      "input": "workspace/design-mockups/tac9-blender-ui-test/style.css",
+      "input": "suite/design-mockups/tac9-blender-ui-test/style.css",
       "originalSha256": "fcf2f17a21fe77b33758595f2c4fcc175a1cc7b64dc2a27fbdd080c89c7111f1",
       "sha256": "fcf2f17a21fe77b33758595f2c4fcc175a1cc7b64dc2a27fbdd080c89c7111f1",
       "bytes": 21804
     },
     {
       "file": "ui-authoring/TEST-NOTES.md",
-      "input": "workspace/design-mockups/tac9-blender-ui-test/TEST-NOTES.md",
+      "input": "suite/design-mockups/tac9-blender-ui-test/TEST-NOTES.md",
       "originalSha256": "bbdcdb3936e075b674f23de4a002c3cdc43f33f3995ee8378c7f11df4636fad2",
       "sha256": "bbdcdb3936e075b674f23de4a002c3cdc43f33f3995ee8378c7f11df4636fad2",
       "bytes": 4434
     },
     {
       "file": "ui-authoring/visual-lightning.js",
-      "input": "workspace/design-mockups/tac9-blender-ui-test/visual-lightning.js",
+      "input": "suite/design-mockups/tac9-blender-ui-test/visual-lightning.js",
       "originalSha256": "68553ad682c8a9699d3dde368ef208a91ed6e8968cbe91ab3316474b3f5c4bf0",
       "sha256": "68553ad682c8a9699d3dde368ef208a91ed6e8968cbe91ab3316474b3f5c4bf0",
       "bytes": 10249
     },
     {
       "file": "ui-authoring/visual-polish.css",
-      "input": "workspace/design-mockups/tac9-blender-ui-test/visual-polish.css",
+      "input": "suite/design-mockups/tac9-blender-ui-test/visual-polish.css",
       "originalSha256": "b1f25deb3258acb84faf451e2694332916799d2db8881fd83f760ac7732958d5",
       "sha256": "b1f25deb3258acb84faf451e2694332916799d2db8881fd83f760ac7732958d5",
       "bytes": 5610
     },
     {
       "file": "ui-authoring/visual-preview.css",
-      "input": "workspace/design-mockups/tac9-blender-ui-test/visual-preview.css",
+      "input": "suite/design-mockups/tac9-blender-ui-test/visual-preview.css",
       "originalSha256": "e6a481313d4dd624d60bbf79b0d61941db3cd262fea89139de57ec5225dd129c",
       "sha256": "e6a481313d4dd624d60bbf79b0d61941db3cd262fea89139de57ec5225dd129c",
       "bytes": 762
     },
     {
       "file": "ui-authoring/visual-preview.js",
-      "input": "workspace/design-mockups/tac9-blender-ui-test/visual-preview.js",
+      "input": "suite/design-mockups/tac9-blender-ui-test/visual-preview.js",
       "originalSha256": "676ab5669a80bc34830497015208ab8468895644841a2b2cd523db70816e01d9",
       "sha256": "676ab5669a80bc34830497015208ab8468895644841a2b2cd523db70816e01d9",
       "bytes": 4754
     },
     {
       "file": "ui-authoring/visual-upgrades.js",
-      "input": "workspace/design-mockups/tac9-blender-ui-test/visual-upgrades.js",
+      "input": "suite/design-mockups/tac9-blender-ui-test/visual-upgrades.js",
       "originalSha256": "6274e2d85da6bfe4dc52ca50da1a2000f2eff448fd745d1181f075c7e5b90088",
       "sha256": "6274e2d85da6bfe4dc52ca50da1a2000f2eff448fd745d1181f075c7e5b90088",
       "bytes": 13609
@@ -4112,11 +4141,25 @@
       "bytes": 14797
     },
     {
+      "file": "tests/Test-AppUpdaterSignedInputs.ps1",
+      "input": "suite/tests/Test-AppUpdaterSignedInputs.ps1",
+      "originalSha256": "1ebf5522f44f6ce31c752fd624ee9c11d8f5629e4d182a44353f2ed5d83ea024",
+      "sha256": "1ebf5522f44f6ce31c752fd624ee9c11d8f5629e4d182a44353f2ed5d83ea024",
+      "bytes": 7383
+    },
+    {
       "file": "tests/Test-AppUpdaterUi.cjs",
       "input": "suite/tests/Test-AppUpdaterUi.cjs",
       "originalSha256": "d4200828975a7af32190e96f69f6468dc0e179f990532e720481bf9a07cf3b04",
       "sha256": "d4200828975a7af32190e96f69f6468dc0e179f990532e720481bf9a07cf3b04",
       "bytes": 21843
+    },
+    {
+      "file": "tests/Test-ArchivedChristmasTicket.cjs",
+      "input": "suite/tests/Test-ArchivedChristmasTicket.cjs",
+      "originalSha256": "26694a08987a04e66885526cacb1d560ef0dd76216113e470128eae3d0129e46",
+      "sha256": "26694a08987a04e66885526cacb1d560ef0dd76216113e470128eae3d0129e46",
+      "bytes": 6195
     },
     {
       "file": "tests/Test-BattleNetShaderQuery.ps1",
@@ -4131,6 +4174,14 @@
       "originalSha256": "f3e3aa175329cef6a2f4ce702ddbc6de18b1a8b0b49e2e5c0e97689e768bf71b",
       "sha256": "1165468db36925547ee5cb27c0b49726ede55f22da30577e19a964ff9ac6d412",
       "bytes": 12522,
+      "transformation": "public source redactions"
+    },
+    {
+      "file": "tests/Test-ChristmasGiftLookup.cs",
+      "input": "suite/tests/Test-ChristmasGiftLookup.cs",
+      "originalSha256": "e53f951330faa60098068124f7c648860dc78df1c21643247622109ac5879916",
+      "sha256": "afbe55b043168455670d6203e32e193a8c7adff24eed4b6f260fa279a38426eb",
+      "bytes": 6363,
       "transformation": "public source redactions"
     },
     {
@@ -4200,9 +4251,9 @@
     {
       "file": "tests/Test-GamingNetworkDiagnostics.ps1",
       "input": "suite/tests/Test-GamingNetworkDiagnostics.ps1",
-      "originalSha256": "bd003ae448cc5b2bc1dfa649796c06ead844a8393cd7a6949f825fb17e7568a3",
-      "sha256": "bd003ae448cc5b2bc1dfa649796c06ead844a8393cd7a6949f825fb17e7568a3",
-      "bytes": 6712
+      "originalSha256": "3c1b38480cc8cabedf188c6b4db46a23bf2395cb76666555162ae6a82c53cc9d",
+      "sha256": "3c1b38480cc8cabedf188c6b4db46a23bf2395cb76666555162ae6a82c53cc9d",
+      "bytes": 7715
     },
     {
       "file": "tests/Test-GpuRollbackAvailabilityUi.cjs",
@@ -4326,9 +4377,9 @@
     {
       "file": "tests/Test-PersonalProgressUi.cjs",
       "input": "suite/tests/Test-PersonalProgressUi.cjs",
-      "originalSha256": "6d1956c808a27920724ae1f5eb7ff543d9fd287af57434b2b8b1ad5799ba2f6a",
-      "sha256": "6d1956c808a27920724ae1f5eb7ff543d9fd287af57434b2b8b1ad5799ba2f6a",
-      "bytes": 22593
+      "originalSha256": "2e6a29afab08251a986c62495e93cdfc79ec2121ebe7c4b244d6c4592a5b22b9",
+      "sha256": "2e6a29afab08251a986c62495e93cdfc79ec2121ebe7c4b244d6c4592a5b22b9",
+      "bytes": 25592
     },
     {
       "file": "tests/Test-PersonalRestorePoint.ps1",
@@ -4368,9 +4419,9 @@
     {
       "file": "tests/Test-PremiumDesktopIcons.ps1",
       "input": "suite/tests/Test-PremiumDesktopIcons.ps1",
-      "originalSha256": "3e6ec9778b5f74c9e7f8187c393d5de504e61ac2a16af7d2975f4e84ec1a6810",
-      "sha256": "3e6ec9778b5f74c9e7f8187c393d5de504e61ac2a16af7d2975f4e84ec1a6810",
-      "bytes": 13612
+      "originalSha256": "2b2a10a27fbfe9b95d0f4de26c8f9276f6a99b4fc14f2a7b108e9011d476ec7d",
+      "sha256": "2b2a10a27fbfe9b95d0f4de26c8f9276f6a99b4fc14f2a7b108e9011d476ec7d",
+      "bytes": 16482
     },
     {
       "file": "tests/Test-PremiumGpuDriverSelectionIdentity.ps1",
@@ -4392,6 +4443,14 @@
       "originalSha256": "aaa5b0da293744e4de5747a00e44a8e3ed58dcfc27c1a897a0fa9dc7c6a7ae3b",
       "sha256": "aaa5b0da293744e4de5747a00e44a8e3ed58dcfc27c1a897a0fa9dc7c6a7ae3b",
       "bytes": 36479
+    },
+    {
+      "file": "tests/Test-PremiumStartupUpdates.ps1",
+      "input": "suite/tests/Test-PremiumStartupUpdates.ps1",
+      "originalSha256": "6f1e61eeff6925a091cc955125b3bf7846c61ba5f711d6f8faa938ba7e1a7732",
+      "sha256": "eb71b4c580fe1cb2a875d6ad312343957a0c47f7060f05d7fd04ecdca7e9bf88",
+      "bytes": 26036,
+      "transformation": "public source redactions"
     },
     {
       "file": "tests/Test-PremiumWindowsPreferences.ps1",
@@ -4431,9 +4490,9 @@
     {
       "file": "tests/Test-ReviewedPersonalGroups.ps1",
       "input": "suite/tests/Test-ReviewedPersonalGroups.ps1",
-      "originalSha256": "2aea819efb9b8c7ab3566d2753636f41094baceef28d61d7862a45f8869ce7c0",
-      "sha256": "2aea819efb9b8c7ab3566d2753636f41094baceef28d61d7862a45f8869ce7c0",
-      "bytes": 7473
+      "originalSha256": "12e17537571190f2ed5e586cb32423747bdc1a034423f23a204b31799c2a2061",
+      "sha256": "12e17537571190f2ed5e586cb32423747bdc1a034423f23a204b31799c2a2061",
+      "bytes": 8421
     },
     {
       "file": "tests/Test-ReviewedPersonalMaintenance.ps1",
@@ -4466,9 +4525,9 @@
     {
       "file": "tests/Test-ReviewedPersonalSettings.ps1",
       "input": "suite/tests/Test-ReviewedPersonalSettings.ps1",
-      "originalSha256": "f16bc7f886c2adfcb1397d1900e09c6b448c1c1a5a4a94ee342be63c31f1e72b",
-      "sha256": "f16bc7f886c2adfcb1397d1900e09c6b448c1c1a5a4a94ee342be63c31f1e72b",
-      "bytes": 47582
+      "originalSha256": "aa21cc55325e6946110fbbd24b1405e8387f8f93eeed89c27e998a7f5f413e45",
+      "sha256": "aa21cc55325e6946110fbbd24b1405e8387f8f93eeed89c27e998a7f5f413e45",
+      "bytes": 47719
     },
     {
       "file": "tests/Test-ReviewedPersonalUi.cjs",
@@ -4480,9 +4539,9 @@
     {
       "file": "tests/Test-ReviewedPersonalValorantApply.ps1",
       "input": "suite/tests/Test-ReviewedPersonalValorantApply.ps1",
-      "originalSha256": "8f0cc92bb39f746c17409d5e2154501184d2c88f38b9513bd7070f3fe819b257",
-      "sha256": "8f0cc92bb39f746c17409d5e2154501184d2c88f38b9513bd7070f3fe819b257",
-      "bytes": 18493
+      "originalSha256": "8e2e14ca395b885cc1e535ee813576b9e85840020a18094a02144c02ca1719a2",
+      "sha256": "8e2e14ca395b885cc1e535ee813576b9e85840020a18094a02144c02ca1719a2",
+      "bytes": 19760
     },
     {
       "file": "tests/Test-StagedPersonalSettingsRoundtrip.ps1",
@@ -4508,16 +4567,23 @@
     {
       "file": "tests/Test-StartupRiskGate.ps1",
       "input": "suite/tests/Test-StartupRiskGate.ps1",
-      "originalSha256": "dfab5172f3c29f68d9c7f4bde1f456eaa632edcb175a4e0e1d5115d330b3c644",
-      "sha256": "dfab5172f3c29f68d9c7f4bde1f456eaa632edcb175a4e0e1d5115d330b3c644",
-      "bytes": 9502
+      "originalSha256": "cc85eeb9d5173399390c70b117132866ba1fb1469029c00a4ccfcbfd080172d9",
+      "sha256": "cc85eeb9d5173399390c70b117132866ba1fb1469029c00a4ccfcbfd080172d9",
+      "bytes": 9515
     },
     {
       "file": "tests/Test-SuiteLanguages.cjs",
       "input": "suite/tests/Test-SuiteLanguages.cjs",
-      "originalSha256": "0334cb63a8964f1189c47c618df479c437fc5b508883dc30897af662c99e1443",
-      "sha256": "0334cb63a8964f1189c47c618df479c437fc5b508883dc30897af662c99e1443",
-      "bytes": 18167
+      "originalSha256": "0193a7b99662c2fe96b28e389ef8a45c02106648243f37ef3aef9139290fc778",
+      "sha256": "0193a7b99662c2fe96b28e389ef8a45c02106648243f37ef3aef9139290fc778",
+      "bytes": 18699
+    },
+    {
+      "file": "tests/Test-SuitePrerequisites.ps1",
+      "input": "suite/tests/Test-SuitePrerequisites.ps1",
+      "originalSha256": "1f314d726fd2f35766a6fff66216459f1526393e92e4939b2ca94172f770dc67",
+      "sha256": "1f314d726fd2f35766a6fff66216459f1526393e92e4939b2ca94172f770dc67",
+      "bytes": 9460
     },
     {
       "file": "tests/Test-ValorantCheckerUi.cjs",
@@ -4536,9 +4602,9 @@
     {
       "file": "tests/Test-VirtualizationProfile.ps1",
       "input": "suite/tests/Test-VirtualizationProfile.ps1",
-      "originalSha256": "7f8cae53db1f564a2b96d8f39f281615baae7e50740bab505b30fa57afeeacd9",
-      "sha256": "7f8cae53db1f564a2b96d8f39f281615baae7e50740bab505b30fa57afeeacd9",
-      "bytes": 13591
+      "originalSha256": "79a2ac0b3b4b96966244eec79a5811ac06d9c3856af6edd902dddccbdb5ed69b",
+      "sha256": "79a2ac0b3b4b96966244eec79a5811ac06d9c3856af6edd902dddccbdb5ed69b",
+      "bytes": 13659
     },
     {
       "file": "tests/Test-WindowsOptimizationControlDispatch.ps1",
@@ -4550,16 +4616,16 @@
     {
       "file": "diagnostics/mw4/TaC9-MW4-NAT.ps1",
       "input": "workspace/diagnostics/mw4/TaC9-MW4-NAT.ps1",
-      "originalSha256": "8a6843d6fb7a9639dc29473a031ea13845e674db0177e033adda252be75bb669",
-      "sha256": "8a6843d6fb7a9639dc29473a031ea13845e674db0177e033adda252be75bb669",
-      "bytes": 31262
+      "originalSha256": "8ccbf92d9df675aaca8cdd17da3a0b0b69987df225709175498d0b3cd92835c7",
+      "sha256": "8ccbf92d9df675aaca8cdd17da3a0b0b69987df225709175498d0b3cd92835c7",
+      "bytes": 43312
     },
     {
       "file": "diagnostics/mw4/Test-Mw4Nat.ps1",
       "input": "workspace/diagnostics/mw4/Test-Mw4Nat.ps1",
-      "originalSha256": "c2d7efe8df75027ddfdb3e901cd46328dadc85825119bd054cbad9e4a0c5a28a",
-      "sha256": "c2d7efe8df75027ddfdb3e901cd46328dadc85825119bd054cbad9e4a0c5a28a",
-      "bytes": 18618
+      "originalSha256": "51e3318181e053027c4a8cd16c911106c6450222721e105cfd1f102979ba8395",
+      "sha256": "51e3318181e053027c4a8cd16c911106c6450222721e105cfd1f102979ba8395",
+      "bytes": 22069
     },
     {
       "file": "third-party/librespeed/LICENSE",
@@ -4600,23 +4666,23 @@
     {
       "file": "asset-source-map.json",
       "input": "public export index",
-      "originalSha256": "aecf7f543b4b0843c7d74bcc4b681e72615265beacbe463a8b4f98fdc70ce028",
-      "sha256": "aecf7f543b4b0843c7d74bcc4b681e72615265beacbe463a8b4f98fdc70ce028",
-      "bytes": 9981
+      "originalSha256": "5d11e0a38ca455c6410b22b7b1c0d19b74043056581063fa5ac35985147815b9",
+      "sha256": "5d11e0a38ca455c6410b22b7b1c0d19b74043056581063fa5ac35985147815b9",
+      "bytes": 10215
     },
     {
       "file": "visual-asset-inventory.json",
       "input": "public export index",
-      "originalSha256": "d96c6ad47c60da1dc5d8ffd09375bcf80a04ec0a26a19c6544f78a95272e002e",
-      "sha256": "d96c6ad47c60da1dc5d8ffd09375bcf80a04ec0a26a19c6544f78a95272e002e",
+      "originalSha256": "444af0dbb7cbcde22e6e2272bad710af5e64b1915f0e5703e51dec4829df2562",
+      "sha256": "444af0dbb7cbcde22e6e2272bad710af5e64b1915f0e5703e51dec4829df2562",
       "bytes": 105864
     },
     {
       "file": "redactions.json",
       "input": "public export index",
-      "originalSha256": "dd79e9c6344b110ea2e6153807131d8d9ad4e9dc34495f5fa95e2c8e9d6b00a8",
-      "sha256": "dd79e9c6344b110ea2e6153807131d8d9ad4e9dc34495f5fa95e2c8e9d6b00a8",
-      "bytes": 5041
+      "originalSha256": "1e59017c5d7586fe2d57b4483841684f1b6947d59844bcede455615badf3a493",
+      "sha256": "1e59017c5d7586fe2d57b4483841684f1b6947d59844bcede455615badf3a493",
+      "bytes": 5623
     }
   ]
 }

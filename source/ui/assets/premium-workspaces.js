@@ -780,14 +780,88 @@
   const natStop = document.getElementById('mw4NatStop');
   const networkResults = document.getElementById('networkResults');
   const networkDetails = document.getElementById('networkDetails');
+  const natGuide = document.getElementById('natGuide');
+  const natFamily = document.getElementById('natFamily');
+  const evidence = document.getElementById('natEvidence');
+  const evidenceText = document.getElementById('natEvidenceText');
+  const copyStatus = document.getElementById('natCopyStatus');
+  let samples = [];
+  let lastNat;
+  const menus = {
+    Calix:['Advanced > IP Address > DHCP Reservation','Advanced > Security > Port Forwarding > New'],
+    Nokia:['LAN > DHCP IPv4 > Static IPv4 address reservations','Advanced settings > Port forwarding'],
+    NETGEAR:['Advanced > Setup > LAN Setup > Address Reservation','Advanced > Advanced Setup > Port Forwarding/Port Triggering > Add Custom Service'],
+    Other:['LAN > DHCP reservations','NAT > Port forwarding']
+  };
+  function showRouterSteps() {
+    if (!lastNat?.pc) return;
+    const [reservation,forward] = menus[natFamily.value] || menus.Other;
+    document.getElementById('natGuideText').textContent = [
+      'Router: '+lastNat.gateway+'   |   PC: '+lastNat.pc+'   |   Address: '+(lastNat.assignment || 'Unknown'),
+      '1. Check '+forward+' for UDP or TCP/UDP rules covering 3074. A manual rule can be invisible to UPnP. Never replace a rule for another device.',
+      lastNat.assignment === 'Manual' ? '2. This PC uses a manual address. Check that it cannot conflict with the DHCP pool.' :
+        '2. In '+reservation+', verify this PC in the device list and reserve '+lastNat.pc+' for its current adapter. If locked, contact the router administrator.',
+      '3. Only if there is no conflicting forward, choose manual forwarding instead of a second UPnP rule. Set UDP, WAN start/end 3074, LAN start/end 3074, internal IP '+lastNat.pc+'. Keep the firewall enabled.',
+      '4. Verify the saved destination, then check NAT in the COD lobby. Remove an unneeded manual rule on the router, not with TaC9 Undo. Menus vary by firmware.'
+    ].join('\n');
+  }
+  natFamily.onchange = showRouterSteps;
+  function rememberSamples(data) {
+    if (!data?.nat && !data?.before) return;
+    const summary = [];
+    for (const sample of [data.before,data.nat]) {
+      if (!sample?.pc) continue;
+      const facts = sample.local || {};
+      summary.push([
+        (sample.utc || '')+' UTC | '+(data.before ? sample===data.before?'Launch baseline':'Launch recheck':sample.mode)+' | '+(sample.complete?'Complete':'Incomplete'),
+        'Windows '+(facts.build ?? '?')+' | Boot age (min): '+(facts.bootMinutes ?? '?')+' | IPv6: '+facts.ipv6+' | DisabledComponents: '+facts.policy,
+        'LAN '+sample.pc+' ('+sample.assignment+') | Gateway '+sample.gateway+' | '+(sample.brand || 'Not identified'),
+        'SSDP source: '+(sample.initialSource ? sample.initialSource+' -> ' : '')+sample.source+' | Initial loopback cache: '+(sample.loopCache ?? 'unknown')+' | Refreshed: '+!!sample.refreshed+' | Automatic: '+sample.discovery+' | Direct: '+sample.direct,
+        'Game: '+(sample.game || 'Not sampled'),
+        ...(sample.services || []).flatMap(s=>[
+          (s.selected?'Selected ':'')+s.kind+' | '+s.status+' | '+s.wan+' | UDP 3074: '+(s.before || '?')+' -> '+s.mapping,
+          'Requested leases (s): '+(s.attempts?.join(', ') || 'none')+' | Last observed lease (s): '+(s.seconds ?? 'none')+' | Last observed owner: '+(s.lastOwner || 'none'),
+          ...(s.trace || []),
+          ...(s.faults || []),s.test
+        ])
+      ].filter(Boolean).join('\n'));
+    }
+    if (!summary.length) return;
+    // Deliberately exclude the raw log, network names, WAN addresses and mapping labels.
+    samples = [...samples,summary.join('\n\n')].slice(-6);
+    evidenceText.value = 'TaC9 | UDP 3074 | Router observations, not a NAT verdict\n\n'+samples.join('\n\n');
+    copyStatus.textContent = '';
+  }
+  document.getElementById('natClear').onclick = () => {
+    samples = [];
+    evidenceText.value = '';
+    evidence.hidden = true;
+    evidence.open = false;
+  };
+  document.getElementById('natCopy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(evidenceText.value);
+      copyStatus.textContent = 'Report copied';
+    } catch {
+      evidenceText.focus();
+      evidenceText.select();
+      copyStatus.textContent = 'Report selected. Copy manually.';
+    }
+  };
   const loadSteps = document.getElementById('networkLoadSteps');
   const natPrompts = {
     Discovery: ['Fix discovery', 'Refresh only a confirmed Windows loopback cache entry and test router discovery. No port will be forwarded.'],
-    Repair: ['Forward UDP 3074', 'Repair discovery and forward inbound UDP 3074 to this PC if missing. The port can remain open after COD exits. Personal Settings Restore does not remove it.'],
+    Repair: ['Forward UDP 3074', 'Check for manual forwards first. Repair refreshes failed discovery and requests inbound UDP 3074 if missing. The port may stay open after COD exits. Personal Settings Restore does not remove it.'],
+    Probe: ['Test 300-second lease', 'Only after checking for manual forwards: request inbound UDP 3074 for 300 seconds and immediately remove the verified test rule. A router may ignore the duration. If cleanup fails, the port could stay open.'],
     Undo: ['Remove TaC9 forward', 'Remove only the UDP 3074 rule created by TaC9 for this account and PC address. Game and manual rules stay untouched.']
   };
   let natPending = null;
   let natMode = '';
+  let lastStatus = '';
+  function showNatExtras() {
+    natGuide.hidden = !lastNat?.pc;
+    evidence.hidden = !samples.length;
+  }
   function renderNetworkResults(data) {
     const number = (value, suffix = '') => Number.isFinite(value) ? value + suffix : '&ndash;';
     const text = value => value == null ? '&ndash;' : escapeHtml(String(value));
@@ -799,11 +873,34 @@
         .map(([label,value,unit])=>'<div><dt>'+label+'</dt><dd>'+number(value,unit)+'</dd></div>').join('')+'</dl>');
       parts.push('<p>LibreSpeed &middot; '+text(speed.server)+'</p>');
     }
-    if (data?.nat) {
+    if (data?.before?.pc) {
+      parts.push(table('COD launch comparison', ['Sample','Game','SSDP source','Discovery','UDP 3074'],
+        [data.before,data.nat].filter(Boolean).map((s,i)=>[i?'Recheck':'Baseline',text(s.game),text(s.source),text(s.discovery),text(s.mappings?.join(' / ') || 'Unknown')])));
+    }
+    if (data?.nat?.mappings) {
       const { source, discovery, direct, mappings } = data.nat;
-      const mapping = [...new Set(mappings)].join(' / ') || 'Unknown';
+      const services = data.nat.services || [];
+      const selected = services.find(s=>s.selected);
+      const mapping = selected?.mapping || [...new Set(services.length ? services.map(s=>s.mapping) : mappings)].join(' / ') || 'Unknown';
       const metrics = [['UDP 3074',mapping,mapping==='Mapped here'],['UPnP / automatic',discovery,discovery==='Reply'],['UPnP / direct',direct,direct==='Reply'],['Windows SSDP source',source,source==='home adapter']];
       parts.push('<dl>'+metrics.map(([label,value,ok])=>`<div><dt>${label}</dt><dd class="${ok?'net-ok':'net-notice'}">${text(value)}</dd></div>`).join('')+'</dl>');
+      if (data.nat.pc) {
+        const n = data.nat;
+        parts.push('<p>PC <strong>'+text(n.pc)+'</strong> ('+text(n.assignment)+') &middot; Gateway <strong>'+text(n.gateway)+'</strong> &middot; '+text(n.brand || 'Unknown router')+'</p>');
+        parts.push('<p>IPv6 binding: '+text(n.local?.ipv6)+' &middot; DisabledComponents: '+text(n.local?.policy)+' &middot; Minutes since boot: '+number(n.local?.bootMinutes)+' &middot; Initial SSDP loopback cache: '+text(n.loopCache)+'</p>');
+      }
+      if (services.length) {
+        parts.push(table('Router connections',['UPnP service','Status','WAN IPv4','UDP 3074','Leases tried (s)'],
+          services.map(s=>[text(s.kind)+(s.selected?' (selected)':''),text(s.status),text(s.wan),text(s.mapping),text(s.attempts?.join(', ') || 'None')])));
+        for (const s of services) {
+          for (const fault of s.faults || []) parts.push('<p class="nat-fault">'+text(s.kind)+' &middot; '+text(fault)+'</p>');
+          if (s.test) parts.push('<p class="nat-fault">'+text(s.test)+'</p>');
+        }
+        if (services.some(s=>(s.conflictPossible && s.mapping!=='Mapped here' && !s.test?.includes('Removal verified')) || s.mapping==='Other target')) {
+          parts.push('<p class="net-notice">Check for a manual rule covering UDP 3074, including TCP/UDP ranges. A 501 alone does not prove a conflict. Check the router log before retesting.</p>');
+        }
+        if (services.some(s=>/^(Private|Shared)/.test(s.wan))) parts.push('<p class="net-notice">Possible upstream NAT. Confirm the WAN setup with the ISP. A local rule may not be reachable from the Internet.</p>');
+      }
       parts.push('<p>UPnP may not show manual forwards. Verify the destination IP on the router. SSDP is a Windows probe, not a game trace.</p>');
     }
     if (data?.paths?.length) {
@@ -854,6 +951,9 @@
   function openMw4Nat() {
     if (natDialog.open || natPending) return;
     resetNatActions();
+    lastNat = null;
+    showNatExtras();
+    natGuide.open = evidence.open = false;
     renderNetworkResults(null);
     networkDetails.hidden = true;
     natReport.textContent = '';
@@ -865,6 +965,8 @@
     if (message.type === 'networkSamplePhase') {
       const status = {
         discovery:'Checking UPnP, Windows discovery and UDP 3074...',
+        waiting:'Baseline recorded. Start COD now. Waiting up to 3 minutes for COD on UDP 3074.',
+        recheck:'Rechecking Windows discovery and the router mapping...',
         baseline:natPending.mode==='Load' ? 'Measuring idle latency to the router, Cloudflare and Google for 8 seconds...' : 'Sampling the router and 1.1.1.1 for 8 seconds...',
         selecting:'LibreSpeed is selecting a test server...',
         ping:'Measuring latency to the LibreSpeed server...',
@@ -890,9 +992,18 @@
     natPending = null;
     resetNatActions();
     natStatus.textContent = message.success === true
-      ? ({ Check:'Check complete. Only the MW4 lobby confirms Open NAT.', Load:'LibreSpeed test complete. Transfers stopped.', Repair:'Repair finished. Verify NAT in the MW4 lobby.', Discovery:'Discovery passed. Start MW4 and check the lobby.', Undo:'Undo finished.' })[mode]
+      ? ({ Check:'Check complete. Only the MW4 lobby confirms Open NAT.', Watch:'Launch comparison complete. Verify NAT in the lobby.', Load:'LibreSpeed test complete. Transfers stopped.', Repair:'Repair finished. Verify NAT in the MW4 lobby.', Probe:'Short lease accepted. Test rule removal verified.', Discovery:'Discovery passed. Start MW4 and check the lobby.', Undo:'Undo finished.' })[mode]
       : message.cancelled ? 'Sampling stopped' : 'Needs attention';
     if (message.success && message.diagnostics?.nat?.complete === false) natStatus.textContent = 'Connection sampled. NAT check incomplete. See the diagnostic log.';
+    lastNat = message.diagnostics?.nat;
+    if (!message.success && lastNat?.services?.some(s=>s.faults?.some(f=>f.includes('AddPortMapping HTTP 500 / UPnP 501')))) {
+      natStatus.textContent = 'UPnP 501: the router reported a failed mapping request. Review the response and support report.';
+    }
+    rememberSamples(message.diagnostics);
+    showNatExtras();
+    natFamily.value = Object.hasOwn(menus,lastNat?.brand) ? lastNat.brand : 'Other';
+    natGuide.open = false;
+    showRouterSteps();
     renderNetworkResults(message.diagnostics);
     natReport.textContent = String(message.message || '');
     networkDetails.hidden = !natReport.textContent;
@@ -902,27 +1013,28 @@
     natDialog.scrollTop = 0;
   }
   function runMw4Nat(mode) {
-    if (natPending || !natDialog.open || (!['Check','Load'].includes(mode) && (!natPrompts[mode] || mode !== natMode))) return;
+    if (natPending || !natDialog.open || (!['Check','Watch','Load'].includes(mode) && (!natPrompts[mode] || mode !== natMode))) return;
     const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2,'0')).join('');
     natPending = { id, mode, timer:setTimeout(() => {
-      if (mode === 'Load') core.postNative({ action:'cancelNetworkSample', id });
+      if (['Load','Watch','Check'].includes(mode)) core.postNative({ action:'cancelNetworkSample', id });
       receiveMw4Nat({ id, message:mode === 'Load' ? 'LibreSpeed timed out. Check the connection before retrying.' : 'Result unavailable. Check the current mapping before retrying.' });
-    }, 100000) };
+    }, mode === 'Watch' ? 330000 : 100000) };
     natClose.disabled = true;
-    natActions.hidden = natReview.hidden = networkDetails.hidden = networkResults.hidden = true;
+    natActions.hidden = natReview.hidden = networkDetails.hidden = networkResults.hidden = evidence.hidden = natGuide.hidden = true;
     natStop.disabled = false;
-    natStop.hidden = mode !== 'Check' && mode !== 'Load';
+    natStop.hidden = !['Check','Watch','Load'].includes(mode);
     natStatus.textContent = 'Checking the home connection and router...';
-    if (!core.postNative({ action:'mw4Nat', id, mode, confirmed:mode !== 'Check' })) {
+    if (!core.postNative({ action:'mw4Nat', id, mode, confirmed:mode !== 'Check' && mode !== 'Watch' })) {
       receiveMw4Nat({ id, message:'The desktop Suite is required. No changes made.' });
     }
   }
   natActions.onclick = event => {
     const mode = event.target.closest('[data-nat]')?.dataset.nat;
     if (!mode || natPending) return;
-    if (mode === 'Check' || mode === 'Load') return runMw4Nat(mode);
+    if (['Check','Watch','Load'].includes(mode)) return runMw4Nat(mode);
     natMode = mode;
-    natActions.hidden = networkDetails.hidden = networkResults.hidden = true;
+    lastStatus = natStatus.textContent;
+    natActions.hidden = networkDetails.hidden = networkResults.hidden = evidence.hidden = natGuide.hidden = true;
     natReview.hidden = false;
     natStatus.textContent = 'Close COD first. Only continue on a home router you manage. ' + natPrompts[mode][1];
     natConfirm.textContent = natPrompts[mode][0];
@@ -930,7 +1042,7 @@
   };
   natConfirm.onclick = () => runMw4Nat(natMode);
   natStop.onclick = () => {
-    if (!natPending || !['Check','Load'].includes(natPending.mode)) return;
+    if (!natPending || !['Check','Watch','Load'].includes(natPending.mode)) return;
     if (core.postNative({ action:'cancelNetworkSample', id:natPending.id })) {
       natStop.disabled = true;
       natStatus.textContent = 'Stopping sampling...';
@@ -939,6 +1051,8 @@
   document.getElementById('mw4NatCancel').onclick = () => {
     const previous = natMode;
     resetNatActions();
+    natStatus.textContent = lastStatus;
+    showNatExtras();
     networkDetails.hidden = !natReport.textContent;
     networkResults.hidden = !networkResults.childElementCount;
     natActions.querySelector('[data-nat="' + previous + '"]').focus();
@@ -987,7 +1101,7 @@
       ]],
       ['settings-2', 'Services & startup', 'Printing, search and firmware apps', [
         'Apply TaC9 startup modes to matching Windows services. Leave missing and third-party services alone.',
-        'Disable printing services. Set Downloaded Maps Manager (MapsBroker) to Manual where present. Search and Hyper-V follow your choices above.',
+        'Disable printing services. Set Downloaded Maps Manager (MapsBroker) to Manual where present. Windows Search follows your choice above.',
         'Prevent firmware apps from starting through WPBT.'
       ]],
       ['network', 'Networking', 'Adapter settings and IPv6', []]
@@ -1060,12 +1174,14 @@
     const apply = document.getElementById('personalApply');
     const answered = () => ['Enable','Disable'].includes(answers.reviewedPersonalSearch) &&
       ['yes','no'].includes(answers.personalValorant) && ['yes','no'].includes(answers.personalXbox);
+    const vanguardYes = 'Enable supported Vanguard protections, including Memory Integrity and virtualization-based security where compatible. Allow required services to start. Restart and run VALORANT Checker to verify.';
+    const vanguardNo = 'Keep your current Windows hypervisor, VBS, Memory Integrity and Hyper-V service settings.';
+    const defenderUnchanged = 'Windows Security keeps your Microsoft Defender sample submission setting.';
     function explainChoices() {
       const xbox = answers.personalXbox;
       const put = (id, value) => { document.getElementById(id).textContent = value; };
       put('planSearchHint', answers.reviewedPersonalSearch === 'Enable' ? 'Start indexing now and use delayed startup where supported.' : answers.reviewedPersonalSearch === 'Disable' ? 'Stop indexing and keep it off after restart.' : 'Yes starts indexing for faster file searches. No stops indexing and disables startup.');
-      const vanguardOff = 'Turn off the Windows hypervisor, VBS, Memory Integrity and Hyper-V services on restart. This reduces protection and affects WSL2. BIOS settings are unchanged.';
-      put('planValorantHint', answers.personalValorant === 'yes' ? 'Enable supported protections for Vanguard. Restart and run VALORANT Checker to verify your PC.' : answers.personalValorant === 'no' ? vanguardOff : 'Yes enables supported Vanguard protections. No disables Windows virtualization and Memory Integrity on restart. BIOS settings are unchanged.');
+      put('planValorantHint', answers.personalValorant === 'yes' ? vanguardYes : answers.personalValorant === 'no' ? vanguardNo : 'Yes enables supported Vanguard protections. No keeps your current virtualization and Memory Integrity settings. BIOS settings stay unchanged.');
       put('planXboxHint', xbox === 'yes' ? 'Keep Xbox apps, controller services, Game Bar, captures, invites and multiplayer settings. Shared caches and the Recycle Bin stay untouched.' : xbox === 'no' ? 'Use the standard service and network settings. Xbox services and multiplayer may be affected.' : 'Yes preserves Xbox features, controller services, multiplayer settings and the Recycle Bin. No uses the standard preset.');
       put('planRisk', xbox === 'yes' ? 'Optional Cleanup is limited to browser caches and TaC9 update leftovers.' : (xbox ? '' : 'If you choose No for Xbox, ') + 'IPv6 turns off. Some VPNs may lose access. With Xbox set to No, optional Cleanup empties your Recycle Bin on all drives.');
       put('planNetwork', xbox === 'yes' ? 'Keep your current adapter and multiplayer settings, including IPv6.' : (xbox ? '' : 'Xbox No only. ') + 'Disable IPv6 on eligible adapters and tune supported network adapters. VPNs and IPv6-only connections may lose access.');
@@ -1093,7 +1209,8 @@
       const xboxCompatible = answers.personalXbox === 'yes';
       requestConfirmation('windowsApplyPersonal', { valorant, windowsSearch, xboxCompatible, confirmRecommendedMaintenance: false }, this, valorant ? 'Apply VALORANT-compatible Personal Settings?' : 'Apply Personal Settings?', [
         'TaC9 will save your settings and verify a new Windows restore point before applying the preset. Windows Search will be ' + (windowsSearch === 'Disable' ? 'disabled.' : 'enabled.'),
-        (valorant ? 'Enable supported Vanguard settings, including Memory Integrity where compatible. Restart and recheck in VALORANT Checker. ' : 'The Windows hypervisor, VBS, Memory Integrity and Hyper-V services will be disabled after restart. This reduces Windows protection and affects Hyper-V and WSL2. '),
+        valorant ? vanguardYes : vanguardNo,
+        defenderUnchanged,
         (xboxCompatible ? 'Xbox apps, services, captures, invitations and multiplayer network settings retain their current state. Printing and hibernation will be disabled. ' : 'Printing, hibernation and IPv6 will be disabled. Some VPNs and IPv6-only connections may lose access. '),
         'Explorer folder views will reset. On supported Windows editions, the Suite turns off Recall snapshot saving by policy and leaves the optional feature installed. Windows can delete existing Recall history when the policy takes effect.',
         'After Windows finishes, you can choose Recommended Debloat and Recommended Cleanup separately. Neither runs without your approval.',

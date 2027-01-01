@@ -52,6 +52,53 @@
     }
   };
   Object.entries(virtualizationCopy).forEach(([code, copy]) => Object.assign(catalogs[code] || {}, copy));
+  const personalSecurityLabels = [
+    'Yes enables supported Vanguard protections. No keeps your current virtualization and Memory Integrity settings. BIOS settings stay unchanged.',
+    'Enable supported Vanguard protections, including Memory Integrity and virtualization-based security where compatible. Allow required services to start. Restart and run VALORANT Checker to verify.',
+    'Keep your current Windows hypervisor, VBS, Memory Integrity and Hyper-V service settings.',
+    'Windows Security keeps your Microsoft Defender sample submission setting.',
+    'Disable printing services. Set Downloaded Maps Manager (MapsBroker) to Manual where present. Windows Search follows your choice above.'
+  ];
+  const personalSecurityCopy = {
+    es: [
+      'Elige Sí para activar las protecciones compatibles con Vanguard o No para conservar la configuración actual de virtualización e integridad de memoria. La BIOS no cambia.',
+      'Activa los ajustes compatibles de Vanguard, incluida la integridad de memoria y la seguridad basada en virtualización cuando sean compatibles. Permite iniciar los servicios necesarios. Reinicia y vuelve a comprobar el equipo con el verificador de VALORANT.',
+      'Conserva los ajustes actuales del hipervisor de Windows, VBS, integridad de memoria y servicios de Hyper-V.',
+      'Seguridad de Windows conserva la configuración de envío de muestras de Microsoft Defender.',
+      'Desactiva los servicios de impresión. Configura MapsBroker en Manual si está instalado. Windows Search respeta tu selección anterior.'
+    ],
+    pt: [
+      'Escolha Sim para ativar as proteções compatíveis com o Vanguard ou Não para manter as configurações atuais de virtualização e integridade da memória. O BIOS não muda.',
+      'Ative as proteções compatíveis com o Vanguard, incluindo integridade da memória e segurança baseada em virtualização quando disponíveis. Permita iniciar os serviços necessários. Reinicie e confira no verificador do VALORANT.',
+      'Mantenha as configurações atuais do hipervisor do Windows, VBS, integridade da memória e serviços do Hyper-V.',
+      'A Segurança do Windows mantém a configuração de envio de amostras do Microsoft Defender.',
+      'Desative os serviços de impressão. Defina o MapsBroker como Manual se instalado. O Windows Search segue a opção acima.'
+    ],
+    fr: [
+      'Oui active les protections compatibles avec Vanguard. Non conserve les réglages de virtualisation et d’intégrité de la mémoire. Le BIOS reste inchangé.',
+      'Activer les protections compatibles avec Vanguard, dont l’intégrité de la mémoire et la sécurité basée sur la virtualisation si disponibles. Autoriser le démarrage des services requis. Redémarrer puis lancer la vérification VALORANT.',
+      'Conserver les réglages actuels de l’hyperviseur Windows, de VBS, de l’intégrité de la mémoire et des services Hyper-V.',
+      'Sécurité Windows conserve le paramètre d’envoi d’échantillons de Microsoft Defender.',
+      'Désactiver les services d’impression. Régler MapsBroker sur Manuel si disponible. Windows Search suit votre sélection ci-dessus.'
+    ],
+    de: [
+      'Ja aktiviert unterstützte Vanguard-Schutzfunktionen. Nein behält die aktuellen Einstellungen für Virtualisierung und Speicherintegrität bei. Das BIOS bleibt unverändert.',
+      'Unterstützte Vanguard-Schutzfunktionen aktivieren, einschließlich Speicherintegrität und virtualisierungsbasierter Sicherheit, sofern kompatibel. Erforderliche Dienste dürfen starten. Nach einem Neustart die VALORANT-Prüfung ausführen.',
+      'Aktuelle Einstellungen für den Windows-Hypervisor, VBS, Speicherintegrität und Hyper-V-Dienste beibehalten.',
+      'Die Einstellung zur Beispielübermittlung an Microsoft Defender bleibt unverändert.',
+      'Druckdienste deaktivieren. MapsBroker, sofern vorhanden, auf Manuell setzen. Windows Search folgt der obigen Auswahl.'
+    ],
+    ar: [
+      'يؤدي اختيار نعم إلى تفعيل وسائل الحماية المدعومة في Vanguard. يحافظ اختيار لا على إعدادات المحاكاة الافتراضية وتكامل الذاكرة الحالية. لا تتغير إعدادات BIOS.',
+      'تفعيل وسائل حماية Vanguard المدعومة، بما فيها تكامل الذاكرة والأمان المستند إلى المحاكاة الافتراضية عند التوافق. السماح ببدء الخدمات اللازمة. أعد التشغيل ثم شغّل أداة فحص VALORANT للتحقق.',
+      'الاحتفاظ بالإعدادات الحالية لبرنامج مراقبة الأجهزة الافتراضية في Windows وVBS وتكامل الذاكرة وخدمات Hyper-V.',
+      'يحتفظ أمن Windows بإعداد إرسال العينات الحالي في Microsoft Defender.',
+      'تعطيل خدمات الطباعة وضبط MapsBroker على يدوي إن وُجد. يتبع Windows Search اختيارك أعلاه.'
+    ]
+  };
+  Object.entries(personalSecurityCopy).forEach(([code, copy]) => {
+    if (catalogs[code]) personalSecurityLabels.forEach((label, index) => { catalogs[code][label] = copy[index]; });
+  });
   // Keep the initial settings consent separate from the optional maintenance prompts.
   const personalLabels = [
     'Yes', 'No', 'Enable Windows Search indexing?', 'Do you use Xbox or Game Pass?', 'What this does',

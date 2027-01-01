@@ -63,7 +63,7 @@ foreach ($op in $ops) {
 }
 Check ($script:hibernateType -eq 0 -and $views.Count -eq 0) 'Missing system group'
 Check ($script:packageReads -eq 0 -and $script:packages.Count -eq 1) 'Windows changes must leave removable apps untouched before Debloat consent'
-Check ($script:sampleConsent -eq 0) 'Sample submission must prompt where local policy permits'
+Check ($script:sampleConsent -eq 1 -and @($ops | Where-Object Type -eq 'SampleConsent').Count -eq 0) 'Personal Settings leaves sample submission alone'
 foreach ($def in Get-TaC9RpsGroupRegistry) { Check (Test-TaC9RpsTweakStateEqual (Get-TaC9RpsRegistry $def.Path $def.Name) $def.Desired) $def.Name }
 $reversed=$ops.ToArray(); [array]::Reverse($reversed)
 foreach ($op in $reversed) {
@@ -71,7 +71,21 @@ foreach ($op in $reversed) {
     if ($op.Type -eq 'ExplorerViews') { Check ($out.State -eq 'WARN') 'Irrecoverable data must have an explicit restore note' }
 }
 Check ($registry.Count -eq 1 -and $script:hibernateType -eq 2 -and (Get-TaC9RpsRegistry $sizePath HiberFileSizePercent).Value -eq 75) 'Typed restore or hibernation failed'
-Check ($script:sampleConsent -eq 1) 'Restore original sample consent'
+Check ($script:sampleConsent -eq 1) 'Restoring new backups leaves sample submission alone'
+foreach ($original in 1,3) {
+    $script:sampleConsent=0
+    $old=[pscustomobject]@{Id='personal-sample-consent';Type='SampleConsent';Before=$original}
+    Refuses { Invoke-TaC9RpsOperation $old '' $false } 'Old sample consent operation cannot run in Apply'
+    Check ($script:sampleConsent -eq 0) 'Rejected operation must not change consent'
+    $null=Invoke-TaC9RpsOperation $old '' $true
+    Check ($script:sampleConsent -eq $original) 'Restore the actual saved sample consent'
+}
+$managedKey='HKLM:\SOFTWARE\Policies\Microsoft\Windows Defender\Spynet|SubmitSamplesConsent'
+$registry[$managedKey]=[pscustomobject]@{Exists=$true;Kind='DWord';Value=1}
+$script:sampleConsent=1
+$managed=Invoke-TaC9RpsOperation $old '' $true
+Check ($managed.State -eq 'WARN' -and $script:sampleConsent -eq 1) 'Legacy restore respects managed Defender policy'
+$registry.Remove($managedKey)
 # Compatibility with a saved operation from before the separate Debloat prompt.
 $apps=[pscustomobject]@{Id='personal-ai-apps';Type='AiPackages';Packages=@('Installed|'+$pkgId)}
 $legacy=Invoke-TaC9RpsOperation $apps '' $true

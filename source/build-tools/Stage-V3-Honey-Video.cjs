@@ -37,7 +37,7 @@ let christmasGiftArtworkDigest;
 const christmasBackdropDigest=createHash('sha256')
  .update(fs.readFileSync(path.join(project,'src/christmas-studio/christmas-gift-tree-4k.webp'))).digest('hex');
 const couponName='christmas-coupon.webp';
-const seasonalArtwork=path.resolve(project,'../../design-mockups/tac9-blender-ui-test/assets');
+const seasonalArtwork=path.resolve(project,'design-mockups/tac9-blender-ui-test/assets');
 const christmasCouponDigest=createHash('sha256')
  .update(fs.readFileSync(path.join(seasonalArtwork,couponName))).digest('hex');
 const finaleArt=createHash('sha256');

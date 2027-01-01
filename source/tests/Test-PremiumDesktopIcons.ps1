@@ -1,5 +1,8 @@
 [CmdletBinding()]
-param([Parameter(Mandatory=$true)][string]$OutputDirectory)
+param(
+    [Parameter(Mandatory=$true)][string]$OutputDirectory,
+    [switch]$UseSourceArtwork
+)
 $ErrorActionPreference = 'Stop'
 $project = Split-Path $PSScriptRoot -Parent
 $runtime = Join-Path $project 'build\v3\payload\TaC9'
@@ -22,6 +25,26 @@ public static class DesktopIconFixture
     }
     [DllImport("shell32.dll", CharSet=CharSet.Unicode)] private static extern IntPtr SHGetFileInfoW(string path, uint attributes, out FileInfo info, uint size, uint flags);
     [DllImport("user32.dll")] private static extern bool DestroyIcon(IntPtr icon);
+    [DllImport("user32.dll", CharSet=CharSet.Unicode, ExactSpelling=true)]
+    private static extern uint PrivateExtractIconsW(string path, int index, int width, int height,
+        out IntPtr icon, IntPtr ids, uint count, uint flags);
+    public static string ResourcePixels(string path, int size)
+    {
+        IntPtr handle;
+        if (PrivateExtractIconsW(path, 0, size, size, out handle, IntPtr.Zero, 1, 0) != 1 || handle == IntPtr.Zero)
+            throw new InvalidOperationException("Windows could not extract " + size + "px from " + path);
+        try {
+            using (var pixels = System.Drawing.Icon.FromHandle(handle).ToBitmap())
+            using (var buffer = new MemoryStream())
+            using (var sha = SHA256.Create()) {
+                if (pixels.Width != size || pixels.Height != size || pixels.GetPixel(0, 0).A != 0 ||
+                    pixels.GetPixel(size / 2, size / 2).A < 250)
+                    throw new InvalidOperationException("Unexpected size or opacity in " + size + "px frame");
+                pixels.Save(buffer, System.Drawing.Imaging.ImageFormat.Png);
+                return BitConverter.ToString(sha.ComputeHash(buffer.ToArray()));
+            }
+        } finally { DestroyIcon(handle); }
+    }
     public static string ShellPixels(string path, bool small)
     {
         FileInfo info;
@@ -83,6 +106,15 @@ function Read-Link([string]$file) {
 }
 function Hash([string]$path) { return (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash }
 try {
+    if ($UseSourceArtwork) {
+        # Exercise a change to the classic artwork without restaging the verified package.
+        $existingSeasonal = Join-Path $runtime 'PremiumUI\assets\christmas-emblem.ico'
+        $runtime = Join-Path $root 'IconRuntime'
+        [void][IO.Directory]::CreateDirectory((Join-Path $runtime 'Assets'))
+        [void][IO.Directory]::CreateDirectory((Join-Path $runtime 'PremiumUI\assets'))
+        [IO.File]::Copy($existingSeasonal,(Join-Path $runtime 'PremiumUI\assets\christmas-emblem.ico'))
+        [IO.File]::Copy((Join-Path $project 'src\honey-desktop-emblem\classic-hd\TaC9-Suite-Desktop.ico'),(Join-Path $runtime 'Assets\TaC9_Launcher_Icon.ico'))
+    }
     $classic = Join-Path $runtime 'Assets\TaC9_Launcher_Icon.ico'
     $season = Join-Path $runtime 'PremiumUI\assets\christmas-emblem.ico'
     # Prime Explorer at the legacy V2 filename, replace the binary exactly as an in-place update does,
@@ -96,6 +128,16 @@ try {
         & $compiler /nologo /target:winexe ("/win32icon:" + $pair[1]) ("/out:" + $pair[0]) $stub
         if ($LASTEXITCODE -ne 0) { throw 'Icon test stub compilation failed' }
     }
+    $iconBytes = [IO.File]::ReadAllBytes($classic)
+    $frames = @(for ($i = 0; $i -lt [BitConverter]::ToUInt16($iconBytes,4); $i++) {
+        $size = [int]$iconBytes[6 + 16*$i]
+        if ($size -eq 0) { $size = 256 }
+        Assert-Check ([DesktopIconFixture]::ResourcePixels($target,$size) -eq [DesktopIconFixture]::ResourcePixels($classic,$size)) ("Embedded classic artwork mismatch at " + $size + "px")
+        $size
+    })
+    $expectedFrames = @(16,20,24,28,32,36,40,48,56,60,64,72,80,96,120,128,144,160,192,224,256)
+    Assert-Check (-not (Compare-Object $expectedFrames $frames)) 'Missing or duplicate icon sizes'
+    $script:proof.classicEmbeddedSizes = $frames
     $christmasPixels = @{}
     foreach ($small in @($false,$true)) {
         $christmasPixels[$small] = [DesktopIconFixture]::ShellPixels($new,$small)
@@ -131,7 +173,8 @@ Add-Type -ReferencedAssemblies System.dll,System.Core.dll,System.Drawing.dll -Pa
     [IO.File]::Copy(($target + '.old'),$handlerExe,$true)
     Assert-Check ([DesktopIconFixture]::HandlerRefreshes($handlerExe,$runtime,'classic',$handlerDesktop,$common,$profile) -eq 1) 'A later classic build should restore the classic desktop artwork once'
     $legacy = Join-Path $root 'TaC9-Suite-Desktop.ico'
-    [IO.File]::Copy($classic,$legacy)
+    [IO.File]::Copy((Join-Path $project 'src\honey-desktop-emblem\TaC9-Suite-Desktop.ico'),$legacy)
+    Assert-Check ((Hash $legacy) -ne (Hash $classic)) 'Expected the current icon to differ from the first honey release'
     $default = New-TestLink $desktop 'My Suite' $exe ''
     $owned = New-TestLink $desktop 'My old Suite icon' $exe ($legacy + ',0')
     $preHoney = Join-Path $root 'TaC9_Opti_App.ico'

@@ -191,14 +191,32 @@ foreach($block in 'firmware','incompatibleDriver','restart','managed','encrypted
     Assert-VanguardDriver
 }
 
-# Restore a real, previously successful No profile and verify that an opt-in
-# Yes pass can release only the settings for which that previous run is owner.
+# Recreate an older No backup using only this fixture's mock registry and
+# boot state. Modern No runs must never create the old security operation.
 Initialize-ValorantCase 'no-then-yes' $false $true
 $no=Invoke-TaC9RpsWorker $script:configuration
 Assert-That ($no.ExitCode -eq 0) ('regular profile applies: '+($no.Failures -join ', '))
 $noSnapshot=Read-TaC9RpsSnapshot $no.SnapshotPath $script:caseRoot
 Assert-That (@($noSnapshot.Operations|Where-Object Type -eq 'ValorantRepair').Count -eq 0) 'No never adds a Vanguard repair'
 Assert-That ((Get-TaC9VcService vgc).Start -eq 3) 'No leaves an existing Vanguard service alone'
+Assert-That (@($noSnapshot.Operations | Where-Object Type -eq 'Virtualization').Count -eq 0) 'new No keeps Windows virtualization'
+Assert-That ((Get-NormalizedJson $script:boot) -ceq (Get-NormalizedJson $script:bootInitial)) 'new No preserves both boot entries'
+$legacyPlan=New-TaC9VbsPlan Disable
+$legacyOp=[pscustomobject]@{Id='virtualization-off';Type='Virtualization';Label='Legacy backup';Plan=$legacyPlan}
+$noSnapshot.Operations+=@($legacyOp)
+Assert-Throws {Assert-TaC9RpsSnapshot $noSnapshot $no.SnapshotPath $script:caseRoot -ForApply} 'legacy backup cannot authorize a new Apply'
+Write-TaC9RpsJson $no.SnapshotPath $noSnapshot
+[IO.File]::WriteAllText($no.SnapshotPath+'.sha256',(Get-TaC9RpsHash $no.SnapshotPath))
+$legacyJournal=Join-Path (Split-Path $no.SnapshotPath -Parent) 'journal.json'
+$journal=[IO.File]::ReadAllText($legacyJournal)|ConvertFrom-Json
+$journal.Attempted+=@($legacyOp.Id)
+$journal.Completed+=@($legacyOp.Id)
+Write-TaC9RpsJson $legacyJournal $journal
+foreach ($entry in $legacyPlan.Registry) {
+    $key=$entry.Path+'|'+$entry.Name
+    if ($entry.After.Exists) { $script:registry[$key]=Copy-Object $entry.After } else { $script:registry.Remove($key) }
+}
+foreach ($entry in $legacyPlan.Boot) { $script:boot[$entry.Name]=Copy-Object $entry.After }
 $again=Invoke-TaC9RpsWorker $script:configuration
 Assert-That ($again.ExitCode -eq 0) 'a second complete No run may encounter already-configured values'
 $beforeSwitch=Get-NormalizedJson $script:boot

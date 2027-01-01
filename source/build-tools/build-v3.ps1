@@ -2,6 +2,7 @@
 param(
     [switch]$SkipStage,
     [switch]$SkipPackaging,
+    [switch]$VerifyPackageInGuest,
     [switch]$ChristmasLauncherIcon,
     [switch]$EnableChristmasPrizeDraw,
     [switch]$RequireSuiteLicense,
@@ -10,17 +11,18 @@ param(
     [ValidatePattern('^[a-z0-9][a-z0-9-]*$')][string]$CandidateLabel
 )
 $ErrorActionPreference = 'Stop'
+if ($VerifyPackageInGuest -and !$LocalTest) { throw 'Guest-only verification is restricted to local test builds.' }
 if ($LocalTest -and $EnableChristmasPrizeDraw) { throw 'Local test builds cannot enter the live Christmas prize draw.' }
 Set-StrictMode -Version 2.0
-$Version = '13.0.31.7'
-$ReleaseVersion = '13.0.31.7'
+$Version = '13.0.31.8'
+$ReleaseVersion = '13.0.31.8'
 $ProjectRoot = $PSScriptRoot
 $WorkspaceRoot = [IO.Path]::GetFullPath((Join-Path $ProjectRoot '..\..'))
 $WorkRoot = Join-Path $ProjectRoot 'build\v3'
 $PackageRoot = Join-Path $WorkRoot 'payload\TaC9'
 $PreparedRoot = Join-Path $WorkRoot 'prepared'
 $Bin = Join-Path $WorkRoot 'bin'
-$UiSource = Join-Path $WorkspaceRoot 'design-mockups\tac9-blender-ui-test'
+$UiSource = Join-Path $ProjectRoot 'design-mockups\tac9-blender-ui-test'
 $BasePackage = Join-Path $ProjectRoot 'build\release\payload\TaC9'
 $BasePrepared = Join-Path $ProjectRoot 'build\release\prepared-sources'
 $LegacyRoot = Join-Path $WorkspaceRoot 'build\tac9-ltsc25h2-8457-fat32-repair-2026-08'
@@ -169,6 +171,12 @@ if (-not $SkipStage) {
         Copy-Item -LiteralPath (Join-Path $UiSource $name) -Destination (Join-Path $Ui $name) -Force
     }
     $html = [IO.File]::ReadAllText((Join-Path $UiSource 'index.html'))
+    # Outside the live event, Home can only look up a previously issued coupon.
+    # Never load the picker or post prepare/pick, even with the Christmas appearance.
+    if (-not $EnableChristmasPrizeDraw) {
+        $html = Replace-Required $html '<script src="./assets/christmas-gift-state.js"></script>' '<meta name="tac9-ticket-mode" content="archive">'
+        $html = Replace-Required $html '<script src="./assets/christmas-gift.js"></script>' '<link rel="stylesheet" href="./assets/christmas-ticket-archive.css"><script src="./assets/christmas-ticket-archive.js"></script>'
+    }
     if ($RequireSuiteLicense) { $html = Replace-Required $html '<html lang="en" data-tac9-access="free">' '<html lang="en" data-tac9-access="licensed">' }
     $html = Replace-Required $html 'const nativeRuntime = false;' 'const nativeRuntime = Boolean(window.chrome?.webview);'
     $html = Replace-Required $html '// This isolated visual preview never connects to the native maintenance runtime.' '// Production actions and startup progress use the protected native runtime.'
@@ -275,6 +283,8 @@ $accessEdition = if ($RequireSuiteLicense) { 'licensed' } else { 'free' }
 if (-not [IO.File]::ReadAllText((Join-Path $PackageRoot 'PremiumUI\index.html')).Contains('<html lang="en" data-tac9-access="' + $accessEdition + '">')) {
     throw 'The staged UI has a different access edition. Run the build without -SkipStage.'
 }
+$archiveTickets = [IO.File]::ReadAllText((Join-Path $PackageRoot 'PremiumUI\index.html')).Contains('<meta name="tac9-ticket-mode" content="archive">')
+if ($archiveTickets -eq [bool]$EnableChristmasPrizeDraw) { throw 'Ticket mode changed. Run the build without -SkipStage.' }
 & (Join-Path $ProjectRoot 'tools\Stage-OptimizationSource.ps1') -ProjectRoot $ProjectRoot -PreparedRoot $PreparedRoot -PackageRoot $PackageRoot -OutputPath (Join-Path $PackageRoot 'PremiumUI\assets\optimization-source.json')
 & node (Join-Path $ProjectRoot 'tools\Stage-V3-Honey.cjs')
 if ($LASTEXITCODE -ne 0) { throw 'Honey splash and branding staging failed' }
@@ -283,6 +293,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Compatible honey playback staging failed' }
 $Icon = Join-Path $PackageRoot 'Assets\TaC9_Launcher_Icon.ico'
 $launcherIcon = if ($ChristmasLauncherIcon) { Join-Path $PackageRoot 'PremiumUI\assets\christmas-emblem.ico' } else { $Icon }
 Require-File $launcherIcon
+& (Join-Path $ProjectRoot 'tools\Test-SuiteVendorInputs.ps1') -ProjectRoot $ProjectRoot -PackageRoot $PackageRoot
 Write-Host '[2/5] Compiling the production V3 shell, license/update gateway, and update helper...'
 $integritySource = Join-Path $PreparedRoot 'PremiumPackageIntegrity.g.cs'
 # The ownership protocol identity stays compatible with the retained COD/child guards.
@@ -326,6 +337,10 @@ Write-Host '[3/5] Signing the ownership manifest and assembling one protected V3
 $secretSource = Join-Path $PreparedRoot 'PremiumPayloadSecrets.g.cs'
 $secrets = New-TaC9GeneratedPayloadSecretSource -OutputPath $secretSource
 $outer = [IO.File]::ReadAllText((Join-Path $LegacyPrepared 'ProtectedLauncher.cs'))
+$blockedGuidance = 'Check Windows Security > Protection history. Leave blocked files in quarantine. Record the detection name and contact TaC9 support before trying again.'
+$outer = Replace-Required $outer 'Windows or security software blocked TaC9 from preparing its per-user runtime. Allow the TaC9 EXE in Windows Security and try again.' ('Access denied while preparing TaC9. ' + $blockedGuidance)
+$outer = Replace-Required $outer 'A required protected file is missing after extraction. Check Windows Security protection history for a blocked or quarantined TaC9 component.' ('A required TaC9 file is missing. ' + $blockedGuidance)
+$outer = Replace-Required $outer 'Windows blocked the extracted TaC9 launcher from starting. Approve any administrator prompt and check Windows Security or application-control policy.' ('Windows could not start TaC9. ' + $blockedGuidance)
 $outer = Replace-Required $outer '11.2.0.53' $Version
 $outer = Replace-Required $outer 'TaC-_-9s Opti App' 'TaC9 PC Optimization Suite V3'
 $outer = Replace-Required $outer 'TaC9.OptiApp.Package' 'TaC9.OptiApp.Package.V3'
@@ -372,14 +387,23 @@ Compress-Archive -Path (Join-Path $WorkRoot 'payload\*') -DestinationPath $zip -
 $exe = Join-Path $Output 'TaC9-PC-Optimization-Suite-V3.exe'
 $null = New-TaC9ProtectedPackage -LauncherStub $stub -PayloadArchive $zip -OutputPath $exe -EncryptionKey $secrets.EncryptionKey -AuthenticationKey $secrets.AuthenticationKey
 Write-Host '[4/5] Verifying the complete container and authenticated extraction...'
-Run-Verified $exe @('--verify')
-Run-Verified $exe @('--verify-extraction')
+if (!$VerifyPackageInGuest) {
+    Run-Verified $exe @('--verify')
+    Run-Verified $exe @('--verify-extraction')
+}
 $hash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash
 Write-Text (Join-Path $Output 'SHA256SUMS.txt') "$hash  TaC9-PC-Optimization-Suite-V3.exe`r`n"
 $manifest = [ordered]@{product='TaC9 PC Optimization Suite V3';edition='V3';version=$ReleaseVersion;file_version=$Version;built_at=[DateTimeOffset]::Now.ToString('O');uploaded=$false;local_test=[bool]$LocalTest;exe=$exe;sha256=$hash;bytes=(Get-Item -LiteralPath $exe).Length;container_verified=$true;extraction_verified=$true;integrity_build_id=$integrity.BuildId;protected_files=$integrity.ProtectedFileCount;secret_scan_passed=$scan.Passed;preview_runtime=$false;authenticode_status=[string](Get-AuthenticodeSignature -LiteralPath $exe).Status}
+if ($VerifyPackageInGuest) {
+    $manifest['container_verified'] = $false
+    $manifest['extraction_verified'] = $false
+    $manifest['verification_scope'] = 'Deferred to isolated guest. See separate guest test receipt.'
+}
 if ($CandidateLabel) { $manifest['candidate_label'] = $CandidateLabel }
-if ($ChristmasLauncherIcon) { $manifest['launcher_icon'] = 'christmas' }
+$manifest['launcher_icon'] = if ($ChristmasLauncherIcon) { 'christmas' } else { 'classic' }
+$manifest['launcher_icon_sha256'] = (Get-FileHash -LiteralPath $launcherIcon -Algorithm SHA256).Hash
 $manifest['christmas_prize_draw_enabled'] = [bool]$EnableChristmasPrizeDraw
+$manifest['existing_ticket_lookup'] = $archiveTickets
 $manifest['access_edition'] = $accessEdition
 Write-Text (Join-Path $Output 'build-manifest.json') ($manifest | ConvertTo-Json -Depth 4)
 Write-Host '[5/5] Local V3 package built. UI/runtime smoke verification is still required before delivery.'

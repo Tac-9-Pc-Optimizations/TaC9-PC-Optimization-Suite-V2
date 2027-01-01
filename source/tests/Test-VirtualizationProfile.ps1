@@ -2,7 +2,6 @@
 param([switch]$SecurityFixtureOnly)
 $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot 'Test-ReviewedPersonalSettings.ps1') -FixtureDefinitionsOnly
-${function:New-TaC9RpsVirtualizationOperation}=$originalVirtualizationOperation
 $script:loader='{11111111-2222-3333-4444-555555555555}'
 $script:workerMode=$false
 $script:securityManaged=$false
@@ -137,12 +136,16 @@ foreach($valorant in @($false,$true)){
     Assert-That ($result.ExitCode -eq 0) ('personal worker succeeds: '+($result.Failures -join '; '))
     $snapshot=Read-TaC9RpsSnapshot $result.SnapshotPath $script:caseRoot
     $ops=@($snapshot.Operations|Where-Object Type -eq 'Virtualization')
-    Assert-That ($ops.Count -eq $(if($valorant){0}else{1})) 'only explicit non-Valorant selection creates virtualization-off operation'
-    if($valorant){Assert-That ((Get-NormalizedJson $script:boot) -eq (Get-NormalizedJson $script:bootInitial)) 'the independently tested Yes route cannot invoke the legacy No boot writer'}
-    else{
-        Assert-That ($result.Status -eq 'ApplyPendingRestart') 'non-Valorant security changes accurately require restart'
-        foreach($name in @('hypervisorlaunchtype','vsmlaunchtype')){Assert-That ($script:boot[$name].Value -eq 0) 'hypervisor and VSM launch off'}
-        $bad=Copy-Object $snapshot;$bad.ValorantCompatible=$true
+    Assert-That ($ops.Count -eq 0) 'neither answer creates a virtualization-off operation'
+    Assert-That ((Get-NormalizedJson $script:boot) -eq (Get-NormalizedJson $script:bootInitial)) 'neither answer can invoke the legacy No boot writer'
+    if(!$valorant){
+        $bad=Copy-Object $snapshot
+        $legacy=[pscustomobject]@{Id='virtualization-off';Type='Virtualization';Plan=(New-TaC9VbsPlan Disable)}
+        $bad.Operations+=@($legacy)
+        Assert-TaC9RpsSnapshot $bad $result.SnapshotPath $script:caseRoot
+        Assert-Throws {Assert-TaC9RpsSnapshot $bad $result.SnapshotPath $script:caseRoot -ForApply} 'legacy operation is restore-only'
+        Assert-Throws {Invoke-TaC9RpsOperation $legacy '' $false} 'legacy operation cannot be applied through dispatcher'
+        $bad.ValorantCompatible=$true
         Assert-Throws {Assert-TaC9RpsSnapshot $bad $result.SnapshotPath $script:caseRoot} 'restoring a disabling operation cannot be spoofed as a Valorant profile'
     }
     $restore=Copy-Object $script:configuration;$restore.Mode='Restore';$restore|Add-Member NoteProperty SnapshotPath $result.SnapshotPath
@@ -156,18 +159,18 @@ Initialize-Fixture 'security-partial-worker'
 Reset-Security
 $script:workerMode=$true;$script:failSecurityName='HypervisorEnforcedCodeIntegrity'
 $result=Invoke-TaC9RpsWorker $script:configuration
-Assert-That ($result.ExitCode -eq 1) 'partial security failure is not reported as success'
+Assert-That ($result.ExitCode -eq 0) 'No never attempts a write to Memory Integrity'
 $script:failSecurityName=''
 $restore=Copy-Object $script:configuration;$restore.Mode='Restore';$restore|Add-Member NoteProperty SnapshotPath $result.SnapshotPath
 $restored=Invoke-TaC9RpsWorker $restore
-Assert-That ($restored.ExitCode -eq 0) 'intent journal supports restoring a partially written security group'
+Assert-That ($restored.ExitCode -eq 0) 'No restores the preset without changing Memory Integrity'
 Assert-RestoredRegistry
 $script:workerMode=$false
 Initialize-Fixture 'security-locked-worker'
 Reset-Security
 $script:securityLocked=$true
 $result=Invoke-TaC9RpsWorker $script:configuration
-Assert-That ($result.ExitCode -eq 0 -and @($result.Warnings|Where-Object {$_ -like 'Virtualization off:*'}).Count -eq 1) 'locked security is explicitly skipped'
+Assert-That ($result.ExitCode -eq 0 -and @($result.Warnings|Where-Object {$_ -like 'Virtualization off:*'}).Count -eq 0) 'No never requests virtualization changes on locked systems'
 foreach($name in Get-TaC9VbsServiceNames){Assert-That ((Get-TaC9RpsRegistry "HKLM:\SYSTEM\CurrentControlSet\Services\$name" 'Start').Value -eq $script:initialRegistry.PSObject.Properties["HKLM:\SYSTEM\CurrentControlSet\Services\$name|Start"].Value.Value) 'Hyper-V services remain unchanged when security guard blocks the profile'}
 
 $tokens=$null;$errors=$null

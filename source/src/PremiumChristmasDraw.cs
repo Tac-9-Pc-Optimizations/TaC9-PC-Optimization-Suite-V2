@@ -18,11 +18,14 @@ namespace TaC9.PremiumSuite
     {
         internal const string Campaign = "christmas-2026-round-2";
         private const string Endpoint = "https://example.invalid/tac9/configure-locally";
+        private const string LookupEndpoint = "https://example.invalid/tac9/configure-locally";
+        private const string DrawType = "christmasGiftDraw";
+        private const string LookupType = "christmasGiftLookup";
         private const int Limit = 4096;
         private static readonly Encoding Utf8 = new UTF8Encoding(false, true);
         private static readonly Lazy<HttpClient> GiftClient = new Lazy<HttpClient>(CreateGiftClient);
 
-        private static bool Enabled(bool smoke)
+        internal static bool Enabled(bool smoke)
         {
 #if TAC9_CHRISTMAS_PRIZE_DRAW && !TAC9_LOCAL_TEST
             return !smoke;
@@ -35,9 +38,22 @@ namespace TaC9.PremiumSuite
 
         internal static Dictionary<string, object> Request(bool smoke, string gift)
         {
-            if (smoke && IsGift(gift)) return Result("smoke");
+            if (smoke && IsGift(gift)) return Result(DrawType, "smoke");
             return Resolve(Enabled(smoke), gift, ReadDeviceToken, token => Post(token, gift),
                 () => Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory));
+        }
+
+        internal static Dictionary<string, object> Lookup(bool smoke)
+        {
+            return ResolveLookup(smoke, ReadDeviceToken, PostJson);
+        }
+
+        internal static Dictionary<string, object> ResolveLookup(bool smoke, Func<string> identity, Func<string, string, string> post)
+        {
+            // Ticket recovery remains available after the draw closes. It only reads an existing result.
+            if (smoke) return Unavailable(LookupType, "service");
+            return ReadTicket(LookupType, identity, token => post(LookupEndpoint,
+                new JavaScriptSerializer().Serialize(new { action = "lookup", campaign = Campaign, deviceToken = token })));
         }
 
         internal static void Prepare(bool smoke)
@@ -60,14 +76,14 @@ namespace TaC9.PremiumSuite
             catch (Exception) { return false; }
         }
 
-        private static Dictionary<string, object> Result(string status)
+        private static Dictionary<string, object> Result(string type, string status)
         {
-            return new Dictionary<string, object> { { "type", "christmasGiftDraw" }, { "campaign", Campaign }, { "status", status } };
+            return new Dictionary<string, object> { { "type", type }, { "campaign", Campaign }, { "status", status } };
         }
 
-        private static Dictionary<string, object> Unavailable(string reason)
+        private static Dictionary<string, object> Unavailable(string type, string reason)
         {
-            var result = Result("unavailable");
+            var result = Result(type, "unavailable");
             result["reason"] = reason;
             return result;
         }
@@ -84,38 +100,53 @@ namespace TaC9.PremiumSuite
         internal static Dictionary<string, object> Resolve(bool enabled, string selection, Func<string> identity,
             Func<string, string> post, Func<string> desktop)
         {
-            if (!IsGift(selection)) return Unavailable("verification");
-            if (!enabled) return Result("preview");
+            if (!IsGift(selection)) return Unavailable(DrawType, "verification");
+            if (!enabled) return Result(DrawType, "preview");
+            var reply = ReadTicket(DrawType, identity, post);
+            if ("ok".Equals(reply["status"]) && "free-opti".Equals(reply["prize"]))
+            {
+                try { reply["winnerFile"] = SaveReceipt(desktop(), (string)reply["claimCode"]); }
+                catch (Exception) { reply["fileError"] = true; }
+            }
+            return reply;
+        }
+
+        private static Dictionary<string, object> ReadTicket(string type, Func<string> identity, Func<string, string> post)
+        {
             try
             {
                 var parsed = ReadResponse(identity(), post);
-                object campaign, prize, code, redeemed, gift;
-                if (parsed == null || !parsed.TryGetValue("campaign", out campaign) || !Campaign.Equals(campaign) ||
-                    !parsed.TryGetValue("gift", out gift) || !IsGift(gift as string) ||
-                    !parsed.TryGetValue("prize", out prize) || !parsed.TryGetValue("claimCode", out code) ||
+                object campaign, prize, code, redeemed, gift = null;
+                if (parsed == null || !parsed.TryGetValue("campaign", out campaign) || !Campaign.Equals(campaign))
+                    return Unavailable(type, "verification");
+                if (type == LookupType)
+                {
+                    object found;
+                    if (parsed.Count == 2 && parsed.TryGetValue("found", out found) && false.Equals(found))
+                        return Result(type, "missing");
+                    if (parsed.Count != 4) return Unavailable(type, "verification");
+                }
+                else if (!parsed.TryGetValue("gift", out gift) || !IsGift(gift as string))
+                    return Unavailable(type, "verification");
+                if (!parsed.TryGetValue("prize", out prize) || !parsed.TryGetValue("claimCode", out code) ||
                     !parsed.TryGetValue("redeemed", out redeemed) || !(redeemed is bool) || !(code is string))
-                    return Unavailable("verification");
+                    return Unavailable(type, "verification");
                 bool free = "free-opti".Equals(prize);
-                if (!free && !"discount".Equals(prize)) return Unavailable("verification");
+                if (!free && !"discount".Equals(prize)) return Unavailable(type, "verification");
                 if (!Regex.IsMatch((string)code, free ? @"\ATAC9-R2-WIN-[0-9A-F]{32}\z" : @"\ATAC9-R2-50-[0-9A-F]{32}\z"))
-                    return Unavailable("verification");
-                var reply = Result("ok");
-                reply["gift"] = gift;
+                    return Unavailable(type, "verification");
+                var reply = Result(type, "ok");
+                if (type == DrawType) reply["gift"] = gift;
                 reply["prize"] = prize;
                 reply["claimCode"] = code;
                 reply["redeemed"] = redeemed;
-                if (free)
-                {
-                    try { reply["winnerFile"] = SaveReceipt(desktop(), (string)code); }
-                    catch (Exception) { reply["fileError"] = true; }
-                }
                 return reply;
             }
-            catch (GiftServiceException error) { return Unavailable(error.Reason); }
-            catch (OperationCanceledException) { return Unavailable("timeout"); }
-            catch (HttpRequestException) { return Unavailable("connection"); }
-            catch (IOException) { return Unavailable("connection"); }
-            catch (Exception) { return Unavailable("verification"); }
+            catch (GiftServiceException error) { return Unavailable(type, error.Reason); }
+            catch (OperationCanceledException) { return Unavailable(type, "timeout"); }
+            catch (HttpRequestException) { return Unavailable(type, "connection"); }
+            catch (IOException) { return Unavailable(type, "connection"); }
+            catch (Exception) { return Unavailable(type, "verification"); }
         }
 
         internal static string Payload(string token, string gift)
@@ -148,28 +179,33 @@ namespace TaC9.PremiumSuite
 
         private static string Post(string token, string gift)
         {
-            using (var request = new HttpRequestMessage(HttpMethod.Post, Endpoint))
+            return PostJson(Endpoint, Payload(token, gift));
+        }
+
+        private static string PostJson(string endpoint, string payload)
+        {
+            using (var request = new HttpRequestMessage(HttpMethod.Post, endpoint))
             using (var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10)))
             {
                 request.Headers.Accept.ParseAdd("application/json");
-                request.Content = new StringContent(Payload(token, gift), Utf8, "application/json");
+                request.Content = new StringContent(payload, Utf8, "application/json");
                 try
                 {
                     using (var response = GiftClient.Value.SendAsync(request, HttpCompletionOption.ResponseHeadersRead,
                         deadline.Token).GetAwaiter().GetResult())
-                        return ReadReply(response, deadline.Token);
+                        return ReadReply(response, deadline.Token, endpoint);
                 }
                 catch (Exception) { deadline.Token.ThrowIfCancellationRequested(); throw; }
             }
         }
 
-        internal static string ReadReply(HttpResponseMessage response, CancellationToken cancellation)
+        internal static string ReadReply(HttpResponseMessage response, CancellationToken cancellation, string expectedEndpoint = Endpoint)
         {
             int status = (int)response.StatusCode;
             if (status == 429) throw new GiftServiceException("busy");
             if (status == 408 || status == 504) throw new GiftServiceException("timeout");
             if (status >= 500) throw new GiftServiceException("service");
-            if (response.StatusCode != HttpStatusCode.OK || response.RequestMessage.RequestUri.AbsoluteUri != Endpoint ||
+            if (response.StatusCode != HttpStatusCode.OK || response.RequestMessage.RequestUri.AbsoluteUri != expectedEndpoint ||
                 response.Content == null || response.Content.Headers.ContentType == null ||
                 !String.Equals(response.Content.Headers.ContentType.MediaType, "application/json", StringComparison.OrdinalIgnoreCase) ||
                 response.Content.Headers.ContentLength > Limit) return null;

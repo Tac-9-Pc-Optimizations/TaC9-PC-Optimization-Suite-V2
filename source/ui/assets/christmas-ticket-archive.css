@@ -1,0 +1,61 @@
+/* Archived tickets remain accessible in Classic without the holiday picker. */
+html:not([data-tac9-theme="christmas"]) #homeChristmasTicket:not([hidden]) {
+  display: inline-flex;
+  border-color: #967133;
+  color: #ffdb81;
+}
+#archivedChristmasTicket {
+  --ticket-accent: #ffda78;
+  --ticket-border: #806639;
+  --ticket-surface: #0a1019;
+  --ticket-button: #111d2e;
+  --ticket-copy: #a9d8ff;
+  padding: clamp(16px, 2vw, 26px);
+  width: min(570px, 94vw);
+  max-height: 92vh;
+  overflow: auto;
+  box-sizing: border-box;
+  margin: auto;
+  border-radius: 9px;
+  border: 1px solid var(--ticket-border);
+  border-top: 3px solid var(--ticket-accent);
+  background: var(--ticket-surface);
+  box-shadow: 0 18px 72px #000c;
+  color: #f5f7fa;
+  text-align: center;
+  font: inherit;
+  color-scheme: dark;
+}
+html[data-tac9-theme="christmas"] #archivedChristmasTicket {
+  --ticket-surface: #0d201a;
+  --ticket-button: #17362b;
+  --ticket-copy: #c8efd1;
+}
+#archivedChristmasTicket::backdrop { background: #000b; }
+#archivedChristmasTicket [hidden] { display: none !important; }
+#archivedChristmasTicket .ticket-season { color: var(--ticket-accent); font-size: 16px; letter-spacing: .08em; text-transform: uppercase; }
+#archivedChristmasTicket h2 { font-size: clamp(22px, 2vw, 28px); margin: 5px 0 14px; line-height: 1.2; color: #fff; }
+#archivedChristmasTicket .ticket-art { position: relative; container-type: inline-size; margin: 0 auto; width: min(100%, 68vh); }
+#archivedChristmasTicket .gift-ticket { width: 100%; height: auto; display: block; }
+#archivedChristmasTicket .gift-code-overlay {
+  position: absolute; top: 80.5%; left: 50%; white-space: nowrap;
+  transform: translate(-50%,-50%); font: bold 2.28cqw/1 Consolas, monospace !important;
+  color: #fff1cc; letter-spacing: 0; text-shadow: 0 1px 2px #071912;
+}
+#archivedChristmasTicket p { font: 16px/1.4 "Segoe UI",sans-serif; margin: 14px auto; color: #e2e7ef; }
+#archivedChristmasTicket .gift-code, #archivedChristmasTicket .ticket-buttons {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px;
+}
+#archivedChristmasTicket .gift-code { padding: 12px; background: #0005; border: 1px solid #ffffff20; border-radius: 5px; }
+#archivedChristmasTicket code {
+  font: 600 16px/1.4 Consolas, monospace !important; white-space: normal; overflow-wrap: anywhere;
+  user-select: text; color: var(--ticket-copy); text-transform: none; direction: ltr;
+}
+#archivedChristmasTicket .ticket-buttons { margin-top: 16px; }
+#archivedChristmasTicket :is(button,a) {
+  border: 1px solid #76869a; border-radius: 5px; background: var(--ticket-button);
+  color: #f8fafc; padding: 9px 16px; cursor: pointer; font: inherit; font-size: 18px; text-decoration: none;
+}
+#archivedChristmasTicket .ticket-support, #archivedChristmasTicket [data-gift-copy] { border-color: var(--ticket-border); color: var(--ticket-accent); }
+#archivedChristmasTicket :is(button,a):hover { border-color: var(--ticket-accent); }
+#archivedChristmasTicket :is(button,a):focus-visible { outline: 2px solid var(--ticket-copy); outline-offset: 2px; }

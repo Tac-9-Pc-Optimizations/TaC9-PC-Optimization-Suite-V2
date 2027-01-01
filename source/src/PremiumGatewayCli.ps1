@@ -873,7 +873,8 @@ function Write-TaC9PremiumUpdateCheckStatus {
         [ValidateSet('startup', 'manual')][string]$Trigger,
         [string]$StartedUtc,
         [string]$RemoteVersion,
-        [ValidateSet('checking', 'current', 'current-tool-warning', 'ahead-of-channel', 'ahead-of-channel-tool-warning', 'manifest-unavailable', 'download-unavailable', 'installer-unavailable', 'verification-failed', 'update-handed-off')][string]$Outcome,
+        [ValidateSet('checking', 'current', 'current-tool-warning', 'ahead-of-channel', 'ahead-of-channel-tool-warning', 'manifest-unavailable', 'download-unavailable', 'installer-unavailable', 'verification-failed', 'update-available', 'update-handed-off')][string]$Outcome,
+        [string]$Sha256 = '',
         [string]$AttemptId = '',
         [string]$FailureCategory = '',
         [string]$Message = '',
@@ -890,6 +891,7 @@ function Write-TaC9PremiumUpdateCheckStatus {
             updatedUtc = [datetime]::UtcNow.ToString('o')
             currentVersion = [string]$script:TaC9AppVersion
             remoteVersion = $RemoteVersion
+            sha256 = $Sha256
             outcome = $Outcome
             attemptId = $AttemptId
             failureCategory = $FailureCategory
@@ -902,7 +904,14 @@ function Write-TaC9PremiumUpdateCheckStatus {
 }
 
 function Invoke-TaC9PremiumUpdate {
-    param([string]$ProgressFile, [ValidateSet('startup', 'manual')][string]$Trigger = 'manual', [string]$AttemptId = '')
+    param(
+        [string]$ProgressFile, [ValidateSet('startup', 'manual')][string]$Trigger = 'manual',
+        [string]$AttemptId = '', [string]$ApprovedVersion = '', [string]$ApprovedSha256 = '',
+        [switch]$ApproveTools
+    )
+    $expectedHash = ''
+    # Tool updates and Suite installation require separate manual choices.
+    $toolsRequested = $Trigger -eq 'manual' -and $ApproveTools -and !$ApprovedVersion -and !$ApprovedSha256
     $startedUtc = [datetime]::UtcNow.ToString('o')
     $checkedRemoteVersion = ''
     $outcome = 'verification-failed'
@@ -931,8 +940,7 @@ function Invoke-TaC9PremiumUpdate {
             $message = 'The update server could not be reached. Check the internet connection; the Suite will retry temporary connection failures automatically.'
             Write-TaC9PremiumErrorLog 'suite-update-channel' $_.Exception.Message
             Write-TaC9PremiumProgress $ProgressFile 50 'Update server unavailable' 'The signed release manifest is not currently reachable. The installed verified suite remains ready.'
-            [void](Invoke-TaC9PremiumToolUpdates -ProgressFile $ProgressFile)
-            Write-TaC9PremiumProgress $ProgressFile 100 'Suite update check unavailable' 'The suite release could not be checked. Supported tool checks finished; verified local copies remain available.'
+            Write-TaC9PremiumProgress $ProgressFile 100 'Suite update check unavailable' 'No updates were installed. Check your connection and try again.'
             return 8
         }
         $failureCategory = 'manifest-validation'
@@ -950,11 +958,13 @@ function Invoke-TaC9PremiumUpdate {
 
         $remoteVersion = [version]([string]$manifest.version)
         $checkedRemoteVersion = [string]$remoteVersion
+        if ([string]$manifest.sha256 -notmatch '\A[0-9A-Fa-f]{64}\z') { throw 'Invalid package digest.' }
+        $expectedHash = ([string]$manifest.sha256).ToUpperInvariant()
         if ($remoteVersion -lt $script:TaC9AppVersion) {
             $failureCategory = ''; $message = ''; $retryable = $false
             $versionDetail = "Installed TaC9: $($script:TaC9AppVersion). Published release: $remoteVersion. The newer installed build was kept."
             Write-TaC9PremiumProgress $ProgressFile 50 'Installed build is newer than the release' $versionDetail
-            $toolExit = Invoke-TaC9PremiumToolUpdates -ProgressFile $ProgressFile
+            $toolExit = if ($toolsRequested) { Invoke-TaC9PremiumToolUpdates -ProgressFile $ProgressFile } else { 0 }
             $outcome = if ($toolExit -eq 0) { 'ahead-of-channel' } else { 'ahead-of-channel-tool-warning' }
             if ($toolExit -ne 0) {
                 $versionDetail += ' One or more supported tool checks were unavailable.'
@@ -967,17 +977,27 @@ function Invoke-TaC9PremiumUpdate {
         if ($remoteVersion -eq $script:TaC9AppVersion) {
             $failureCategory = ''; $message = ''; $retryable = $false
             Write-TaC9PremiumProgress $ProgressFile 50 'Suite is current' "TaC9 $($script:TaC9AppVersion) is the current signed suite build."
-            $toolExit = Invoke-TaC9PremiumToolUpdates -ProgressFile $ProgressFile
+            $toolExit = if ($toolsRequested) { Invoke-TaC9PremiumToolUpdates -ProgressFile $ProgressFile } else { 0 }
             $outcome = if ($toolExit -eq 0) { 'current' } else { 'current-tool-warning' }
             if ($toolExit -ne 0) {
                 $failureCategory = 'tool-catalog'
                 $message = 'The Suite is up to date. Optional tool update checks could not finish; existing verified tools remain available.'
             }
+            if (!$toolsRequested) { Write-TaC9PremiumProgress $ProgressFile 100 'Suite is current' 'No changes were made.' }
             return $toolExit
         }
 
         $packageUri = [uri]([string]$manifest.package_url)
         if ($packageUri.Scheme -ne 'https') { throw 'The update package must use HTTPS.' }
+        # Recheck the signed identity on every request. Never take a download
+        # URL from the caller or install a release that replaced the offer.
+        if ($Trigger -ne 'manual' -or $ApproveTools -or $ApprovedVersion -cne $checkedRemoteVersion -or $ApprovedSha256 -ne $expectedHash) {
+            $outcome = 'update-available'
+            $failureCategory = ''
+            $message = "TaC9 $remoteVersion is available. Review the update before installing it."
+            Write-TaC9PremiumProgress $ProgressFile 100 'Suite update available' $message
+            return 41
+        }
         $failureCategory = 'package-storage'
         $message = 'The update could not be saved. Check free disk space and allow the Suite to write its update folder, then try again.'
         $updateRoot = Join-Path $env:ProgramData 'TaC9\V2\Update\Staging'
@@ -1004,7 +1024,6 @@ function Invoke-TaC9PremiumUpdate {
         $retryable = $false
         Write-TaC9PremiumProgress $ProgressFile 72 'Authenticating download' 'Checking the signed manifest hash and protected package footer...'
         $actualHash = Get-TaC9FileSha256 $staged
-        $expectedHash = ([string]$manifest.sha256).ToUpperInvariant()
         if ($actualHash -ne $expectedHash) {
             Remove-Item -LiteralPath $staged -Force -ErrorAction SilentlyContinue
             throw 'The downloaded update hash does not match the signed manifest.'
@@ -1047,14 +1066,13 @@ function Invoke-TaC9PremiumUpdate {
     } catch {
         if ($failureCategory -eq 'installer') { $outcome = 'installer-unavailable' }
         Write-TaC9PremiumErrorLog 'suite-update' $_.Exception.Message
-        [void](Invoke-TaC9PremiumToolUpdates -ProgressFile $ProgressFile)
         Write-TaC9PremiumProgress $ProgressFile 100 'Update check warning' $message
         return 8
     } finally {
         if ($outcome -ne 'update-handed-off' -and -not [string]::IsNullOrWhiteSpace($staged)) {
             Remove-Item -LiteralPath $staged -Force -ErrorAction SilentlyContinue
         }
-        Write-TaC9PremiumUpdateCheckStatus -Trigger $Trigger -StartedUtc $startedUtc -RemoteVersion $checkedRemoteVersion -Outcome $outcome -AttemptId $AttemptId -FailureCategory $failureCategory -Message $message -Retryable $retryable
+        Write-TaC9PremiumUpdateCheckStatus -Trigger $Trigger -StartedUtc $startedUtc -RemoteVersion $checkedRemoteVersion -Sha256 $expectedHash -Outcome $outcome -AttemptId $AttemptId -FailureCategory $failureCategory -Message $message -Retryable $retryable
     }
 }
 
@@ -1307,7 +1325,15 @@ function Invoke-TaC9PremiumCommand {
                 return (Invoke-TaC9PremiumUpdate -ProgressFile (Get-TaC9PremiumArgument $Values 'progress-file') -Trigger 'startup' -AttemptId (Get-TaC9PremiumArgument $Values 'update-attempt-id'))
             }
             'premium-update-manual' {
-                return (Invoke-TaC9PremiumUpdate -ProgressFile (Get-TaC9PremiumArgument $Values 'progress-file') -Trigger 'manual' -AttemptId (Get-TaC9PremiumArgument $Values 'update-attempt-id'))
+                $options = @{
+                    Trigger = 'manual'
+                    ProgressFile = Get-TaC9PremiumArgument $Values 'progress-file'
+                    AttemptId = Get-TaC9PremiumArgument $Values 'update-attempt-id'
+                    ApprovedVersion = Get-TaC9PremiumArgument $Values 'approved-version'
+                    ApprovedSha256 = Get-TaC9PremiumArgument $Values 'approved-sha256'
+                    ApproveTools = (Get-TaC9PremiumArgument $Values 'approve-tools') -ceq '1'
+                }
+                return (Invoke-TaC9PremiumUpdate @options)
             }
             'premium-launch' {
                 return (Invoke-TaC9PremiumLaunch `

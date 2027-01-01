@@ -2,7 +2,7 @@
 
 Start with the feature you use in the app. For a Windows change, the Optimization guide takes you from the button to the code that reads the current setting, saves its previous value where supported, and applies or restores it. [Optimization controls and scripts](OPTIMIZATION.md)
 
-This snapshot covers **TaC9 Suite 13.0.31.7** and package build ID `1fd1dd81-ba3d-4a29-a358-45c52ed5098b`. [GitHub release](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/tag/v13.0.31.7)
+This snapshot covers **TaC9 Suite 13.0.31.8** and package build ID `b0764467-34ea-4517-8717-4d4f44a32bd3`. [GitHub release](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/tag/v13.0.31.8)
 
 | What you want to inspect | Where to look |
 | --- | --- |
@@ -12,16 +12,17 @@ This snapshot covers **TaC9 Suite 13.0.31.7** and package build ID `1fd1dd81-ba3
 | GPU installation, driver choice, rollback and NVIDIA Profile Inspector | [GPU engine](engines/TaC9%20V3%20GPU.ps1) · [Standalone profile action](src/PremiumGpuStandaloneProfile.ps1) · [617.42 profile](src/nvidia/617.42.txt) |
 | Call of Duty config installer and the four bundled game config files | [Installer code](cod/src/) · [Config files](cod/payload/) |
 | App Updater, Suite update verification and the replacement helper | [App Updater](engines/TaC9%20V3%20App%20Updater.ps1) · [Gateway](engines/TaC9%20V3%20Gateway.ps1) · [Update helper](engines/TaC9%20V3%20Update%20Helper.ps1) |
+| Update approval and file verification | [Startup checks](tests/Test-PremiumStartupUpdates.ps1) · [App Updater checks](tests/Test-AppUpdaterSignedInputs.ps1) · [Vendor files](build-tools/Test-SuiteVendorInputs.ps1) · [WebView2 setup](tests/Test-SuitePrerequisites.ps1) |
 | ISLC setup | [ISLC action](src/PremiumIslcAction.ps1) · [ISLC engine](engines/TaC9%20ISLC%20Premium.ps1) |
 | Home, PC Health Center, hardware readings and the desktop interface | [Dashboard](src/PremiumDashboardSnapshot.cs) · [Health collector](src/HealthSnapshotCollector.cs) · [Branding and UI code](ui/) · [Native shell](src/PremiumShell.cs) |
 | Social links and wallpaper | [Socials](engines/TaC9%20Socials.ps1) · [Wallpaper](engines/TaC9%20Wallpaper.ps1) |
-| Honey-globe startup and desktop emblem | [Blender studio](ui-authoring/honey/blender/build-studio.py) · [Wordmark alignment](ui-authoring/honey/blender/center_wordmark.py) · [Animated honey](ui-authoring/honey/globe-honey.js) · [Startup player](src/honey-video/player.js) · [Desktop icon generator](src/honey-desktop-emblem/build-icons.py) |
-| Round 2 gift selection, desktop presentation, and redemption | [Studio and gift picker](src/christmas-studio/) · [Snow crystal artwork and motion](src/snow/) · [Native gift ticket](src/PremiumChristmasDraw.cs) · [Desktop shortcut icons](src/PremiumDesktopIcons.cs) · [Santa voice generator](build-tools/Render-Christmas-Santa-Invitation.py) · [Caption timing](src/christmas-media/christmas-santa-invitation.json) |
+| Honey-globe startup and desktop emblem | [Blender studio](ui-authoring/honey/blender/build-studio.py) · [Wordmark alignment](ui-authoring/honey/blender/center_wordmark.py) · [Animated honey](ui-authoring/honey/globe-honey.js) · [Startup player](src/honey-video/player.js) · [Classic HD desktop icon generator](src/honey-desktop-emblem/classic-hd/build-ico.cjs) |
+| Round 2 coupon lookup and seasonal artwork | [Studio and gift picker](src/christmas-studio/) · [Snow crystal artwork and motion](src/snow/) · [Native gift ticket](src/PremiumChristmasDraw.cs) · [Desktop shortcut icons](src/PremiumDesktopIcons.cs) · [Santa voice generator](build-tools/Render-Christmas-Santa-Invitation.py) · [Caption timing](src/christmas-media/christmas-santa-invitation.json) |
 | Build scripts, launcher and test code | [Build tools](build-tools/) · [Launcher templates](launcher/) · [Tests](tests/) |
 
 The in-app source viewer uses an offline catalog of commands for individual actions. To see the example from Windows Repair, search the catalog for `card:17`. [Action source catalog](ui/assets/optimization-source.json) · [Windows Settings live refresh](src/PremiumPreferenceShellRefresh.ps1) · [MW4 network measurements](src/PremiumNicConnection.ps1) · [Gaming Network Diagnostics](src/PremiumNetworkDiagnostics.ps1) · [MW4 port checks and repairs](diagnostics/mw4/TaC9-MW4-NAT.ps1) · [LibreSpeed license and source](third-party/librespeed/NOTICE.txt)
 
-Live Christmas claim codes are issued separately for each gift. The public snapshot shows how the app reads a ticket. The inventory identifies any substitutions in exported files and records the original and public file hashes. [Export transformations](redactions.json)
+The draw has closed. [My Christmas coupon](ui/assets/christmas-ticket-archive.js) checks for an existing Round 2 ticket on the same PC. The public snapshot includes the [client lookup](src/PremiumChristmasDraw.cs) and its [simulated responses](tests/Test-ChristmasGiftLookup.cs). The inventory identifies any substitutions in exported files and records the original and public file hashes. [Export transformations](redactions.json)
 
 ## How the snapshot was prepared
 

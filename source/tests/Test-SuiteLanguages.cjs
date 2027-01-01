@@ -4,7 +4,8 @@ const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const { chromium } = require('playwright');
 const project = path.resolve(__dirname, '..');
-const ui = process.env.TAC9_UI_ROOT || path.resolve(project, '../../design-mockups/tac9-blender-ui-test');
+const localUi = path.join(project, 'design-mockups/tac9-blender-ui-test');
+const ui = process.env.TAC9_UI_ROOT || (fs.existsSync(localUi) ? localUi : path.resolve(project, '../../design-mockups/tac9-blender-ui-test'));
 const output = path.join(project, 'test-artifacts/language-selection');
 const fixture = process.env.TAC9_I18N_FIXTURE === '1';
 const source = JSON.parse(fs.readFileSync(path.join(output, 'english-catalog.json'), 'utf8'));
@@ -90,12 +91,11 @@ const mime = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', 
           'Personal Settings returned an incomplete response.',
           'Personal Settings could not be loaded.',
           'On supported editions of Windows, turn off Recall snapshot saving by policy and keep the optional feature installed. Also turn off minimize, maximize and taskbar animations. Restore can return the previous policy. Windows deletes existing Recall history when the policy takes effect.',
-          'No - virtualization off',
-          'Yes enables supported Windows protections for Vanguard and lets its installed service start when needed. After restarting, use VALORANT Checker to see which requirements still need attention. No disables the Windows hypervisor, VBS, Memory Integrity and Hyper-V services after restart. BIOS settings are unchanged.',
-          'Enable supported Vanguard settings, including Memory Integrity where compatible. Restart and recheck in VALORANT Checker.',
-          'Windows virtualization settings are preserved; use Toolbox Valorant Ready to enable them.',
-          'The Windows hypervisor, VBS, Memory Integrity and Hyper-V services will be disabled after restart.',
-          'This reduces Windows protection and affects Hyper-V, WSL2 and virtualization tools.',
+          'Yes enables supported Vanguard protections. No keeps your current virtualization and Memory Integrity settings. BIOS settings stay unchanged.',
+          'Enable supported Vanguard protections, including Memory Integrity and virtualization-based security where compatible. Allow required services to start. Restart and run VALORANT Checker to verify.',
+          'Keep your current Windows hypervisor, VBS, Memory Integrity and Hyper-V service settings.',
+          'Windows Security keeps your Microsoft Defender sample submission setting.',
+          'Disable printing services. Set Downloaded Maps Manager (MapsBroker) to Manual where present. Windows Search follows your choice above.',
           'BIOS virtualization, Secure Boot and TPM are not changed.',
           'Locked or managed settings are skipped.'
         ]) check(await page.evaluate(value => window.TaC9I18n.t(value), warning) !== warning, 'Personal Settings translated ' + code + ' ' + warning);
@@ -112,6 +112,10 @@ const mime = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', 
     const answer = (name, value) => page.locator(`input[type="radio"][name="${name}"][value="${value}"]`);
     check(await page.locator('#planChoices input[type="radio"]:visible').count() === 6 && await page.locator('#planChoices input:checked').count() === 0, 'Translated questions leave all three answers open');
     check(await answer('reviewedPersonalSearch','Enable').inputValue() === 'Enable', 'Search action value stays English');
+    await answer('personalValorant','no').check();
+    await page.waitForTimeout(150);
+    const keepSecurityHint = await page.locator('#planValorantHint').textContent();
+    check(keepSecurityHint.includes('Conserva los ajustes actuales del hipervisor'), 'No explicitly preserves Windows protection settings in Spanish: '+keepSecurityHint);
     await answer('personalValorant','yes').check();
     await answer('reviewedPersonalSearch','Disable').check();
     check(await page.locator('#personalApply').isDisabled(), 'Two answers do not authorize a translated Apply');
@@ -120,6 +124,7 @@ const mime = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', 
     check(await page.locator('#confirmOverlay').isVisible(), 'Translated apply still opens confirmation');
     await page.waitForTimeout(150);
     const translatedConfirmation = await page.locator('#confirmMessage').innerText();
+    check(translatedConfirmation.includes('conserva la configuración de envío de muestras de Microsoft Defender'), 'Defender sample submission stays unchanged in Spanish confirmation');
     check(translatedConfirmation.includes('Activa los ajustes compatibles de Vanguard') && translatedConfirmation.includes('vuelve a comprobar el equipo'), 'VALORANT consent explains the enabled settings and follow-up in Spanish');
     check(translatedConfirmation.includes('guardado de instantáneas de Recall') && translatedConfirmation.includes('mantiene instalada la característica opcional') && translatedConfirmation.includes('puede borrar el historial de Recall'), 'Translated consent explains policy-only Recall, feature retention and possible loss of history');
     check(translatedConfirmation.includes('Se desactivarán la impresión, la hibernación e IPv6.'), 'Printing and network warnings retained in translated confirmation');

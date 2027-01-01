@@ -50,7 +50,6 @@ $originalAnimationWriter=${function:Set-TaC9RpsAnimation}
 $originalRecallReader=${function:Get-TaC9RpsRecallFeature}
 $originalRecallFeatureWriter=${function:Invoke-TaC9RpsRecallFeature}
 $originalNagleReader=${function:Get-TaC9RpsNagle}
-$originalVirtualizationOperation=${function:New-TaC9RpsVirtualizationOperation}
 
 $script:fixedGuid='ff7a1d3e-da0a-4d65-8c24-e3cd43a9ab68'
 $script:balancedGuid='381b4222-f694-41f0-9685-ff5bb260df2e'
@@ -101,8 +100,6 @@ function Add-TaC9RpsValorantOperations {
     param($Operations,$Warnings,$BackupRoot)
 }
 function Add-TaC9RpsGroupOperations { } # The additional system groups have their own fixtures.
-# Security/boot I/O is exercised by its own in-memory integration fixture.
-function New-TaC9RpsVirtualizationOperation { return $null }
 function Get-TaC9RpsRegistry {
     param([string]$Path,[string]$Name)
     $key=$Path + '|' + $Name
@@ -375,7 +372,11 @@ foreach ($valorant in @($false,$true)) {
     Assert-That ($script:perUserStartupAttempts -eq 0 -and $script:perUserRegistryWrites -eq 0) 'apply never changes ephemeral service startup mode or registry'
     Assert-That (@($result.Warnings | Where-Object { $_ -match 'PrintWorkflowUserSvc|sign.?in|sign.?out|restart' }).Count -gt 0) 'current Manual per-user instance reports pending session refresh honestly'
     Assert-That ([bool]$result.RestartRequired) 'remaining Manual instance marks session refresh as required'
-    Assert-That ($script:registry['HKLM:\SYSTEM\CurrentControlSet\Services\HvHost|Start'].Value -eq $(if ($valorant) {2} else {4})) 'HV enabled mode preserved only in VALORANT profile'
+    Assert-That ($script:registry['HKLM:\SYSTEM\CurrentControlSet\Services\HvHost|Start'].Value -eq 2) 'an enabled Hyper-V Host service stays enabled in both profiles'
+    Assert-That (@($snapshot.Operations | Where-Object { $_.Type -in 'Virtualization','SampleConsent' }).Count -eq 0) 'no automatic security changes'
+    if (!$valorant) {
+        Assert-That (@($snapshot.Operations | Where-Object { $_.Type -in 'Service','ServiceStartup' -and $_.Name -in $normal.HyperVServices }).Count -eq 0) 'No preserves all Hyper-V services'
+    }
     Assert-That ($script:registry['HKLM:\SYSTEM\CurrentControlSet\Services\vmicguestinterface|Start'].Value -eq $(if ($valorant) {3} else {4})) 'disabled HV service recovered to Manual for VALORANT'
     Assert-That (@($script:events | Where-Object { $_ -like 'Start:vmic*' }).Count -eq 0) 'apply never forces guest services running'
     foreach ($name in @('wuauserv','WinDefend','WSearch')) { Assert-That (@($script:events | Where-Object { $_ -like ('*:' + $name + '*') }).Count -eq 0) ('protected service untouched: ' + $name) }

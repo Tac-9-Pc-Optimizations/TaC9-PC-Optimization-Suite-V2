@@ -212,18 +212,55 @@ function Update-TaC9Transfer($Transfer,[scriptblock]$Phase) {
     }
 }
 
+function Wait-TaC9CodLaunch {
+    $clock=[Diagnostics.Stopwatch]::StartNew()
+    while ($clock.Elapsed.TotalSeconds -lt 180) {
+        $ids=@(Get-Process -Name cod -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Id)
+        if ($ids.Count) {
+            $bound=@(Get-NetUDPEndpoint -LocalPort 3074 -ErrorAction SilentlyContinue |
+                Where-Object { $_.OwningProcess -in $ids })
+            if ($bound.Count) {
+                Start-Sleep -Seconds 8
+                return $true
+            }
+        }
+        Start-Sleep -Seconds 2
+    }
+    return $false
+}
+
 function Invoke-TaC9NetworkAction {
     param(
-        [Parameter(Mandatory)][ValidateSet('Check','Load','Repair','Discovery','Undo')][string]$Mode,
+        [Parameter(Mandatory)][ValidateSet('Check','Load','Repair','Probe','Discovery','Undo','Watch')][string]$Mode,
         [switch]$Confirmed,
         [scriptblock]$Phase = {}
     )
-    if ($Mode -notin 'Check','Load') { return Invoke-Mw4SuiteAction $Mode -Confirmed:$Confirmed }
+    if ($Mode -notin 'Check','Load','Watch') { return Invoke-Mw4SuiteAction $Mode -Confirmed:$Confirmed }
     $report = [ordered]@{success=$false; message=''; diagnostics=[ordered]@{}}
     $data = $report.diagnostics
     try {
         if ($Mode -eq 'Load' -and !$Confirmed) { throw 'The load test requires a user request.' }
         $link = Get-Mw4Link
+        if ($Mode -eq 'Watch') {
+            & $Phase 'discovery'
+            $data.before=@{}
+            $initial=Invoke-Mw4SuiteAction Check -Observation $data.before
+            $report.message="Before waiting for COD:" + [Environment]::NewLine + $initial.message
+            Assert-Mw4Link $link
+            & $Phase 'waiting'
+            $ready=Wait-TaC9CodLaunch
+            Assert-Mw4Link $link
+            & $Phase 'recheck'
+            $data.nat=@{}
+            $final=Invoke-Mw4SuiteAction Check -Observation $data.nat
+            $report.message+=[Environment]::NewLine + 'Second sample:' + [Environment]::NewLine + $final.message
+            Assert-Mw4Link $link
+            if (!$ready -or $data.nat.game -ne 'COD owns UDP 3074') {
+                throw 'COD on UDP 3074 was not confirmed at the second sample. Check again in the lobby.'
+            }
+            $report.success=$final.success -and $initial.success
+            return [pscustomobject]$report
+        }
         if ($Mode -eq 'Check') {
             & $Phase 'discovery'
             $observed = @{source='Unknown';discovery='Not tested';direct='Unknown';mappings=@()}

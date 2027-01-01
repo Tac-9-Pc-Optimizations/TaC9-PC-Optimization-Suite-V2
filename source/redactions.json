@@ -105,9 +105,14 @@
     "count": 2
   },
   {
+    "file": "src/honey-desktop-emblem/classic-hd/build-ico.cjs",
+    "kind": "developer dependency resolved through the Node module search path",
+    "count": 1
+  },
+  {
     "file": "src/PremiumChristmasDraw.cs",
     "kind": "deployment URL configured locally",
-    "count": 1
+    "count": 2
   },
   {
     "file": "build-tools/Stage-V3-Honey.cjs",
@@ -160,6 +165,16 @@
     "count": 2
   },
   {
+    "file": "tests/Test-ChristmasGiftLookup.cs",
+    "kind": "deployment URL configured locally",
+    "count": 1
+  },
+  {
+    "file": "tests/Test-ChristmasGiftLookup.cs",
+    "kind": "issued holiday ticket",
+    "count": 2
+  },
+  {
     "file": "tests/Test-ChristmasPrizeDraw.cs",
     "kind": "issued holiday ticket",
     "count": 2
@@ -168,5 +183,10 @@
     "file": "tests/Test-ChristmasPrizeDraw.cs",
     "kind": "retired shared claim text replaced with a public placeholder",
     "count": 1
+  },
+  {
+    "file": "tests/Test-PremiumStartupUpdates.ps1",
+    "kind": "synthetic redirect fixture uses an example query parameter on the reserved .invalid host",
+    "count": 2
   }
 ]

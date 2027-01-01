@@ -12,6 +12,7 @@ function Find-NetRoute {
     [pscustomobject]@{ InterfaceIndex=9; NextHop=$gw; DestinationPrefix=$prefix }
 }
 function Get-NetAdapter { [pscustomobject]@{ Name='Test NIC'; Status='Up' } }
+function Get-Mw4LocalFacts { @{ipv6='Off';policy='255';bootMinutes=3;build=26300} }
 function Get-NetConnectionProfile {
     $category = if ($case -eq 'public') { 'Public' } else { 'Private' }
     [pscustomobject]@{ NetworkCategory=$category }
@@ -103,15 +104,15 @@ function New-Reply($status,$xml) {
     $task | Add-Member ScriptMethod GetResult { return $this.Response }
     return $task
 }
-function New-Fault($number) {
-    New-Reply 500 "<Envelope><Body><Fault><detail><UPnPError><errorCode>$number</errorCode></UPnPError></detail></Fault></Body></Envelope>"
+function New-Fault($number,$description='') {
+    New-Reply 500 "<Envelope><Body><Fault><detail><UPnPError><errorCode>$number</errorCode><errorDescription>$description</errorDescription></UPnPError></detail></Fault></Body></Envelope>"
 }
 function Send-FakeRequest($request) {
     $script:httpCalls++
     $uri=$request.RequestUri
     Assert-That ($uri.Authority -eq '10.0.0.1:5000') 'External URL'
     $kind = switch -Wildcard ($case) { 'ppp' {'WANPPPConnection:1'} 'v2*' {'WANIPConnection:2'} default {'WANIPConnection:1'} }
-    if ($case -eq 'check-multi' -and $uri.AbsolutePath -eq '/ppp') { $kind='WANPPPConnection:1' }
+    if ($uri.AbsolutePath -eq '/ppp') { $kind='WANPPPConnection:1' }
     $urn = "urn:schemas-upnp-org:service:$kind"
     if ($request.Method.Method -eq 'GET') {
         if ($case -eq 'redirect') { return New-Reply 302 '' }
@@ -120,10 +121,10 @@ function Send-FakeRequest($request) {
         $path = if ($case -eq 'external') { 'http://10.0.0.3:5000/control' } else { '/control' }
         $svc = "<service><serviceType>$urn</serviceType><controlURL>$path</controlURL></service>"
         if ($case -eq 'ambiguous') { $svc+=$svc }
-        if ($case -eq 'check-multi') {
+        if ($case -eq 'check-multi' -or $case -like 'multi-*') {
             $svc+='<service><serviceType>urn:schemas-upnp-org:service:WANPPPConnection:1</serviceType><controlURL>/ppp</controlURL></service>'
         }
-        return New-Reply 200 ('<root xmlns="urn:schemas-upnp-org:device-1-0"><device><serviceList>'+$svc+'</serviceList></device></root>')
+        return New-Reply 200 ('<root xmlns="urn:schemas-upnp-org:device-1-0"><device><manufacturer>Calix</manufacturer><serviceList>'+$svc+'</serviceList></device></root>')
     }
     Assert-That ($uri.AbsolutePath -in '/control','/ppp' -and $request.Method.Method -eq 'POST') 'Wrong endpoint'
     $xml=[xml]$request.Content.ReadAsStringAsync().GetAwaiter().GetResult()
@@ -131,17 +132,24 @@ function Send-FakeRequest($request) {
     $op=$node.LocalName
     $soap=@($request.Headers.GetValues('SOAPAction'))[0]
     Assert-That ($soap -ceq ('"'+$urn+'#'+$op+'"') -and $node.NamespaceURI -ceq $urn) 'Invalid SOAP action'
-    if ($op -ne 'GetExternalIPAddress') {
+    if ($op -notin 'GetExternalIPAddress','GetStatusInfo') {
         Assert-That ($node.NewExternalPort -eq '3074' -and $node.NewProtocol -eq 'UDP') 'Unrelated port'
     }
     $fields=''
     switch ($op) {
+        'GetStatusInfo' {
+            Assert-That (!$node.HasChildNodes) 'Unexpected status parameters'
+            if ($case -eq 'status-unknown') { return New-Fault 401 }
+            $status=if ($case -eq 'offline' -or ($case -like 'multi-*' -and $case -ne 'multi-ambiguous' -and $kind -eq 'WANIPConnection:1')) { 'Disconnected' } else { 'Connected' }
+            $fields="<NewConnectionStatus>$status</NewConnectionStatus>"
+        }
         'GetExternalIPAddress' {
             $script:wan++
-            Assert-That ($mode -eq 'Check' -and -not $node.HasChildNodes) 'Unexpected WAN query'
+            Assert-That (!$node.HasChildNodes) 'Unexpected WAN parameters'
             if ($case -eq 'check-alt') { return New-Fault 501 }
             $wanIP = switch ($case) {
                 'check-multi' { '100.127.222.5' }
+                'calix-501' { '100.64.80.64' }
                 'check' { '172.16.55.77' }
                 default { '100.128.22.99' }
             }
@@ -150,12 +158,14 @@ function Send-FakeRequest($request) {
         'GetSpecificPortMappingEntry' {
             $script:gets++
             if ($case -eq 'unknown') { return New-Fault 501 }
+            if ($case -eq 'multi-failed' -and $kind -eq 'WANIPConnection:1') { return New-Fault 501 }
             if ($case -eq 'check-multi' -and $kind -eq 'WANIPConnection:1') { return New-Fault 501 }
             if ($case -eq 'check-multi' -and $kind -eq 'WANPPPConnection:1') { $script:state='game' }
             if ($case -eq 'v2-501-read-error' -and $script:gets -eq 3) { return New-Fault 501 }
             if ($case -eq 'v2-501-race' -and $script:gets -eq 4) { $script:state='foreign' }
             if ($case -eq 'bad-xml') { return New-Reply 500 '<error>714</error>' }
             if ($script:gets -eq 2 -and $case -in 'race','undo-race') { $script:state='game' }
+            if ($case -eq 'multi-other' -and $kind -eq 'WANIPConnection:1') { $script:state='elsewhere' }
             if ($script:state -eq 'none') { return New-Fault 714 }
             $tag = switch ($script:state) { 'game' {'DemonwarePortMapping'} 'foreign' {'Other'} default {'T9M0123456789ab'} }
             $dest = if ($script:state -eq 'elsewhere') { '10.0.0.44' } else { '10.0.0.12' }
@@ -164,9 +174,19 @@ function Send-FakeRequest($request) {
         }
         'AddPortMapping' {
             $script:adds++
+            Assert-That ($script:wan -ge 1) 'Add before WAN classification'
+            if ($case -eq 'multi-active') { Assert-That ($kind -eq 'WANPPPConnection:1' -and $script:wan -eq 2) 'Wrong active WAN' }
             Assert-That ($node.NewInternalClient -eq '10.0.0.12' -and $node.NewInternalPort -eq '3074' -and
                 $node.NewEnabled -eq '1' -and $node.NewPortMappingDescription -ceq 'T9M0123456789ab') 'Invalid target or label'
-            if ($script:adds -eq 1) {
+            if ($case -like 'probe-*') {
+                Assert-That ($node.NewLeaseDuration -ceq '300') 'Wrong probe duration'
+                $script:seconds=300
+                if ($case -eq 'probe-denied') { return New-Fault 725 }
+                if ($case -eq 'probe-permanent') { $script:seconds=0 }
+                if ($case -eq 'probe-fault') { $script:state='ours'; return New-Fault 501 }
+                if ($case -eq 'probe-timeout') { $script:state='ours'; throw 'Timeout' }
+                if ($case -eq 'probe-other') { $script:state='foreign'; return New-Fault 501 }
+            } elseif ($script:adds -eq 1) {
                 Assert-That ($node.NewLeaseDuration -ceq '0') 'Expected original zero lease'
             } else {
                 Assert-That ($script:adds -eq 2 -and $kind -eq 'WANIPConnection:2' -and $script:gets -eq 4 -and
@@ -174,6 +194,7 @@ function Send-FakeRequest($request) {
                 $script:seconds=604800
             }
             if ($case -eq 'v2-http-501') { return New-Reply 501 '' }
+            if ($case -eq 'calix-501') { return New-Fault 501 'Port reserved by policy 203.0.113.20' }
             if ($case -eq 'v2-timeout') { throw 'Timeout during request' }
             if ($case -eq 'v2-606') { return New-Fault 606 }
             if ($case -match '^v[12]-501' -and ($script:adds -eq 1 -or $case -eq 'v2-501-twice')) {
@@ -213,7 +234,7 @@ $errors=@{
     unknown='501'; 'bad-xml'='SOAP envelope'; 'bad-host'='gateway endpoint'; external='gateway endpoint'
     roamed='Router changed'; 'undo-roamed'='Router changed'; 'missing-after'='Could not verify'
     redirect='302'; doctype='DTD|DOCTYPE'; huge='Oversized'; ambiguous='unique WAN'; 'lost-tag'='Could not verify'
-    '725'='UPnP 725'; '718'='conflicts'; race='mapping appeared'
+    '725'='UPnP 725'; '718'='conflicts'; race='mapping appeared'; disabled='entry left alone'; 'other-pc'='entry left alone'
     'discovery-failed'='did not pass'
     'v1-501'='501: no rule confirmed'; 'v2-501-twice'='501: no rule confirmed'; 'v2-501-other'='Could not verify'
     'v2-501-roam'='Router changed'; 'v2-501-race'='mapping appeared'; 'v2-501-busy'='already in use'
@@ -222,7 +243,7 @@ $errors=@{
     'undo-race'='mapping changed'; 'undo-foreign'='Undo refused'; 'undo-game'='Undo refused'
     'undo-other-pc'='Undo refused'; 'no-label'='Undo refused'; 'undo-failed'='No second deletion'
 }
-$cases='check','check-open','normal','both','router-limit','pinned','ppp','v2','stale-cache','game','disabled','other-pc',
+$cases='check','check-open','normal','both','router-limit','pinned','ppp','v2','stale-cache','game',
     'undo','undo-cancel','undo-absent','check-multi','check-alt','check-loop','discovery','v2-501-fixed','v2-501-created'
 foreach ($case in $cases+@($errors.Keys | Sort-Object)) {
     $script:lookups=$script:created=$script:adds=$script:deletes=$script:gets=$script:clears=0
@@ -255,7 +276,7 @@ foreach ($case in $cases+@($errors.Keys | Sort-Object)) {
         $num = if ($case -eq 'check-multi') { 2 } else { 1 }
         Assert-That ($script:gets -eq $num -and $script:wan -eq $num -and $script:created -eq 0) 'Missing Check or unexpected write'
         Assert-That ($messages -notmatch '100\.127\.222|172\.16\.55|100\.128\.22') 'WAN IP exposed'
-    } else { Assert-That ($script:wan -eq 0) 'WAN query outside Check' }
+    } elseif ($mode -eq 'Discovery') { Assert-That ($script:wan -eq 0) 'WAN query in discovery-only mode' }
     if ($case -eq 'check') { Assert-That ($messages -match 'private IPv4' -and $messages -match 'unused') 'Private WAN missing' }
     if ($case -eq 'check-loop') { Assert-That ($messages -match 'now: loopback') 'Loopback missing' }
     if ($case -eq 'check-open') { Assert-That ($messages -match 'outside private' -and $messages -match 'Local UDP 3074: cod.exe') 'Game bind check missing' }
@@ -291,6 +312,27 @@ $report = Invoke-Mw4SuiteAction -Mode Repair -Confirmed
 Assert-That (-not $report.success -and $report.message -match '501: no rule confirmed' -and
     $report.message -match 'manual UDP 3074' -and $report.message -match 'seven-day') 'Missing troubleshooting context'
 'PASS suite-501'
+foreach ($case in 'calix-501','multi-active','multi-other','multi-failed','multi-ambiguous','status-unknown','offline',
+    'probe-normal','probe-fault','probe-timeout','probe-other','probe-denied','probe-permanent','probe-existing') {
+    $mode=if ($case -like 'probe-*') { 'Probe' } else { 'Repair' }
+    $script:gets=$script:adds=$script:deletes=$script:wan=$script:seconds=$script:created=0
+    $script:state=if ($case -eq 'probe-existing') { 'game' } else { 'none' }
+    $unconfirmed=Invoke-Mw4SuiteAction -Mode $mode
+    Assert-That (!$unconfirmed.success -and !$script:wan) 'Missing confirmation guard'
+    $report=Invoke-Mw4SuiteAction -Mode $mode -Confirmed
+    $obs=$report.diagnostics.nat
+    $success=$case -in 'multi-active','probe-normal','status-unknown'
+    $add=$case -notin 'multi-other','multi-failed','multi-ambiguous','offline','probe-existing'
+    $del=$case -in 'probe-normal','probe-fault','probe-timeout','probe-permanent'
+    Assert-That ($report.success -eq $success -and $script:adds -eq [int]$add -and $script:deletes -eq [int]$del) "Unexpected writes or result: $($report.message)"
+    if ($del) { Assert-That ($script:state -eq 'none' -and $obs.services[0].test -match 'Removal verified') 'Cleanup not verified' }
+    if ($case -eq 'calix-501') {
+        $json=$report|ConvertTo-Json -Depth 8
+        Assert-That ($obs.brand -eq 'Calix' -and $obs.services[0].wan -match 'CGNAT' -and $obs.services[0].conflictPossible -and
+            $json -match 'Port reserved by policy' -and $json -notmatch '203\.0|100\.64\.80') 'Lost description or leaked address'
+    }
+    "PASS $case"
+}
 foreach ($case in 'check','check-loop','check-open') {
     $mode='Check'
     $script:lookups=$script:created=$script:adds=$script:deletes=$script:gets=$script:clears=0

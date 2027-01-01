@@ -199,7 +199,7 @@ async function stage() {
     path.join(__dirname, 'build_trim_traces.py'),
     '--input', path.join(ui, 'assets'), '--output', traceFile, '--pattern', 'honey-caption.png', '--min-edges', '36'
   ]);
-  const emblem = path.join(project, 'src/honey-desktop-emblem');
+  const emblem = path.join(project, 'src/honey-desktop-emblem/classic-hd');
   const oldEmblem = hash(path.join(ui, 'assets/TaC9_Emblem.png'));
   const oldIcon = hash(path.join(packageRoot, 'Assets/TaC9_Launcher_Icon.ico'));
   function updateEmblems(directory) {
@@ -214,7 +214,11 @@ async function stage() {
     }
   }
   updateEmblems(packageRoot);
-  assert.equal(hash(path.join(packageRoot,'Assets/TaC9_Launcher_Icon.ico')),hash(path.join(emblem,'TaC9-Suite-Desktop.ico')),'The native compiler must receive the new Suite desktop icon');
+  for (const name of ['TaC9_Launcher_Icon.ico', 'TaC9_Opti_App.ico']) {
+    assert.equal(hash(path.join(packageRoot, 'Assets', name)), hash(path.join(emblem, 'TaC9-Suite-Desktop.ico')),
+      'The native launcher and Suite must use the same classic icon: ' + name);
+  }
+  assert.equal(hash(path.join(ui, 'assets/TaC9_Emblem.png')), hash(path.join(emblem, 'TaC9-Suite-Emblem.png')));
   externalizeGlobeImages();
   let html = fs.readFileSync(path.join(ui, 'index.html'), 'utf8');
   if (!html.includes('id="bootHoneyFrame"')) {

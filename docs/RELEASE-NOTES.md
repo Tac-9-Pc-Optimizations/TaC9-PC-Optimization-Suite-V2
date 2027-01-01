@@ -1,5 +1,42 @@
 # Release Notes
 
+## TaC9 Suite 13.0.31.8
+
+### Classic is back
+
+- **Classic HD** brings back the black, blue and gold design, the animated honey globe and a sharper desktop icon with larger lettering.
+- **Still have a Christmas coupon?** On the PC that opened the present, choose Home → My Christmas coupon. Share your code only in a private TaC9 Discord support ticket.
+- **MW4 Network Test** adds Watch COD launch and Copy report. See what changes when the game starts and share the results with support.
+- **Update controls** let you review future Suite updates before installing. Bundled tools ask separately.
+
+### How to update
+
+Close and reopen the previous release to start the update. For a fresh install, [download TaC9 Suite 13.0.31.8 for Windows](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/download/v13.0.31.8/TaC9-PC-Optimization-Suite-V3.exe). The Suite is free and needs no license key. Starting with this release, the Suite checks for updates at launch. Select **Check for updates** to review and approve a new version.
+
+If you previously selected Christmas manually, choose **Home → Theme → Classic** and reopen the Suite to see the classic startup.
+
+### Your original Christmas ticket
+
+**My Christmas coupon** retrieves your existing Round 2 prize and personal code over the internet. It works even if you cleared the Suite’s local data, provided the service can still identify the original PC. A redeemed ticket stays redeemed. This release offers no new draws. If you changed PCs, contact TaC9 support privately.
+
+### Gaming Network Diagnostics
+
+Open **MW4 Network Test → Gaming Network Diagnostics**. Select **Watch COD launch** before starting the game. The Suite compares the initial result with a second check when COD uses UDP 3074. **Copy report** puts the diagnostic details on your clipboard for private support.
+
+**Test short lease** is a separate, optional router action. It requests a 300-second forwarding rule and attempts to remove it right away. Only use it on a network you manage. Check your router if it ignores the time limit or removal fails.
+
+### Personal Settings and installation
+
+Personal Settings keeps your existing Defender sample submission preference. Choosing **No** for VALORANT preserves your virtualization and Memory Integrity settings. The installer also asks before installing a missing WebView2 runtime.
+
+### Download verification
+
+If Windows Security blocks a download, leave it quarantined and share the exact detection name and Suite version with TaC9 support. The updater verifies the signed manifest. The Windows executable does not have an Authenticode publisher signature.
+
+The executable is 694,084,656 bytes. Its SHA-256 is
+
+`37AD7BED41C1D0FF375394EE67AC4B14325B8302B171251E5715C25AF770AD81`
+
 ## TaC9 Suite 13.0.31.7
 
 ### Gaming Network Diagnostics

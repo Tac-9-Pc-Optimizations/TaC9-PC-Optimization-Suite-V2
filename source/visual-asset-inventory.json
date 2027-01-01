@@ -787,8 +787,8 @@
   },
   {
     "file": "ui/assets/TaC9_Emblem.png",
-    "sha256": "6650f48034219b06ace017eba060371b17b03f56094c72cf59664149ddbaa0a4",
-    "bytes": 2386997,
+    "sha256": "fb1bc3ac202494550737252bd297ef906d916d636ee7231c2dc57c55f60363fd",
+    "bytes": 3441274,
     "reason": "Compiled design media supplied separately with the Suite"
   },
   {
@@ -2449,8 +2449,8 @@
   },
   {
     "file": "settings/suite-assets/TaC9_Emblem.png",
-    "sha256": "6650f48034219b06ace017eba060371b17b03f56094c72cf59664149ddbaa0a4",
-    "bytes": 2386997,
+    "sha256": "fb1bc3ac202494550737252bd297ef906d916d636ee7231c2dc57c55f60363fd",
+    "bytes": 3441274,
     "reason": "Compiled design media supplied separately with the Suite"
   },
   {
@@ -2461,20 +2461,20 @@
   },
   {
     "file": "settings/suite-assets/TaC9_Launcher_Icon.ico",
-    "sha256": "8074f928cdce3240e772b9b59bd543226a4b6cd2cd3346105f913d02288643d0",
-    "bytes": 169739,
+    "sha256": "0e4c28c8120581605331d43af6cdf71947f310458d70eb7731e347fb5d4af80e",
+    "bytes": 510259,
     "reason": "Compiled design media supplied separately with the Suite"
   },
   {
     "file": "settings/suite-assets/TaC9_Opti_App.ico",
-    "sha256": "8074f928cdce3240e772b9b59bd543226a4b6cd2cd3346105f913d02288643d0",
-    "bytes": 169739,
+    "sha256": "0e4c28c8120581605331d43af6cdf71947f310458d70eb7731e347fb5d4af80e",
+    "bytes": 510259,
     "reason": "Compiled design media supplied separately with the Suite"
   },
   {
     "file": "settings/suite-assets/TaC9_Opti_App_Transparent.png",
-    "sha256": "6650f48034219b06ace017eba060371b17b03f56094c72cf59664149ddbaa0a4",
-    "bytes": 2386997,
+    "sha256": "fb1bc3ac202494550737252bd297ef906d916d636ee7231c2dc57c55f60363fd",
+    "bytes": 3441274,
     "reason": "Compiled design media supplied separately with the Suite"
   },
   {

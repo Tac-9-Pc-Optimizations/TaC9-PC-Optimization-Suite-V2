@@ -111,4 +111,20 @@ Read-TaC9SpeedEvent $bad '{"event":"result","reports":[{"download":33,"upload":0
 Expect (!$bad.result) 'empty upload not treated as a success'
 foreach ($point in $busy.timeline) { $point.internetMs=$null }
 Expect ((Get-TaC9LoadedLatency $idle $busy rxMbps).reason -like 'Too few*') 'filtered probes'
+function Wait-TaC9CodLaunch { $script:ready }
+function Invoke-Mw4Nat($Mode,[switch]$RemovalConfirmed,[hashtable]$Observation) {
+    if ($Mode -ne 'Check') { throw 'Watch must not write' }
+    $script:reads++
+    $Observation.source=if ($script:reads -eq 1) { 'home adapter' } else { 'loopback' }
+    $Observation.game=if ($script:reads -eq 1) { 'Closed' } else { 'COD owns UDP 3074' }
+    Write-Host "Sample $script:reads"
+}
+$script:reads=0
+$script:phases=@()
+$script:ready=$true
+$result=Invoke-TaC9NetworkAction Watch -Phase $phase
+Expect ($result.success -and $script:reads -eq 2 -and $result.diagnostics.before.source -eq 'home adapter' -and $result.diagnostics.nat.source -eq 'loopback') 'read-only launch comparison'
+Expect (($script:phases -join ',') -eq 'discovery,waiting,recheck' -and $result.message -match 'Sample 2') 'launch events'
+$script:ready=$false
+Expect (!(Invoke-TaC9NetworkAction Watch).success -and !(Invoke-TaC9NetworkAction Probe).success) 'watch timeout and probe confirmation'
 Write-Output "PASS $script:checks network diagnostic checks (no live network, browser or adapter writes)"

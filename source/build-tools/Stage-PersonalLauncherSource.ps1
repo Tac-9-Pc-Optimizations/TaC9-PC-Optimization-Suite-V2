@@ -60,7 +60,7 @@ function Get-TaC9PersonalLauncherSections {
     Get-LauncherExcerpt 'apply-route' 'Route Apply to the Windows worker' $shell 'if (normalized == "windowsApplyPersonal")'
     Get-LauncherExcerpt 'restore-route' 'Route Restore to the Windows worker' $shell 'if (normalized == "windowsRestorePersonal")'
     Get-LauncherExcerpt 'request' 'Pass the confirmed settings and result paths to the worker' $shell 'File.WriteAllText(requestFile, json.Serialize(payload ?? new Dictionary<string, object>())' '                }'
-    Get-LauncherExcerpt 'windows-result' 'Run the Windows step and read its result' $shell 'int exitCode = await RunGatewayAsync(gatewayArguments, delegate' 'bool success = ResultBoolean(result, "success", exitCode == 0);'
+    Get-LauncherExcerpt 'windows-result' 'Run the Windows step and read its result' $shell 'using (IDisposable verifiedUpdater = string.Equals(route.Target, "appupdater"' 'bool success = ResultBoolean(result, "success", exitCode == 0);'
     Get-LauncherExcerpt 'sequence' 'Verify Windows and Xbox protection before Recommended Debloat and Cleanup' $shell 'success = success && exitCode == 0 && resultExit == 0;' '                }'
     Get-LauncherExcerpt 'followup' 'Run a maintenance stage and verify its receipt' $shell 'private async Task<Dictionary<string, object>> RunPersonalMaintenanceStageAsync(' '        }'
     Get-LauncherExcerpt 'windows-verification' 'Confirm Windows completion and the requested choices' $shell 'private static bool IsPersonalWindowsResult(' '        }'
