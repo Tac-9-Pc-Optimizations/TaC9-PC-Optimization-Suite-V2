@@ -2,7 +2,7 @@
 
 Start with the feature you use in the app. For a Windows change, the Optimization guide takes you from the button to the code that reads the current setting, saves its previous value where supported, and applies or restores it. [Optimization controls and scripts](OPTIMIZATION.md)
 
-This snapshot covers **TaC9 Suite 13.0.31.9** and package build ID `f5174b33-4998-47ac-be97-2b38fbc8c2bb`. [GitHub release](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/tag/v13.0.31.9)
+This snapshot covers **TaC9 Suite 13.0.31.10** and package build ID `a550130d-91bb-45b8-94be-c3563eab1e00`. [GitHub release](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/tag/v13.0.31.10)
 
 | What you want to inspect | Where to look |
 | --- | --- |
@@ -13,6 +13,7 @@ This snapshot covers **TaC9 Suite 13.0.31.9** and package build ID `f5174b33-499
 | Call of Duty config installer and the four bundled game config files | [Installer code](cod/src/) · [Config files](cod/payload/) |
 | App Updater, Suite update verification and the replacement helper | [App Updater](engines/TaC9%20V3%20App%20Updater.ps1) · [Gateway](engines/TaC9%20V3%20Gateway.ps1) · [Update helper](engines/TaC9%20V3%20Update%20Helper.ps1) |
 | Update approval and file verification | [Startup checks](tests/Test-PremiumStartupUpdates.ps1) · [App Updater checks](tests/Test-AppUpdaterSignedInputs.ps1) · [Vendor files](build-tools/Test-SuiteVendorInputs.ps1) · [WebView2 setup](tests/Test-SuitePrerequisites.ps1) |
+| Personal Settings recovery and Search | [Settings backup and Windows restore point](src/PremiumPersonalSettingsV2.ps1) · [Restore point checks](tests/Test-PersonalRestorePoint.ps1) · [Search checks](tests/Test-ReviewedPersonalSearch.ps1) |
 | Globe rendering and visibility | [Animation clock](ui/visual-upgrades.js) · [Simulated display timing](tests/Test-GlobeRenderClock.cjs) |
 | ISLC setup | [ISLC action](src/PremiumIslcAction.ps1) · [ISLC engine](engines/TaC9%20ISLC%20Premium.ps1) |
 | Home, PC Health Center, hardware readings and the desktop interface | [Dashboard](src/PremiumDashboardSnapshot.cs) · [Health collector](src/HealthSnapshotCollector.cs) · [Branding and UI code](ui/) · [Native shell](src/PremiumShell.cs) |

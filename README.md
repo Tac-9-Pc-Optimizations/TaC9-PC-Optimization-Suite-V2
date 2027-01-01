@@ -16,6 +16,8 @@ TaC9 brings the everyday work of setting up and maintaining a gaming PC into one
 
 ## New in V3
 
+- **13.0.31.10 Personal Settings recovery and Windows Search.** Apply requires a verified TaC9 settings backup. If Windows cannot confirm a new restore point, the Suite warns you and continues. The Suite also reports when Windows Search is missing. [Release notes](docs/RELEASE-NOTES.md)
+
 - **13.0.31.9 Personal Settings and GPU usage.** Review the new VALORANT **No** behavior before applying Personal Settings. It reduces Windows protections on eligible PCs. Decorative globes now pause in the background. [Release notes](docs/RELEASE-NOTES.md)
 
 - **13.0.31.8 Classic HD and update controls.** The classic desktop icon returns with larger lettering. Review Suite updates before installing, find your existing Round 2 coupon on Home and compare network conditions when COD starts. [Release notes](docs/RELEASE-NOTES.md)
@@ -115,17 +117,17 @@ Use Home for PC information, Windows Settings for preferences, and MW4 Network T
 
 ## Download
 
-**Current Windows release · TaC9 Suite V3 13.0.31.9**
+**Current Windows release · TaC9 Suite V3 13.0.31.10**
 
-**[Download TaC9 V3 for Windows](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/download/v13.0.31.9/TaC9-PC-Optimization-Suite-V3.exe)**
+**[Download TaC9 V3 for Windows](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/download/v13.0.31.10/TaC9-PC-Optimization-Suite-V3.exe)**
 
 [All releases and release notes](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases) | [SHA-256 checksum](docs/RELEASE-NOTES.md#download-verification)
 
-One complete Windows executable, `TaC9-PC-Optimization-Suite-V3.exe`, includes the Suite and its workspaces. The COD Config Installer is included inside the suite, not offered here as a separate executable. Version 13.0.31.9 is 694,094,160 bytes. Blender and Node.js are not required to run the suite.
+One complete Windows executable, `TaC9-PC-Optimization-Suite-V3.exe`, includes the Suite and its workspaces. The COD Config Installer is included inside the suite, not offered here as a separate executable. Version 13.0.31.10 is 694,101,056 bytes. Blender and Node.js are not required to run the suite.
 
 **Updating from 13.0.31.7?** Close and reopen the Suite to start the update. If your copy cannot install it, close the Suite and use the official Windows download above. The updater reads the signed manifest for you.
 
-**Starting with 13.0.31.8**, the Suite checks at launch. Select **Check for updates** to review and approve installation. [How update approvals work](#updates-on-startup)
+**On 13.0.31.8 and later**, the Suite checks for updates automatically at startup. To install the update, select **Check for updates** and choose **Yes**. Choose **No** to keep your current version. [How update approvals work](#updates-on-startup)
 
 If Windows Security blocks a download, leave it quarantined and contact [TaC9 support](#support) with the version and exact detection name.
 
@@ -146,13 +148,13 @@ Only the same-named Desktop executable is replaced after successful verification
 The script does **not** launch the app, request administrator access, change execution policy, or disable Windows security protections. The short command executes a downloaded script, so use only this official URL and review [win.ps1](win.ps1) before running it. Download verification is not a Windows Authenticode publisher signature.
 
 <details>
-<summary>Manual download of V3 13.0.31.9 without running a hosted script</summary>
+<summary>Manual download of V3 13.0.31.10 without running a hosted script</summary>
 
 ```powershell
-$url = 'https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/download/v13.0.31.9/TaC9-PC-Optimization-Suite-V3.exe'
+$url = 'https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/download/v13.0.31.10/TaC9-PC-Optimization-Suite-V3.exe'
 $file = Join-Path ([Environment]::GetFolderPath('Desktop')) 'TaC9-PC-Optimization-Suite-V3.exe'
 Invoke-WebRequest -Uri $url -OutFile $file -UseBasicParsing
-if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne '71F978EB59DF2A42D3CBE5C4ECD7942DD5FA9EC594A8DEF8AD05A627BC998C58') { throw 'Download checksum mismatch. Do not run this file.' }
+if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne 'DA9635F64B2941D07D63F56F40B2FB42B5996EE493298463DCA2F1793AAFD049') { throw 'Download checksum mismatch. Do not run this file.' }
 Write-Host "Download verified: $file"
 ```
 
@@ -211,7 +213,8 @@ Reopen MW4 and verify the NAT type in the lobby.
 
 Choose **TaC9 Personal Settings** to apply a profile or **Individual Tweaks** to change one setting at a time. Before proceeding, back up important files and make sure you know how to recover Windows.
 
-- **Before applying the profile** answer Yes or No for Windows Search indexing, VALORANT and Xbox or Game Pass. Expand **What this does** to review the changes. The Suite stops if it cannot verify a new Windows restore point and explains how to enable System Protection.
+- **Before applying the profile** answer Yes or No for Windows Search indexing, VALORANT and Xbox or Game Pass. Expand **What this does** to review the changes. The Suite requires a verified TaC9 settings backup, then requests a Windows restore point. **If Windows cannot confirm a new restore point, Apply continues with a warning.** If you need a restore point, open System Protection and select **Create** before applying the profile. The TaC9 backup cannot recover deleted files or reinstall removed apps.
+- **Windows Search indexing** requires the WSearch service. If the Suite confirms it is missing, **No** counts as already off. **Yes** reports that you need to restore the service. Other independent settings can still run.
 - **After applying the profile** choose Recommended Debloat and Recommended Cleanup separately. You can run either, both or neither. If you leave the prompt unanswered for 15 minutes, the Suite skips both. Removed apps may need to be reinstalled.
 - **Individual Tweaks** lets you search or filter 34 settings, review the registry values and source, then use the status menu to apply a change, reset it to the Windows default or restore a saved original when available. This tool does not automatically create a restore point.
 
@@ -417,7 +420,7 @@ Open the official Discord for support and announcements, visit the TaC9 YouTube 
 
 ## Getting Started
 
-1. [Download the full-suite V3 executable](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/download/v13.0.31.9/TaC9-PC-Optimization-Suite-V3.exe), or use the [PowerShell download](#powershell-download) above. Compare its SHA-256 checksum with the release information.
+1. [Download the full-suite V3 executable](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/download/v13.0.31.10/TaC9-PC-Optimization-Suite-V3.exe), or use the [PowerShell download](#powershell-download) above. Compare its SHA-256 checksum with the release information.
 2. All Suite workspaces open without a license key. If you previously selected the Christmas theme, choose **Home → Theme → Classic** and reopen the Suite for the classic startup.
 3. Save your work. Back up important files and create a Windows restore point before making substantial system changes.
 4. The interface requires Microsoft Edge WebView2. If it is missing, the Suite asks before running the Microsoft installer. Windows may ask for administrator permission.
@@ -438,7 +441,7 @@ The V3 layout has been checked at 1920x1080, 1536x864, 1366x768, and 1280x720. T
 
 ### Updates on Startup
 
-Version **13.0.31.9** follows **13.0.31.8** on the signed update feed. The Suite checks for new releases on startup. If the check fails, you can keep using the installed version and retry.
+Version **13.0.31.10** follows **13.0.31.9** on the signed update feed. The Suite checks for new releases on startup. If the check fails, you can keep using the installed version and retry.
 
 1. Select **Check for updates** to review an available release. Choose **Yes** to download and install that version or **No** to keep your current copy.
 2. The updater checks the signed manifest, SHA-256 and internal package integrity. It replaces the existing executable and restarts the Suite after verification. The original filename may still include V2.

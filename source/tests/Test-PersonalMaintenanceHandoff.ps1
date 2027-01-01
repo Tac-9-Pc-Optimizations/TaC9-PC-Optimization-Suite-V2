@@ -227,6 +227,16 @@ foreach ($badAnswer in @(
 )) {
     Test-Handoff "Malformed answer $($badAnswer|ConvertTo-Json -Compress)" {} 'DECLINED/DECLINED' 0 'No follow-up confirmed' $badAnswer
 }
+Test-Handoff 'Optional restore point warning with both follow-ups selected' {
+    $w.receipt.message='No new Windows restore point confirmed. Continuing with the verified TaC9 settings backup.'
+    $w.receipt.data.windowsNotes=$true
+} 'OK/OK' 0 'No new Windows restore point confirmed.'
+Test-Handoff 'Optional restore point warning with both follow-ups declined' {
+    $w.receipt.message='No new Windows restore point confirmed. Continuing with the verified TaC9 settings backup.'
+    $w.receipt.data.windowsNotes=$true
+} 'DECLINED/DECLINED' 0 'No new Windows restore point confirmed.' @{debloat=$false;cleanup=$false}
+# A failed legacy worker receipt is not the new nonfatal warning. Never
+# unlock maintenance for any worker that did not finish its Windows steps.
 Test-Handoff 'Restore point failed' {
     $w.process=$w.receipt.exitCode=1
     $w.receipt.success=$false

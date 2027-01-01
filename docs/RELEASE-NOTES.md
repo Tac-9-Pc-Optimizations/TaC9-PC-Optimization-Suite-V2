@@ -1,5 +1,30 @@
 # Release Notes
 
+## TaC9 Suite 13.0.31.10
+
+### Personal Settings
+
+- **Windows restore points are optional.** TaC9 still asks Windows to create a restore point. If Windows limits creation to once in 24 hours, System Protection is off or the new point can't be verified, the Suite records a warning and continues.
+- **Your TaC9 settings backup is still required.** If the Suite can't save and verify that backup, it stops before changing settings. The backup restores supported settings. It cannot recover deleted files or reinstall removed apps.
+- **Windows Search.** When Windows confirms the service is missing, **No** counts as already off. **Yes** explains that the service must be restored. The Suite leaves services alone if it can't verify their identity.
+- **Clearer error reports.** Personal Settings lists up to three individual failures and shows the log location when details are shortened.
+
+### What happens after Apply
+
+When Windows settings finish, you still choose **Recommended Debloat** and **Recommended Cleanup** separately. A restore point warning alone no longer skips these choices. If you want a Windows restore point before applying the preset, create one manually in System Protection and confirm it's listed first.
+
+### How to update
+
+The Suite checks for updates on startup. Select **Check for updates** and choose **Yes** to download and install 13.0.31.10. The Suite verifies the update and restarts. For a new installation, [download TaC9 Suite 13.0.31.10 for Windows](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/download/v13.0.31.10/TaC9-PC-Optimization-Suite-V3.exe).
+
+### Download verification
+
+The Suite updater checks the signed update manifest. The Windows executable has no Authenticode publisher signature. If Windows Security blocks it, leave it quarantined and report the detection name and Suite version to support.
+
+The executable is 694,101,056 bytes. Its SHA-256 is
+
+`DA9635F64B2941D07D63F56F40B2FB42B5996EE493298463DCA2F1793AAFD049`
+
 ## TaC9 Suite 13.0.31.9
 
 ### Personal Settings and GPU usage

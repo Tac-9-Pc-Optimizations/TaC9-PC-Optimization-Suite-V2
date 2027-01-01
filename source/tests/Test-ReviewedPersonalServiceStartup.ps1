@@ -209,7 +209,7 @@ $script:identities['DiagTrack'].DllComponent='fixture-replaced-registration'
 $script:identities['WSearch'].Image='fixture-other-application.exe'
 $script:configuration|Add-Member -NotePropertyName WindowsSearchChoice -NotePropertyValue Disable -Force
 $explicit=Invoke-TaC9RpsWorker $script:configuration
-Assert-That ($explicit.ExitCode -eq 1 -and ($explicit.Failures -join ' ') -like 'Windows Search is missing*') 'unverified explicit Search reports failure while eligible service choices apply'
+Assert-That ($explicit.ExitCode -eq 1 -and $explicit.Failures.Count -eq 1 -and $explicit.Failures[0] -like 'Windows Search was left unchanged*identity check*') 'unverified explicit Search reports exactly one failure while eligible service choices apply'
 $snapshot=Read-TaC9RpsSnapshot $explicit.SnapshotPath $script:caseRoot
 Assert-That (@($snapshot.Operations|Where-Object {$_.Type -eq 'Service' -and $_.Name -eq 'SysMain'}).Count -eq 1) 'the verified previously supported service uses its existing operation exactly once'
 Assert-That (@($snapshot.Operations|Where-Object {$_.Type -in 'Service','WindowsSearch','ServiceStartup' -and $_.Name -in 'DiagTrack','WSearch'}).Count -eq 0) 'same-name replacements are also excluded by existing service and Search choices'

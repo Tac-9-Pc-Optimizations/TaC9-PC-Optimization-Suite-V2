@@ -598,11 +598,26 @@ function Set-TaC9RpsSearchDelayedStart {
     [TaC9.ReviewedSearchStartup]::SetDelayed($Enabled)
 }
 
+function Test-TaC9RpsSearchRegistration {
+    return (Test-Path -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Services\WSearch' -ErrorAction Stop)
+}
+
 function Get-TaC9RpsSearchService {
-    if (-not (Test-TaC9RpsExplicitServiceIdentity 'WSearch')) { return $null }
     $services=@(Get-Service -ErrorAction Stop | Where-Object { $_.Name -eq 'WSearch' })
-    if ($services.Count -eq 0) { return $null }
+    if ($services.Count -eq 0) {
+        # A service can be hidden from enumeration. Confirm ERROR_SERVICE_DOES_NOT_EXIST
+        # through the read-only SCM query as well as an absent registry key.
+        try { $null=Get-TaC9RpsSearchDelayedStart }
+        catch {
+            $cause=$_.Exception.GetBaseException()
+            if ($cause -isnot [ComponentModel.Win32Exception] -or $cause.NativeErrorCode -ne 1060) { throw }
+            if (Test-TaC9RpsSearchRegistration) { throw 'Windows reports that WSearch is missing, but its registry key still exists. Check the service installation.' }
+            return $null
+        }
+        throw 'Windows did not list WSearch, but the service is registered.'
+    }
     if ($services.Count -ne 1) { throw 'Windows Search could not be identified uniquely.' }
+    if (-not (Test-TaC9RpsExplicitServiceIdentity 'WSearch')) { throw 'The WSearch service did not pass the Windows component identity check.' }
     $service=$services[0]
     if (@('Running','Stopped') -notcontains [string]$service.Status) { throw 'Windows Search is changing state or paused; retry after it settles.' }
     $path='HKLM:\SYSTEM\CurrentControlSet\Services\WSearch'
@@ -1529,10 +1544,21 @@ function New-TaC9RpsSnapshot {
         if ($plan.XboxCompatible -and (Test-TaC9RpsXboxServiceProtected -Name $name)) { continue }
         if (@($services | Where-Object { $_.Name -eq $name }).Count -eq 0) { $warnings.Add("Windows service missing or identity unverified: $name") }
     }
+    $searchReport=$null
     if ($searchChoice -ne 'Keep') {
-        $search=Get-TaC9RpsSearchService
-        if ($null -eq $search) { $warnings.Add('Windows Search is missing or its Windows identity could not be verified; the selected Search change was skipped.') }
-        else { $operations.Add([pscustomobject]@{ Id='windows-search'; Type='WindowsSearch'; Label=('Windows Search: ' + $searchChoice); Name='WSearch'; Choice=$searchChoice; Before=$search }) }
+        try {
+            $search=Get-TaC9RpsSearchService
+            if ($null -ne $search) {
+                $operations.Add([pscustomobject]@{ Id='windows-search'; Type='WindowsSearch'; Label=('Windows Search: ' + $searchChoice); Name='WSearch'; Choice=$searchChoice; Before=$search })
+            } elseif ($searchChoice -eq 'Disable') {
+                $searchReport=[pscustomobject]@{State='OK';Detail='Windows Search indexing is already off. This PC does not have the WSearch service.'}
+            } else {
+                $searchReport=[pscustomobject]@{State='FAIL';Detail='Windows Search indexing could not be enabled. Restore the missing Windows Search service (WSearch) before choosing Yes.'}
+            }
+        } catch {
+            if (Test-TaC9RpsCanceled $_.Exception) { throw }
+            $searchReport=[pscustomobject]@{State='FAIL';Detail=('Windows Search was left unchanged. '+$_.Exception.GetBaseException().Message)}
+        }
     }
     if (!$plan.XboxCompatible) {
         try {
@@ -1562,7 +1588,7 @@ function New-TaC9RpsSnapshot {
     $restartRequired=$restartRequired -or $displayRestart
     Add-TaC9RpsReferencePreferences $operations $warnings $plan.XboxCompatible
     $serviceSummary=Add-TaC9RpsServiceStartupOperations $operations $warnings $plan.ValorantCompatible $plan.XboxCompatible
-    [pscustomobject]@{ Schema=2; Profile='ReviewedPersonalSettingsV2'; CreatedAt=[DateTime]::UtcNow.ToString('o'); Identity=(Get-TaC9RpsIdentity); ValorantCompatible=[bool]$plan.ValorantCompatible; WindowsVirtualizationOff=$turnOff; XboxCompatible=$plan.XboxCompatible; WindowsSearchChoice=$searchChoice; Operations=@($operations.ToArray()); ServiceStartupSummary=$serviceSummary; Warnings=@($warnings.ToArray()); Notes=$plan.Notes; RestartRequired=[bool]$restartRequired }
+    [pscustomobject]@{ Schema=2; Profile='ReviewedPersonalSettingsV2'; CreatedAt=[DateTime]::UtcNow.ToString('o'); Identity=(Get-TaC9RpsIdentity); ValorantCompatible=[bool]$plan.ValorantCompatible; WindowsVirtualizationOff=$turnOff; XboxCompatible=$plan.XboxCompatible; WindowsSearchChoice=$searchChoice; WindowsSearchReport=$searchReport; Operations=@($operations.ToArray()); ServiceStartupSummary=$serviceSummary; Warnings=@($warnings.ToArray()); Notes=$plan.Notes; RestartRequired=[bool]$restartRequired }
 }
 
 function Assert-TaC9RpsRegistryState {
@@ -1818,14 +1844,17 @@ function Get-TaC9RpsExecutionOrder {
 }
 
 function Test-TaC9RpsCanceled {
-    param([System.Exception]$Exception)
+    param([System.Exception]$Exception,[switch]$IgnoreTimeout)
     # PowerShell frequently wraps .NET and native cancellation exceptions.
     while ($Exception) {
-        if ($Exception -is [System.OperationCanceledException] -or $Exception -is [System.TimeoutException] -or
+        if (!$IgnoreTimeout -and ($Exception -is [System.TimeoutException] -or $Exception.HResult -eq 0x800705B4 -or
+            $Exception.Message -match '\b0x800705B4\b' -or
+            ($Exception -is [ComponentModel.Win32Exception] -and $Exception.NativeErrorCode -eq 1460))) { return $true }
+        if ($Exception -is [System.OperationCanceledException] -or
             $Exception -is [Management.Automation.PipelineStoppedException] -or
-            $Exception.HResult -in @(0x800703E3,0x800704C7,0x800705B4,0x80070642,0x80073CF8) -or
-            $Exception.Message -match '\b0x8007(?:03E3|04C7|05B4|0642|3CF8)\b' -or
-            ($Exception -is [ComponentModel.Win32Exception] -and $Exception.NativeErrorCode -in @(995,1223,1460,1602,15608))) { return $true }
+            $Exception.HResult -in @(0x800703E3,0x800704C7,0x80070642,0x80073CF8) -or
+            $Exception.Message -match '\b0x8007(?:03E3|04C7|0642|3CF8)\b' -or
+            ($Exception -is [ComponentModel.Win32Exception] -and $Exception.NativeErrorCode -in @(995,1223,1602,15608))) { return $true }
         $Exception=$Exception.InnerException
     }
     return $false
@@ -1849,7 +1878,10 @@ function New-TaC9RpsRestorePoint {
     Checkpoint-Computer -Description $name -RestorePointType 'MODIFY_SETTINGS' -WarningVariable notices -WarningAction SilentlyContinue -ErrorAction Stop | Out-Null
     # Windows can return success without creating a point. Never accept a recent
     # point owned by another application, even when it has a newer sequence.
-    for ($poll=0; $poll -lt 21; $poll++) {
+    # A frequency warning means Windows skipped creation. Still check once for
+    # a matching point, but don't delay Apply waiting for one that was refused.
+    $pollCount=if (($notices -join ' ') -match 'SystemRestorePointCreationFrequency') { 1 } else { 21 }
+    for ($poll=0; $poll -lt $pollCount; $poll++) {
         if ($poll) { Start-Sleep -Milliseconds 750 }
         $found=@(Get-TaC9RpsRestorePoints | Where-Object {
             $_.Description -ceq $name -and [long]$_.SequenceNumber -gt $previous -and $_.CreationTime
@@ -1872,6 +1904,7 @@ function Invoke-TaC9RpsProfileWorker {
     $independentFailures=0
     $allowPartialMaintenance=$false
     $restorePoint=$null
+    $restorePointIssue=$null
     try {
         if ($Configuration.Mode -eq 'Restore') {
             $snapshotPath=[string]$Configuration.SnapshotPath
@@ -1914,22 +1947,41 @@ function Invoke-TaC9RpsProfileWorker {
             $journalPath=Join-Path $directory 'journal.json'
             Write-TaC9RpsJson $journalPath $journal
             $operations=@($snapshot.Operations)
-            Write-TaC9RpsProgress $Configuration.ProgressPath 'RUN' 0 $operations.Count 'Creating and verifying a Windows restore point before any changes'
+            # The Suite backup and journal above are required. Only the Windows
+            # checkpoint is optional, and cancellation still stops the run.
+            Write-TaC9RpsProgress $Configuration.ProgressPath 'RUN' 0 $operations.Count 'TaC9 backup verified. Requesting a Windows restore point'
             try {
                 $restorePoint=New-TaC9RpsRestorePoint
                 if ([long]$restorePoint.SequenceNumber -lt 1 -or $restorePoint.Description -notlike 'TaC9 Personal Settings *' -or !$restorePoint.CreationTime) {
                     throw 'Windows did not confirm the new restore point.'
                 }
-                Write-TaC9RpsJson (Join-Path $directory 'restore-point.json') $restorePoint
             } catch {
-                throw ('Stopped before applying settings. Windows could not confirm a new restore point. Press Windows + R, run SystemPropertiesProtection.exe, select your Windows drive, then choose Configure > Turn on system protection > Apply. If already on, check free space and retry later. '+$_.Exception.Message)
+                if (Test-TaC9RpsCanceled $_.Exception -IgnoreTimeout) { throw }
+                $restorePoint=$null
+                $restorePointIssue=$_.Exception.Message
+                $notice='No new Windows restore point confirmed.'
+                if ($restorePointIssue -match 'SystemRestorePointCreationFrequency') { $notice+=' Windows recently created one and limited this request.' }
+                $notice+=' Continuing with the verified TaC9 settings backup.'
+                $warnings.Add($notice)
+                Write-TaC9RpsProgress $Configuration.ProgressPath 'WARN' 0 $operations.Count $notice
             }
-            Write-TaC9RpsProgress $Configuration.ProgressPath 'OK' 0 $operations.Count ("Windows restore point verified (#$($restorePoint.SequenceNumber)) - $($restorePoint.Description)")
+            if ($null -ne $restorePoint) {
+                Write-TaC9RpsJson (Join-Path $directory 'restore-point.json') $restorePoint
+                Write-TaC9RpsProgress $Configuration.ProgressPath 'OK' 0 $operations.Count ("Windows restore point verified (#$($restorePoint.SequenceNumber)) - $($restorePoint.Description)")
+            }
             if ($snapshot.ServiceStartupSummary) {
                 $startup=$snapshot.ServiceStartupSummary
                 Write-TaC9RpsProgress $Configuration.ProgressPath 'OK' 0 $operations.Count ("Windows service startup: {0} already match, {1} need a change, {2} skipped." -f $startup.Matched,$startup.Planned,$startup.Skipped)
             }
             if ($null -ne $snapshot.PSObject.Properties['RestartRequired']) { $restartRequired=[bool]$snapshot.RestartRequired }
+            if ($snapshot.WindowsSearchReport) {
+                $searchReport=$snapshot.WindowsSearchReport
+                if ($searchReport.State -eq 'FAIL') {
+                    $failures.Add($searchReport.Detail)
+                    $independentFailures++
+                }
+                Write-TaC9RpsProgress $Configuration.ProgressPath $searchReport.State 0 $operations.Count $searchReport.Detail
+            }
             foreach ($warning in $snapshot.Warnings) {
                 if ($warning -like 'Windows Search is missing*' -and $snapshot.WindowsSearchChoice -in @('Enable','Disable')) {
                     $failures.Add($warning)
@@ -2041,7 +2093,7 @@ function Invoke-TaC9RpsProfileWorker {
     } catch { $failures.Add($_.Exception.Message); Write-TaC9RpsProgress $Configuration.ProgressPath 'FAIL' $index $total $_.Exception.Message }
     $exitCode=if ($failures.Count -gt 0) { 1 } else { 0 }
     $status=if ($exitCode -ne 0) { 'Failed' } elseif ($unresolvedService) { 'RestoreIncomplete' } elseif ($Configuration.Mode -eq 'Restore' -and $restartRequired) { 'RestorePendingRestart' } elseif ($Configuration.Mode -eq 'Restore') { 'Restored' } elseif ($restartRequired) { 'ApplyPendingRestart' } else { 'Complete' }
-    $result=[pscustomobject]@{ Status=$status; ExitCode=$exitCode; Mode=$Configuration.Mode; SnapshotPath=$snapshotPath; WindowsRestorePoint=$restorePoint; RestartRequired=$restartRequired; Warnings=@($warnings.ToArray()); Failures=@($failures.ToArray()); FinishedAt=[DateTime]::UtcNow.ToString('o'); AllowPartialMaintenance=$allowPartialMaintenance }
+    $result=[pscustomobject]@{ Status=$status; ExitCode=$exitCode; Mode=$Configuration.Mode; SnapshotPath=$snapshotPath; WindowsRestorePoint=$restorePoint; WindowsRestorePointIssue=$restorePointIssue; RestartRequired=$restartRequired; Warnings=@($warnings.ToArray()); Failures=@($failures.ToArray()); FinishedAt=[DateTime]::UtcNow.ToString('o'); AllowPartialMaintenance=$allowPartialMaintenance }
     if ($directory -and [IO.Directory]::Exists($directory)) { Write-TaC9RpsJson (Join-Path $directory 'result.json') $result }
     if ($exitCode -ne 0) { Write-TaC9RpsProgress $Configuration.ProgressPath 'FAIL' $total $total ('Personal Settings needs attention. ' + ($failures -join ' ')) }
     elseif ($warnings.Count -gt 0) { Write-TaC9RpsProgress $Configuration.ProgressPath 'DONE_WARN' $total $total 'Finished with notes. Review the skipped items and any sign-out or restart requirements above.' }

@@ -331,13 +331,13 @@ namespace TaC9.PremiumSuite
 
     internal sealed partial class PremiumShellWindow : Window
     {
-        private const string RuntimeVersion = "13.0.31.9";
+        private const string RuntimeVersion = "13.0.31.10";
 #if TAC9_FREE_EDITION
         private static readonly bool RequiresSuiteLicense = false;
 #else
         private static readonly bool RequiresSuiteLicense = true;
 #endif
-        private const string DisplayVersion = "13.0.31.9";
+        private const string DisplayVersion = "13.0.31.10";
         private const int WmGetMinMaxInfo = 0x0024;
         private const uint MonitorDefaultToNearest = 0x00000002;
         private readonly string[] arguments;

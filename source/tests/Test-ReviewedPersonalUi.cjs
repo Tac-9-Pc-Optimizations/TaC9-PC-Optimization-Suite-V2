@@ -201,6 +201,7 @@ for (const route of ['apply-personal', 'restore-personal']) check(streaming.incl
     check((await page.locator('#confirmMessage').innerText()).includes('Enable supported Vanguard protections, including Memory Integrity and virtualization-based security where compatible. Allow required services to start. Restart and run VALORANT Checker to verify.'), 'VALORANT confirmation explains the supported changes and the restart check');
     check((await page.locator('#confirmMessage').innerText()).includes('Windows Search will be disabled'), 'Confirmation shows the selected Search behavior');
     const applyReview = await page.locator('#confirmMessage').innerText();
+    check(applyReview.includes('It continues even if Windows cannot confirm a new restore point.'), 'Explain the optional Windows checkpoint before Apply');
     check(applyReview.includes('Recall snapshot saving by policy') && applyReview.includes('leaves the optional feature installed'), 'Apply confirmation describes the policy scope');
     check(applyReview.includes('delete existing Recall history') && applyReview.includes('Restore cannot recover saved folder views or deleted Recall history'), 'Apply confirmation explains the impact on stored snapshots');
     check(/Debloat/i.test(applyReview) && /Cleanup/i.test(applyReview) && /ask|optional|choose|offer/i.test(applyReview), 'Initial review separates optional maintenance from applying Windows settings');
@@ -229,7 +230,8 @@ for (const route of ['apply-personal', 'restore-personal']) check(streaming.incl
     check(/Preserve .*Recycle Bin|Recycle Bin .*untouched/i.test(await page.locator('#planCleanup').innerText()), 'Expanded scope explains Xbox protection during cleanup');
     await summary.click();
     await apply.click();
-    check((await page.locator('#confirmTitle').innerText()) === 'Apply settings and turn off Windows virtualization and Memory Integrity?', 'No confirmation explicitly names both changes');
+    // The branded SVG stacks several fills and strokes of the same title.
+    check(await page.getByRole('heading', {name:'Apply settings and turn off Windows virtualization and Memory Integrity?', exact:true}).isVisible(), 'No confirmation explicitly names both changes');
     check((await page.locator('#confirmMessage').innerText()).includes('Choosing No turns off the Windows hypervisor, virtualization-based security (VBS) and Memory Integrity after restart where allowed.'), 'No explains the requested settings and restart');
     check(await page.locator('#confirmCancel').evaluate(el => el === document.activeElement), 'No defaults to Cancel on the final confirmation');
     check((await page.locator('#confirmMessage').innerText()).includes('Xbox apps, services, captures, invitations and multiplayer network settings retain their current state.') && !(await page.locator('#confirmMessage').innerText()).includes('Recycle Bin across drives'), 'Xbox protection changes the review for the selected maintenance scope');

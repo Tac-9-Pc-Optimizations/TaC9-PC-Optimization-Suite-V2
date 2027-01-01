@@ -104,7 +104,8 @@ function Set-TaC9RpsRegistry {
     else { $script:registry.Remove($Path + '|' + $Name) }
 }
 function Get-TaC9RpsServices { param($Plan) }
-function Test-TaC9RpsExplicitServiceIdentity { param($Name); return ($Name -eq 'WSearch' -and $script:installed) }
+function Test-TaC9RpsExplicitServiceIdentity { param($Name); return ($Name -eq 'WSearch' -and $script:installed -and !$script:identityMismatch) }
+function Test-TaC9RpsSearchRegistration { return $script:searchRegistered }
 function Get-TaC9RpsPower { param($Directory); [pscustomobject]@{ ActiveGuid='381b4222-f694-41f0-9685-ff5bb260df2e'; Existing=$false; ExportFile=''; ExportHash='' } }
 function Set-TaC9RpsPower { param($Operation,$Directory,$Restore); Assert-Durable }
 function Get-TaC9RpsInput { [pscustomobject]@{ Mouse=@(6,10,1); KeyboardDelay=@(2); KeyboardSpeed=@(15); MenuDelay=@(400); Sticky=@(8,511); Toggle=@(8,63); Filter=@(24,127,100,400,50,0) } }
@@ -141,6 +142,7 @@ function Stop-Service {
     $script:events.Add('Stop')
 }
 function Get-TaC9RpsSearchDelayedStart {
+    if (!$script:installed -and $script:probeError) { throw [ComponentModel.Win32Exception]::new([int]$script:probeError) }
     if ($script:unsupportedQuery) { throw [ComponentModel.Win32Exception]::new(124) }
     return $script:delayedEnabled
 }
@@ -164,6 +166,7 @@ function Initialize-SearchFixture {
     $script:events=New-Object Collections.Generic.List[string]
     $script:installed=$true; $script:failStartup=$false; $script:failStop=$false; $script:failStart=$false; $script:failDelayed=$false; $script:ignoreStartupWrite=$false; $script:ignoreDelayedWrite=$false
     $script:unsupportedQuery=$false; $script:unsupportedChange=$false
+    $script:searchRegistered=$true; $script:identityMismatch=$false; $script:probeError=1060
     $script:delayedEnabled=($Delayed -eq 1)
     $script:service=[pscustomobject]@{ Name='WSearch'; StartType=$Start; Status=$(if ($Running) {'Running'} else {'Stopped'}) }
     $script:service | Add-Member ScriptMethod Start {
@@ -217,11 +220,42 @@ foreach ($choice in @('Keep','MissingProperty')) {
     Assert-That $true 'schema2 snapshots lacking Search choice remain valid'
 }
 
-Initialize-SearchFixture 'missing-service'
-$script:installed=$false
-$script:configuration | Add-Member NoteProperty WindowsSearchChoice 'Enable'
+foreach ($choice in 'Disable','Enable') {
+    foreach ($scenario in 'absent','denied','hidden','registration-only','mismatched') {
+        Initialize-SearchFixture ("$choice-$scenario")
+        $script:configuration | Add-Member NoteProperty WindowsSearchChoice $choice
+        $script:installed=($scenario -eq 'mismatched')
+        $script:identityMismatch=($scenario -eq 'mismatched')
+        $script:searchRegistered=$script:installed -or $scenario -eq 'registration-only'
+        if (!$script:searchRegistered) { $script:registry.Remove($script:searchPath + '|Start') }
+        if ($scenario -eq 'denied') { $script:probeError=5 }
+        if ($scenario -eq 'hidden') { $script:probeError=0 }
+        $result=Invoke-TaC9RpsWorker $script:configuration
+        $snapshot=Read-TaC9RpsSnapshot $result.SnapshotPath $script:caseRoot
+        $progress=[IO.File]::ReadAllText($script:configuration.ProgressPath)
+        $journal=Get-Content (Join-Path (Split-Path $result.SnapshotPath -Parent) 'journal.json') -Raw | ConvertFrom-Json
+        Assert-That ($script:events.Count -eq 0 -and @($snapshot.Operations | Where-Object Type -eq WindowsSearch).Count -eq 0 -and 'windows-search' -notin $journal.Attempted) "no Search changes or undo on $choice-$scenario"
+        if ($choice -eq 'Disable' -and $scenario -eq 'absent') {
+            Assert-That ($result.ExitCode -eq 0 -and !$result.Failures.Count -and $progress -match 'OK\|0\|\d+\|Windows Search indexing is already off' -and !$result.AllowPartialMaintenance) 'confirmed absent Search already satisfies No'
+            $restored=Restore-SearchFixture $result
+            Assert-That ($restored.ExitCode -eq 0 -and !$script:events.Count) 'restore never recreates a missing service'
+        } else {
+            Assert-That ($result.ExitCode -eq 1 -and $result.Failures.Count -eq 1 -and $result.AllowPartialMaintenance) "one isolated Search failure on $choice-$scenario"
+            if ($scenario -eq 'absent') {
+                Assert-That ($result.Failures[0] -like '*Restore the missing Windows Search service*') 'missing Search cannot be enabled'
+            } else {
+                Assert-That ($result.Failures[0] -like 'Windows Search was left unchanged*' -and $progress -notmatch 'indexing is already off') "unverified service stays distinct from absent on $choice-$scenario"
+                if ($scenario -eq 'registration-only') { Assert-That ($result.Failures[0] -like '*registry key still exists*') 'an orphan registration is explicitly identified' }
+            }
+        }
+    }
+}
+
+Initialize-SearchFixture 'canceled-search-probe'
+$script:installed=$false; $script:probeError=1223
+$script:configuration | Add-Member NoteProperty WindowsSearchChoice Disable
 $result=Invoke-TaC9RpsWorker $script:configuration
-Assert-That ($result.ExitCode -eq 1 -and ($result.Failures -join ' ') -match 'Windows Search is missing.*skipped' -and $script:events.Count -eq 0) 'absent Search explicitly reports the requested choice failed'
+Assert-That ($result.ExitCode -eq 1 -and !$script:events.Count -and !$result.AllowPartialMaintenance -and !$result.WindowsRestorePoint) 'cancellation interrupts planning before any writes'
 
 foreach ($limitation in 'unsupportedChange','unsupportedQuery') {
     Initialize-SearchFixture $limitation 3 $false 0

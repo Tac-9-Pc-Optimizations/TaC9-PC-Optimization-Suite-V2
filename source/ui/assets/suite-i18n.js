@@ -84,7 +84,7 @@
   const personalLabels = [
     'Yes', 'No', 'Enable Windows Search indexing?', 'Do you use Xbox or Game Pass?', 'What this does',
     'Run Recommended Debloat?', 'Run Recommended Cleanup?',
-    'TaC9 will save your settings and verify a new Windows restore point before applying the preset.',
+    'TaC9 verifies its settings backup first. It continues even if Windows cannot confirm a new restore point.',
     'Xbox apps, services, captures, invitations and multiplayer network settings retain their current state. Printing and hibernation will be disabled.',
     'Printing, hibernation and IPv6 will be disabled. Some VPNs and IPv6-only connections may lose access.',
     'Explorer folder views will reset. On supported Windows editions, the Suite turns off Recall snapshot saving by policy and leaves the optional feature installed. Windows can delete existing Recall history when the policy takes effect.',
@@ -95,7 +95,7 @@
     es: [
       'Sí', 'No', '¿Activar la indización de Windows Search?', '¿Usas Xbox o Game Pass?', 'Qué hace esta opción',
       '¿Ejecutar la desinstalación recomendada?', '¿Ejecutar la limpieza recomendada?',
-      'Antes de aplicar el perfil, TaC9 guardará tus ajustes y verificará un nuevo punto de restauración de Windows.',
+      'TaC9 verifica primero la copia de tus ajustes. Continuará aunque no se confirme un nuevo punto de restauración de Windows.',
       'Se conservarán los ajustes de las aplicaciones, servicios, capturas, invitaciones y red multijugador de Xbox. Se desactivarán la impresión y la hibernación.',
       'Se desactivarán la impresión, la hibernación e IPv6. Algunas VPN y conexiones solo IPv6 pueden perder el acceso.',
       'Se restablecerán las vistas de carpetas del Explorador. En las ediciones compatibles de Windows, la Suite desactiva mediante una directiva el guardado de instantáneas de Recall y mantiene instalada la característica opcional. Windows puede borrar el historial de Recall cuando la directiva entra en vigor.',
@@ -105,7 +105,7 @@
     pt: [
       'Sim', 'Não', 'Ativar a indexação do Windows Search?', 'Você usa Xbox ou Game Pass?', 'O que essa opção faz',
       'Executar a remoção recomendada de aplicativos?', 'Executar a limpeza recomendada?',
-      'Antes de aplicar o perfil, o TaC9 salvará suas configurações e verificará um novo ponto de restauração do Windows.',
+      'O TaC9 verifica primeiro o backup das configurações. Ele continua mesmo se o Windows não confirmar um novo ponto de restauração.',
       'Os aplicativos, serviços, capturas, convites e configurações de rede multijogador do Xbox serão mantidos. A impressão e a hibernação serão desativadas.',
       'A impressão, a hibernação e o IPv6 serão desativados. Algumas VPNs e conexões somente IPv6 podem perder o acesso.',
       'As exibições de pastas do Explorador serão redefinidas. Nas edições compatíveis do Windows, o Suite usa uma política para desativar o salvamento de instantâneos do Recall e mantém o recurso opcional instalado. O Windows pode excluir o histórico do Recall quando essa política entrar em vigor.',
@@ -115,7 +115,7 @@
     fr: [
       'Oui', 'Non', 'Activer l’indexation de Windows Search ?', 'Utilisez-vous Xbox ou le Game Pass ?', 'Effets de ce réglage',
       'Lancer la désinstallation recommandée ?', 'Lancer le nettoyage recommandé ?',
-      'Avant d’appliquer le profil, TaC9 enregistrera vos paramètres et vérifiera un nouveau point de restauration Windows.',
+      'TaC9 vérifie d’abord la sauvegarde de vos paramètres. Il continue même si Windows ne confirme pas la création d’un nouveau point de restauration.',
       'Les applications, les services, les captures, les invitations et les paramètres réseau multijoueur Xbox seront conservés. L’impression et la mise en veille prolongée seront désactivées.',
       'L’impression, la mise en veille prolongée et IPv6 seront désactivés. Certains VPN et les connexions IPv6 uniquement risquent de perdre l’accès.',
       'Les affichages de dossiers de l’Explorateur seront réinitialisés. Sur les éditions compatibles de Windows, la Suite désactive l’enregistrement des instantanés de Rappel par stratégie et conserve la fonctionnalité facultative installée. Windows peut supprimer l’historique de Rappel à l’entrée en vigueur de cette stratégie.',
@@ -125,7 +125,7 @@
     de: [
       'Ja', 'Nein', 'Indizierung für Windows Search aktivieren?', 'Nutzt du Xbox oder Game Pass?', 'Was sich ändert',
       'Empfohlene Apps entfernen?', 'Empfohlene Bereinigung starten?',
-      'Vor dem Anwenden des Profils speichert TaC9 deine Einstellungen und überprüft einen neuen Windows-Wiederherstellungspunkt.',
+      'TaC9 prüft zuerst die Sicherung deiner Einstellungen. Es fährt auch dann fort, wenn Windows keinen neuen Wiederherstellungspunkt bestätigt.',
       'Xbox-Apps, Dienste, Aufnahmen, Einladungen und Netzwerkeinstellungen für den Mehrspielermodus bleiben erhalten. Drucken und Ruhezustand werden deaktiviert.',
       'Drucken, Ruhezustand und IPv6 werden deaktiviert. Einige VPNs und reine IPv6-Verbindungen können den Zugriff verlieren.',
       'Die Ordneransichten im Explorer werden zurückgesetzt. In unterstützten Windows-Editionen deaktiviert die Suite per Richtlinie das Speichern von Recall-Momentaufnahmen. Das optionale Feature bleibt installiert. Windows kann den Recall-Verlauf löschen, wenn die Richtlinie wirksam wird.',
@@ -135,7 +135,7 @@
     ar: [
       'نعم', 'لا', 'هل تريد تمكين فهرسة بحث Windows؟', 'هل تستخدم Xbox أو Game Pass؟', 'ما الذي سيتغير؟',
       'هل تريد إزالة التطبيقات الموصى بإزالتها؟', 'هل تريد تشغيل التنظيف الموصى به؟',
-      'سيحفظ TaC9 إعداداتك ويتحقق من وجود نقطة استعادة جديدة في Windows قبل تطبيق الإعدادات المسبقة.',
+      'يتحقق TaC9 أولًا من النسخة الاحتياطية لإعداداتك. ويتابع حتى إذا لم يؤكد Windows إنشاء نقطة استعادة جديدة.',
       'ستبقى تطبيقات Xbox وخدماته ولقطاته ودعواته وإعدادات شبكة اللعب الجماعي كما هي. سيتم تعطيل الطباعة والإسبات.',
       'سيتم تعطيل الطباعة والإسبات وIPv6. قد ينقطع الاتصال ببعض شبكات VPN والاتصالات التي تعتمد على IPv6 فقط.',
       'ستُعاد طرق عرض المجلدات في مستكشف الملفات إلى الإعدادات الافتراضية. في إصدارات Windows المدعومة، يعطّل التطبيق حفظ لقطات Recall عبر النهج مع إبقاء الميزة الاختيارية مثبّتة. قد يحذف Windows سجل Recall عند سريان النهج.',
@@ -147,6 +147,24 @@
   // The warning dialogs use separate text nodes around <kbd> commands. Translate
   // each surrounding fragment explicitly, preserving the shortcut and executable.
   const riskCopy = [
+    ['Apply requires a TaC9 settings backup. It continues even if Windows cannot create a restore point.',
+      'Para aplicar los cambios se necesita una copia de los ajustes de TaC9. El proceso continúa aunque Windows no pueda crear un punto de restauración.',
+      'É necessário um backup das configurações do TaC9. O processo continua mesmo se o Windows não conseguir criar um ponto de restauração.',
+      'Une sauvegarde des paramètres TaC9 est requise. L’application continue même si Windows ne peut pas créer de point de restauration.',
+      'TaC9 muss deine Einstellungen sichern. Der Vorgang läuft weiter, auch wenn Windows keinen Wiederherstellungspunkt erstellen kann.',
+      'يجب حفظ نسخة احتياطية من إعدادات TaC9. تستمر العملية حتى إذا تعذر على Windows إنشاء نقطة استعادة.'],
+    ['Windows settings finished with a TaC9 settings backup. No new Windows restore point confirmed. Choose Yes or No for each optional step.',
+      'Ajustes aplicados con una copia de TaC9. Windows no confirmó un nuevo punto de restauración. Elige Sí o No para cada paso opcional.',
+      'Configurações aplicadas com um backup do TaC9. O Windows não confirmou um novo ponto de restauração. Escolha Sim ou Não para cada etapa opcional.',
+      'Paramètres appliqués avec une sauvegarde TaC9. Windows n’a pas confirmé de nouveau point de restauration. Choisissez Oui ou Non pour chaque étape facultative.',
+      'Einstellungen mit TaC9-Sicherung angewendet. Windows hat keinen neuen Wiederherstellungspunkt bestätigt. Wähle für jeden optionalen Schritt Ja oder Nein.',
+      'تم تطبيق الإعدادات مع حفظ نسخة احتياطية في TaC9. لم يؤكد Windows إنشاء نقطة استعادة جديدة. اختر نعم أو لا لكل خطوة اختيارية.'],
+    ['Windows may limit new restore points to one every 24 hours. TaC9 continues with its own settings backup if Windows cannot confirm a new point. If you need a Windows restore point, choose Create in System Protection before applying.',
+      'Windows puede limitar los puntos de restauración a uno cada 24 horas. Si no confirma uno nuevo, TaC9 continúa con su copia de ajustes. Si necesitas un punto de restauración, elige Crear en Protección del sistema antes de aplicar los cambios.',
+      'O Windows pode limitar a criação de pontos de restauração a um a cada 24 horas. Se não confirmar um novo ponto, o TaC9 continua com o próprio backup. Para criar um ponto antes de aplicar, selecione Criar em Proteção do Sistema.',
+      'Windows peut limiter la création des points de restauration à un par 24 heures. Sans confirmation, TaC9 continue avec sa propre sauvegarde. Si vous avez besoin d’un point, choisissez Créer dans Protection du système avant d’appliquer les paramètres.',
+      'Windows kann die Erstellung auf einen Wiederherstellungspunkt pro 24 Stunden beschränken. Ohne Bestätigung fährt TaC9 mit der eigenen Sicherung fort. Wenn du einen Punkt benötigst, wähle vorher unter Computerschutz die Option Erstellen.',
+      'قد يسمح Windows بنقطة استعادة واحدة كل 24 ساعة. إذا لم يؤكد إنشاء نقطة جديدة، يتابع TaC9 بنسخة الإعدادات الاحتياطية الخاصة به. إذا احتجت إلى نقطة استعادة، فاختر إنشاء في حماية النظام قبل تطبيق الإعدادات.'],
     ['Use at your own risk',
       'Uso bajo tu responsabilidad', 'Use por sua conta e risco', 'Utilisation à vos risques et périls', 'Nutzung auf eigene Gefahr', 'الاستخدام على مسؤوليتك الخاصة'],
     ['Only continue if you know how to undo a change or use System Restore. Individual tweaks don’t create a restore point for you.',

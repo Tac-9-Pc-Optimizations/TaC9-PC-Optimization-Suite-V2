@@ -891,16 +891,40 @@ if (-not [string]::IsNullOrWhiteSpace($premiumAction)) {
                 $runner = New-TaC9ReviewedPersonalSettingsRunner -ProgressPath $retained -ValorantCompatible $valorant -WindowsSearchChoice $search -XboxCompatible $xbox
                 if (-not $runner) { throw 'The Personal Settings runner could not be created.' }
                 $process = Start-TaC9ApplyProcessHidden -RunnerPath $runner
-                $exitCode = Wait-TaC9PremiumProcess -Process $process -RetainedProgressPath $retained -StartStage 'Preparing Personal Settings' -StartDetail 'Saving your settings and checking for a new Windows restore point.'
+                $exitCode = Wait-TaC9PremiumProcess -Process $process -RetainedProgressPath $retained -StartStage 'Preparing Personal Settings' -StartDetail 'Saving your settings and requesting a Windows restore point.'
                 $events=@(Get-Content -LiteralPath $retained -Encoding UTF8 -ErrorAction SilentlyContinue)
                 $lastEvent=[string]($events | Select-Object -Last 1)
                 $issues=@($events | Where-Object { $_ -match '^(ERROR|FAIL)\|\d+\|\d+\|' })
-                $firstIssue=if ($issues.Count) { ($issues[0] -split '\|',4)[3] } else { '' }
+                # The final FAIL repeats all earlier errors. Keep the raw events for
+                # completion checks, but report each failed step only once.
+                $failedSteps=$issues
+                if ($issues.Count -gt 1 -and $lastEvent -match '^FAIL\|\d+\|\d+\|Personal Settings needs attention\.') {
+                    $failedSteps=@($issues[0..($issues.Count-2)] | Select-Object -Unique)
+                }
+                $issueSummary=''
+                if ($failedSteps.Count -eq 1) {
+                    $issueSummary=($failedSteps[0] -split '\|',4)[3]
+                } elseif ($failedSteps.Count -gt 1) {
+                    $issueSummary="$($failedSteps.Count) Windows settings need attention."
+                    $show=[Math]::Min(3,$failedSteps.Count)
+                    $shortened=$failedSteps.Count -gt $show
+                    for ($i=0;$i -lt $show;$i++) {
+                        $parts=$failedSteps[$i] -split '\|',4
+                        $detail=$parts[3].Trim()
+                        if (!$detail) { $detail="Step $($parts[1]) failed." }
+                        if ($detail.Length -gt 160) {
+                            $detail=$detail.Substring(0,157).TrimEnd()+'...'
+                            $shortened=$true
+                        }
+                        $issueSummary+=" ($($i+1)) $detail"
+                    }
+                    if ($shortened) { $issueSummary+=" See all errors in $retained" }
+                }
                 $windowsNotes=$lastEvent -match '^DONE_WARN\|'
                 $failureCount=0
                 if ($exitCode -eq 0) {
                     if ($issues.Count -or $lastEvent -notmatch '^DONE(?:_WARN)?\|([1-9]\d*)\|\1\|') {
-                        throw ('Windows did not confirm completion of Personal Settings. '+$firstIssue).Trim()
+                        throw ('Windows did not confirm completion of Personal Settings. '+$issueSummary).Trim()
                     }
                     Save-TaC9PremiumReviewedPersonalPreferences -Valorant $valorant -WindowsSearch $search -XboxCompatible $xbox
                     $message = 'Windows settings finished. Restart Windows after the entire run to finish applying pending changes.'
@@ -910,12 +934,21 @@ if (-not [string]::IsNullOrWhiteSpace($premiumAction)) {
                     # An isolated setting failed but the worker finished every step and verified
                     # its backup and journal. Report failure even if both follow-ups succeed.
                     $exitCode=1
-                    $failureCount=$issues.Count-1
+                    $failureCount=$failedSteps.Count
                     $windowsNotes=$true
-                    $message="Windows settings with errors: $failureCount. $firstIssue"
+                    $message=if ($failureCount -eq 1) { "One Windows setting needs attention. $issueSummary" } else { $issueSummary }
                 } else {
-                    if ($firstIssue) { throw $firstIssue }
+                    if ($issueSummary) { throw $issueSummary }
                     throw "Personal Settings exited with code $exitCode before Windows confirmed completion."
+                }
+                if ($windowsNotes) {
+                    foreach ($line in $events) {
+                        if ($line -match '^WARN\|0\|\d+\|(No new Windows restore point confirmed\..*)$') {
+                            $restoreWarning=$Matches[1]
+                            $message=if ($exitCode -eq 0) { "$restoreWarning $message" } else { "$message $restoreWarning" }
+                            break
+                        }
+                    }
                 }
                 if ($valorant) {
                     if ($windowsNotes) {

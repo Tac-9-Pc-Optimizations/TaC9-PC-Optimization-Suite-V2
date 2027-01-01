@@ -25,11 +25,18 @@ async function testMaintenanceDecisions({page, check, deliver, load, messages, c
     await page.locator('#confirmAccept').click();
     const requestId=String(++id).padStart(32,'0');
     const partial = action==='debloat';
-    await deliver({...prompt,requestId,xboxCompatible:xbox,windowsOk:!partial,windowsMessage:'Fixture issue in Windows'});
+    const checkpointWarning = action==='both' || action==='cleanup';
+    const windowsMessage = checkpointWarning ? 'No new Windows restore point confirmed. Continuing with the verified TaC9 settings backup.' : partial ? 'Fixture issue in Windows' : 'Windows settings finished.';
+    await deliver({...prompt,requestId,xboxCompatible:xbox,windowsOk:!partial,windowsMessage});
+    check((await dialog.innerText()).includes('No new Windows restore point confirmed.') === checkpointWarning, 'Optional restore point status is accurate '+action);
     check(await dialog.evaluate(e=>e.matches(':modal')) && !await dialog.locator('input:checked').count(),'Follow-up modal has no defaults');
     if (partial) check((await dialog.innerText()).includes('Fixture issue'), 'Partial Windows errors remain visible');
     check((await dialog.innerText()).includes('Permanently delete')===!xbox && (await dialog.innerText()).includes('Keep shared caches')===xbox,'Cleanup scope follows Xbox');
-    if (action==='both') await capture('optional');
+    if (action==='both') {
+      await capture('optional');
+      await page.evaluate(() => document.documentElement.dataset.tac9Theme='classic');
+      await capture('optional-classic');
+    }
     const button=dialog.locator('#personalRunSelected');
     check(await button.isDisabled(),'No default permission');
     await choice('personalDebloat',debloat?'yes':'no').check();

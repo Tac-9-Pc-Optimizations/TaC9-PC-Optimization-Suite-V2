@@ -176,6 +176,34 @@ $script:fixture.ProgressLines = @('SKIP|0|3|Unrelated service absent.','WARN|1|3
 $withNotes = Invoke-DispatchFixture 'apply-personal' $true
 Assert-Dispatch ($withNotes.Success -and $withNotes.Data.windowsNotes -and $withNotes.Message.Contains('VALORANT: TPM 2.0 needs review.')) 'A successful run surfaces the actual Vanguard follow-up from its own progress log'
 Assert-Dispatch ($withNotes.Data.completed -and $withNotes.Data.maintenanceAllowed -and $withNotes.Data.confirmRecommendedMaintenance -eq $false -and $withNotes.Data.failureCount -eq 0) 'Windows with notes confirms completion without preapproving maintenance'
+$restoreWarning='No new Windows restore point confirmed. Windows recently created one.'
+foreach ($vg in @($false,$true)) {
+    Reset-DispatchFixture
+    $script:fixture.ProgressLines=@("WARN|0|2|$restoreWarning",'OK|1|2|Power plan','WARN|2|2|VALORANT: Firmware needs review.','DONE_WARN|2|2|Finished with notes.')
+    $result=Invoke-DispatchFixture 'apply-personal' $vg
+    Assert-Dispatch ($result.Success -and $result.Data.windowsNotes -and $result.Data.failureCount -eq 0 -and $result.Message.StartsWith($restoreWarning)) 'A recent Windows restore point is a visible warning, not a failed setting'
+    Assert-Dispatch ($result.Data.completed -and $result.Data.maintenanceAllowed -and !$result.Data.confirmRecommendedMaintenance -and $script:fixture.Saved.Count -eq 1) 'Completed Windows changes still require separate maintenance choices'
+    Assert-Dispatch ($result.Message.Contains('VALORANT: Firmware needs review.') -eq $vg) 'A restore warning does not hide the selected Vanguard follow-up'
+}
+$searchError='Windows Search could not be verified.'
+$otherError='Explorer preference denied.'
+foreach ($code in @(1,13,0)) {
+    Reset-DispatchFixture
+    $script:fixture.ExitCode=$code
+    $script:fixture.ProgressLines=@("WARN|0|2|$restoreWarning","FAIL|0|2|$searchError",'OK|1|2|Power plan',"ERROR|2|2|$otherError","ERROR|2|2|$otherError","FAIL|2|2|Personal Settings needs attention. $searchError $otherError")
+    $result=Invoke-DispatchFixture 'apply-personal'
+    Assert-Dispatch (!$result.Success -and !$script:fixture.Saved.Count -and $result.Message.Contains("2 Windows settings need attention. (1) $searchError (2) $otherError")) 'Separate Search and Explorer failures are both visible, excluding replayed events and the final summary'
+    Assert-Dispatch ($result.Message.IndexOf($otherError) -eq $result.Message.LastIndexOf($otherError)) 'A replayed event appears once'
+    if ($code -eq 13) {
+        Assert-Dispatch ($result.Data.failureCount -eq 2 -and $result.Data.maintenanceAllowed -and $result.Message.Contains($restoreWarning)) 'A restore warning remains visible without inflating the failed setting count'
+    } else { Assert-Dispatch ($null -eq $result.Data) 'Reporting all errors leaves hard failure handling intact' }
+}
+Reset-DispatchFixture
+$script:fixture.ExitCode=13
+$script:fixture.ProgressLines=@('OK|1|4|Power plan',"FAIL|0|4|$searchError",('ERROR|2|4|Long detail '+('x'*600)),"ERROR|3|4|$otherError","ERROR|4|4|$otherError",'FAIL|4|4|Personal Settings needs attention. Full summary')
+$result=Invoke-DispatchFixture 'apply-personal'
+Assert-Dispatch ($result.Data.failureCount -eq 4 -and $result.Message.Contains($otherError) -and !$result.Message.Contains('x'*180)) 'Identically worded errors on different steps count independently and long details leave room for other issues'
+Assert-Dispatch ($result.Message.Contains($script:fixture.Calls[0].Parameters.ProgressPath)) 'A shortened list points to the retained progress log for this run'
 foreach ($code in @(1,13,0)) {
     Reset-DispatchFixture
     $script:fixture.ExitCode=$code

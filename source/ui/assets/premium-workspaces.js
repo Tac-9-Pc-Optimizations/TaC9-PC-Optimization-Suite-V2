@@ -743,8 +743,9 @@
         <button type="button" class="secondary-button" id="personalSkipBoth">Skip both</button>
         <button type="button" class="primary-button" id="personalRunSelected" disabled>Continue</button></footer>`;
     const outcome = dialog.querySelector('#personalWindowsOutcome');
+    const checkpointWarning = String(message.windowsMessage || '').startsWith('No new Windows restore point confirmed.');
     outcome.textContent = message.windowsOk
-      ? 'Windows settings finished. Choose Yes or No for each optional step.'
+      ? (checkpointWarning ? 'Windows settings finished with a TaC9 settings backup. No new Windows restore point confirmed.' : 'Windows settings finished.') + ' Choose Yes or No for each optional step.'
       : text(message.windowsMessage, 'Some Windows settings need attention.') + ' These two steps are optional.';
     const read = name => dialog.querySelector('input[name="' + name + '"]:checked')?.value;
     const run = dialog.querySelector('#personalRunSelected');
@@ -1068,7 +1069,7 @@
     const loading = state.loading.has('windowsPersonal');
     const canRestore = !loading && !state.personalReadError && data.backupAvailable === true;
     const opened = new Set([...document.querySelectorAll('#personalPlan details[open]')].map(item => item.dataset.section));
-    setWorkspaceChrome('', 'Apply saves a settings backup and verifies a new Windows restore point first. Restart Windows after the run.', loading ? 'Reading settings' : state.personalReadError ? 'Unavailable' : canRestore ? 'Backup available' : 'Ready');
+    setWorkspaceChrome('', 'Apply requires a TaC9 settings backup. It continues even if Windows cannot create a restore point.', loading ? 'Reading settings' : state.personalReadError ? 'Unavailable' : canRestore ? 'Backup available' : 'Ready');
     document.getElementById('workspaceToolbar').innerHTML = '';
     const showHelp = state.restorePointFailed;
     const reviewOpen = showHelp || document.getElementById('personalWhatThisDoes')?.open;
@@ -1136,7 +1137,7 @@
               <li>Select your Windows drive (usually C:), then choose <strong>Configure</strong>.</li>
               <li>Choose <strong>Turn on system protection</strong>, then <strong>Apply</strong> and <strong>OK</strong>.</li>
             </ol>
-            <p>If protection is already on, check free disk space and the Windows message in the activity log. Windows may limit how often it creates restore points. Retry when ready.</p>
+            <p>Windows may limit new restore points to one every 24 hours. TaC9 continues with its own settings backup if Windows cannot confirm a new point. If you need a Windows restore point, choose Create in System Protection before applying.</p>
           </details></div>
         </aside>
         <div class="plan-effects">
@@ -1215,7 +1216,7 @@
       const title = valorant ? 'Apply VALORANT-compatible Personal Settings?' : 'Apply settings and turn off Windows virtualization and Memory Integrity?';
       requestConfirmation('windowsApplyPersonal', { valorant, windowsVirtualizationOff: !valorant, windowsSearch, xboxCompatible, confirmRecommendedMaintenance: false }, this, title, [
         valorant ? vanguardYes : vanguardNo,
-        'TaC9 will save your settings and verify a new Windows restore point before applying the preset. Windows Search will be ' + (windowsSearch === 'Disable' ? 'disabled.' : 'enabled.'),
+        'TaC9 verifies its settings backup first. It continues even if Windows cannot confirm a new restore point. Windows Search will be ' + (windowsSearch === 'Disable' ? 'disabled.' : 'enabled.'),
         defenderUnchanged,
         (xboxCompatible ? 'Xbox apps, services, captures, invitations and multiplayer network settings retain their current state. Printing and hibernation will be disabled. ' : 'Printing, hibernation and IPv6 will be disabled. Some VPNs and IPv6-only connections may lose access. '),
         'Explorer folder views will reset. On supported Windows editions, the Suite turns off Recall snapshot saving by policy and leaves the optional feature installed. Windows can delete existing Recall history when the policy takes effect.',
