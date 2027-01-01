@@ -303,10 +303,13 @@ foreach ($variation in @('missing-choice','keep-choice','wrong-choice','wrong-na
 function Get-TaC9RpsRoot { return $fixtureRoot }
 function Find-TaC9RpsPowerPlan { return 'inert-power.pow' }
 function New-TaC9RpsRunnerFile { param($Configuration); return $Configuration }
-$runnerConfiguration=New-TaC9ReviewedPersonalSettingsRunner -ProgressPath 'inert.txt'
+Assert-Throws { New-TaC9ReviewedPersonalSettingsRunner -ProgressPath 'inert.txt' } 'missing VALORANT choice must not turn off virtualization'
+$runnerConfiguration=New-TaC9ReviewedPersonalSettingsRunner -ProgressPath 'inert.txt' -ValorantCompatible $true
+Assert-That (!$runnerConfiguration.WindowsVirtualizationOff) 'Yes keeps the compatible profile'
 Assert-That ($runnerConfiguration.WindowsSearchChoice -eq 'Keep') 'public default is backward compatible Keep'
 foreach ($choice in @('Enable','Disable')) {
-    $runnerConfiguration=New-TaC9ReviewedPersonalSettingsRunner -ProgressPath 'inert.txt' -WindowsSearchChoice $choice
+    $runnerConfiguration=New-TaC9ReviewedPersonalSettingsRunner -ProgressPath 'inert.txt' -WindowsSearchChoice $choice -ValorantCompatible $false
+    Assert-That ($runnerConfiguration.WindowsVirtualizationOff) 'Explicit No requests the local Windows virtualization change'
     Assert-That ($runnerConfiguration.WindowsSearchChoice -eq $choice) 'public runner forwards explicit Search choice'
 }
 Assert-Throws { New-TaC9ReviewedPersonalSettingsRunner -ProgressPath 'inert.txt' -WindowsSearchChoice 'Other' } 'public runner rejects invalid Search choices'

@@ -6,92 +6,73 @@
   const catalogs = global.TaC9LanguageCatalogs || {};
   const virtualizationCopy = {
     es: {
-      'No - virtualization off': 'No - virtualización desactivada',
-      'Yes enables supported Windows protections for Vanguard and lets its installed service start when needed. After restarting, use VALORANT Checker to see which requirements still need attention. No disables the Windows hypervisor, VBS, Memory Integrity and Hyper-V services after restart. BIOS settings are unchanged.': 'Sí activa las protecciones de Windows compatibles con Vanguard y permite iniciar su servicio instalado cuando se necesite. Después de reiniciar, usa el verificador de VALORANT para ver qué requisitos siguen pendientes. No desactiva el hipervisor de Windows, VBS, la integridad de memoria y los servicios de Hyper-V tras reiniciar. La configuración de la BIOS se conserva.',
-      'Windows virtualization settings are preserved; use Toolbox Valorant Ready to enable them.': 'Los ajustes de virtualización de Windows se conservan; usa Valorant Ready de Toolbox para activarlos.',
-      'The Windows hypervisor, VBS, Memory Integrity and Hyper-V services will be disabled after restart.': 'El hipervisor de Windows, VBS, la integridad de memoria y los servicios de Hyper-V se desactivarán tras reiniciar.',
-      'This reduces Windows protection and affects Hyper-V, WSL2 and virtualization tools.': 'Esto reduce la protección de Windows y afecta a Hyper-V, WSL2 y las herramientas de virtualización.',
       'BIOS virtualization, Secure Boot and TPM are not changed.': 'La virtualización del BIOS, el arranque seguro y el TPM no se modifican.',
       'Locked or managed settings are skipped.': 'Los ajustes bloqueados o administrados se omiten.'
     },
     pt: {
-      'No - virtualization off': 'Não - virtualização desativada',
-      'Yes enables supported Windows protections for Vanguard and lets its installed service start when needed. After restarting, use VALORANT Checker to see which requirements still need attention. No disables the Windows hypervisor, VBS, Memory Integrity and Hyper-V services after restart. BIOS settings are unchanged.': 'Sim ativa as proteções do Windows compatíveis com o Vanguard e permite iniciar o serviço instalado quando necessário. Após reiniciar, use o verificador do VALORANT para ver quais requisitos ainda precisam de atenção. Não desativa o hipervisor do Windows, o VBS, a integridade da memória e os serviços do Hyper-V após reiniciar. As configurações do BIOS são preservadas.',
-      'Windows virtualization settings are preserved; use Toolbox Valorant Ready to enable them.': 'As configurações de virtualização do Windows são preservadas; use Valorant Ready no Toolbox para ativá-las.',
-      'The Windows hypervisor, VBS, Memory Integrity and Hyper-V services will be disabled after restart.': 'O hipervisor do Windows, VBS, a integridade da memória e os serviços do Hyper-V serão desativados após reiniciar.',
-      'This reduces Windows protection and affects Hyper-V, WSL2 and virtualization tools.': 'Isso reduz a proteção do Windows e afeta Hyper-V, WSL2 e ferramentas de virtualização.',
       'BIOS virtualization, Secure Boot and TPM are not changed.': 'A virtualização do BIOS, a inicialização segura e o TPM não são alterados.',
       'Locked or managed settings are skipped.': 'Configurações bloqueadas ou gerenciadas são ignoradas.'
     },
     fr: {
-      'No - virtualization off': 'Non - virtualisation désactivée',
-      'Yes enables supported Windows protections for Vanguard and lets its installed service start when needed. After restarting, use VALORANT Checker to see which requirements still need attention. No disables the Windows hypervisor, VBS, Memory Integrity and Hyper-V services after restart. BIOS settings are unchanged.': 'Oui active les protections Windows compatibles avec Vanguard et permet à son service installé de démarrer à la demande. Après le redémarrage, utilisez le vérificateur VALORANT pour consulter les prérequis restants. Non désactive l’hyperviseur Windows, la VBS, l’intégrité de la mémoire et les services Hyper-V après le redémarrage. Les paramètres du BIOS sont conservés.',
-      'Windows virtualization settings are preserved; use Toolbox Valorant Ready to enable them.': 'Les paramètres de virtualisation Windows sont conservés ; utilisez Valorant Ready dans Toolbox pour les activer.',
-      'The Windows hypervisor, VBS, Memory Integrity and Hyper-V services will be disabled after restart.': 'L’hyperviseur Windows, VBS, l’intégrité de la mémoire et les services Hyper-V seront désactivés après redémarrage.',
-      'This reduces Windows protection and affects Hyper-V, WSL2 and virtualization tools.': 'Cela réduit la protection de Windows et affecte Hyper-V, WSL2 et les outils de virtualisation.',
       'BIOS virtualization, Secure Boot and TPM are not changed.': 'La virtualisation du BIOS, le démarrage sécurisé et le TPM ne sont pas modifiés.',
       'Locked or managed settings are skipped.': 'Les paramètres verrouillés ou gérés sont ignorés.'
     },
     de: {
-      'No - virtualization off': 'Nein - Virtualisierung aus',
-      'Yes enables supported Windows protections for Vanguard and lets its installed service start when needed. After restarting, use VALORANT Checker to see which requirements still need attention. No disables the Windows hypervisor, VBS, Memory Integrity and Hyper-V services after restart. BIOS settings are unchanged.': 'Ja aktiviert die auf diesem PC unterstützten Windows-Schutzfunktionen für Vanguard. Der installierte Vanguard-Dienst kann bei Bedarf starten. Nach dem Neustart zeigt die VALORANT-Prüfung offene Anforderungen an. Nein deaktiviert nach dem Neustart den Windows-Hypervisor, VBS, die Speicherintegrität und die Hyper-V-Dienste. Die BIOS-Einstellungen bleiben erhalten.',
-      'Windows virtualization settings are preserved; use Toolbox Valorant Ready to enable them.': 'Die Windows-Virtualisierungseinstellungen bleiben erhalten; verwenden Sie Valorant Ready in der Toolbox, um sie zu aktivieren.',
-      'The Windows hypervisor, VBS, Memory Integrity and Hyper-V services will be disabled after restart.': 'Der Windows-Hypervisor, VBS, Speicherintegrität und Hyper-V-Dienste werden nach dem Neustart deaktiviert.',
-      'This reduces Windows protection and affects Hyper-V, WSL2 and virtualization tools.': 'Dies verringert den Windows-Schutz und wirkt sich auf Hyper-V, WSL2 und Virtualisierungswerkzeuge aus.',
       'BIOS virtualization, Secure Boot and TPM are not changed.': 'BIOS-Virtualisierung, Secure Boot und TPM werden nicht geändert.',
       'Locked or managed settings are skipped.': 'Gesperrte oder verwaltete Einstellungen werden übersprungen.'
     },
     ar: {
-      'No - virtualization off': 'لا - المحاكاة الافتراضية معطلة',
-      'Yes enables supported Windows protections for Vanguard and lets its installed service start when needed. After restarting, use VALORANT Checker to see which requirements still need attention. No disables the Windows hypervisor, VBS, Memory Integrity and Hyper-V services after restart. BIOS settings are unchanged.': 'يُفعّل الخيار «نعم» وسائل حماية Windows المدعومة لـ Vanguard ويسمح بتشغيل خدمته المثبّتة عند الحاجة. بعد إعادة التشغيل، استخدم فاحص VALORANT لمعرفة المتطلبات المتبقية. يعطّل الخيار «لا» برنامج تشغيل الأجهزة الظاهرية في Windows وVBS وتكامل الذاكرة وخدمات Hyper-V بعد إعادة التشغيل. تبقى إعدادات BIOS كما هي.',
-      'Windows virtualization settings are preserved; use Toolbox Valorant Ready to enable them.': 'يتم الحفاظ على إعدادات المحاكاة الافتراضية في Windows؛ استخدم Valorant Ready في Toolbox لتمكينها.',
-      'The Windows hypervisor, VBS, Memory Integrity and Hyper-V services will be disabled after restart.': 'سيتم تعطيل برنامج مراقبة الأجهزة الافتراضية في Windows وVBS وتكامل الذاكرة وخدمات Hyper-V بعد إعادة التشغيل.',
-      'This reduces Windows protection and affects Hyper-V, WSL2 and virtualization tools.': 'يقلل هذا من حماية Windows ويؤثر على Hyper-V وWSL2 وأدوات المحاكاة الافتراضية.',
       'BIOS virtualization, Secure Boot and TPM are not changed.': 'لا يتم تغيير المحاكاة الافتراضية في BIOS أو التمهيد الآمن أو TPM.',
       'Locked or managed settings are skipped.': 'يتم تخطي الإعدادات المقفلة أو المُدارة.'
     }
   };
   Object.entries(virtualizationCopy).forEach(([code, copy]) => Object.assign(catalogs[code] || {}, copy));
   const personalSecurityLabels = [
-    'Yes enables supported Vanguard protections. No keeps your current virtualization and Memory Integrity settings. BIOS settings stay unchanged.',
+    '“Yes” enables supported Vanguard protections. “No” turns off the Windows hypervisor, VBS and Memory Integrity after restart where allowed. This reduces protection and may stop virtual machines and WSL2. BIOS/UEFI settings stay unchanged.',
     'Enable supported Vanguard protections, including Memory Integrity and virtualization-based security where compatible. Allow required services to start. Restart and run VALORANT Checker to verify.',
-    'Keep your current Windows hypervisor, VBS, Memory Integrity and Hyper-V service settings.',
+    'Choosing No turns off the Windows hypervisor, virtualization-based security (VBS) and Memory Integrity after restart where allowed. This reduces protection and can prevent virtual machines and WSL2 from starting. BIOS/UEFI settings stay unchanged.',
+    'Apply settings and turn off Windows virtualization and Memory Integrity?',
     'Windows Security keeps your Microsoft Defender sample submission setting.',
     'Disable printing services. Set Downloaded Maps Manager (MapsBroker) to Manual where present. Windows Search follows your choice above.'
   ];
   const personalSecurityCopy = {
     es: [
-      'Elige Sí para activar las protecciones compatibles con Vanguard o No para conservar la configuración actual de virtualización e integridad de memoria. La BIOS no cambia.',
+      '«Sí» activa las protecciones compatibles con Vanguard. «No» desactiva el hipervisor de Windows, VBS y la integridad de memoria tras reiniciar si el sistema lo permite. Esto reduce la protección y puede impedir que se inicien las máquinas virtuales y WSL2. La configuración de BIOS/UEFI no cambia.',
       'Activa los ajustes compatibles de Vanguard, incluida la integridad de memoria y la seguridad basada en virtualización cuando sean compatibles. Permite iniciar los servicios necesarios. Reinicia y vuelve a comprobar el equipo con el verificador de VALORANT.',
-      'Conserva los ajustes actuales del hipervisor de Windows, VBS, integridad de memoria y servicios de Hyper-V.',
+      'Si eliges No, se desactivarán el hipervisor de Windows, la seguridad basada en virtualización (VBS) y la integridad de memoria tras reiniciar si el sistema lo permite. Esto reduce la protección y puede impedir que se inicien las máquinas virtuales y WSL2. La configuración de BIOS/UEFI no cambia.',
+      '¿Aplicar los ajustes y desactivar la virtualización de Windows y la integridad de memoria?',
       'Seguridad de Windows conserva la configuración de envío de muestras de Microsoft Defender.',
       'Desactiva los servicios de impresión. Configura MapsBroker en Manual si está instalado. Windows Search respeta tu selección anterior.'
     ],
     pt: [
-      'Escolha Sim para ativar as proteções compatíveis com o Vanguard ou Não para manter as configurações atuais de virtualização e integridade da memória. O BIOS não muda.',
+      '“Sim” ativa as proteções compatíveis com o Vanguard. “Não” desativa o hipervisor do Windows, a VBS e a integridade da memória após a reinicialização, se o sistema permitir. Isso reduz a proteção e pode impedir a inicialização de máquinas virtuais e do WSL2. As configurações de BIOS/UEFI permanecem iguais.',
       'Ative as proteções compatíveis com o Vanguard, incluindo integridade da memória e segurança baseada em virtualização quando disponíveis. Permita iniciar os serviços necessários. Reinicie e confira no verificador do VALORANT.',
-      'Mantenha as configurações atuais do hipervisor do Windows, VBS, integridade da memória e serviços do Hyper-V.',
+      'Se você escolher Não, o hipervisor do Windows, a segurança baseada em virtualização (VBS) e a integridade da memória serão desativados após a reinicialização, se o sistema permitir. Isso reduz a proteção e pode impedir a inicialização de máquinas virtuais e do WSL2. As configurações de BIOS/UEFI permanecem iguais.',
+      'Aplicar as configurações e desativar a virtualização do Windows e a integridade da memória?',
       'A Segurança do Windows mantém a configuração de envio de amostras do Microsoft Defender.',
       'Desative os serviços de impressão. Defina o MapsBroker como Manual se instalado. O Windows Search segue a opção acima.'
     ],
     fr: [
-      'Oui active les protections compatibles avec Vanguard. Non conserve les réglages de virtualisation et d’intégrité de la mémoire. Le BIOS reste inchangé.',
+      '« Oui » active les protections compatibles avec Vanguard. « Non » désactive l’hyperviseur Windows, la VBS et l’intégrité de la mémoire après redémarrage si le système le permet. Cela réduit la protection et peut bloquer le démarrage des machines virtuelles et de WSL2. Le BIOS/UEFI reste inchangé.',
       'Activer les protections compatibles avec Vanguard, dont l’intégrité de la mémoire et la sécurité basée sur la virtualisation si disponibles. Autoriser le démarrage des services requis. Redémarrer puis lancer la vérification VALORANT.',
-      'Conserver les réglages actuels de l’hyperviseur Windows, de VBS, de l’intégrité de la mémoire et des services Hyper-V.',
+      'Si vous choisissez Non, l’hyperviseur Windows, la sécurité basée sur la virtualisation (VBS) et l’intégrité de la mémoire seront désactivés après redémarrage si le système le permet. Cela réduit la protection et peut bloquer le démarrage des machines virtuelles et de WSL2. Le BIOS/UEFI reste inchangé.',
+      'Appliquer les réglages et désactiver la virtualisation Windows et l’intégrité de la mémoire ?',
       'Sécurité Windows conserve le paramètre d’envoi d’échantillons de Microsoft Defender.',
       'Désactiver les services d’impression. Régler MapsBroker sur Manuel si disponible. Windows Search suit votre sélection ci-dessus.'
     ],
     de: [
-      'Ja aktiviert unterstützte Vanguard-Schutzfunktionen. Nein behält die aktuellen Einstellungen für Virtualisierung und Speicherintegrität bei. Das BIOS bleibt unverändert.',
+      '„Ja“ aktiviert unterstützte Vanguard-Schutzfunktionen. „Nein“ deaktiviert nach dem Neustart den Windows-Hypervisor, VBS und die Speicherintegrität, sofern zulässig. Das schwächt den Schutz und kann den Start virtueller Maschinen und von WSL2 verhindern. BIOS/UEFI bleibt unverändert.',
       'Unterstützte Vanguard-Schutzfunktionen aktivieren, einschließlich Speicherintegrität und virtualisierungsbasierter Sicherheit, sofern kompatibel. Erforderliche Dienste dürfen starten. Nach einem Neustart die VALORANT-Prüfung ausführen.',
-      'Aktuelle Einstellungen für den Windows-Hypervisor, VBS, Speicherintegrität und Hyper-V-Dienste beibehalten.',
+      'Bei Nein werden nach dem Neustart der Windows-Hypervisor, die virtualisierungsbasierte Sicherheit (VBS) und die Speicherintegrität deaktiviert, sofern zulässig. Das schwächt den Schutz und kann den Start virtueller Maschinen und von WSL2 verhindern. BIOS/UEFI bleibt unverändert.',
+      'Einstellungen anwenden und Windows-Virtualisierung und Speicherintegrität deaktivieren?',
       'Die Einstellung zur Beispielübermittlung an Microsoft Defender bleibt unverändert.',
       'Druckdienste deaktivieren. MapsBroker, sofern vorhanden, auf Manuell setzen. Windows Search folgt der obigen Auswahl.'
     ],
     ar: [
-      'يؤدي اختيار نعم إلى تفعيل وسائل الحماية المدعومة في Vanguard. يحافظ اختيار لا على إعدادات المحاكاة الافتراضية وتكامل الذاكرة الحالية. لا تتغير إعدادات BIOS.',
+      'يُفعّل اختيار «نعم» وسائل الحماية المدعومة في Vanguard. يُعطّل اختيار «لا» برنامج مراقبة الأجهزة الافتراضية في Windows وVBS وتكامل الذاكرة بعد إعادة التشغيل إذا سمح النظام بذلك. يقلّل ذلك من الحماية وقد يمنع بدء تشغيل الأجهزة الافتراضية وWSL2. لن تتغير إعدادات BIOS/UEFI.',
       'تفعيل وسائل حماية Vanguard المدعومة، بما فيها تكامل الذاكرة والأمان المستند إلى المحاكاة الافتراضية عند التوافق. السماح ببدء الخدمات اللازمة. أعد التشغيل ثم شغّل أداة فحص VALORANT للتحقق.',
-      'الاحتفاظ بالإعدادات الحالية لبرنامج مراقبة الأجهزة الافتراضية في Windows وVBS وتكامل الذاكرة وخدمات Hyper-V.',
+      'عند اختيار «لا»، سيتم تعطيل برنامج مراقبة الأجهزة الافتراضية في Windows والأمان المستند إلى المحاكاة الافتراضية (VBS) وتكامل الذاكرة بعد إعادة التشغيل إذا سمح النظام بذلك. يقلّل ذلك من الحماية وقد يمنع بدء تشغيل الأجهزة الافتراضية وWSL2. لن تتغير إعدادات BIOS/UEFI.',
+      'هل تريد تطبيق الإعدادات وتعطيل المحاكاة الافتراضية في Windows وتكامل الذاكرة؟',
       'يحتفظ أمن Windows بإعداد إرسال العينات الحالي في Microsoft Defender.',
       'تعطيل خدمات الطباعة وضبط MapsBroker على يدوي إن وُجد. يتبع Windows Search اختيارك أعلاه.'
     ]

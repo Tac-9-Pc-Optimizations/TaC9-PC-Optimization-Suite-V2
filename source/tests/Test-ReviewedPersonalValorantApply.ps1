@@ -192,15 +192,15 @@ foreach($block in 'firmware','incompatibleDriver','restart','managed','encrypted
 }
 
 # Recreate an older No backup using only this fixture's mock registry and
-# boot state. Modern No runs must never create the old security operation.
+# boot state. These legacy requests lack the modern explicit confirmation.
 Initialize-ValorantCase 'no-then-yes' $false $true
 $no=Invoke-TaC9RpsWorker $script:configuration
 Assert-That ($no.ExitCode -eq 0) ('regular profile applies: '+($no.Failures -join ', '))
 $noSnapshot=Read-TaC9RpsSnapshot $no.SnapshotPath $script:caseRoot
 Assert-That (@($noSnapshot.Operations|Where-Object Type -eq 'ValorantRepair').Count -eq 0) 'No never adds a Vanguard repair'
 Assert-That ((Get-TaC9VcService vgc).Start -eq 3) 'No leaves an existing Vanguard service alone'
-Assert-That (@($noSnapshot.Operations | Where-Object Type -eq 'Virtualization').Count -eq 0) 'new No keeps Windows virtualization'
-Assert-That ((Get-NormalizedJson $script:boot) -ceq (Get-NormalizedJson $script:bootInitial)) 'new No preserves both boot entries'
+Assert-That (@($noSnapshot.Operations | Where-Object Type -eq 'Virtualization').Count -eq 0) 'legacy payload creates no virtualization operation'
+Assert-That ((Get-NormalizedJson $script:boot) -ceq (Get-NormalizedJson $script:bootInitial)) 'legacy payload preserves both boot entries'
 $legacyPlan=New-TaC9VbsPlan Disable
 $legacyOp=[pscustomobject]@{Id='virtualization-off';Type='Virtualization';Label='Legacy backup';Plan=$legacyPlan}
 $noSnapshot.Operations+=@($legacyOp)

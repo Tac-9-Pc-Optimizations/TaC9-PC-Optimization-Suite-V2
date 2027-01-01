@@ -881,6 +881,9 @@ if (-not [string]::IsNullOrWhiteSpace($premiumAction)) {
                 if ($request.confirmRecommendedMaintenance -isnot [bool] -or $request.confirmRecommendedMaintenance) { throw 'Reopen Personal Settings to choose Debloat and Cleanup separately after Windows finishes.' }
                 if ($request.xboxCompatible -isnot [bool]) { throw 'Choose Yes or No for Xbox before applying Personal Settings.' }
                 $valorant = Resolve-TaC9ValorantChoice -Request $request -SecurityEdition (Test-TaC9SecurityEdition) -AllowProfileSelection
+                if ($request.windowsVirtualizationOff -isnot [bool] -or $request.windowsVirtualizationOff -ne (!$valorant)) {
+                    throw 'Review the Windows virtualization and Memory Integrity choice in Personal Settings before applying.'
+                }
                 $xbox=Get-TaC9RpsXboxChoice $request
                 $search=[string]$request.windowsSearch
                 if ($search -notin @('Enable','Disable')) { throw 'Choose Enable or Disable for Windows Search before applying Personal Settings.' }

@@ -50,14 +50,14 @@ module.exports = async function testPersonalChoices({ page, load, runs, complete
         const review = await page.locator('#confirmMessage').innerText();
         assert.match(review, windowsSearch==='Enable' ? /Windows Search[^.]*\b(?:enabled|on)\b/i : /Windows Search[^.]*\b(?:disabled|off)\b/i);
         assert.match(review, xboxCompatible ? /Xbox apps, services, captures/ : /IPv6 will be disabled/i);
-        assert.match(review, vanguard ? /Vanguard/ : /hypervisor.*disabled/i);
+        assert.match(review, vanguard ? /Vanguard protections, including Memory Integrity/ : /turns off the Windows hypervisor.*Memory Integrity after restart where allowed/i);
         assert.equal((await runs()).length, runsBefore, 'No action starts before confirmation');
         await page.locator('#confirmAccept').click();
         const submitted = (await runs()).slice(runsBefore);
         assert.equal(submitted.length, 1, 'Each confirmation sends exactly one action');
         const [sent] = submitted;
         assert.equal(sent.key, 'windowsApplyPersonal');
-        assert.deepEqual(sent.payload, { ...choice, confirmRecommendedMaintenance: false });
+        assert.deepEqual(sent.payload, { ...choice, windowsVirtualizationOff: !vanguard, confirmRecommendedMaintenance: false });
         await complete('windowsApplyPersonal');
         await load('windowsPersonal', saved);
 

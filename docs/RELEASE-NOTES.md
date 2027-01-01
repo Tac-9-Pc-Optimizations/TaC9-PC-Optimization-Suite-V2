@@ -1,5 +1,38 @@
 # Release Notes
 
+## TaC9 Suite 13.0.31.9
+
+### Personal Settings and GPU usage
+
+- **VALORANT No has changed.** Applying this choice turns off the Windows hypervisor, virtualization-based security (VBS) and Memory Integrity after restart where Windows allows it. This reduces protection and may prevent virtual machines and WSL2 from starting.
+- **Review before applying.** Neither answer is preselected. The Suite explains the effects before you choose and again at confirmation. Installing the update alone leaves these Windows settings unchanged.
+- **Less background rendering.** Decorative 3D globes pause when you switch to another app. Minimizing the Suite hides the web view while active jobs continue.
+- **Classic HD keeps its detail.** The title globe runs at 30 FPS. Progress globes retain their 60 FPS target. The splash resolution, textures and anti-aliasing stay the same.
+
+### How to update
+
+On 13.0.31.8, select **Check for updates** to review and approve 13.0.31.9. For a new installation, [download TaC9 Suite 13.0.31.9 for Windows](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/download/v13.0.31.9/TaC9-PC-Optimization-Suite-V3.exe). The Suite remains free.
+
+### Before applying Personal Settings
+
+**Yes** keeps the VALORANT compatibility path. It enables supported protections where compatible. Restart and run **VALORANT Checker** to review the result.
+
+**No** previously preserved virtualization settings in 13.0.31.8. Only confirm the new choice if you want the Windows protections listed above turned off. If you rely on them, cancel and use **Individual Tweaks** instead. The Suite leaves BIOS and UEFI settings alone. It skips this change when security policy, firmware locks, drive protection or other checks prevent it. Review the activity log for skipped changes.
+
+The Suite requires a verified Windows restore point before applying Personal Settings. It also saves the prior configuration and attempts to restore the virtualization settings if a write fails partway through. To undo the preset, use **Restore Personal Settings backup** and restart when prompted.
+
+### Rendering and performance
+
+Hidden panels wait to load their globes until you open them. The renderer schedules frames against the animation rate instead of doing work on every display refresh. Actual GPU power and temperature changes vary by system. No temperature reduction is guaranteed.
+
+### Download verification
+
+The Suite updater checks the signed update manifest. The Windows executable has no Authenticode publisher signature. If Windows Security blocks it, leave it quarantined and report the detection name and Suite version to support.
+
+The executable is 694,094,160 bytes. Its SHA-256 is
+
+`71F978EB59DF2A42D3CBE5C4ECD7942DD5FA9EC594A8DEF8AD05A627BC998C58`
+
 ## TaC9 Suite 13.0.31.8
 
 ### Classic is back

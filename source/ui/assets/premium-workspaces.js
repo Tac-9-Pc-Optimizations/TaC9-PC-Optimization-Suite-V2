@@ -340,7 +340,8 @@
     if (key === 'debloatApply') updateDebloatConfirmationChoice(false);
     else document.getElementById('confirmAccept').disabled = customRepair;
     document.getElementById('confirmOverlay').hidden = false;
-    document.getElementById(customRepair ? 'confirmCancel' : 'confirmAccept').focus();
+    const turnsOffVirtualization = key === 'windowsApplyPersonal' && payload?.windowsVirtualizationOff === true;
+    document.getElementById(customRepair || turnsOffVirtualization ? 'confirmCancel' : 'confirmAccept').focus();
     iconRefresh();
   }
 
@@ -1116,7 +1117,8 @@
       <div id="personalPlan">
         <div class="plan-choices" id="planChoices">
           ${yesNoQuestion('reviewedPersonalSearch', 'search', 'Enable Windows Search indexing?', 'planSearchHint')}
-          ${yesNoQuestion('personalValorant', 'shield', 'Do you play VALORANT?', 'planValorantHint')}
+          ${yesNoQuestion('personalValorant', 'shield', 'Do you play VALORANT?', 'planValorantNotice',
+            '<small id="planValorantNotice" aria-live="polite" style="display:block;margin-top:6px;color:var(--guide-accent);font-size:0.82em;line-height:1.35"></small>')}
           ${yesNoQuestion('personalXbox', 'gamepad-2', 'Do you use Xbox or Game Pass?', 'planXboxHint')}
         </div>
         <details id="personalWhatThisDoes" ${reviewOpen ? 'open' : ''}>
@@ -1175,13 +1177,16 @@
     const answered = () => ['Enable','Disable'].includes(answers.reviewedPersonalSearch) &&
       ['yes','no'].includes(answers.personalValorant) && ['yes','no'].includes(answers.personalXbox);
     const vanguardYes = 'Enable supported Vanguard protections, including Memory Integrity and virtualization-based security where compatible. Allow required services to start. Restart and run VALORANT Checker to verify.';
-    const vanguardNo = 'Keep your current Windows hypervisor, VBS, Memory Integrity and Hyper-V service settings.';
+    const vanguardChoice = '“Yes” enables supported Vanguard protections. “No” turns off the Windows hypervisor, VBS and Memory Integrity after restart where allowed. This reduces protection and may stop virtual machines and WSL2. BIOS/UEFI settings stay unchanged.';
+    const vanguardNo = 'Choosing No turns off the Windows hypervisor, virtualization-based security (VBS) and Memory Integrity after restart where allowed. This reduces protection and can prevent virtual machines and WSL2 from starting. BIOS/UEFI settings stay unchanged.';
     const defenderUnchanged = 'Windows Security keeps your Microsoft Defender sample submission setting.';
     function explainChoices() {
       const xbox = answers.personalXbox;
       const put = (id, value) => { document.getElementById(id).textContent = value; };
       put('planSearchHint', answers.reviewedPersonalSearch === 'Enable' ? 'Start indexing now and use delayed startup where supported.' : answers.reviewedPersonalSearch === 'Disable' ? 'Stop indexing and keep it off after restart.' : 'Yes starts indexing for faster file searches. No stops indexing and disables startup.');
-      put('planValorantHint', answers.personalValorant === 'yes' ? vanguardYes : answers.personalValorant === 'no' ? vanguardNo : 'Yes enables supported Vanguard protections. No keeps your current virtualization and Memory Integrity settings. BIOS settings stay unchanged.');
+      const valorantEffect = answers.personalValorant === 'yes' ? vanguardYes : answers.personalValorant === 'no' ? vanguardNo : vanguardChoice;
+      put('planValorantNotice', valorantEffect);
+      put('planValorantHint', valorantEffect);
       put('planXboxHint', xbox === 'yes' ? 'Keep Xbox apps, controller services, Game Bar, captures, invites and multiplayer settings. Shared caches and the Recycle Bin stay untouched.' : xbox === 'no' ? 'Use the standard service and network settings. Xbox services and multiplayer may be affected.' : 'Yes preserves Xbox features, controller services, multiplayer settings and the Recycle Bin. No uses the standard preset.');
       put('planRisk', xbox === 'yes' ? 'Optional Cleanup is limited to browser caches and TaC9 update leftovers.' : (xbox ? '' : 'If you choose No for Xbox, ') + 'IPv6 turns off. Some VPNs may lose access. With Xbox set to No, optional Cleanup empties your Recycle Bin on all drives.');
       put('planNetwork', xbox === 'yes' ? 'Keep your current adapter and multiplayer settings, including IPv6.' : (xbox ? '' : 'Xbox No only. ') + 'Disable IPv6 on eligible adapters and tune supported network adapters. VPNs and IPv6-only connections may lose access.');
@@ -1207,9 +1212,10 @@
       const valorant = answers.personalValorant === 'yes';
       const windowsSearch = answers.reviewedPersonalSearch;
       const xboxCompatible = answers.personalXbox === 'yes';
-      requestConfirmation('windowsApplyPersonal', { valorant, windowsSearch, xboxCompatible, confirmRecommendedMaintenance: false }, this, valorant ? 'Apply VALORANT-compatible Personal Settings?' : 'Apply Personal Settings?', [
-        'TaC9 will save your settings and verify a new Windows restore point before applying the preset. Windows Search will be ' + (windowsSearch === 'Disable' ? 'disabled.' : 'enabled.'),
+      const title = valorant ? 'Apply VALORANT-compatible Personal Settings?' : 'Apply settings and turn off Windows virtualization and Memory Integrity?';
+      requestConfirmation('windowsApplyPersonal', { valorant, windowsVirtualizationOff: !valorant, windowsSearch, xboxCompatible, confirmRecommendedMaintenance: false }, this, title, [
         valorant ? vanguardYes : vanguardNo,
+        'TaC9 will save your settings and verify a new Windows restore point before applying the preset. Windows Search will be ' + (windowsSearch === 'Disable' ? 'disabled.' : 'enabled.'),
         defenderUnchanged,
         (xboxCompatible ? 'Xbox apps, services, captures, invitations and multiplayer network settings retain their current state. Printing and hibernation will be disabled. ' : 'Printing, hibernation and IPv6 will be disabled. Some VPNs and IPv6-only connections may lose access. '),
         'Explorer folder views will reset. On supported Windows editions, the Suite turns off Recall snapshot saving by policy and leaves the optional feature installed. Windows can delete existing Recall history when the policy takes effect.',

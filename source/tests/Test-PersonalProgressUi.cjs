@@ -2,7 +2,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
-const ui = process.env.TAC9_UI_ROOT ? path.resolve(process.env.TAC9_UI_ROOT) : path.resolve(__dirname, '../../../design-mockups/tac9-blender-ui-test');
+const localUi = path.resolve(__dirname, '../design-mockups/tac9-blender-ui-test');
+const ui = process.env.TAC9_UI_ROOT ? path.resolve(process.env.TAC9_UI_ROOT) : fs.existsSync(localUi) ? localUi : path.resolve(__dirname, '../../../design-mockups/tac9-blender-ui-test');
 const output = path.resolve(__dirname, '../test-artifacts/personal-progress-ui');
 const mime = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.png':'image/png', '.jpg':'image/jpeg', '.svg':'image/svg+xml', '.webp':'image/webp', '.woff2':'font/woff2', '.ttf':'font/ttf', '.json':'application/json', '.glb':'model/gltf-binary' };
 let checks = 0;
@@ -39,7 +40,11 @@ function check(value, message) { assert(value, message); checks++; }
     const deliver = message => page.evaluate(message => window.TaC9Native.receive(message), message);
     const label = selector => page.locator(selector).evaluate(el => el.dataset.tac9TitleValue || el.textContent);
     const event = (state, stepIndex, detail, percent = stepIndex * 10, stage = 'Applying settings', stepTotal = 10) => ({ type:'operation', value:percent, stageIndex:4, title:stage, message:detail, done:false, success:true, progressEvent:{ state, stepIndex, stepTotal, percent, stage, detail } });
-    await page.evaluate(() => window.runPreviewOperation('windowsApplyPersonal'));
+    // Synthetic progress only. Use the same explicit choices as a confirmed Personal Settings run.
+    const openApply = (valorant = true) => page.evaluate(yes => window.runPreviewOperation('windowsApplyPersonal', null, {
+      valorant: yes, windowsVirtualizationOff: !yes, windowsSearch: 'Enable', xboxCompatible: false, confirmRecommendedMaintenance: false
+    }), valorant);
+    await openApply(false);
     await deliver({ type:'operation', value:90, stageIndex:4, title:'Request accepted', message:'Synthetic request', done:false, success:true });
     check(await page.locator('#operationStages > div').count() === 1, 'Personal Settings still shows fabricated five-phase completion.');
     check(await page.locator('#operationStages .done').count() === 0, 'A percentage marked a Personal Settings phase complete.');
@@ -85,7 +90,6 @@ function check(value, message) { assert(value, message); checks++; }
 
     const maintenance = (name, state, percent, detail) => deliver({...event(state, 0, detail, percent, 'Recommended ' + name, 0),stageIndex:0});
     const progress = () => page.locator('#operationProgress').getAttribute('aria-valuenow');
-    const openApply = () => page.evaluate(() => window.runPreviewOperation('windowsApplyPersonal', null, {confirmRecommendedMaintenance:true}));
     const finish = (success, warning, message) => deliver({type:'operation', value:100, stageIndex:4, done:true, success, warning, message, description:message, title:success ? 'Personal Settings applied' : 'Personal Settings needs attention'});
     const current = '#operationStages > div:first-child > span';
     const debloat = '#operationStages > div:nth-child(2)';

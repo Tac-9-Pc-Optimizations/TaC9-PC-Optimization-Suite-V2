@@ -16,6 +16,8 @@ TaC9 brings the everyday work of setting up and maintaining a gaming PC into one
 
 ## New in V3
 
+- **13.0.31.9 Personal Settings and GPU usage.** Review the new VALORANT **No** behavior before applying Personal Settings. It reduces Windows protections on eligible PCs. Decorative globes now pause in the background. [Release notes](docs/RELEASE-NOTES.md)
+
 - **13.0.31.8 Classic HD and update controls.** The classic desktop icon returns with larger lettering. Review Suite updates before installing, find your existing Round 2 coupon on Home and compare network conditions when COD starts. [Release notes](docs/RELEASE-NOTES.md)
 
 - **13.0.31.7 Gaming Network Diagnostics.** Check your connection and measure how downloads and uploads affect response times with the built-in LibreSpeed test. [Release notes](docs/RELEASE-NOTES.md)
@@ -75,7 +77,7 @@ Release entries retain their historical preset versions. Current standalone prof
 
 - **13.0.20:** New animated blue/gold honey splash, honey-coated preparation lettering, and matching Suite emblem and launcher icon. The prepared workspace now fades in smoothly beneath the splash, with no deep zoom through the emblem. Obsolete splash assets and embedded artwork copies have been removed. All eight workspaces and six interface languages remain included. [See the new splash](docs/screenshots/honey-splash.png).
 
-- **13.0.19.1:** Publishes the newer Personal Settings profile with System Responsiveness, queued-present, I/O latency, and physical-adapter TCP settings. That version disabled virtualization on eligible PCs unless VALORANT was selected. Version 13.0.31.8 preserves those settings when you choose No. Includes the full header version, repaired startup updater, DDU repair, and resolved GPU log cleanup. [Review profile behavior and all changes](docs/RELEASE-NOTES.md).
+- **13.0.19.1:** Publishes the newer Personal Settings profile with System Responsiveness, queued-present, I/O latency, and physical-adapter TCP settings. That version disabled virtualization on eligible PCs unless VALORANT was selected. Version 13.0.31.8 kept those settings when you chose No. Includes the full header version, repaired startup updater, DDU repair, and resolved GPU log cleanup. [Review profile behavior and all changes](docs/RELEASE-NOTES.md).
 
 - **13.0.16, file 13.0.16.4:** Fixes an updater failure that could find and download the update but stop while checking the file. SHA-256 checks now run directly inside the app and replacement helper, preserving download verification. Includes the full build number next to **PC OPTIMIZATIONS | V3**, fresh update requests, DDU repair, and cleanup of resolved GPU logs. An affected older updater may need a one-time fresh download. No need to rerun Personal Settings. [Read the maintenance update notes](docs/RELEASE-NOTES.md).
 
@@ -113,13 +115,13 @@ Use Home for PC information, Windows Settings for preferences, and MW4 Network T
 
 ## Download
 
-**Current Windows release · TaC9 Suite V3 13.0.31.8**
+**Current Windows release · TaC9 Suite V3 13.0.31.9**
 
-**[Download TaC9 V3 for Windows](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/download/v13.0.31.8/TaC9-PC-Optimization-Suite-V3.exe)**
+**[Download TaC9 V3 for Windows](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/download/v13.0.31.9/TaC9-PC-Optimization-Suite-V3.exe)**
 
 [All releases and release notes](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases) | [SHA-256 checksum](docs/RELEASE-NOTES.md#download-verification)
 
-One complete Windows executable, `TaC9-PC-Optimization-Suite-V3.exe`, includes the Suite and its workspaces. The COD Config Installer is included inside the suite, not offered here as a separate executable. Version 13.0.31.8 is 694,084,656 bytes. Blender and Node.js are not required to run the suite.
+One complete Windows executable, `TaC9-PC-Optimization-Suite-V3.exe`, includes the Suite and its workspaces. The COD Config Installer is included inside the suite, not offered here as a separate executable. Version 13.0.31.9 is 694,094,160 bytes. Blender and Node.js are not required to run the suite.
 
 **Updating from 13.0.31.7?** Close and reopen the Suite to start the update. If your copy cannot install it, close the Suite and use the official Windows download above. The updater reads the signed manifest for you.
 
@@ -144,13 +146,13 @@ Only the same-named Desktop executable is replaced after successful verification
 The script does **not** launch the app, request administrator access, change execution policy, or disable Windows security protections. The short command executes a downloaded script, so use only this official URL and review [win.ps1](win.ps1) before running it. Download verification is not a Windows Authenticode publisher signature.
 
 <details>
-<summary>Manual download of V3 13.0.31.8 without running a hosted script</summary>
+<summary>Manual download of V3 13.0.31.9 without running a hosted script</summary>
 
 ```powershell
-$url = 'https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/download/v13.0.31.8/TaC9-PC-Optimization-Suite-V3.exe'
+$url = 'https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/download/v13.0.31.9/TaC9-PC-Optimization-Suite-V3.exe'
 $file = Join-Path ([Environment]::GetFolderPath('Desktop')) 'TaC9-PC-Optimization-Suite-V3.exe'
 Invoke-WebRequest -Uri $url -OutFile $file -UseBasicParsing
-if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne '37AD7BED41C1D0FF375394EE67AC4B14325B8302B171251E5715C25AF770AD81') { throw 'Download checksum mismatch. Do not run this file.' }
+if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne '71F978EB59DF2A42D3CBE5C4ECD7942DD5FA9EC594A8DEF8AD05A627BC998C58') { throw 'Download checksum mismatch. Do not run this file.' }
 Write-Host "Download verified: $file"
 ```
 
@@ -213,7 +215,7 @@ Choose **TaC9 Personal Settings** to apply a profile or **Individual Tweaks** to
 - **After applying the profile** choose Recommended Debloat and Recommended Cleanup separately. You can run either, both or neither. If you leave the prompt unanswered for 15 minutes, the Suite skips both. Removed apps may need to be reinstalled.
 - **Individual Tweaks** lets you search or filter 34 settings, review the registry values and source, then use the status menu to apply a change, reset it to the Windows default or restore a saved original when available. This tool does not automatically create a restore point.
 
-- **TaC9 Personal Settings:** the current profile includes Power Plan V2, selected input, privacy and service settings, supported RSS/TRIM/HAGS, explicit Windows Search, VALORANT and Xbox choices, and the added System Responsiveness, queued-present, I/O latency, and physical-adapter TCP settings. Personal Settings preserves your Defender sample submission preference. Choosing **No** for VALORANT keeps your virtualization and Memory Integrity settings unchanged. Choosing **Yes** checks security prerequisites and can restore supported settings. Review the [profile differences](docs/RELEASE-NOTES.md) before applying. The selected printing services disable printing. Disabling Recall can delete its saved snapshots.
+- **TaC9 Personal Settings:** the current profile includes Power Plan V2, selected input, privacy and service settings, supported RSS/TRIM/HAGS, explicit Windows Search, VALORANT and Xbox choices, and the added System Responsiveness, queued-present, I/O latency, and physical-adapter TCP settings. Personal Settings preserves your Defender sample submission preference. Confirming **No** for VALORANT turns off the Windows hypervisor, VBS and Memory Integrity after restart on eligible PCs. This reduces protection and may prevent virtual machines and WSL2 from starting. The update alone leaves these settings unchanged. Choosing **Yes** checks security prerequisites and can restore supported settings. Review the [profile differences](docs/RELEASE-NOTES.md) before applying. The selected printing services disable printing. Disabling Recall can delete its saved snapshots.
 - **VALORANT Checker & Repair:** review a 19-item checklist showing each current state and next step without applying Personal Settings, repair eligible Windows settings with a separate backup, and identify restart, BIOS, driver, or installation requirements. Recheck after restarting; only launching VALORANT verifies game access.
 - **Cleanup:** open the dedicated [Cleanup workspace](#cleanup) to scan and select caches, temporary files, Windows cleanup tasks, and Recycle Bin. Personal Settings also offers Recommended Cleanup as an optional final step. Deleted files cannot be restored by the Suite.
 - **Windows Optimization Cards:** grouped controls for gaming, privacy and telemetry, power, networking, storage, input, graphics, and Windows behavior, with live state and restore controls where supported.
@@ -227,7 +229,7 @@ Choose **TaC9 Personal Settings** to apply a profile or **Individual Tweaks** to
 
 Individual setting changes start faster and refresh only the selected card when finished. Supported settings still use the first-seen backup and are checked against Windows after the change. Whole-profile workflows keep their own backup and restore-point steps.
 
-Personal Settings verifies eligible changes and keeps progress messages in order, including fast steps. The new profile does not automatically run Windows repair, runtime installers, or cleanup. Unsupported settings are reported as skipped. The old Personal Settings entry is archived and no longer appears in the active Suite; the current flow retains its backup and restore behavior. Applying it does not undo unrelated earlier changes. Selecting VALORANT does not automatically re-enable VBS/HVCI or boot settings previously disabled by the normal profile; use saved Restore or the explicit repair/enable controls, then restart and recheck.
+Personal Settings verifies eligible changes and keeps progress messages in order, including fast steps. The new profile does not automatically run Windows repair, runtime installers, or cleanup. Unsupported settings are reported as skipped. The old Personal Settings entry is archived and no longer appears in the active Suite; the current flow retains its backup and restore behavior. Applying it does not undo unrelated earlier changes. After applying the VALORANT profile, restart and run **VALORANT Checker**. To return to your saved configuration, use **Restore Personal Settings backup** and restart when prompted.
 
 VALORANT Checker & Repair checks actual protection state separately from saved settings. It preserves managed security restrictions, skips firmware changes and unsupported repairs, and requires a restart and recheck where appropriate. Verification includes simulated repair/restore and native UI tests; a completed settings operation is not a verified game launch. [Read the full 13.0.13 release notes](docs/RELEASE-NOTES.md).
 
@@ -415,7 +417,7 @@ Open the official Discord for support and announcements, visit the TaC9 YouTube 
 
 ## Getting Started
 
-1. [Download the full-suite V3 executable](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/download/v13.0.31.8/TaC9-PC-Optimization-Suite-V3.exe), or use the [PowerShell download](#powershell-download) above. Compare its SHA-256 checksum with the release information.
+1. [Download the full-suite V3 executable](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/download/v13.0.31.9/TaC9-PC-Optimization-Suite-V3.exe), or use the [PowerShell download](#powershell-download) above. Compare its SHA-256 checksum with the release information.
 2. All Suite workspaces open without a license key. If you previously selected the Christmas theme, choose **Home → Theme → Classic** and reopen the Suite for the classic startup.
 3. Save your work. Back up important files and create a Windows restore point before making substantial system changes.
 4. The interface requires Microsoft Edge WebView2. If it is missing, the Suite asks before running the Microsoft installer. Windows may ask for administrator permission.
@@ -436,7 +438,7 @@ The V3 layout has been checked at 1920x1080, 1536x864, 1366x768, and 1280x720. T
 
 ### Updates on Startup
 
-Version **13.0.31.8** follows **13.0.31.7** on the signed update feed. The Suite checks for new releases on startup. If the check fails, you can keep using the installed version and retry.
+Version **13.0.31.9** follows **13.0.31.8** on the signed update feed. The Suite checks for new releases on startup. If the check fails, you can keep using the installed version and retry.
 
 1. Select **Check for updates** to review an available release. Choose **Yes** to download and install that version or **No** to keep your current copy.
 2. The updater checks the signed manifest, SHA-256 and internal package integrity. It replaces the existing executable and restarts the Suite after verification. The original filename may still include V2.

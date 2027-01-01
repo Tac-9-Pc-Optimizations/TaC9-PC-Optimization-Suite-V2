@@ -2,7 +2,7 @@
 
 Start with the feature you use in the app. For a Windows change, the Optimization guide takes you from the button to the code that reads the current setting, saves its previous value where supported, and applies or restores it. [Optimization controls and scripts](OPTIMIZATION.md)
 
-This snapshot covers **TaC9 Suite 13.0.31.8** and package build ID `b0764467-34ea-4517-8717-4d4f44a32bd3`. [GitHub release](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/tag/v13.0.31.8)
+This snapshot covers **TaC9 Suite 13.0.31.9** and package build ID `f5174b33-4998-47ac-be97-2b38fbc8c2bb`. [GitHub release](https://github.com/Tac-9-Pc-Optimizations/TaC9-PC-Optimization-Suite-V2/releases/tag/v13.0.31.9)
 
 | What you want to inspect | Where to look |
 | --- | --- |
@@ -13,6 +13,7 @@ This snapshot covers **TaC9 Suite 13.0.31.8** and package build ID `b0764467-34e
 | Call of Duty config installer and the four bundled game config files | [Installer code](cod/src/) · [Config files](cod/payload/) |
 | App Updater, Suite update verification and the replacement helper | [App Updater](engines/TaC9%20V3%20App%20Updater.ps1) · [Gateway](engines/TaC9%20V3%20Gateway.ps1) · [Update helper](engines/TaC9%20V3%20Update%20Helper.ps1) |
 | Update approval and file verification | [Startup checks](tests/Test-PremiumStartupUpdates.ps1) · [App Updater checks](tests/Test-AppUpdaterSignedInputs.ps1) · [Vendor files](build-tools/Test-SuiteVendorInputs.ps1) · [WebView2 setup](tests/Test-SuitePrerequisites.ps1) |
+| Globe rendering and visibility | [Animation clock](ui/visual-upgrades.js) · [Simulated display timing](tests/Test-GlobeRenderClock.cjs) |
 | ISLC setup | [ISLC action](src/PremiumIslcAction.ps1) · [ISLC engine](engines/TaC9%20ISLC%20Premium.ps1) |
 | Home, PC Health Center, hardware readings and the desktop interface | [Dashboard](src/PremiumDashboardSnapshot.cs) · [Health collector](src/HealthSnapshotCollector.cs) · [Branding and UI code](ui/) · [Native shell](src/PremiumShell.cs) |
 | Social links and wallpaper | [Socials](engines/TaC9%20Socials.ps1) · [Wallpaper](engines/TaC9%20Wallpaper.ps1) |

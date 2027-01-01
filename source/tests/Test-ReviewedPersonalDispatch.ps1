@@ -1,3 +1,4 @@
+param([string]$BaselineAdapter)
 $ErrorActionPreference = 'Stop'
 $project = Split-Path $PSScriptRoot -Parent
 $testRoot = Join-Path $project ('test-artifacts\reviewed-personal-dispatch\' + [guid]::NewGuid().ToString('N'))
@@ -43,7 +44,8 @@ $resolverAst = Read-DispatchAst (Join-Path $project 'src\PremiumValorantCompatib
 $planAst=Read-DispatchAst (Join-Path $project 'src\PremiumPersonalSettingsV2.ps1')
 . ([scriptblock]::Create((Find-DispatchFunction $planAst 'Get-TaC9RpsXboxChoice').Extent.Text))
 $sourceSwitch = Find-DispatchSwitch $sourceAst
-$backupAst = Read-DispatchAst (Join-Path $project 'backups\personal-rebuild-20260919\src\PremiumWindowsAction.ps1')
+if (!$BaselineAdapter) { $BaselineAdapter=Join-Path $project 'backups\personal-rebuild-20260919\src\PremiumWindowsAction.ps1' }
+$backupAst = Read-DispatchAst $BaselineAdapter
 $names = @('query-personal', 'apply-personal', 'restore-personal')
 $clauses = @{}
 foreach ($name in $names) { $clauses[$name] = Find-DispatchClause $sourceSwitch $name }
@@ -135,7 +137,7 @@ function Invoke-DispatchPayload([string]$Action, [object]$Payload) {
 }
 
 function Invoke-DispatchFixture([string]$Action, [bool]$Valorant=$false, [string]$Search='Enable') {
-    Invoke-DispatchPayload $Action ([pscustomobject]@{ valorant=$Valorant; windowsSearch=$Search; priority='38'; adobe=$true; xboxCompatible=$false; confirmRecommendedMaintenance=$false })
+    Invoke-DispatchPayload $Action ([pscustomobject]@{ valorant=$Valorant; windowsVirtualizationOff=(!$Valorant); windowsSearch=$Search; priority='38'; adobe=$true; xboxCompatible=$false; confirmRecommendedMaintenance=$false })
 }
 
 # The real resolver must retain its standalone security-edition behavior unless
@@ -246,19 +248,22 @@ foreach ($name in @('apply-personal')) {
 foreach ($xbox in @($false,$true)) {
     foreach ($vg in @($false,$true)) {
         Reset-DispatchFixture
-        $payload=[pscustomobject]@{ windowsSearch='Enable'; valorant=$vg; xboxCompatible=$xbox; confirmRecommendedMaintenance=$false }
+        $payload=[pscustomobject]@{ windowsSearch='Enable'; valorant=$vg; windowsVirtualizationOff=(!$vg); xboxCompatible=$xbox; confirmRecommendedMaintenance=$false }
         $result=Invoke-DispatchPayload 'apply-personal' $payload
         Assert-Dispatch ($result.Success -and $script:fixture.Calls[0].Parameters.XboxCompatible -eq $xbox -and $script:fixture.Calls[0].Parameters.ValorantCompatible -eq $vg -and $script:fixture.Saved[0].XboxCompatible -eq $xbox -and $result.Data.xboxCompatible -eq $xbox) 'Xbox and VALORANT choices are dispatched, persisted and reported independently'
     }
 }
 foreach ($badRequest in @(
+    @{valorant=$false;windowsSearch='Enable';xboxCompatible=$false;confirmRecommendedMaintenance=$false},
+    @{valorant=$true;windowsVirtualizationOff=$true;windowsSearch='Enable';xboxCompatible=$false;confirmRecommendedMaintenance=$false},
+    @{valorant=$false;windowsVirtualizationOff=$false;windowsSearch='Enable';xboxCompatible=$false;confirmRecommendedMaintenance=$false},
     @{valorant=$false;windowsSearch='Enable';confirmRecommendedMaintenance=$false},
     @{valorant=$false;windowsSearch='Enable';xboxCompatible=$false;confirmRecommendedMaintenance=$true},
     @{valorant=$false;windowsSearch='Enable';xboxCompatible=$false}
 )) {
     Reset-DispatchFixture
     $result=Invoke-DispatchPayload 'apply-personal' ([pscustomobject]$badRequest)
-    Assert-Dispatch (!$result.Success -and !$script:fixture.Calls.Count) 'Missing Xbox or legacy automatic maintenance must not apply'
+    Assert-Dispatch (!$result.Success -and !$script:fixture.Calls.Count) 'Missing or conflicting choices and legacy automatic maintenance must not apply'
 }
 foreach ($invalidXbox in @($null,0,1,'false','true',@{})) {
     Reset-DispatchFixture

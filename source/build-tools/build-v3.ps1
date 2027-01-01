@@ -14,8 +14,8 @@ $ErrorActionPreference = 'Stop'
 if ($VerifyPackageInGuest -and !$LocalTest) { throw 'Guest-only verification is restricted to local test builds.' }
 if ($LocalTest -and $EnableChristmasPrizeDraw) { throw 'Local test builds cannot enter the live Christmas prize draw.' }
 Set-StrictMode -Version 2.0
-$Version = '13.0.31.8'
-$ReleaseVersion = '13.0.31.8'
+$Version = '13.0.31.9'
+$ReleaseVersion = '13.0.31.9'
 $ProjectRoot = $PSScriptRoot
 $WorkspaceRoot = [IO.Path]::GetFullPath((Join-Path $ProjectRoot '..\..'))
 $WorkRoot = Join-Path $ProjectRoot 'build\v3'

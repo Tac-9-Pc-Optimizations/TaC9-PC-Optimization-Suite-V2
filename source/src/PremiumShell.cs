@@ -331,13 +331,13 @@ namespace TaC9.PremiumSuite
 
     internal sealed partial class PremiumShellWindow : Window
     {
-        private const string RuntimeVersion = "13.0.31.8";
+        private const string RuntimeVersion = "13.0.31.9";
 #if TAC9_FREE_EDITION
         private static readonly bool RequiresSuiteLicense = false;
 #else
         private static readonly bool RequiresSuiteLicense = true;
 #endif
-        private const string DisplayVersion = "13.0.31.8";
+        private const string DisplayVersion = "13.0.31.9";
         private const int WmGetMinMaxInfo = 0x0024;
         private const uint MonitorDefaultToNearest = 0x00000002;
         private readonly string[] arguments;
@@ -1884,6 +1884,7 @@ namespace TaC9.PremiumSuite
             var answers = payload as IDictionary<string, object>;
             if (personalPreset && (!object.Equals(confirmed, false) ||
                 !(DictionaryValue(answers, "xboxCompatible") is bool) || !(DictionaryValue(answers, "valorant") is bool) ||
+                !object.Equals(DictionaryValue(answers, "windowsVirtualizationOff"), object.Equals(DictionaryValue(answers, "valorant"), false)) ||
                 !(object.Equals(DictionaryValue(answers, "windowsSearch"), "Enable") || object.Equals(DictionaryValue(answers, "windowsSearch"), "Disable"))))
             {
                 const string message = "Reopen Personal Settings and review the updated preset before applying it.";
@@ -2806,6 +2807,10 @@ namespace TaC9.PremiumSuite
 
         private void WindowStateChanged(object sender, EventArgs eventArgs)
         {
+            // Minimized WPF windows otherwise leave the WebView compositor visible.
+            // Keep the controller and maintenance jobs alive while presentation stops.
+            browser.Visibility = WindowState == WindowState.Minimized
+                ? System.Windows.Visibility.Hidden : System.Windows.Visibility.Visible;
             RefreshCpuTelemetryRequest();
         }
 

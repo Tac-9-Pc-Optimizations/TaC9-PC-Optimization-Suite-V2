@@ -8952,9 +8952,101 @@ function Get-TaC9RpsAllowedRegistry {
     return $entries
 }
 
+# The Personal Settings No choice has its own, narrower backup. The old
+# Virtualization record includes policy targets and remains restore-only.
+function Get-TaC9RpsLocalVirtualization {
+    param([bool]$Enabling=$false)
+    $context=Get-TaC9VbsContext
+    Assert-TaC9VbsContext $context $Enabling
+    $raw=$context.Raw
+    foreach ($id in 'policyVbs','policyHvci') {
+        $policy=$raw.Registry.$id
+        if ($policy.Exists -and $policy.Value -ne 0) { throw 'Windows policy requires virtualization protection. Contact your PC administrator.' }
+    }
+    $guard=$raw.DeviceGuard
+    if (!$guard.Known -or $guard.VbsStatus -notin @(0,1,2) -or $null -eq $guard.Configured -or $null -eq $guard.Running) {
+        throw 'Windows could not confirm which protections depend on virtualization.'
+    }
+    foreach ($feature in (@($guard.Running)+@($guard.Configured))) {
+        if ($feature -notin @(0,2)) { throw 'Credential Guard or another Windows protection requires virtualization.' }
+    }
+    foreach ($path in 'HKLM:\SYSTEM\CurrentControlSet\Control\Lsa','HKLM:\SOFTWARE\Policies\Microsoft\Windows\DeviceGuard') {
+        $lsa=Get-TaC9VcRegistry $path 'LsaCfgFlags'
+        if (!$lsa.Known -or ($lsa.Exists -and ($lsa.Kind -ne 'DWord' -or $lsa.Value -ne 0))) { throw 'Credential Guard settings must be preserved.' }
+    }
+    $state=[pscustomobject]@{
+        Loader=$context.Boot.Identifier
+        Launch=$context.Boot.Elements.hypervisorlaunchtype
+        Vbs=$raw.Registry.vbs
+        Hvci=$raw.Registry.hvci
+        Active=($guard.VbsStatus -in @(1,2) -or @($guard.Configured) -contains 2 -or @($guard.Running) -contains 2)
+    }
+    Assert-TaC9RpsLocalVirtualization $state
+    return $state
+}
+
+function Assert-TaC9RpsLocalVirtualization {
+    param($State)
+    if ($State.Loader -isnot [string] -or $State.Loader -notmatch '^\{[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\}$' -or $State.Active -isnot [bool]) {
+        throw 'Invalid Windows virtualization backup.'
+    }
+    foreach ($key in 'Vbs','Hvci','Launch') {
+        $entry=$State.$key
+        if ($entry.Exists -isnot [bool] -or ($entry.Exists -and ($entry.Value -isnot [int] -or $entry.Value -notin @(0,1)))) {
+            throw "Invalid $key backup. Expected a known Windows setting."
+        }
+        if ($key -ne 'Launch' -and ($entry.Known -isnot [bool] -or !$entry.Known -or ($entry.Exists -and $entry.Kind -ne 'DWord'))) {
+            throw "Unexpected Windows registry type for $key."
+        }
+    }
+}
+
+function Set-TaC9RpsLocalVirtualization {
+    param($Before,[bool]$Restore)
+    Assert-TaC9RpsLocalVirtualization $Before
+    $enable=$Restore -and ($Before.Active -or ($Before.Vbs.Exists -and $Before.Vbs.Value -eq 1) -or ($Before.Hvci.Exists -and $Before.Hvci.Value -eq 1))
+    $current=Get-TaC9RpsLocalVirtualization $enable
+    if ($current.Loader -ne $Before.Loader) { throw 'The current Windows boot entry differs from the backup.' }
+    $off=[pscustomobject]@{Known=$true;Exists=$true;Kind='DWord';Value=0}
+    # Only the two local controls and this loader's hypervisor switch are in scope.
+    # Never use a registry path, command or service name supplied in a backup.
+    $targets=@(Get-TaC9VbsDefinitions | Where-Object Id -in @('vbs','hvci'))
+    if ($targets.Count -ne 2) { throw 'Missing Windows virtualization control definitions.' }
+    $changes=@(foreach ($key in 'Vbs','Hvci','Launch') {
+        $live=$current.$key
+        $saved=$Before.$key
+        $same=$live.Exists -eq $saved.Exists -and (!$live.Exists -or $live.Value -eq $saved.Value)
+        $disabled=$live.Exists -and $live.Value -eq 0
+        if (!$same -and !($Restore -and $disabled)) { throw "Windows changed $key since the backup. Review the current settings." }
+        if (($Restore -and !$same) -or (!$Restore -and !$disabled)) { $key }
+    })
+    try {
+        foreach ($key in $changes) {
+            $target=if ($Restore) { $Before.$key } else { $off }
+            if ($key -eq 'Launch') {
+                Set-TaC9VbsBoot $Before.Loader 'hypervisorlaunchtype' $target
+            } else {
+                $d=$targets | Where-Object Id -eq $key
+                Set-TaC9VcRegistry $d.Path $d.Name $target
+            }
+        }
+    } catch {
+        if ($Restore) { throw }
+        # The journal is already durable. On a partial write, attempt a guarded
+        # restore of just this group, never a second attempt to disable anything.
+        $reason=$_.Exception.Message
+        try { $null=Set-TaC9RpsLocalVirtualization $Before $true }
+        catch { throw ("$reason Automatic recovery was incomplete. Review the Personal Settings backup. "+$_.Exception.Message) }
+        throw "$reason The original Windows virtualization settings were restored."
+    }
+    [pscustomobject]@{Verified=$true;RestartRequired=($changes.Count -gt 0 -or (!$Restore -and $current.Active));Touched=($changes.Count -gt 0)}
+}
+
 function New-TaC9RpsSnapshot {
     param($Configuration,[string]$Directory)
     if ($Configuration.ValorantCompatible -isnot [bool]) { throw 'Choose Yes or No for VALORANT compatibility.' }
+    $turnOff=$null -ne $Configuration.PSObject.Properties['WindowsVirtualizationOff'] -and $true.Equals($Configuration.WindowsVirtualizationOff)
+    if ($turnOff -and $Configuration.ValorantCompatible) { throw 'Conflicting VALORANT and Windows virtualization choices.' }
     $searchChoice=if ($null -eq $Configuration.PSObject.Properties['WindowsSearchChoice']) { 'Keep' } else { [string]$Configuration.WindowsSearchChoice }
     if (@('Enable','Disable','Keep') -notcontains $searchChoice) { throw 'Invalid Windows Search choice.' }
     $edition=(Get-TaC9RpsRegistry 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' 'EditionID').Value
@@ -8968,6 +9060,14 @@ function New-TaC9RpsSnapshot {
     }
     if ($plan.ValorantCompatible) {
         Add-TaC9RpsValorantOperations $operations $warnings $Configuration.BackupRoot
+    } elseif ($turnOff) {
+        try {
+            $before=Get-TaC9RpsLocalVirtualization
+            $operations.Add([pscustomobject]@{Id='personal-virtualization-off';Type='PersonalVirtualization';Label='Windows hypervisor, VBS and Memory Integrity (restart required)';Before=$before})
+        } catch {
+            if (Test-TaC9RpsCanceled $_.Exception) { throw }
+            $warnings.Add('Windows virtualization and Memory Integrity unchanged. '+$_.Exception.Message)
+        }
     }
     $hags=Get-TaC9RpsHagsSupport $Directory
     if ($hags.Supported) {
@@ -9027,7 +9127,7 @@ function New-TaC9RpsSnapshot {
     $restartRequired=$restartRequired -or $displayRestart
     Add-TaC9RpsReferencePreferences $operations $warnings $plan.XboxCompatible
     $serviceSummary=Add-TaC9RpsServiceStartupOperations $operations $warnings $plan.ValorantCompatible $plan.XboxCompatible
-    [pscustomobject]@{ Schema=2; Profile='ReviewedPersonalSettingsV2'; CreatedAt=[DateTime]::UtcNow.ToString('o'); Identity=(Get-TaC9RpsIdentity); ValorantCompatible=[bool]$plan.ValorantCompatible; XboxCompatible=$plan.XboxCompatible; WindowsSearchChoice=$searchChoice; Operations=@($operations.ToArray()); ServiceStartupSummary=$serviceSummary; Warnings=@($warnings.ToArray()); Notes=$plan.Notes; RestartRequired=[bool]$restartRequired }
+    [pscustomobject]@{ Schema=2; Profile='ReviewedPersonalSettingsV2'; CreatedAt=[DateTime]::UtcNow.ToString('o'); Identity=(Get-TaC9RpsIdentity); ValorantCompatible=[bool]$plan.ValorantCompatible; WindowsVirtualizationOff=$turnOff; XboxCompatible=$plan.XboxCompatible; WindowsSearchChoice=$searchChoice; Operations=@($operations.ToArray()); ServiceStartupSummary=$serviceSummary; Warnings=@($warnings.ToArray()); Notes=$plan.Notes; RestartRequired=[bool]$restartRequired }
 }
 
 function Assert-TaC9RpsRegistryState {
@@ -9091,6 +9191,13 @@ function Assert-TaC9RpsSnapshot {
             }
             'TscSyncPolicy' {
                 if ($op.Id -ne 'advanced-tsc-sync' -or $op.Before.Entry -notmatch '^\{[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\}$' -or $op.Before.Mode -notin @('Inherited','Default','Legacy','Enhanced')) { throw 'Invalid TSC sync policy snapshot.' }
+            }
+            'PersonalVirtualization' {
+                if ($op.Id -ne 'personal-virtualization-off' -or !$false.Equals($Snapshot.ValorantCompatible) -or
+                    !$true.Equals($Snapshot.WindowsVirtualizationOff) -or $Snapshot.Operations.Type -contains 'Virtualization' -or $valorantChanges.Count) {
+                    throw 'The virtualization setting requires an explicit VALORANT No selection.'
+                }
+                Assert-TaC9RpsLocalVirtualization $op.Before
             }
             'Virtualization' {
                 if($op.Id -ne 'virtualization-off' -or $Snapshot.ValorantCompatible -isnot [bool] -or $Snapshot.ValorantCompatible -or $op.Plan.Mode -ne 'Disable' -or @($op.Plan.Services).Count -ne 0){throw 'Virtualization disable was not authorized by this profile.'}
@@ -9202,6 +9309,7 @@ function Invoke-TaC9RpsOperation {
         'TscSyncPolicy' { Set-TaC9RpsTscPolicy $Operation $Restore }
         'ServiceStartup' { Set-TaC9RpsServiceStartup $Operation $Restore }
         'ReferencePreference' { Set-TaC9RpsReferencePreference $Operation $Restore }
+        'PersonalVirtualization' { Set-TaC9RpsLocalVirtualization $Operation.Before $Restore }
         'Virtualization' {
             if (!$Restore) { throw 'Personal Settings supports this older virtualization operation only for Restore.' }
             Set-TaC9VbsPlan $Operation.Plan -Restore $true
@@ -9446,10 +9554,9 @@ function Invoke-TaC9RpsProfileWorker {
                     if ($operation.Id -notin @($journal.DelayMetadataPending)) { $journal.DelayMetadataPending=@($journal.DelayMetadataPending)+@($operation.Id) }
                     Write-TaC9RpsJson $journalPath $journal
                 }
-                $untouchedService=($operation.Type -in @('ServiceStartup','Service','WindowsSearch','MapsService','ValorantRepair') -and $outcome -and $outcome.PSObject.Properties['Touched'] -and -not $outcome.Touched)
+                $untouchedService=($operation.Type -in @('ServiceStartup','Service','WindowsSearch','MapsService','ValorantRepair','PersonalVirtualization') -and $outcome -and $outcome.PSObject.Properties['Touched'] -and -not $outcome.Touched)
                 if ($Configuration.Mode -ne 'Restore' -and $untouchedService) {
-                    # A late identity/access change or an already matching
-                    # startup preference did not modify this service.
+                    # A skipped service or an already matching virtualization setting needs no undo.
                     $journal.Attempted=@($journal.Attempted | Where-Object { $_ -ne $operation.Id })
                     Write-TaC9RpsJson $journalPath $journal
                 }
@@ -9537,8 +9644,9 @@ function New-TaC9RpsRunnerFile {
 
 function New-TaC9ReviewedPersonalSettingsRunner {
     [CmdletBinding()]
-    param([Parameter(Mandatory=$true)][string]$ProgressPath,[bool]$ValorantCompatible=$false,[ValidateSet('Enable','Disable','Keep')][string]$WindowsSearchChoice='Keep',[bool]$XboxCompatible=$false)
-    $configuration=[pscustomobject]@{ Mode='Apply'; ProgressPath=$ProgressPath; ValorantCompatible=$ValorantCompatible; WindowsSearchChoice=$WindowsSearchChoice; XboxCompatible=$XboxCompatible; BackupRoot=(Get-TaC9RpsRoot); PowerPlan=(Find-TaC9RpsPowerPlan) }
+    param([Parameter(Mandatory=$true)][string]$ProgressPath,[object]$ValorantCompatible=$null,[ValidateSet('Enable','Disable','Keep')][string]$WindowsSearchChoice='Keep',[bool]$XboxCompatible=$false)
+    if ($ValorantCompatible -isnot [bool]) { throw 'Choose Yes or No for VALORANT before applying Personal Settings.' }
+    $configuration=[pscustomobject]@{ Mode='Apply'; ProgressPath=$ProgressPath; ValorantCompatible=$ValorantCompatible; WindowsVirtualizationOff=(!$ValorantCompatible); WindowsSearchChoice=$WindowsSearchChoice; XboxCompatible=$XboxCompatible; BackupRoot=(Get-TaC9RpsRoot); PowerPlan=(Find-TaC9RpsPowerPlan) }
     return (New-TaC9RpsRunnerFile $configuration)
 }
 
@@ -17151,6 +17259,9 @@ if (-not [string]::IsNullOrWhiteSpace($premiumAction)) {
                 if ($request.confirmRecommendedMaintenance -isnot [bool] -or $request.confirmRecommendedMaintenance) { throw 'Reopen Personal Settings to choose Debloat and Cleanup separately after Windows finishes.' }
                 if ($request.xboxCompatible -isnot [bool]) { throw 'Choose Yes or No for Xbox before applying Personal Settings.' }
                 $valorant = Resolve-TaC9ValorantChoice -Request $request -SecurityEdition (Test-TaC9SecurityEdition) -AllowProfileSelection
+                if ($request.windowsVirtualizationOff -isnot [bool] -or $request.windowsVirtualizationOff -ne (!$valorant)) {
+                    throw 'Review the Windows virtualization and Memory Integrity choice in Personal Settings before applying.'
+                }
                 $xbox=Get-TaC9RpsXboxChoice $request
                 $search=[string]$request.windowsSearch
                 if ($search -notin @('Enable','Disable')) { throw 'Choose Enable or Disable for Windows Search before applying Personal Settings.' }

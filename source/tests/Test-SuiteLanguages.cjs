@@ -91,9 +91,10 @@ const mime = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', 
           'Personal Settings returned an incomplete response.',
           'Personal Settings could not be loaded.',
           'On supported editions of Windows, turn off Recall snapshot saving by policy and keep the optional feature installed. Also turn off minimize, maximize and taskbar animations. Restore can return the previous policy. Windows deletes existing Recall history when the policy takes effect.',
-          'Yes enables supported Vanguard protections. No keeps your current virtualization and Memory Integrity settings. BIOS settings stay unchanged.',
+          '“Yes” enables supported Vanguard protections. “No” turns off the Windows hypervisor, VBS and Memory Integrity after restart where allowed. This reduces protection and may stop virtual machines and WSL2. BIOS/UEFI settings stay unchanged.',
           'Enable supported Vanguard protections, including Memory Integrity and virtualization-based security where compatible. Allow required services to start. Restart and run VALORANT Checker to verify.',
-          'Keep your current Windows hypervisor, VBS, Memory Integrity and Hyper-V service settings.',
+          'Choosing No turns off the Windows hypervisor, virtualization-based security (VBS) and Memory Integrity after restart where allowed. This reduces protection and can prevent virtual machines and WSL2 from starting. BIOS/UEFI settings stay unchanged.',
+          'Apply settings and turn off Windows virtualization and Memory Integrity?',
           'Windows Security keeps your Microsoft Defender sample submission setting.',
           'Disable printing services. Set Downloaded Maps Manager (MapsBroker) to Manual where present. Windows Search follows your choice above.',
           'BIOS virtualization, Secure Boot and TPM are not changed.',
@@ -112,14 +113,25 @@ const mime = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', 
     const answer = (name, value) => page.locator(`input[type="radio"][name="${name}"][value="${value}"]`);
     check(await page.locator('#planChoices input[type="radio"]:visible').count() === 6 && await page.locator('#planChoices input:checked').count() === 0, 'Translated questions leave all three answers open');
     check(await answer('reviewedPersonalSearch','Enable').inputValue() === 'Enable', 'Search action value stays English');
+    const notice = page.locator('#planValorantNotice');
+    check(await notice.isVisible() && (await notice.innerText()).includes('«No» desactiva el hipervisor'), 'No consequences are visible before a choice in Spanish');
+    await answer('reviewedPersonalSearch','Disable').check();
+    await answer('personalXbox','no').check();
+    check(await page.locator('#personalApply').isDisabled(), 'Two answers do not authorize a translated Apply');
     await answer('personalValorant','no').check();
     await page.waitForTimeout(150);
-    const keepSecurityHint = await page.locator('#planValorantHint').textContent();
-    check(keepSecurityHint.includes('Conserva los ajustes actuales del hipervisor'), 'No explicitly preserves Windows protection settings in Spanish: '+keepSecurityHint);
+    const offHint = await page.locator('#planValorantHint').textContent();
+    check(offHint.includes('Si eliges No, se desactivarán el hipervisor') && (await notice.innerText()) === offHint, 'Visible and expanded Spanish warnings agree');
+    await page.locator('#personalApply').click();
+    await page.waitForTimeout(150);
+    const offConfirmation = await page.locator('#confirmMessage').innerText();
+    check((await page.locator('#confirmTitle').innerText()).includes('desactivar la virtualización de Windows'), 'Spanish title identifies the security change');
+    check(offConfirmation.includes(offHint) && offConfirmation.includes('reduce la protección') && offConfirmation.includes('WSL2') && offConfirmation.includes('BIOS/UEFI'), 'No confirms risks and firmware scope in Spanish');
+    check(offConfirmation.includes('conserva la configuración de envío de muestras de Microsoft Defender'), 'No keeps Defender sample submission unchanged');
+    check(await page.locator('#confirmCancel').evaluate(el => el === document.activeElement), 'No confirmation starts with focus on Cancel');
+    await page.locator('#confirmCancel').click();
+    check(!(await page.evaluate(() => window.testMessages.some(m => m.action === 'run' && m.key === 'windowsApplyPersonal'))), 'Cancel cannot start Personal Settings');
     await answer('personalValorant','yes').check();
-    await answer('reviewedPersonalSearch','Disable').check();
-    check(await page.locator('#personalApply').isDisabled(), 'Two answers do not authorize a translated Apply');
-    await answer('personalXbox','no').check();
     await page.locator('#personalApply').click();
     check(await page.locator('#confirmOverlay').isVisible(), 'Translated apply still opens confirmation');
     await page.waitForTimeout(150);
@@ -133,7 +145,7 @@ const mime = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', 
     await page.locator('#confirmAccept').click();
     const run = await page.evaluate(() => window.testMessages.filter(message => message.action === 'run').at(-1));
     check(run.key === 'windowsApplyPersonal', 'Correct native operation after translation');
-    assert.deepEqual(run.payload, { valorant:true,windowsSearch:'Disable',xboxCompatible:false,confirmRecommendedMaintenance:false }); checks++;
+    assert.deepEqual(run.payload, { valorant:true,windowsVirtualizationOff:false,windowsSearch:'Disable',xboxCompatible:false,confirmRecommendedMaintenance:false }); checks++;
     await page.evaluate(() => {
       window.testDeliver({ type:'operation',key:'windowsApplyPersonal',done:true,success:true,value:100,title:'Complete',description:'Fixture only.' });
       window.testDeliver({ type:'operationResult',key:'windowsApplyPersonal',success:true,message:'Fixture only.',data:{} });

@@ -81,35 +81,105 @@ function getTexture(url) {
   }
   return textures.get(absolute);
 }
+// Only visible, loaded globes participate in this clock. Use one frame request
+// for all due canvases, even on high-refresh displays.
+const mounts = new Set();
+let wakeTimer = 0;
+let foreground = true;
+function cancelClock() {
+  clearTimeout(wakeTimer);
+  cancelAnimationFrame(animationFrame);
+  wakeTimer = animationFrame = 0;
+}
+function schedule() {
+  if (animationFrame || wakeTimer || document.hidden || !instances.size) return;
+  const now = performance.now();
+  let next = Infinity;
+  for (const instance of instances) next = Math.min(next, instance.due());
+  if (!Number.isFinite(next)) return;
+  const request = () => {
+    wakeTimer = 0;
+    animationFrame = requestAnimationFrame(animate);
+  };
+  // Leave a small scheduling margin without polling through multiple 540 Hz refreshes.
+  const wait = next - now - 2.5;
+  if (wait > 1) wakeTimer = setTimeout(request, wait);
+  else request();
+}
 function animate(now) {
   animationFrame = 0;
   if (document.hidden) return;
-  for (const instance of instances) instance.tick(now);
-  if (instances.size) animationFrame = requestAnimationFrame(animate);
+  for (const instance of instances) {
+    if (instance.due() <= now + .75) instance.tick(now);
+  }
+  schedule();
 }
-function schedule() {
-  if (!animationFrame && !document.hidden && instances.size) animationFrame = requestAnimationFrame(animate);
-}
-document.addEventListener('visibilitychange', () => {
-  cancelAnimationFrame(animationFrame);
-  animationFrame = 0;
+function refreshMotion() {
+  cancelClock();
+  for (const mount of mounts) mount.sync();
   for (const instance of instances) instance.resetClock();
   schedule();
-});
+}
+document.addEventListener('visibilitychange', refreshMotion);
+window.addEventListener('tac9:appearancechange', refreshMotion);
+window.addEventListener('blur', () => { foreground = false; refreshMotion(); });
+window.addEventListener('focus', () => { foreground = true; refreshMotion(); });
 
 export function setPreviewPaused(value) {
   paused = Boolean(value);
-  for (const instance of instances) instance.resetClock();
+  refreshMotion();
   return paused;
 }
 
-// Same public contract and canvas placement as the released suite's sphere helper.
+// Queue artwork changes until a panel is first shown. A hidden license,
+// operation or social card should never need to allocate its own GPU context.
 export function mountTaC9Sphere(canvas, options = {}) {
   if (!canvas) return null;
+  if (canvas.id === 'bootEmblem3d') return createSphere(canvas, options);
+  let view = null, attempted = false, inView = false, stopped = false;
+  let rotation = null;
+  const config = { ...options };
+  const observer = new IntersectionObserver(entries => {
+    inView = entries[entries.length - 1].isIntersecting;
+    sync();
+  });
+  function sync() {
+    if (stopped) return;
+    if (!canvas.isConnected) { stop(); return; }
+    const visible = inView && !document.hidden &&
+      document.documentElement.dataset.tac9Theme !== 'christmas' &&
+      getComputedStyle(canvas).visibility !== 'hidden';
+    if (visible && !attempted) {
+      attempted = true;
+      view = createSphere(canvas, config);
+      if (rotation !== null) view?.setRotation(rotation);
+    }
+    view?.setInView(visible);
+  }
+  function stop() {
+    stopped = true;
+    observer.disconnect();
+    mounts.delete(mount);
+    view?.stop();
+  }
+  const mount = {
+    sync, stop,
+    beginIntro() { return view?.beginIntro(); },
+    setTextureUrl(url) { if (url) { config.textureUrl = url; view?.setTextureUrl(url); } },
+    setRotation(radians) { rotation = radians; view?.setRotation(radians); },
+    getRotation() { return view?.getRotation() ?? rotation ?? 0; },
+    resume() { rotation = null; view?.resume(); }
+  };
+  mounts.add(mount);
+  observer.observe(canvas);
+  return mount;
+}
+
+function createSphere(canvas, options) {
   const fallback = canvas.parentElement.querySelector('.sphere-fallback');
   let renderer;
   try {
-    renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
+    renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: options.compact ? 'low-power' : 'default' });
   } catch (error) {
     canvas.dataset.tac9Visual = 'still-fallback';
     if (canvas.id === 'bootEmblem3d') window.TaC9Splash.present('fallback');
@@ -153,18 +223,16 @@ export function mountTaC9Sphere(canvas, options = {}) {
   const faces = [];
   const energyMaterials = [];
   let stopped = false, loaded = false, intersecting = true;
-  let lastTime = 0, lastRender = 0, elapsed = 0, frames = 0;
+  let lastTime = 0, nextFrame = 0, elapsed = 0, frames = 0;
   let manualRotation = null, textureRevision = 0;
   let chosenTexture = options.textureUrl || defaultTexture;
-  const interval = 1000 / (options.maxFps || (options.social ? 30 : 60));
+  const decorative = options.social || canvas.id === 'titleEmblem3d';
+  const interval = 1000 / (options.maxFps || (decorative ? 30 : 60));
   const speed = Math.abs(options.speed || (options.compact ? .00056 : .00084));
   const reduceSecondaryMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  function visible() {
-    return intersecting && canvas.getClientRects().length > 0 && getComputedStyle(canvas).visibility !== 'hidden';
-  }
   function render() {
-    if (stopped || !loaded || !visible() || document.hidden) return;
+    if (stopped || !loaded || !intersecting || document.hidden) return;
     if (chamber) chamber.render(); else renderer.render(scene, camera);
     canvas.dataset.tac9Rotation = globe.rotation.y.toFixed(6);
     canvas.dataset.tac9Frames = String(++frames);
@@ -172,7 +240,7 @@ export function mountTaC9Sphere(canvas, options = {}) {
     canvas.dataset.tac9CoronaRotation = corona.rotation.z.toFixed(6);
   }
   function resize() {
-    if (stopped) return;
+    if (stopped || !intersecting || document.hidden) return;
     const bounds = canvas.getBoundingClientRect();
     if (bounds.width < 1 || bounds.height < 1) return;
     renderer.setSize(Math.round(bounds.width), Math.round(bounds.height), false);
@@ -202,17 +270,32 @@ export function mountTaC9Sphere(canvas, options = {}) {
   }
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
-  const visibilityObserver = new IntersectionObserver(entries => {
-    intersecting = entries[0].isIntersecting;
-    lastTime = 0;
-    if (intersecting) resize();
-  });
-  visibilityObserver.observe(canvas);
+  function setInView(visible) {
+    if (stopped) return;
+    const changed = visible !== intersecting;
+    intersecting = visible;
+    if (changed && visible) resize();
+    if (loaded && visible) {
+      instances.add(instance);
+      if (changed) instance.resetClock();
+    } else {
+      instances.delete(instance);
+    }
+    if (!instances.size) cancelClock();
+    else schedule();
+  }
   const instance = {
-    resetClock() { lastTime = 0; },
+    resetClock() { lastTime = nextFrame = 0; },
+    due() {
+      if (paused && !(chamber && window.TaC9VisualLightning?.cinematicAge >= 0)) return Infinity;
+      if (!foreground && !chamber) return Infinity;
+      return nextFrame;
+    },
     tick(now) {
       if (!canvas.isConnected) { stop(); return; }
-      if (!loaded || !visible() || (paused && !(chamber && window.TaC9VisualLightning?.cinematicAge >= 0))) { lastTime = 0; return; }
+      if (!loaded || !intersecting || stopped) return;
+      // Keep elapsed-time rotation. Drop missed frames instead of catching up.
+      nextFrame = nextFrame && now < nextFrame + interval ? nextFrame + interval : now + interval;
       const delta = lastTime ? Math.min(100, now - lastTime) : 0;
       lastTime = now;
       elapsed += delta;
@@ -233,32 +316,30 @@ export function mountTaC9Sphere(canvas, options = {}) {
         material.uniforms.uTime.value = elapsed / 1000;
         material.uniforms.uBurst.value = energy;
       }
-      if (now - lastRender >= interval - .75) { lastRender = now; render(); }
+      render();
     }
   };
-  instances.add(instance);
-  schedule();
-
   function stop() {
     if (stopped) return;
     stopped = true;
     instances.delete(instance);
     observer.disconnect();
-    visibilityObserver.disconnect();
     for (const material of materials) material.dispose();
     environment.dispose();
     chamber?.dispose();
     renderer.dispose();
-    if (!instances.size) { cancelAnimationFrame(animationFrame); animationFrame = 0; }
+    if (!instances.size) cancelClock();
   }
   canvas.addEventListener('webglcontextlost', event => {
     event.preventDefault();
     loaded = false;
+    setInView(intersecting);
     if (fallback) fallback.hidden = false;
   });
   canvas.addEventListener('webglcontextrestored', () => {
     if (stopped) return;
     loaded = true;
+    setInView(intersecting);
     if (fallback) fallback.hidden = true;
     resize();
   });
@@ -304,6 +385,7 @@ export function mountTaC9Sphere(canvas, options = {}) {
     }
     resize();
     loaded = true;
+    setInView(intersecting);
     instance.tick(performance.now());
     canvas.dataset.tac9Visual = 'blender-globe';
     canvas.dataset.tac9EnergyMeshes = String(energyMaterials.length);
@@ -321,6 +403,7 @@ export function mountTaC9Sphere(canvas, options = {}) {
   });
 
   return {
+    setInView,
     beginIntro() { return chamber?.beginIntro(); },
     getRotation() { return globe.rotation.y; },
     setRotation(radians) { manualRotation = radians; globe.rotation.y = radians; render(); },

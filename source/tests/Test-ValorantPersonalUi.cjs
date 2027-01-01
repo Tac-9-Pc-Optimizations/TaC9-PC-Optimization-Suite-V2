@@ -48,6 +48,8 @@ function check(value,message) { assert(value,message); checks++; }
     await page.locator('[data-workspace="personal"]').first().click();
     await load(fixture);
     await verifyFresh('Legacy preferences');
+    const notice = page.locator('#planValorantNotice');
+    check(await notice.isVisible() && (await notice.innerText()).includes('“No” turns off the Windows hypervisor, VBS and Memory Integrity after restart where allowed.'), 'The impact of No is visible even before selection');
     await option('personalValorant','yes').check();
     await option('reviewedPersonalSearch','Enable').check();
     check(await apply.isDisabled(), 'Search and VALORANT alone cannot allow Apply');
@@ -61,10 +63,10 @@ function check(value,message) { assert(value,message); checks++; }
     await page.screenshot({path:path.join(output,'personal-valorant-desktop.png')});
     await apply.click();
     const confirmation=await page.locator('#confirmMessage').innerText();
-    check(confirmation.includes('Enable supported Vanguard settings, including Memory Integrity where compatible. Restart and recheck in VALORANT Checker.') && confirmation.includes('Windows Search will be enabled.'),'Compatible confirmation must describe its virtualization and service choices');
+    check(confirmation.includes('Enable supported Vanguard protections, including Memory Integrity and virtualization-based security where compatible. Allow required services to start. Restart and run VALORANT Checker to verify.') && confirmation.includes('Windows Search will be enabled.'),'Compatible confirmation must describe its virtualization and service choices');
     await page.locator('#confirmAccept').click();
     let sent=(await runs()).at(-1);
-    assert.deepEqual(sent.payload,{valorant:true,windowsSearch:'Enable',xboxCompatible:false,confirmRecommendedMaintenance:false}); checks++;
+    assert.deepEqual(sent.payload,{valorant:true,windowsVirtualizationOff:false,windowsSearch:'Enable',xboxCompatible:false,confirmRecommendedMaintenance:false}); checks++;
     await deliver({type:'operation',key:'windowsApplyPersonal',done:true,success:true,value:100,title:'Complete',description:'Fixture only.'});
     await deliver({type:'operationResult',key:'windowsApplyPersonal',success:true,data:{valorant:true},message:'Fixture only.'});
     await page.locator('#operationClose').click();
@@ -74,10 +76,12 @@ function check(value,message) { assert(value,message); checks++; }
     await option('personalXbox','yes').check();
     await option('reviewedPersonalSearch','Disable').check();
     await apply.click();
-    check((await page.locator('#confirmMessage').innerText()).includes('Memory Integrity'), 'An explicit No discloses the effect on Windows protection');
+    const noConfirmation = await page.locator('#confirmMessage').innerText();
+    check(noConfirmation.includes('Choosing No turns off the Windows hypervisor') && noConfirmation.includes('Memory Integrity after restart where allowed.') && noConfirmation.includes('BIOS/UEFI settings stay unchanged.'), 'An explicit No discloses the effect on Windows protection');
+    check(noConfirmation.includes('Windows Security keeps your Microsoft Defender sample submission setting.'), 'No keeps Defender sample submission unchanged');
     await page.locator('#confirmAccept').click();
     sent=(await runs()).at(-1);
-    assert.deepEqual(sent.payload,{valorant:false,windowsSearch:'Disable',xboxCompatible:true,confirmRecommendedMaintenance:false}); checks++;
+    assert.deepEqual(sent.payload,{valorant:false,windowsVirtualizationOff:true,windowsSearch:'Disable',xboxCompatible:true,confirmRecommendedMaintenance:false}); checks++;
     await deliver({type:'operation',key:'windowsApplyPersonal',done:true,success:true,value:100,title:'Complete',description:'Fixture only.'});
     await deliver({type:'operationResult',key:'windowsApplyPersonal',success:true,data:{valorant:false},message:'Fixture only.'});
     await page.locator('#operationClose').click();

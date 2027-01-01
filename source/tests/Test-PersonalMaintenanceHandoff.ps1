@@ -133,7 +133,7 @@ function New-FixtureReply([int]$Code,[hashtable]$Data,[string]$Text) {
 }
 function Test-Handoff([string]$Case,[scriptblock]$Change,[string]$Expected,[int]$Exit,[string]$Detail,
     [hashtable]$Answer=@{debloat=$true;cleanup=$true},[switch]$NoUI) {
-    $choices=@{confirmRecommendedMaintenance=$false; xboxCompatible=$true; windowsSearch='Enable'; valorant=$false}
+    $choices=@{confirmRecommendedMaintenance=$false; xboxCompatible=$true; windowsSearch='Enable'; valorant=$false; windowsVirtualizationOff=$true}
     $w=New-FixtureReply 0 ($choices+@{profile='ReviewedPersonalSettingsV2';completed=$true;maintenanceAllowed=$true;failureCount=0;windowsNotes=$false}) 'Windows verified.'
     $d=New-FixtureReply 0 @{success=$true;completed=$true;xboxCompatible=$true;removed=0;removedNames=@();alreadyAbsentNames=@();failedNames=@()} 'No apps.'
     $c=New-FixtureReply 0 @{Success=$true;Warning=$false;ExitCode=0} 'No eligible files.'
@@ -193,9 +193,12 @@ function Test-InitialGate([hashtable]$Answers, [int]$ExpectedCode) {
     if ($result -ne $ExpectedCode) { throw "Wrong initial gate decision for $($Answers|ConvertTo-Json -Compress)" }
     $script:checks++
 }
-$valid=@{confirmRecommendedMaintenance=$false; xboxCompatible=$true; windowsSearch='Enable'; valorant=$false}
+$valid=@{confirmRecommendedMaintenance=$false; xboxCompatible=$true; windowsSearch='Enable'; valorant=$false; windowsVirtualizationOff=$true}
 Test-InitialGate $valid 0
-Test-InitialGate @{confirmRecommendedMaintenance=$false; xboxCompatible=$false; windowsSearch='Disable'; valorant=$true} 0
+Test-InitialGate @{confirmRecommendedMaintenance=$false; xboxCompatible=$false; windowsSearch='Disable'; valorant=$true; windowsVirtualizationOff=$false} 0
+$conflict=$valid.Clone()
+$conflict.windowsVirtualizationOff=$false
+Test-InitialGate $conflict 4
 foreach ($name in $valid.Keys) {
     $invalid=$valid.Clone()
     $invalid.Remove($name)

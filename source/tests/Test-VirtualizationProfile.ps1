@@ -68,7 +68,7 @@ function Get-TaC9VbsContext {
     $raw.Firmware=[pscustomobject]@{Known=$true;Uefi=$true;SecureBootKnown=$true;SecureBoot=$script:firmwareOn}
     $raw.Tpm=[pscustomobject]@{Known=$true;Present=$true;Ready=$true;Version2=$true}
     $raw.Components=[pscustomobject]@{Known=$true;Present=$true}
-    $raw.DeviceGuard=[pscustomobject]@{Known=$true;VbsStatus=0;Running=@()}
+    $raw.DeviceGuard=[pscustomobject]@{Known=$true;VbsStatus=0;Configured=@();Running=@()}
     $raw.Compatibility=[pscustomobject]@{Known=$true;ConflictCount=$(if($script:driverCompatible){0}else{1})}
     $raw.BitLocker=[pscustomobject]@{Known=$true;ProtectionOn=$script:securityEncrypted}
     foreach($d in Get-TaC9VcRegistryDefinitions){$raw.Registry[$d.Id]=Get-TaC9VcRegistry $d.Path $d.Name}
@@ -136,7 +136,7 @@ foreach($valorant in @($false,$true)){
     Assert-That ($result.ExitCode -eq 0) ('personal worker succeeds: '+($result.Failures -join '; '))
     $snapshot=Read-TaC9RpsSnapshot $result.SnapshotPath $script:caseRoot
     $ops=@($snapshot.Operations|Where-Object Type -eq 'Virtualization')
-    Assert-That ($ops.Count -eq 0) 'neither answer creates a virtualization-off operation'
+    Assert-That ($ops.Count -eq 0) 'neither answer creates the old policy-writing operation'
     Assert-That ((Get-NormalizedJson $script:boot) -eq (Get-NormalizedJson $script:bootInitial)) 'neither answer can invoke the legacy No boot writer'
     if(!$valorant){
         $bad=Copy-Object $snapshot
@@ -155,22 +155,80 @@ foreach($valorant in @($false,$true)){
     Assert-That ((Get-NormalizedJson $script:boot) -eq (Get-NormalizedJson $script:bootInitial)) 'worker restores original boot values'
     $script:workerMode=$false
 }
+# Mocked local choices. No legacy payload is consent for a new Windows change.
+foreach ($case in 'no','yes','locked','policy','managed','encrypted','missing','partial') {
+    $yes=$case -eq 'yes'
+    Initialize-Fixture ('local-virtualization-'+$case) $yes
+    Reset-Security
+    $script:configuration|Add-Member NoteProperty WindowsVirtualizationOff (!$yes) -Force
+    if ($case -ne 'policy') {
+        foreach ($d in Get-TaC9VbsDefinitions | Where-Object Id -in @('policyVbs','policyHvci')) { $script:registry.Remove($d.Path+'|'+$d.Name) }
+    }
+    if ($case -eq 'missing') {
+        foreach ($d in Get-TaC9VbsDefinitions | Where-Object Id -in @('vbs','hvci')) { $script:registry.Remove($d.Path+'|'+$d.Name) }
+    }
+    $script:initialRegistry=Copy-Object $script:registry
+    $script:securityLocked=$case -eq 'locked'
+    $script:securityManaged=$case -eq 'managed'
+    $script:securityEncrypted=$case -eq 'encrypted'
+    if ($case -eq 'partial') { $script:failSecurityName='Enabled' }
+    $script:workerMode=$true
+    $result=Invoke-TaC9RpsWorker $script:configuration
+    $snapshot=Read-TaC9RpsSnapshot $result.SnapshotPath $script:caseRoot
+    $local=@($snapshot.Operations | Where-Object Type -eq 'PersonalVirtualization')
+    $applicable=$case -in 'no','missing','partial'
+    Assert-That ($local.Count -eq [int]$applicable) ('scope: '+$case+' '+($result.Warnings -join ', '))
+    Assert-That (($result.ExitCode -eq 0) -eq ($case -ne 'partial')) ('apply: '+$case+' '+($result.Failures -join ', '))
+    if ($applicable) {
+        $bad=Copy-Object $snapshot
+        $bad.WindowsVirtualizationOff=$false
+        Assert-Throws {Assert-TaC9RpsSnapshot $bad $result.SnapshotPath $script:caseRoot -ForApply} 'No must be explicit'
+        if ($case -eq 'partial') {
+            Assert-That (($result.Failures -join ' ') -match 'original Windows virtualization settings were restored') 'partial write triggers local recovery'
+            foreach ($d in Get-TaC9VbsDefinitions | Where-Object Id -in @('vbs','hvci')) {
+                Assert-That ((Get-TaC9VcRegistry $d.Path $d.Name).Value -eq 1) 'a failed write rolls the previous local changes back before leaving'
+            }
+        } else {
+            Assert-That ($result.RestartRequired -and $script:boot.hypervisorlaunchtype.Exists -and $script:boot.hypervisorlaunchtype.Value -eq 0) 'only the current hypervisor launch option is set to off'
+            foreach ($d in Get-TaC9VbsDefinitions | Where-Object Id -in @('vbs','hvci')) {
+                $saved=Get-TaC9VcRegistry $d.Path $d.Name
+                Assert-That ($saved.Exists -and $saved.Value -eq 0) ('local off: '+$d.Id)
+            }
+        }
+        foreach ($d in Get-TaC9VbsDefinitions | Where-Object Id -in @('policyVbs','policyHvci')) {
+            Assert-That (!(Get-TaC9VcRegistry $d.Path $d.Name).Exists) 'no Windows policy created'
+        }
+    } else {
+        Assert-That (!$script:boot.hypervisorlaunchtype.Exists) ('no boot changes: '+$case)
+        if (!$yes) { Assert-That (@($result.Warnings|Where-Object {$_ -like 'Windows virtualization and Memory Integrity unchanged.*'}).Count -eq 1) ('explained skip: '+$case) }
+    }
+    Assert-That ($script:boot.vsmlaunchtype.Value -eq 1) 'preserve VSM entry'
+    $script:failSecurityName=''
+    $restore=Copy-Object $script:configuration
+    $restore.Mode='Restore'
+    $restore|Add-Member NoteProperty SnapshotPath $result.SnapshotPath
+    $restored=Invoke-TaC9RpsWorker $restore
+    Assert-That ($restored.ExitCode -eq 0) ('restore: '+$case+' '+($restored.Failures -join ', '))
+    Assert-RestoredRegistry
+    Assert-That (!$script:boot.hypervisorlaunchtype.Exists) 'restore original inherited boot setting'
+    $script:workerMode=$false
+}
 Initialize-Fixture 'security-partial-worker'
 Reset-Security
 $script:workerMode=$true;$script:failSecurityName='HypervisorEnforcedCodeIntegrity'
 $result=Invoke-TaC9RpsWorker $script:configuration
-Assert-That ($result.ExitCode -eq 0) 'No never attempts a write to Memory Integrity'
+Assert-That ($result.ExitCode -eq 0) 'an older configuration cannot change Memory Integrity'
 $script:failSecurityName=''
 $restore=Copy-Object $script:configuration;$restore.Mode='Restore';$restore|Add-Member NoteProperty SnapshotPath $result.SnapshotPath
 $restored=Invoke-TaC9RpsWorker $restore
-Assert-That ($restored.ExitCode -eq 0) 'No restores the preset without changing Memory Integrity'
+Assert-That ($restored.ExitCode -eq 0) 'legacy restore preserves Memory Integrity'
 Assert-RestoredRegistry
 $script:workerMode=$false
 Initialize-Fixture 'security-locked-worker'
 Reset-Security
 $script:securityLocked=$true
 $result=Invoke-TaC9RpsWorker $script:configuration
-Assert-That ($result.ExitCode -eq 0 -and @($result.Warnings|Where-Object {$_ -like 'Virtualization off:*'}).Count -eq 0) 'No never requests virtualization changes on locked systems'
+Assert-That ($result.ExitCode -eq 0 -and @($result.Warnings|Where-Object {$_ -like 'Virtualization off:*'}).Count -eq 0) 'legacy payload leaves locked machines alone'
 foreach($name in Get-TaC9VbsServiceNames){Assert-That ((Get-TaC9RpsRegistry "HKLM:\SYSTEM\CurrentControlSet\Services\$name" 'Start').Value -eq $script:initialRegistry.PSObject.Properties["HKLM:\SYSTEM\CurrentControlSet\Services\$name|Start"].Value.Value) 'Hyper-V services remain unchanged when security guard blocks the profile'}
 
 $tokens=$null;$errors=$null
